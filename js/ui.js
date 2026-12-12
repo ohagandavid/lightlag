@@ -341,15 +341,16 @@ UI.derelict = function (l) {
 };
 
 // ================= death =================
+const deathCost = () => Math.round(HULL[G.p.hull].price * diff().deductible);
 UI.death = function () {
-  const l = locById(G.p.lastDock), cost = Math.round(HULL[G.p.hull].price * 0.12);
+  const l = locById(G.p.lastDock), cost = deathCost();
   UI.show(`<div class="dock small" style="--sp:#ff6a5a"><header class="dh"><div><h2>Ship lost</h2><p>Day ${G.day.toFixed(1)}</p></div></header><section class="body">
     <p class="lead">The escape pod's beacon is picked up by a passing hauler. You wake in the infirmary at ${esc(l.sname)}.</p>
     <p>Halvorsen Mutual will replace your ${HULL[G.p.hull].name} for a ${fmt(cost)} cr deductible${G.p.credits < cost ? ', which you can\'t pay. They issue you a used Wren Skiff instead' : ''}. Your cargo and any freight or passenger contracts are gone.</p></section>
     <footer>${btn('respawn', '', 'Accept the payout', false, 'big')}</footer></div>`, 'death');
 };
 ACT.respawn = () => {
-  const l = locById(G.p.lastDock), p = G.p, cost = Math.round(HULL[p.hull].price * 0.12);
+  const l = locById(G.p.lastDock), p = G.p, cost = deathCost();
   p.cargo = {}; G.jobs = G.jobs.filter(j => j.type !== 'deliver' && j.type !== 'passenger');
   if (p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); } }
   p.armor = null; p.shield = null; p.morale = clamp(p.morale - 15, 0, 100); F.dead = false;
@@ -427,6 +428,7 @@ UI.menu = function () {
     ${btn('closeany', '', 'Resume', false, 'big')}${btn('help', '', 'Controls & how to play')}${btn('save', '', 'Save game')}${btn('loadgame', '', 'Load last save', !has)}
     ${btn('export', '', 'Export save as text')}${btn('import', '', 'Import save from text')}${btn('newgame', '', 'New game')}
     <h3>Settings</h3>${btn('mute', '', AUDIO.muted ? 'Sound: off' : 'Sound: on')}
+    ${btn('difficulty', '', `Difficulty: ${diff().name}`)}
     ${btn('gatepause', '', `Pause on gate exit: ${GATEPAUSE.on ? 'on' : 'off'}`)}
     <div id="io"></div></section></div>`, 'menu');
 };
@@ -451,6 +453,7 @@ UI.gatePause = function (t) {
     <p class="hint">Paused. This can be turned off in the menu (Esc), under Settings.</p></section>
     <footer>${btn('closeany', '', 'Continue (Enter)', false, 'big')}</footer></div>`, 'gate');
 };
+ACT.difficulty = () => { const ks = Object.keys(DIFFICULTY); setDifficulty(ks[(ks.indexOf(difficulty) + 1) % ks.length]); UI.menu(); };
 ACT.newgame = () => UI.intro(true);
 ACT.help = () => UI.help();
 UI.help = function () {
