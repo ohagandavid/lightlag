@@ -421,7 +421,15 @@ function drawMap() {
   if (cloudA > 0.01) { const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, gl * 2.2); g.addColorStop(0, `rgba(255,220,170,${0.5 * cloudA})`); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, gl * 2.2, 0, TAU); ctx.fill(); }
   const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, coreCol = 'rgba(255,210,150,0.85)';
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
-  if (!mapEdge(C.x, C.y, coreCol, coreTxt)) { ctx.fillStyle = coreCol; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + gl * 2.2 + 12); }
+  if (!mapEdge(C.x, C.y, coreCol, coreTxt)) {
+    // on screen: an orange crosshair on the core, with its label under it
+    const r = Math.max(14, gl * 1.6), a = 0.55 + 0.25 * Math.sin(performance.now() / 400);
+    ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(255,150,50,${a})`; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(C.x, C.y, r, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(C.x - r - 10, C.y); ctx.lineTo(C.x - r + 4, C.y); ctx.moveTo(C.x + r - 4, C.y); ctx.lineTo(C.x + r + 10, C.y);
+    ctx.moveTo(C.x, C.y - r - 10); ctx.lineTo(C.x, C.y - r + 4); ctx.moveTo(C.x, C.y + r - 4); ctx.lineTo(C.x, C.y + r + 10); ctx.stroke();
+    ctx.fillStyle = coreCol; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + r + 26);
+  }
   // visited systems: always visible, so the explored patch shows against the whole galaxy
   ctx.globalAlpha = 1; ctx.fillStyle = '#7ff6ff';
   for (const v of Object.keys(G.visited)) { const q = P3(stub(v)); ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
