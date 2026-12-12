@@ -391,8 +391,9 @@ function drawTransit() {
     ctx.globalAlpha = a; poly(SHAPES[h.shape], cx, cy + 70, -Math.PI / 2, sz); ctx.fillStyle = h.col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
     // day counter
     const day = tr.d0 + tr.days * prog, inside = Math.min(tr.days, Math.floor(tr.days * prog + 1e-6));
-    const back = ctx.createRadialGradient(cx, cy - 50, 0, cx, cy - 50, 230); back.addColorStop(0, 'rgba(4,3,12,0.7)'); back.addColorStop(1, 'rgba(4,3,12,0)');
-    ctx.fillStyle = back; ctx.fillRect(cx - 240, cy - 160, 480, 220);
+    // soft elliptical backing so the text reads over the rings (a squashed circle: no hard edges)
+    const back = ctx.createRadialGradient(0, 0, 0, 0, 0, 260); back.addColorStop(0, 'rgba(4,3,12,0.72)'); back.addColorStop(0.6, 'rgba(4,3,12,0.4)'); back.addColorStop(1, 'rgba(4,3,12,0)');
+    ctx.save(); ctx.translate(cx, cy - 48); ctx.scale(1, 0.42); ctx.fillStyle = back; ctx.beginPath(); ctx.arc(0, 0, 260, 0, TAU); ctx.fill(); ctx.restore();
     ctx.textAlign = 'center'; ctx.fillStyle = '#f2eeff';
     ctx.font = '700 46px "Chakra Petch", system-ui, sans-serif'; ctx.fillText(`Day ${Math.floor(day)}`, cx, cy - 70);
     ctx.font = '600 15px Barlow, system-ui, sans-serif'; ctx.fillStyle = '#c9b6ff';
