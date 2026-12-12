@@ -27,19 +27,19 @@ function genName(r) { let s = ''; const n = r.chance(0.6) ? 2 : 3; for (let i = 
 // ---------- species & polities ----------
 const SP = {
   human: {
-    name: 'Humans', polity: 'Meridian compact', color: '#6cc4ff', reach: 22, home: ['temperate', 'ocean', 'desert'], hab: 0, hazText: 'Shirt-sleeve habitat',
+    name: 'Humans', polity: 'Meridian Compact', color: '#6cc4ff', reach: 22, home: ['temperate', 'ocean', 'desert'], hab: 0, hazText: 'Shirt-sleeve habitat',
     etiq: null, temper: 0.3,
-    desc: 'Loud, curious, and everywhere the gates allowed. The Meridian compact is a federation of human worlds held together by trade law and a shared fear of the dark between gates.',
+    desc: 'Loud, curious, and everywhere the gates allowed. The Meridian Compact is a federation of human worlds held together by trade law and a shared fear of the dark between gates.',
     greet: ['Meridian traffic, go ahead.', 'Good to see a friendly transponder out here.', 'Keep it slow near the stations, captain.', 'You\'re a long way from anywhere, friend.'],
     calm: ['Fine. Keep your guns cold.', 'Alright. Misunderstanding logged.'],
-    names: ['Halcyon', 'Second chances', 'Margin call', 'Ada\'s promise', 'Long haul', 'Bright ledger', 'Kettle', 'Persistence', 'Mercy run', 'Copper sun'],
+    names: ['Halcyon', 'Second Chances', 'Margin Call', 'Ada\'s Promise', 'Long Haul', 'Bright Ledger', 'Kettle', 'Persistence', 'Mercy Run', 'Copper Sun'],
     crewNames: ['Ada Okafor', 'Jun Park', 'Mira Halvorsen', 'Teodor Brandt', 'Priya Nair', 'Sol Reyes', 'Ines Vidal', 'Kofi Mensah', 'Yuki Tanabe', 'Lars Eck', 'Noor Haddad', 'Wen Li'],
     food: [['Hydroponic noodle bowl', 30, 5], ['Vat-grown steak & real potatoes', 85, 12], ['Algae-crisp basket', 15, 3]],
     drink: [['Station-brewed lager', 12, 3], ['Old-Earth whisky (allegedly)', 70, 9]],
     likes: ['delic', 'spirits'], corps: ['halvorsen', 'meridian']
   },
   vashti: {
-    name: 'Vashti', polity: 'Vashti lattice', color: '#b7a4ff', reach: 15, home: ['frozen'], hab: 2, hazText: '-180°C resonance halls',
+    name: 'Vashti', polity: 'Vashti Lattice', color: '#b7a4ff', reach: 15, home: ['frozen'], hab: 2, hazText: '-180°C resonance halls',
     etiq: 'speed', temper: 0.5,
     etiqText: 'Vashti perceive velocity as volume. Anything that approaches them fast is shouting a threat. Keep under 170 near their ships.',
     desc: 'Crystalline lattice-minds who think in slow harmonics. A Vashti sentence can take a day; a Vashti decision, a decade.',
@@ -47,14 +47,14 @@ const SP = {
     offend: ['YOUR VELOCITY IS A SHOUT. WE WILL ANSWER IT.', 'YOU APPROACH AS A HAMMER APPROACHES.', 'SUCH HASTE. SUCH HOSTILITY.'],
     forgive: ['We choose to hear your speed as youth. Slow down.', 'Your hurry is noted, and forgiven, once.'],
     calm: ['...WE RECONSIDER. IT TOOK SOME TIME.', 'THE SHOUTING HAS STOPPED. SO WILL WE.'],
-    names: ['Patience of quartz', 'Slow refraction', 'The long consideration', 'Harmonic seven', 'Cold answer', 'Facet unhurried', 'Deep lattice'],
-    crewNames: ['Seventh facet', 'Low chime', 'Clearwater prism', 'Slowlight', 'Unbroken spar', 'Twelfth harmonic'],
+    names: ['Patience of Quartz', 'Slow Refraction', 'The Long Consideration', 'Harmonic Seven', 'Cold Answer', 'Facet Unhurried', 'Deep Lattice'],
+    crewNames: ['Seventh Facet', 'Low Chime', 'Clearwater Prism', 'Slowlight', 'Unbroken Spar', 'Twelfth Harmonic'],
     food: [['Resonance tasting: chilled mineral salts', 60, 6, 1]],
     drink: [['Liquid nitrogen sorbet (served with tongs)', 45, 5, 1], ['Hum-water', 20, 3]],
     likes: ['crystal', 'iso'], corps: ['lattice']
   },
   kesh: {
-    name: 'Kesh', polity: 'Kesh brood-markets', color: '#ffb347', reach: 26, home: ['desert', 'volcanic'], hab: 1, hazText: 'Hot, ammonia-humid hive tunnels',
+    name: 'Kesh', polity: 'Kesh Brood-Markets', color: '#ffb347', reach: 26, home: ['desert', 'volcanic'], hab: 1, hazText: 'Hot, ammonia-humid hive tunnels',
     etiq: 'weapons', temper: 0.6,
     etiqText: 'To discharge a weapon in a Kesh ship\'s presence is to issue a formal brood-challenge. Hold fire within 800 of them.',
     desc: 'Chitinous hive-merchants, each brood a corporation. Generous traders and fearsome duelists.',
@@ -62,14 +62,14 @@ const SP = {
     offend: ['Challenge received! The brood accepts!', 'You bare your stingers at us? Then we dance.', 'A duel! How generous!'],
     forgive: ['Was that a challenge or a twitch, little one? We will assume twitch.'],
     calm: ['Challenge withdrawn. Pity. You looked tasty.', 'The brood forgives. The ledger does not forget.'],
-    names: ['Brood-ledger 7', 'Sweet margin', 'Hive-courier Ttk', 'Nectar debt', 'Chitin promise', 'Twelve-legged bargain', 'Swarm of coins'],
-    crewNames: ['Tik-Arrak', 'Ssaval of brood ninth', 'Kkreth', 'Mmorrik the lesser', 'Vatch-Tk', 'Ixxa'],
+    names: ['Brood-Ledger 7', 'Sweet Margin', 'Hive-Courier Ttk', 'Nectar Debt', 'Chitin Promise', 'Twelve-Legged Bargain', 'Swarm of Coins'],
+    crewNames: ['Tik-Arrak', 'Ssaval of Brood Ninth', 'Kkreth', 'Mmorrik the Lesser', 'Vatch-Tk', 'Ixxa'],
     food: [['Honey-cured larval skewers', 40, 7, 1], ['Fermented nectar comb', 35, 6]],
     drink: [['Brood-mead', 25, 6]],
     likes: ['delic', 'spirits', 'textile'], corps: ['brood']
   },
   oru: {
-    name: 'Oru', polity: 'Oru drift', color: '#8fe8d0', reach: 13, reef: true, home: ['gas', 'icegiant'], hab: 4, hazText: 'Cloud-reef at 40 atmospheres',
+    name: 'Oru', polity: 'Oru Drift', color: '#8fe8d0', reach: 13, reef: true, home: ['gas', 'icegiant'], hab: 4, hazText: 'Cloud-reef at 40 atmospheres',
     etiq: 'scan', temper: 0.25,
     etiqText: 'The Oru experience an active sensor sweep as a violation of the body. Never scan their ships.',
     desc: 'Drifting gasbag colonies that float in the upper decks of gas giants. Gentle, communal, and many-voiced.',
@@ -77,14 +77,14 @@ const SP = {
     offend: ['(distressed harmonics) You are INSIDE us. Get OUT.', 'The many-voices recoil. Intruder!', 'Your eyes are knives!'],
     forgive: ['Your gaze was rude, but we feel no malice in it. Look away now.'],
     calm: ['The many-voices calm. Drift in peace.', 'We release our fear. Go gently.'],
-    names: ['Drifts-where-warm', 'Many-voices-rising', 'Soft updraft', 'The swelling choir', 'Seeds-in-wind', 'Low pressure kindness'],
-    crewNames: ['Warm-drift', 'Little updraft', 'Sixty voices', 'Hums-lowly', 'Bright bladder'],
+    names: ['Drifts-Where-Warm', 'Many-Voices-Rising', 'Soft Updraft', 'The Swelling Choir', 'Seeds-in-Wind', 'Low Pressure Kindness'],
+    crewNames: ['Warm-Drift', 'Little Updraft', 'Sixty Voices', 'Hums-Lowly', 'Bright Bladder'],
     food: [['Spore-mist inhalation session', 50, 10, 1]],
     drink: [['Sweet gas bladder (do not light)', 30, 6]],
     likes: ['water', 'data', 'meds'], corps: ['lumen']
   },
   thalm: {
-    name: 'Thalm', polity: 'Thalm tide-choir', color: '#4fc6e8', reach: 19, home: ['ocean'], hab: 2, hazText: 'Flooded corridors, 4 atm brine',
+    name: 'Thalm', polity: 'Thalm Tide-Choir', color: '#4fc6e8', reach: 19, home: ['ocean'], hab: 2, hazText: 'Flooded corridors, 4 atm brine',
     etiq: 'hail', temper: 0.4,
     etiqText: 'The Thalm treat silent approach as predation. Always hail (H) a Thalm ship before you come within 380.',
     desc: 'Aquatic choir-beings who navigate by song. Silence is how predators approach.',
@@ -92,8 +92,8 @@ const SP = {
     offend: ['A silent hunter approaches! Close the shoal!', 'You come without song. You come as teeth.', 'Predator! Predator!'],
     forgive: ['You are quiet... a deaf one? Sing next time, small fish.'],
     calm: ['Your song is strange but not hungry. Go.', 'The shoal opens again.'],
-    names: ['Song of deep current', 'Tide that remembers', 'Third shoal chorus', 'Brine lullaby', 'Pressure hymn', 'The patient net'],
-    crewNames: ['Oolum of the third shoal', 'Vey-Saa', 'Deep mother Iri', 'Haloon', 'Tess of many currents'],
+    names: ['Song of Deep Current', 'Tide That Remembers', 'Third Shoal Chorus', 'Brine Lullaby', 'Pressure Hymn', 'The Patient Net'],
+    crewNames: ['Oolum of the Third Shoal', 'Vey-Saa', 'Deep Mother Iri', 'Haloon', 'Tess of Many Currents'],
     food: [['Brine-cured kelpfish platter', 45, 8], ['Living-shell soup', 55, 9, 1]],
     drink: [['Pressure-wine', 40, 7]],
     likes: ['meds', 'elec', 'mach'], corps: ['tide']
@@ -107,7 +107,7 @@ const SP = {
     offend: ['[PERIMETER]', '[NO]', '[ ]'],
     forgive: ['[WARNING]'],
     calm: ['[ACKNOWLEDGED]', '[STAND DOWN]'],
-    names: ['Q-41', 'Node 7/2', 'Q-unit ∅', 'Q-1089', 'Listener 3'],
+    names: ['Q-41', 'NODE 7/2', 'Q-unit ∅', 'Q-1089', 'Listener 3'],
     crewNames: [], food: [], drink: [], likes: [], corps: []
   },
   free: {
@@ -116,8 +116,8 @@ const SP = {
     desc: 'Misfits, smugglers and pioneers of every species, living outside any empire\'s reach.',
     greet: ['Freeport traffic. Pay your docking fee and keep your nose clean.', 'What do you want? We\'re busy.', 'Got anything interesting? We buy interesting.'],
     calm: ['Eh. Forget it.', 'Fine, fine. No harm done.'],
-    names: ['Rust bucket', 'Lucky seven', 'Nobody\'s business', 'Shell game', 'Hard bargain', 'Ma Kettle'],
-    crewNames: ['One-eye Dace', 'Rook', 'Bettany Sloane', 'Grax (ex-Kesh)', 'Lefty Moreau', 'Sable'],
+    names: ['Rust Bucket', 'Lucky Seven', 'Nobody\'s Business', 'Shell Game', 'Hard Bargain', 'Ma Kettle'],
+    crewNames: ['One-Eye Dace', 'Rook', 'Bettany Sloane', 'Grax (ex-Kesh)', 'Lefty Moreau', 'Sable'],
     food: [['Mystery stew', 10, 2, 1], ['Freeport fry-up', 25, 5]],
     drink: [['Rotgut', 8, 4], ['Dreamspore tea', 60, 12, 1]],
     likes: ['narc', 'spirits', 'mach', 'meds'], corps: ['guild', 'wake']
@@ -125,9 +125,9 @@ const SP = {
   raider: {
     name: 'Raiders', polity: 'Ashen Wake raiders', color: '#ff5b4f', nopick: true, desc: 'Raiders who prey on the slow traffic between gates.',
     greet: ['Cut your engines and open your holds.', 'Nice ship. Be a shame if it were ours.', 'Heh. Fresh meat.'],
-    names: ['Cinder debt', 'Ashen ghast', 'Grudge', 'Bad weather', 'No refunds', 'Widowmaker', 'Smokeskull'], etiq: null
+    names: ['Cinder Debt', 'Ashen Ghast', 'Grudge', 'Bad Weather', 'No Refunds', 'Widowmaker', 'Smokeskull'], etiq: null
   },
-  fauna: { nopick: true, name: 'Void fauna', color: '#c6f06a', desc: 'Space-adapted life: void-rays graze on starlight; lithovores chew through asteroid belts.', etiq: null, greet: ['(a low, vibrating moan)'] }
+  fauna: { nopick: true, name: 'Void Fauna', color: '#c6f06a', desc: 'Space-adapted life: void-rays graze on starlight; lithovores chew through asteroid belts.', etiq: null, greet: ['(a low, vibrating moan)'] }
 };
 // The hand-written polities. Each is an empire whose id is also its species key.
 const EMPIRES = ['human', 'kesh', 'vashti', 'thalm', 'oru', 'quiet'];
@@ -139,20 +139,20 @@ const AUTH = {
 
 // ---------- goods ----------
 const GOODS = [
-  { id: 'water', name: 'Water ice', base: 12 },
-  { id: 'food', name: 'Food staples', base: 22 },
+  { id: 'water', name: 'Water Ice', base: 12 },
+  { id: 'food', name: 'Food Staples', base: 22 },
   { id: 'protein', name: 'Synth-protein', base: 15 },
   { id: 'delic', name: 'Delicacies', base: 85 },
   { id: 'spirits', name: 'Spirits', base: 60 },
   { id: 'meds', name: 'Medicines', base: 115 },
   { id: 'textile', name: 'Textiles', base: 35 },
-  { id: 'ore', name: 'Raw ore', base: 18 },
-  { id: 'metal', name: 'Refined metals', base: 46 },
+  { id: 'ore', name: 'Raw Ore', base: 18 },
+  { id: 'metal', name: 'Refined Metals', base: 46 },
   { id: 'mach', name: 'Machinery', base: 98 },
   { id: 'elec', name: 'Electronics', base: 140 },
-  { id: 'iso', name: 'Rare isotopes', base: 210 },
-  { id: 'crystal', name: 'Lattice crystal', base: 160 },
-  { id: 'data', name: 'Data cores', base: 185 },
+  { id: 'iso', name: 'Rare Isotopes', base: 210 },
+  { id: 'crystal', name: 'Lattice Crystal', base: 160 },
+  { id: 'data', name: 'Data Cores', base: 185 },
   { id: 'artifact', name: 'Xeno-artifacts', base: 420 },
   { id: 'narc', name: 'Dreamspore', base: 260, illegal: true }
 ];
@@ -171,14 +171,14 @@ const ECON = {
 
 // ---------- ships ----------
 const CORPS = {
-  halvorsen: { name: 'Halvorsen yards', blurb: 'Reliable, repairable, beloved by nobody.' },
-  meridian: { name: 'Meridian heavy industries', blurb: 'If it hauls, it\'s Meridian.' },
-  brood: { name: 'Kesh brood-foundry', blurb: 'Hulls grown, not built. Self-sealing chitin.' },
-  lumen: { name: 'Lumen drift Co.', blurb: 'Buoyant field geometry. Rated for crushing atmospheres.' },
-  tide: { name: 'Tide-choir wrights', blurb: 'Each hull is sung into shape over a season.' },
-  lattice: { name: 'Lattice works', blurb: 'Grown crystal. Centuries of deliberation per design.' },
-  guild: { name: 'Cartographers\' guild', blurb: 'Built for going where nobody has.' },
-  wake: { name: 'Ashen Wake surplus', blurb: 'Previous owners not available for comment.' }
+  halvorsen: { name: 'Halvorsen Yards', blurb: 'Reliable, repairable, beloved by nobody.' },
+  meridian: { name: 'Meridian Heavy Industries', blurb: 'If it hauls, it\'s Meridian.' },
+  brood: { name: 'Kesh Brood-foundry', blurb: 'Hulls grown, not built. Self-sealing chitin.' },
+  lumen: { name: 'Lumen Drift Co.', blurb: 'Buoyant field geometry. Rated for crushing atmospheres.' },
+  tide: { name: 'Tide-choir Wrights', blurb: 'Each hull is sung into shape over a season.' },
+  lattice: { name: 'Lattice Works', blurb: 'Grown crystal. Centuries of deliberation per design.' },
+  guild: { name: 'Cartographers\' Guild', blurb: 'Built for going where nobody has.' },
+  wake: { name: 'Ashen Wake Surplus', blurb: 'Previous owners not available for comment.' }
 };
 const SHAPES = {
   skiff: [[1, 0], [-0.7, 0.6], [-0.4, 0], [-0.7, -0.6]],
@@ -196,44 +196,44 @@ const SHAPES = {
   worm: [[1, 0.2], [0.6, 0.4], [-0.2, 0.35], [-1, 0.15], [-1.2, 0], [-1, -0.15], [-0.2, -0.35], [0.6, -0.4], [1, -0.2]]
 };
 const HULLS = [
-  { id: 'skiff', name: 'Wren skiff', corp: 'halvorsen', price: 9000, armor: 60, shield: 40, cargo: 20, crew: 3, minCrew: 1, ws: 1, bays: 1, acc: 230, turn: 3.6, vmax: 380, size: 12, env: 1, shape: 'skiff', col: '#c9d3dc', desc: 'The ship everyone learns on and nobody admits to missing.' },
-  { id: 'pelican', name: 'Pelican hauler', corp: 'halvorsen', price: 30000, armor: 130, shield: 60, cargo: 80, crew: 5, minCrew: 2, ws: 1, bays: 3, acc: 150, turn: 2.3, vmax: 300, size: 20, env: 1, shape: 'hauler', col: '#d8c79a', desc: 'A flying warehouse with opinions about parking.' },
-  { id: 'kestrel', name: 'Kestrel interceptor', corp: 'halvorsen', price: 46000, armor: 100, shield: 110, cargo: 15, crew: 2, minCrew: 1, ws: 3, bays: 1, acc: 340, turn: 4.4, vmax: 520, size: 13, env: 1, shape: 'dart', col: '#e0e6ee', desc: 'Three hardpoints bolted to an engine.' },
-  { id: 'sclerite', name: 'Hivewright sclerite', corp: 'brood', price: 62000, armor: 230, shield: 80, cargo: 60, crew: 6, minCrew: 2, ws: 2, bays: 3, acc: 175, turn: 2.6, vmax: 330, size: 20, env: 1, shape: 'kesh', col: '#d7924a', desc: 'Grown chitin that slowly heals between fights. Smells faintly of honey.' },
-  { id: 'drifter', name: 'Lumen drifter', corp: 'lumen', price: 54000, armor: 80, shield: 170, cargo: 50, crew: 8, minCrew: 2, ws: 1, bays: 4, acc: 200, turn: 3.0, vmax: 360, size: 18, env: 2, shape: 'oru', col: '#9fe6d2', desc: 'Pressure-rated field hull. Built by beings who live inside storms.' },
+  { id: 'skiff', name: 'Wren Skiff', corp: 'halvorsen', price: 9000, armor: 60, shield: 40, cargo: 20, crew: 3, minCrew: 1, ws: 1, bays: 1, acc: 230, turn: 3.6, vmax: 380, size: 12, env: 1, shape: 'skiff', col: '#c9d3dc', desc: 'The ship everyone learns on and nobody admits to missing.' },
+  { id: 'pelican', name: 'Pelican Hauler', corp: 'halvorsen', price: 30000, armor: 130, shield: 60, cargo: 80, crew: 5, minCrew: 2, ws: 1, bays: 3, acc: 150, turn: 2.3, vmax: 300, size: 20, env: 1, shape: 'hauler', col: '#d8c79a', desc: 'A flying warehouse with opinions about parking.' },
+  { id: 'kestrel', name: 'Kestrel Interceptor', corp: 'halvorsen', price: 46000, armor: 100, shield: 110, cargo: 15, crew: 2, minCrew: 1, ws: 3, bays: 1, acc: 340, turn: 4.4, vmax: 520, size: 13, env: 1, shape: 'dart', col: '#e0e6ee', desc: 'Three hardpoints bolted to an engine.' },
+  { id: 'sclerite', name: 'Hivewright Sclerite', corp: 'brood', price: 62000, armor: 230, shield: 80, cargo: 60, crew: 6, minCrew: 2, ws: 2, bays: 3, acc: 175, turn: 2.6, vmax: 330, size: 20, env: 1, shape: 'kesh', col: '#d7924a', desc: 'Grown chitin that slowly heals between fights. Smells faintly of honey.' },
+  { id: 'drifter', name: 'Lumen Drifter', corp: 'lumen', price: 54000, armor: 80, shield: 170, cargo: 50, crew: 8, minCrew: 2, ws: 1, bays: 4, acc: 200, turn: 3.0, vmax: 360, size: 18, env: 2, shape: 'oru', col: '#9fe6d2', desc: 'Pressure-rated field hull. Built by beings who live inside storms.' },
   { id: 'tidecaller', name: 'Tidecaller', corp: 'tide', price: 88000, armor: 170, shield: 170, cargo: 70, crew: 10, minCrew: 3, ws: 2, bays: 4, acc: 195, turn: 2.8, vmax: 370, size: 21, env: 2, shape: 'thalm', col: '#5fb8d8', desc: 'Wet-rated corridors. Your crew will learn to sing or learn to swim.' },
-  { id: 'lancer', name: 'Facet lancer', corp: 'lattice', price: 125000, armor: 140, shield: 250, cargo: 30, crew: 3, minCrew: 1, ws: 4, bays: 2, acc: 270, turn: 3.4, vmax: 450, size: 16, env: 1, shape: 'shard', col: '#c4b6ff', desc: 'Designed over three centuries. Delivered on time, by Vashti reckoning.' },
-  { id: 'atlas', name: 'Atlas freighter', corp: 'meridian', price: 140000, armor: 320, shield: 150, cargo: 220, crew: 12, minCrew: 3, ws: 2, bays: 5, acc: 115, turn: 1.6, vmax: 270, size: 30, env: 1, shape: 'freighter', col: '#b8c0c8', desc: 'Moves cities. Turns like one.' },
-  { id: 'corsair', name: 'Wake corsair', corp: 'wake', price: 76000, armor: 150, shield: 120, cargo: 35, crew: 4, minCrew: 1, ws: 3, bays: 2, acc: 310, turn: 4.0, vmax: 480, size: 15, env: 1, shape: 'corsair', col: '#a86a5a', desc: 'Fast, mean, and the transponder has been filed off.' },
-  { id: 'pathfinder', name: 'Guild pathfinder', corp: 'guild', price: 165000, armor: 190, shield: 210, cargo: 60, crew: 8, minCrew: 2, ws: 2, bays: 6, acc: 235, turn: 3.0, vmax: 420, size: 19, env: 2, shape: 'path', col: '#e8d7a8', sensor: 2, desc: 'Long-range explorer with deep sensor wells and room for every facility.' }
+  { id: 'lancer', name: 'Facet Lancer', corp: 'lattice', price: 125000, armor: 140, shield: 250, cargo: 30, crew: 3, minCrew: 1, ws: 4, bays: 2, acc: 270, turn: 3.4, vmax: 450, size: 16, env: 1, shape: 'shard', col: '#c4b6ff', desc: 'Designed over three centuries. Delivered on time, by Vashti reckoning.' },
+  { id: 'atlas', name: 'Atlas Freighter', corp: 'meridian', price: 140000, armor: 320, shield: 150, cargo: 220, crew: 12, minCrew: 3, ws: 2, bays: 5, acc: 115, turn: 1.6, vmax: 270, size: 30, env: 1, shape: 'freighter', col: '#b8c0c8', desc: 'Moves cities. Turns like one.' },
+  { id: 'corsair', name: 'Wake Corsair', corp: 'wake', price: 76000, armor: 150, shield: 120, cargo: 35, crew: 4, minCrew: 1, ws: 3, bays: 2, acc: 310, turn: 4.0, vmax: 480, size: 15, env: 1, shape: 'corsair', col: '#a86a5a', desc: 'Fast, mean, and the transponder has been filed off.' },
+  { id: 'pathfinder', name: 'Guild Pathfinder', corp: 'guild', price: 165000, armor: 190, shield: 210, cargo: 60, crew: 8, minCrew: 2, ws: 2, bays: 6, acc: 235, turn: 3.0, vmax: 420, size: 19, env: 2, shape: 'path', col: '#e8d7a8', sensor: 2, desc: 'Long-range explorer with deep sensor wells and room for every facility.' }
 ];
 const HULL = Object.fromEntries(HULLS.map(h => [h.id, h]));
 
 const WEAPONS = {
-  pulse: { name: 'Pulse laser', price: 3000, dmg: 8, rate: 0.17, speed: 950, range: 750, energy: 3, col: '#7ff6ff', mine: 1, sm: 1, am: 1 },
-  mining: { name: 'Mining laser', price: 2500, dmg: 5, rate: 0.1, speed: 1000, range: 420, energy: 2, col: '#ffd966', mine: 3.2, sm: 0.6, am: 0.8 },
-  driver: { name: 'Mass driver', price: 7500, dmg: 17, rate: 0.33, speed: 1150, range: 950, energy: 2, col: '#e8e8e8', mine: 1.5, sm: 0.6, am: 1.4 },
-  ion: { name: 'Ion scrambler', price: 9000, dmg: 13, rate: 0.28, speed: 850, range: 650, energy: 5, col: '#8fa8ff', mine: 0.3, sm: 2.2, am: 0.3 },
-  seeker: { name: 'Seeker missiles', price: 12500, dmg: 42, rate: 1.1, speed: 480, range: 1400, energy: 7, col: '#ffa04a', mine: 1, sm: 1, am: 1.1, homing: true },
-  plasma: { name: 'Plasma lance', price: 17000, dmg: 30, rate: 0.5, speed: 720, range: 680, energy: 9, col: '#ff6ef2', mine: 1.2, sm: 1.4, am: 1.1 }
+  pulse: { name: 'Pulse Laser', price: 3000, dmg: 8, rate: 0.17, speed: 950, range: 750, energy: 3, col: '#7ff6ff', mine: 1, sm: 1, am: 1 },
+  mining: { name: 'Mining Laser', price: 2500, dmg: 5, rate: 0.1, speed: 1000, range: 420, energy: 2, col: '#ffd966', mine: 3.2, sm: 0.6, am: 0.8 },
+  driver: { name: 'Mass Driver', price: 7500, dmg: 17, rate: 0.33, speed: 1150, range: 950, energy: 2, col: '#e8e8e8', mine: 1.5, sm: 0.6, am: 1.4 },
+  ion: { name: 'Ion Scrambler', price: 9000, dmg: 13, rate: 0.28, speed: 850, range: 650, energy: 5, col: '#8fa8ff', mine: 0.3, sm: 2.2, am: 0.3 },
+  seeker: { name: 'Seeker Missiles', price: 12500, dmg: 42, rate: 1.1, speed: 480, range: 1400, energy: 7, col: '#ffa04a', mine: 1, sm: 1, am: 1.1, homing: true },
+  plasma: { name: 'Plasma Lance', price: 17000, dmg: 30, rate: 0.5, speed: 720, range: 680, energy: 9, col: '#ff6ef2', mine: 1.2, sm: 1.4, am: 1.1 }
 };
 const UPG = {
-  armor: { name: 'Armor plating', base: 1500, desc: '+35% hull integrity per level' },
-  shield: { name: 'Shield emitters', base: 2000, desc: '+40% shield capacity and faster regeneration' },
+  armor: { name: 'Armor Plating', base: 1500, desc: '+35% hull integrity per level' },
+  shield: { name: 'Shield Emitters', base: 2000, desc: '+40% shield capacity and faster regeneration' },
   reactor: { name: 'Reactor', base: 2200, desc: 'More power: weapons, shields and afterburner draw on it' },
   engine: { name: 'Engines', base: 1800, desc: '+12% acceleration and top speed per level' },
   sensor: { name: 'Sensors', base: 1300, desc: '+radar range, scan range and pickup reach' }
 };
 const upgPrice = (k, lv) => Math.round(UPG[k].base * Math.pow(lv + 1, 1.7) / 50) * 50;
 const FAC = {
-  refinery: { name: 'Ore refinery', price: 8000, desc: 'Turns raw ore into refined metals while you fly (2 ore to 1 metal, about one batch a day).' },
+  refinery: { name: 'Ore Refinery', price: 8000, desc: 'Turns raw ore into refined metals while you fly (2 ore to 1 metal, about one batch a day).' },
   galley: { name: 'Galley', price: 4000, desc: 'Halves food use and lifts crew morale every day.' },
-  lab: { name: 'Science lab', price: 9000, desc: '+50% value from surveys, anomalies and derelict data.' },
+  lab: { name: 'Science Lab', price: 9000, desc: '+50% value from surveys, anomalies and derelict data.' },
   medbay: { name: 'Medbay', price: 6000, desc: 'Treats injuries: safer expeditions and safer alien cuisine.' },
-  xlat: { name: 'Translator matrix', price: 7000, desc: 'Better odds that an etiquette slip reads as an accident, and that hails calm things down.' },
-  env1: { name: 'Env-suit locker', price: 5000, desc: '+1 environment tolerance (cold, pressure, toxins).' },
-  env2: { name: 'Hardsuit bay', price: 14000, desc: '+2 environment tolerance. Stacks with the suit locker.' },
-  tractor: { name: 'Tractor array', price: 5000, desc: 'Triples the reach at which ore and salvage are pulled aboard.' }
+  xlat: { name: 'Translator Matrix', price: 7000, desc: 'Better odds that an etiquette slip reads as an accident, and that hails calm things down.' },
+  env1: { name: 'Env-suit Locker', price: 5000, desc: '+1 environment tolerance (cold, pressure, toxins).' },
+  env2: { name: 'Hardsuit Bay', price: 14000, desc: '+2 environment tolerance. Stacks with the suit locker.' },
+  tractor: { name: 'Tractor Array', price: 5000, desc: 'Triples the reach at which ore and salvage are pulled aboard.' }
 };
 const ROLES = {
   gunner: { name: 'Gunner', desc: '+12% weapon damage', fee: 600, wage: 14 },
@@ -291,17 +291,17 @@ const GATECLS = {
 
 // ---------- organisations ----------
 const LAW = { L: 'Lawful', N: 'Neutral', C: 'Chaotic' }, MORAL = { G: 'Good', N: 'Neutral', E: 'Evil' };
-const alignName = o => o.law === 'N' && o.moral === 'N' ? 'True neutral' : `${LAW[o.law]} ${MORAL[o.moral].toLowerCase()}`;
+const alignName = o => o.law === 'N' && o.moral === 'N' ? 'True Neutral' : `${LAW[o.law]} ${MORAL[o.moral]}`;
 const ORGSIZE = { lone: 'A single ship working part of one system', local: 'One system', cluster: 'A few neighbouring systems', regional: 'A dozen or so systems', empire: 'Dozens to hundreds of systems' };
 const ORGKIND = { empire: 'Empire', govt: 'System government', alliance: 'Alliance', clan: 'Raider clan', league: 'Trade league', mercs: 'Mercenary company', smugglers: 'Smuggling ring', pilgrims: 'Pilgrim order', guild: 'Explorers\' guild', company: 'Company', lone: 'Independent captain', pirate: 'Pirate crew' };
 const GOVNAMES = {
-  LG: ['Republic of %S', 'Commonwealth of %S', '%S concord'], LN: ['%S directorate', '%S authority', 'Syndics of %S'], LE: ['%S dominion', 'Hegemony of %S', '%S iron synod'],
-  NG: ['%S assembly', 'Free communes of %S', '%S stewardship'], NN: ['%S compact', '%S council', 'Federated %S'], NE: ['%S cartel', 'Oligarchy of %S', '%S combine'],
-  CG: ['%S free fellowship', 'Commune of %S', '%S open moot'], CN: ['Freeholds of %S', '%S free port', '%S anarchate'], CE: ['Warlords of %S', '%S reaver throne', 'Tyranny of %S']
+  LG: ['Republic Of %S', 'Commonwealth Of %S', '%S Concord'], LN: ['%S Directorate', '%S Authority', 'Syndics Of %S'], LE: ['%S Dominion', 'Hegemony Of %S', '%S Iron Synod'],
+  NG: ['%S Assembly', 'Free Communes Of %S', '%S Stewardship'], NN: ['%S Compact', '%S Council', 'Federated %S'], NE: ['%S Cartel', 'Oligarchy Of %S', '%S Combine'],
+  CG: ['%S Free Fellowship', 'Commune Of %S', '%S Open Moot'], CN: ['Freeholds Of %S', '%S Free Port', '%S Anarchate'], CE: ['Warlords Of %S', '%S Reaver Throne', 'Tyranny Of %S']
 };
-const EMPNAMES = { G: ['%N federation', 'Grand %N republic', '%N star union'], N: ['%N collective', '%N ascendancy', '%N concordat'], E: ['%N dominion', '%N imperium', '%N hegemony'] };
+const EMPNAMES = { G: ['%N Federation', 'Grand %N Republic', '%N Star Union'], N: ['%N Collective', '%N Ascendancy', '%N Concordat'], E: ['%N Dominion', '%N Imperium', '%N Hegemony'] };
 const SPECNAMES = ['ari', 'eth', 'oni', 'ul', 'ar', 'yn', 'esh', 'or', 'ith'];
-const ADJ = ['red', 'hollow', 'iron', 'silent', 'ember', 'bright', 'grey', 'seventh', 'broken', 'pale', 'gilded', 'black', 'long', 'drowned', 'burning', 'last'];
+const ADJ = ['Red', 'Hollow', 'Iron', 'Silent', 'Ember', 'Bright', 'Grey', 'Seventh', 'Broken', 'Pale', 'Gilded', 'Black', 'Long', 'Drowned', 'Burning', 'Last'];
 
 // ---------- generated species ----------
 // Templates for species the generator invents; %N is the species name.

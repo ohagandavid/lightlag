@@ -60,7 +60,7 @@ function startNew(cfgOrSeed) {
   const p = locPos(st, G.day); P.x = p.x + 200; P.y = p.y; syncP();
   G.p.hands = 1;
   const g = U.gal;
-  msg(`Day 0. ${SYS(G.sys).name}, heart of the ${SP.human.polity}. Your Wren skiff is paid off. Mostly.`, '#9cf', true);
+  msg(`Day 0. ${SYS(G.sys).name}, heart of the ${SP.human.polity}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
   msg(`A ${GALAGE[g.cfg.age].n.toLowerCase()} ${GALTYPE[g.cfg.type].n.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
   msg('Dock (E) to trade, find contracts, and hear the news. Press M for the gate map, I for your ship.', '#9cf');
   UI.dock(st);
