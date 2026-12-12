@@ -6,10 +6,16 @@ A top-down space opera trading and combat game in plain HTML5 and JavaScript.
 
 > **Authorship:** Lightlag was generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, tests, design document and this documentation. David O'Hagan supplied the concept and direction through prompts; no code or assets were written by hand.
 
-Gates ring every star. Crossing one takes every ship days, except yours. News travels
-only as fast as ordinary ships, so every system lives on weeks-old information, and you
-are the only one who can outrun it. Trade, haul contracts, mine, explore unclaimed
-systems, fight raiders, and try not to offend species whose etiquette you don't know yet.
+Gates thread the galaxy, a couple of AU out from every gravity well, and crossing one
+takes days. News travels only as fast as ordinary ships and waits at every station for
+the next one out, so every system lives on weeks-old information, and a captain who
+leaves at once can outrun it. Trade, haul contracts, mine, explore wild systems and rogue
+planets, fight raiders, and try not to offend species whose etiquette you don't know yet.
+
+Every galaxy is generated as you explore. **Advanced World Generation** on the title
+screen picks the galaxy type (spiral, barred, elliptical, lenticular, irregular), age,
+size (10 thousand to a trillion stars), how common civilisations and empires are, gate
+upkeep and lawlessness.
 
 ## Play
 
@@ -17,8 +23,8 @@ Play online at https://ohagandavid.github.io/lightlag/, or open `index.html` in 
 no server. Progress autosaves in the browser; use **Export save** in the Esc menu to move
 a career between browsers or machines.
 
-Controls: WASD to fly, Space to fire, E to dock, J to jump, M for the gate map, Z for
-autopilot, H to hail, C to scan, I for the captain's console, Esc for the menu and the
+Controls: WASD to fly, Space to fire, E to dock, J to jump, M for the 3D gate map (Tab for the whole galaxy), G for the gravitic
+HUD, Z for autopilot, H to hail, C to scan, I for the captain's console, Esc for the menu and the
 full list.
 
 ## Project layout
@@ -27,27 +33,39 @@ full list.
 | --- | --- |
 | `index.html`, `style.css` | The page |
 | `js/` | Game code: data, universe generation, flight and combat, rendering, UI, main loop |
-| `tests/` | Automated tests: logic, UI sweep, soak, headless screenshot checks |
+| `tests/` | Automated tests: stories in Gherkin, screens photographed in Firefox, unit tests |
 | `run-tests.sh` | Runs every test; exit code 0 means all passed |
-| `docker-test.sh`, `.devcontainer/` | Runs the same tests in a Docker container (no local node/firefox needed) |
+| `docker-test.sh`, `.devcontainer/` | Runs the same tests in a Docker container (nothing else to install) |
+| `package.json`, `cucumber.js` | The test libraries (the game itself needs none) and the story runner's settings |
 | `docs/` | Design document (OpenDocument) and the script that generates it |
 
 ## Tests
 
-    ./run-tests.sh          # everything (~3 min): needs node, firefox, python3
-    ./run-tests.sh --quick  # logic tests only (~10 s)
+The high-level tests are stories, written like plot summaries and played against the real
+game:
 
-Or, with nothing but Docker installed, run the same tests in the dev container
-(`.devcontainer/`, also usable from VS Code "Reopen in Container"):
+```gherkin
+Scenario: A famine at home is not yet news six jumps away
+  Given Tomas has cast off from the capital
+  When a famine breaks out in his home system
+  Then the home system knows of it at once
+  But the system with the longest lightlag within six jumps, more than ten days away, has not heard
+```
 
-    ./docker-test.sh          # same options as run-tests.sh
-    ./docker-test.sh --quick
+Run them, and everything else, in the dev container (`.devcontainer/`, also usable from
+VS Code "Reopen in Container"), with nothing but Docker installed:
 
-See `tests/README.md` for details.
+    ./docker-test.sh          # everything (~1.5 min)
+    ./docker-test.sh --quick  # everything but the screenshots (~1 min)
+
+`./run-tests.sh` takes the same options without Docker, after `npm ci`. See
+`tests/README.md` for details, and for how to add a story.
 
 ## Design document
 
 `docs/Lightlag-design.odt` opens in LibreOffice or OpenOffice. It is generated from the
-game's own data tables and test screenshots:
+game's own data tables and test screenshots, in the test container, then converted with
+LibreOffice on the host:
 
-    ./run-tests.sh --shots && node docs/make-design-doc.js
+    ./docker-test.sh && ./docker-test.sh node docs/make-design-doc.js
+    soffice --headless --convert-to odt --outdir docs docs/Lightlag-design.fodt

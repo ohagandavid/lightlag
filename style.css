@@ -1,16 +1,25 @@
+/* Alegreya Sans, self-hosted (SIL Open Font License). Figures are old-style and scaled up. */
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-700.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/alegreya-sans-800.woff2) format("woff2")}
+@font-face{font-family:"LL Figures";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-400.woff2) format("woff2");unicode-range:U+0030-0039;size-adjust:115%}
+@font-face{font-family:"LL Figures";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-500.woff2) format("woff2");unicode-range:U+0030-0039;size-adjust:115%}
+@font-face{font-family:"LL Figures";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-700.woff2) format("woff2");unicode-range:U+0030-0039;size-adjust:115%}
+@font-face{font-family:"LL Figures";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/alegreya-sans-800.woff2) format("woff2");unicode-range:U+0030-0039;size-adjust:115%}
 :root{color-scheme:dark;--bg:#04050b;--ink:#e6ecf8;--mut:#8f9ab3;--pan:rgba(10,13,26,.95);--line:rgba(160,180,230,.16);--acc:#ffcf5a;--sp:#6cc4ff}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.5 "LL Figures","Alegreya Sans",system-ui,sans-serif}
 canvas#cv{display:block;position:fixed;inset:0;cursor:crosshair}
 .hide{display:none!important}
-h1,h2,h3{font-family:"Chakra Petch",system-ui,sans-serif;margin:0;line-height:1.1}
-button{font:600 15px Barlow,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:36px;cursor:pointer;margin:2px}
+h1,h2,h3{font-family:"LL Figures","Alegreya Sans",system-ui,sans-serif;font-weight:800;margin:0;line-height:1.1}
+button{font:700 15px "LL Figures","Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:36px;cursor:pointer;margin:2px}
 button:hover:not(:disabled){border-color:var(--sp);background:rgba(255,255,255,.1)}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.35;cursor:default}
-button.big{background:var(--sp);color:#06080f;border-color:transparent;font-weight:700;padding:10px 20px;min-height:44px}
+button.big{background:var(--sp);color:#06080f;border-color:transparent;font-weight:800;padding:10px 20px;min-height:44px}
 button.big:hover:not(:disabled){filter:brightness(1.12);background:var(--sp)}
-input,textarea{font:16px Barlow,system-ui,sans-serif;color:var(--ink);background:#0d1122;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+input,textarea{font:500 16px "LL Figures","Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:#0d1122;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 textarea{width:100%;font-size:13px;margin:8px 0}
 small{display:block;color:var(--mut);font-size:13px}
 .muted{color:var(--mut)}.bad{color:#ff8a72}.good{color:#9fe0a0}
@@ -21,7 +30,7 @@ small{display:block;color:var(--mut);font-size:13px}
 .dh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:22px 24px 16px;background:linear-gradient(100deg,color-mix(in srgb,var(--sp) 34%,transparent),transparent 70%);border-bottom:2px solid var(--sp)}
 .dh h2{font-size:clamp(26px,4vw,40px)}
 .dh p{margin:6px 0 0;color:#c9d2e6}
-.cr{text-align:right}.cr b{font:700 22px "Chakra Petch",sans-serif;color:var(--acc);display:block}.cr span{color:var(--mut);font-size:14px}
+.cr{text-align:right}.cr b{font:800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif;color:var(--acc);display:block}.cr span{color:var(--mut);font-size:14px}
 .tabs{display:flex;gap:2px;padding:8px 16px 0;overflow-x:auto;border-bottom:1px solid var(--line)}
 .tabs button{border-radius:6px 6px 0 0;border-bottom:0;background:transparent;margin:0;display:flex;gap:8px;align-items:baseline;flex:none}
 .tabs button small{display:inline;font-size:11px;opacity:.6}
@@ -41,7 +50,7 @@ dt{color:var(--mut)}dd{margin:0}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 .scroll{overflow-x:auto}
 table.mk{width:100%;border-collapse:collapse;font-size:15px}
-.mk th{text-align:left;color:var(--mut);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mk th{text-align:left;color:var(--mut);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .mk td{padding:4px 8px;border-bottom:1px solid rgba(160,180,230,.07);white-space:nowrap}
 .mk td.best{white-space:normal;font-size:13px;color:#c9d2e6;min-width:180px}
 .mk td.best small{display:inline}
@@ -56,7 +65,7 @@ ul.gossip li.news{border-left-color:var(--acc)}ul.gossip li.tip{border-left-colo
 ul.crew li,ul.jobs li,ul.shop li{padding:10px 0;border-bottom:1px solid rgba(160,180,230,.08)}
 ul.jobs li p{margin:4px 0}
 ul.jobs em{color:#ff9a86;font-style:normal;font-size:14px;display:block;margin-top:4px}
-ul.jobs .n,ul.shop .n{float:right;color:var(--acc);font-weight:600}
+ul.jobs .n,ul.shop .n{float:right;color:var(--acc);font-weight:700}
 .pips{color:var(--acc);letter-spacing:2px;margin-left:8px}
 .pw{padding:10px 14px;border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
 .ships{display:grid;gap:14px}
@@ -69,9 +78,9 @@ canvas.shipc{background:radial-gradient(circle,rgba(255,255,255,.06),transparent
 .codex li{padding:12px 0 12px 14px;border-left:3px solid var(--sp);margin-bottom:10px}
 .codex li p{margin:4px 0}
 .codex .tip{color:#9fe0b0}
-.hz{font-weight:600}.hz0{color:#9fe0b0}.hz1{color:#d8e08a}.hz2{color:#ffcf5a}.hz3{color:#ffa060}.hz4,.hz5{color:#ff7a6a}
+.hz{font-weight:700}.hz0{color:#9fe0b0}.hz1{color:#d8e08a}.hz2{color:#ffcf5a}.hz3{color:#ffa060}.hz4,.hz5{color:#ff7a6a}
 .menu-b{display:flex;flex-direction:column;gap:6px}
-dl.keys dt{font-weight:600;color:var(--acc)}
+dl.keys dt{font-weight:700;color:var(--acc)}
 .intro{width:min(760px,100%);padding:40px clamp(20px,5vw,56px);background:linear-gradient(160deg,rgba(18,22,48,.94),rgba(6,8,18,.96));border:1px solid var(--line);border-radius:14px;--sp:#c9b6ff}
 .intro h1{font-size:clamp(48px,9vw,88px);letter-spacing:.02em;background:linear-gradient(90deg,#fff,#c9b6ff 60%,#7ff6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .intro .sub{font-size:18px;color:#c9d2e6;margin:6px 0 22px}
@@ -87,3 +96,15 @@ dl.keys dt{font-weight:600;color:var(--acc)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .dh,.tabs,.notes,footer{flex:none}
 .body,#side{scrollbar-color:rgba(160,180,230,.35) transparent}
+/* advanced world generation */
+.wg{--sp:#c9b6ff}
+.wg .opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.wg .opts button{margin:0}
+.wg .opts button.on{background:rgba(201,182,255,.18);border-color:var(--sp);color:#fff}
+.wg input[type=range]{width:100%;accent-color:#c9b6ff}
+.wg #wgprev{width:100%;max-width:440px;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;display:block}
+.wg #wgstats dl{margin-top:10px}
+#side ul.links{list-style:none;padding:0;margin:0}
+#side ul.links li{padding:3px 0;border-bottom:1px solid rgba(160,180,230,.08)}
+#side ul.links small{display:block}
+dd small{display:block;opacity:.75}

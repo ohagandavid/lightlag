@@ -6,20 +6,43 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, GATE_R,
+const D = g.run(`({ SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
-const ST = g.run(`(() => { const out = []; for (let s = 1; s <= 30; s++) { const u = genUniverse(s * 7919);
-  const locs = u.sys.flatMap(x => x.locs), days = u.adj.flatMap(a => a.map(e => e.days));
-  out.push({ n: u.sys.length, edges: u.edges.length, unc: u.sys.filter(x => !x.owner).length, free: u.sys.filter(x => x.owner === 'free').length,
-    settle: locs.filter(l => l.settle).length, planets: locs.filter(l => l.type === 'planet' && !l.moon).length, moons: locs.filter(l => l.moon).length,
-    derel: locs.filter(l => l.type === 'derelict').length, anom: locs.filter(l => l.type === 'anomaly').length,
-    dmin: Math.min(...days), dmax: Math.max(...days), diam: Math.max(...u.dd.flat()), owned: Object.fromEntries(EMPIRES.map(sp => [sp, u.sys.filter(x => x.owner === sp).length])) }); }
-  return out; })()`);
+// The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
+const ST = g.run(`(() => { const out = []; for (let s = 1; s <= 24; s++) { genUniverse({ seed: s * 7919, type: Object.keys(GALTYPE)[s % 5], age: Object.keys(GALAGE)[s % 3] });
+  const ss = nearSystems(8, 400), locs = ss.flatMap(x => x.locs), L = ss.flatMap(x => links(x.id)), st = k => ss.filter(x => x.status === k).length / ss.length;
+  out.push({ n: ss.length, R: U.gal.R, links: L.length / ss.length, dmin: Math.min(...L.map(e => e.days)), dmax: Math.max(...L.map(e => e.days)),
+    cls2: ss.filter(x => x.cls === 2).length / ss.length, cls3: ss.filter(x => x.cls === 3).length / ss.length, rogue: ss.filter(x => x.rogue).length / ss.length,
+    emp: ss.filter(x => x.owner && ORG(x.owner).size === 'empire').length / ss.length, gov: ss.filter(x => x.owner && ORG(x.owner).kind === 'govt').length / ss.length,
+    multi: ss.filter(x => x.govs.length > 1).length / ss.length, ally: ss.filter(x => x.ally).length / ss.length,
+    wild: st('wild'), prim: st('primitive'), aband: st('abandoned'), claimed: st('claimed'),
+    shared: ss.flatMap(x => x.locs.filter(l => l.pops && l.pops.length > 1 && l.pops[1].share > 0.3)).length / Math.max(1, locs.filter(l => l.pops && l.pops.length).length),
+    settle: locs.filter(l => l.settle).length / ss.length, planets: locs.filter(l => l.type === 'planet' && !l.moon).length / ss.length, moons: locs.filter(l => l.moon).length / ss.length,
+    derel: locs.filter(l => l.type === 'derelict').length / ss.length, anom: locs.filter(l => l.type === 'anomaly').length / ss.length, species: Object.keys(SP).filter(k => SP[k].gen).length }); }
+  genUniverse(1); return out; })()`);
 const avg = k => (ST.reduce((a, s) => a + s[k], 0) / ST.length);
-const avgOwn = sp => ST.reduce((a, s) => a + s.owned[sp], 0) / ST.length;
-const testCount = fs.readdirSync(path.join(ROOT, 'tests/unit')).map(f => (fs.readFileSync(path.join(ROOT, 'tests/unit', f), 'utf8').match(/\btest\(/g) || []).length).reduce((a, b) => a + b, 0);
-const scenCount = (fs.readFileSync(path.join(ROOT, 'run-tests.sh'), 'utf8').match(/SCEN="([^"]*)"/)[1].split(/\s+/)).length;
+// unit tests: the count from the last run's log, else the test() calls in the source (a loop counts once)
+const unitLog = path.join(ROOT, 'tests/out/unit.log'), ran = fs.existsSync(unitLog) && fs.readFileSync(unitLog, 'utf8').match(/^ℹ tests (\d+)$/m);
+const testCount = ran ? +ran[1] : fs.readdirSync(path.join(ROOT, 'tests/unit')).map(f => (fs.readFileSync(path.join(ROOT, 'tests/unit', f), 'utf8').match(/\btest\(/g) || []).length).reduce((a, b) => a + b, 0);
+// the stories: every scenario a normal run plays (outline rows count one each; @long rows only run with --soak)
+const STORIES = path.join(ROOT, 'tests/stories'), features = fs.readdirSync(STORIES).filter(f => f.endsWith('.feature'));
+function scenarios(file) {
+  let n = 0, tags = '', rows = -1;
+  for (const line of fs.readFileSync(path.join(STORIES, file), 'utf8').split('\n')) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    if (t.startsWith('@')) { tags = t; continue; }
+    if (t.startsWith('|')) { if (rows >= 0 && rows++ > 0) n++; continue; }
+    rows = -1;
+    if (/^Scenario:/.test(t)) n++;
+    if (/^Examples:/.test(t) && !tags.includes('@long')) rows = 0;
+    tags = '';
+  }
+  return n;
+}
+const storyCount = features.filter(f => f !== 'screens.feature').reduce((a, f) => a + scenarios(f), 0);
+const scenCount = scenarios('screens.feature');
 const loc = fs.readdirSync(path.join(ROOT, 'js')).map(f => [f, fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n').length]);
 
 // ---------------- tiny ODF writer ----------------
@@ -43,9 +66,10 @@ function T(head, rows, widths, caption) {
 }
 function IMG(file, widthCm, caption) {
   const f = path.join(ROOT, 'tests/out', file);
-  if (!fs.existsSync(f)) { Note(`(Screenshot ${file} missing: run ./run-tests.sh --shots first.)`); return; }
-  try { require('child_process').execFileSync('python3', [path.join(ROOT, 'tests/visual/check_png.py'), f], { stdio: 'pipe' }); }
-  catch (e) { console.error(`refusing ${file}: ${String(e.stdout).trim()} (run ./run-tests.sh --shots)`); process.exit(1); }
+  const verdict = f.replace(/\.png$/, '.json'); // written beside each picture by the screen stories
+  if (!fs.existsSync(f) || !fs.existsSync(verdict)) { Note(`(Screenshot ${file} missing: run ./docker-test.sh --shots first.)`); return; }
+  const v = JSON.parse(fs.readFileSync(verdict, 'utf8'));
+  if (!v.ok) { console.error(`refusing ${file}: ${v.problems.join('; ') || 'its screen story failed'} (run ./docker-test.sh --shots)`); process.exit(1); }
   const buf = fs.readFileSync(f), w = buf.readUInt32BE(16), h = buf.readUInt32BE(20), hc = widthCm * h / w;
   body.push(`<text:p text:style-name="Figure"><draw:frame draw:style-name="fr1" draw:name="Figure${++fig}" text:anchor-type="as-char" svg:width="${widthCm}cm" svg:height="${hc.toFixed(2)}cm" draw:z-index="0"><draw:image><office:binary-data>${buf.toString('base64')}</office:binary-data></draw:image></draw:frame></text:p>`);
   body.push(`<text:p text:style-name="Caption">Figure ${fig}. ${inline(caption)}</text:p>`);
@@ -59,7 +83,7 @@ const today = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
 body.push(`<text:p text:style-name="Cover_20_kicker">Game design document</text:p>`);
 body.push(`<text:p text:style-name="Title">Lightlag</text:p>`);
 body.push(`<text:p text:style-name="Subtitle">A top-down space opera of gates, other minds and slow news</text:p>`);
-IMG('map.png', 17.19, 'The gate network of one generated galaxy. Coloured glows are empire territory; most stars are unclaimed.');
+IMG('map.png', 17.19, 'The local gate network in 3D: systems within seven jumps, with drop-lines to the player\'s plane and links coloured by their condition.');
 body.push(`<text:p text:style-name="Cover_20_meta">Written after the fact from the shipped build and its test suite · ${today}</text:p>`);
 body.push(`<text:p text:style-name="Cover_20_meta">Generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) in Claude Code, from a concept and direction by David O'Hagan.</text:p>`);
 body.push(`<text:p text:style-name="Cover_20_meta">Every number in this document is generated from the game's source data (docs/make-design-doc.js), so it matches the build it was made from.</text:p>`);
@@ -78,7 +102,7 @@ T(['Aspect', 'Choice'], [
   ['Platform', 'Any modern browser on Linux or Windows; also installable as a desktop app'],
   ['Technology', 'Plain JavaScript and HTML5 canvas, no build step, no dependencies'],
   ['Session', 'Real-time flight; time stops while docked, on the map and in menus'],
-  ['World', `About ${Math.round(avg('n'))} procedurally generated systems per galaxy, rebuilt from a seed`],
+  ['World', 'A lazily generated 3D galaxy of 10 thousand to a trillion stars, with the type, age, civilisation density, empires, gate upkeep and lawlessness chosen at the start'],
   ['Win state', 'None. The player sets their own goals: wealth, ships, exploration, standing'],
   ['Authorship', 'Generated entirely by Claude (Anthropic) in Claude Code; concept and direction by David O\'Hagan'],
   ['Play online', 'https://ohagandavid.github.io/lightlag/'],
@@ -89,7 +113,7 @@ P('Four pillars come straight from the brief. Every system in the game serves at
 T(['Pillar', 'What it means in play', 'Where it lives'], [
   ['**Outrun the news**', 'Gates take days for every ship and there is no faster-than-light signal. News also waits at each station for a ship to carry it on, so a captain who leaves at once arrives first. Prices, wars and rumours reach each system on a delay, and knowing first is power.', 'Events, knowledge model, news sharing, courier contracts, war state'],
   ['**Other minds**', 'Translation lets species talk but cannot stop accidents. Each species reads some ordinary action as aggression.', 'Etiquette rules, translator odds, hailing, the codex'],
-  ['**More stars than minds**', 'Empires can only hold what their slow communications can govern. Most of the galaxy is empty, dangerous and worth exploring.', 'Lightlag-limited empire reach, unclaimed systems, derelicts, anomalies, surveys'],
+  ['**More stars than minds**', 'Slow communications keep most governments small: a single system, sometimes an alliance of neighbours. Empires exist but are the exception, and much of the galaxy is wild, abandoned or primitive.', 'System governments, alliances, rare empires, wild and abandoned systems, rogue planets, derelicts, surveys'],
   ['**Not everywhere is for you**', 'Some homes are too cold, wet, toxic or crushing for a human, even in a suit, and gear only partly closes the gap.', 'Hazard ratings, environment tolerance, cargo-tether trading, expeditions'],
 ], [3.2, 8, 5]);
 
@@ -112,17 +136,35 @@ P('A slow outer loop runs underneath: every one to three days a new event happen
 IMG('fly.png', 15, 'Flight view: system name and owner, news and messages, shield, hull and power bars, and a system minimap with sensor range.');
 
 H(1, '5. The galaxy');
-H(2, '5.1 Gate network');
-P(`Systems are scattered in an ellipse with a minimum spacing, then joined by a minimum spanning tree (so every system is reachable) plus extra short links, without crossing lines and with at most four gates per system. Each gate link has a lightlag cost of \`round(distance / 17) + 2\` days. Over 30 test galaxies a link costs ${Math.min(...ST.map(s => s.dmin))}–${Math.max(...ST.map(s => s.dmax))} days, and news can need up to ${Math.round(avg('diam'))} days to cross the galaxy.`);
-H(2, '5.2 Empires and empty space');
-P('Each empire\'s home system is chosen by farthest-point sampling so empires start apart. An empire claims every system within its **reach**, measured in lightlag days rather than distance; where claims overlap, the nearer capital wins. The humans start near the middle for a gentler opening. Then up to four unclaimed systems on empire borders become freeports, and three deep in empty space become Ashen Wake raider dens.');
-T(['Polity', 'Reach (days)', 'Systems held (avg)'], D.EMPIRES.map(sp => [D.SP[sp].polity, D.SP[sp].reach, avgOwn(sp).toFixed(1)])
-  .concat([['Freeholds (freeports)', '–', avg('free').toFixed(1)], ['Unclaimed', '–', `${avg('unc').toFixed(1)} (${pct(avg('unc') / avg('n'))})`]]), [8, 4, 4], `Empire reach and size, averaged over 30 generated galaxies of ${Math.round(avg('n'))} systems.`);
-H(2, '5.3 Star systems');
-P(`Planets are placed outward from the star in three zones: hot inner worlds (volcanic, barren, toxic, desert), temperate middle worlds (temperate, ocean, desert, toxic) and cold outer worlds (gas and ice giants, frozen). Giants get moons and sometimes rings, and asteroid belts fill gaps. A typical galaxy has ${Math.round(avg('planets'))} planets, ${Math.round(avg('moons'))} moons, ${Math.round(avg('settle'))} settlements, ${Math.round(avg('derel'))} derelicts and ${Math.round(avg('anom'))} anomalies. Gates sit on a ring ${cr(D.GATE_R)} units from the star, pointing toward their destination on the galaxy map.`);
+H(2, '5.1 Advanced world generation');
+P('The intro screen starts a standard galaxy or opens **Advanced World Generation**, which previews the galaxy face-on and edge-on with its diameter, mean metallicity and star mix before play. Everything is generated on demand from the settings and a seed, so a trillion-star galaxy costs no more than a small one.');
+T(['Setting', 'Choices', 'Effect'], [
+  ['Galaxy type', Object.values(D.GALTYPE).map(t => t.n).join(', '), 'Shape (disc, arms, bar, bulge, triaxial swarm, star-forming knots), nebula count and the share of young, hot stars'],
+  ['Age', Object.values(D.GALAGE).map(a => `${a.n} (${a.yrs})`).join(', '), 'Metallicity (so planet counts and belts), young versus dead stars (white dwarfs, neutron stars, red giants) and how old civilisations are'],
+  ['Stars', '10 thousand to 1 trillion (log slider)', 'Galaxy diameter grows with the cube root of the star count; local stellar density, and so play, stays similar'],
+  ['Civilisations', Object.values(D.GENOPT.civ).map(o => o.n).join(', '), 'Chance a gated system is inhabited'],
+  ['Empires', Object.values(D.GENOPT.empires).map(o => o.n).join(', '), 'How many multi-system empires seed the galaxy'],
+  ['Gate upkeep', Object.values(D.GENOPT.upkeep).map(o => o.n).join(', '), 'How fast unmaintained gate links degrade'],
+  ['Lawlessness', Object.values(D.GENOPT.lawless).map(o => o.n).join(', '), 'Share of chaotic and evil organisations, raiders and smugglers'],
+], [3, 6, 8], 'World generation settings.');
+P(`The galaxy is a true 3D density model in light-years (disc with log-spiral arms, Plummer bulge and halo, Gaussian bars and knots) with hashed nebulae that raise density and young-star share. Across the ${ST.length} sample galaxies the radius ranged from ${cr(Math.min(...ST.map(s => s.R)))} to ${cr(Math.max(...ST.map(s => s.R)))} ly. The player flies a 2D system map, but the gate map is a rotatable 3D view with drop-lines to the player\'s plane, and Tab switches to the whole galaxy.`);
+T(['Star class', 'Mass (suns)', 'Planets', 'Notes'], Object.entries(D.STARCLASS).map(([k, c]) => [c.n, c.m, `${c.pl[0]}–${c.pl[1]}`, k === 'NS' ? 'Pulsar beam; gates sit far out' : k === 'BD' ? 'Barely a star; dim' : k === 'RG' || k === 'WD' ? 'Common in old galaxies' : k === 'O' || k === 'A' ? 'Common in young galaxies and nebulae' : '']), [4, 2.5, 2.5, 8], 'Star classes. Mass sets the gravity well and so how far out the gates sit.');
+H(2, '5.2 Gate network');
+P(`Each 10 ly cell holds a Poisson number of gated systems; the gated share saturates in dense regions, so the galactic core and nebulae are not overrun. Gate size follows local stellar density: in sparse space a **${D.GATECLS[1].n.toLowerCase()}** per destination links two or three nearest neighbours; denser regions use **${D.GATECLS[2].n.toLowerCase()}s** serving up to three destinations each; in the core and dense nebulae one **${D.GATECLS[3].n.toLowerCase()}** serves five or six systems. Links are symmetric and bounded by a density-adaptive reach. Rogue planets carry gates only rarely, usually with one or two links, occasionally as a surprise hub.`);
+P(`Gates sit at least 2 AU (1 AU = ${cr(D.AU)} units) from the star, scaled up for heavier stars and larger gate classes, and outside planet orbits. They are hard to see: the **gravitic assist HUD** (G) built into every modern starship marks them with condition-coloured rings. Over the sample, a system has ${avg('links').toFixed(1)} links on average; links cost ${Math.min(...ST.map(s => s.dmin))}–${Math.max(...ST.map(s => s.dmax))} days to cross; ${pct(avg('cls2'))} of systems near the start use cluster gates, ${pct(avg('cls3'))} great gates, and ${pct(avg('rogue'))} are rogue planets.`);
+P(`**Link condition.** Civilisations at both ends maintain a link; unmaintained links start worse and degrade over time (faster with crumbling upkeep, and great gates need the most). Gate-wear events damage links further. Collapsed links refuse transit. Below 55% a transit can be **catastrophic**: the ship is lost unless it carries a one-use **transit ward** (${cr(D.WARD.price)} cr, up to ${D.WARD.max}, sold by high-tech and research stations), and rough transits can damage the hull whatever you carry.`);
+H(2, '5.3 Governments, alliances and empires');
+P(`Most inhabited systems govern themselves. Young civilisations often have several rival governments in one system; old ones are usually unified. Very close systems sometimes form alliances. Empires exist, from a few dozen to hundreds of systems, but are the exception, and not every claimed system is inhabited: claims include abandoned systems and new colonies. Organisations are aligned on the law (Lawful, Neutral, Chaotic) and moral (Good, Neutral, Evil) axes and range in size: from ${D.ORGSIZE.lone.toLowerCase()} to ${D.ORGSIZE.empire.toLowerCase()}. Clans, smuggling rings, merchant leagues, mercenary companies, pilgrim orders and guilds operate across regions; companies, lone traders and pirate ships work single systems.`);
+T(['Measure (near the start, ${ST.length} galaxies)'.replace('${ST.length}', ST.length), 'Share of systems'], [
+  ['Run by a system government', pct(avg('gov'))], ['Held by an empire', pct(avg('emp'))], ['Several rival governments', pct(avg('multi'))], ['In an alliance', pct(avg('ally'))],
+  ['Claimed but uninhabited', pct(avg('claimed'))], ['Abandoned', pct(avg('aband'))], ['Primitive natives only', pct(avg('prim'))], ['Wild (no one)', pct(avg('wild'))],
+], [12, 5], 'Politics. The six authored polities are pinned around the start so a new game always meets them, which makes empires commoner near the start than in the galaxy at large.');
+P(`Planets can have several peoples: natives, settlers, peaceful migrants, conquerors and the conquered, refugees and imperial citizens. About ${pct(avg('shared'))} of inhabited worlds have a second people with a large share. Besides the six authored species each galaxy generates its own (${Math.round(avg('species'))} on average) from archetypes, each placed around an origin world.`);
+H(2, '5.4 Star systems');
+P(`Planets are placed outward from the star in three zones: hot inner worlds (volcanic, barren, toxic, desert), temperate middle worlds (temperate, ocean, desert, toxic) and cold outer worlds (gas and ice giants, frozen). Giants get moons and sometimes rings, and asteroid belts fill gaps. Star luminosity sets the zone boundaries and metallicity the number of worlds; rogue planets have no star at all. A typical system has ${avg('planets').toFixed(1)} planets, ${avg('moons').toFixed(1)} moons, ${avg('settle').toFixed(1)} settlements, ${avg('derel').toFixed(2)} derelicts and ${avg('anom').toFixed(2)} anomalies.`);
 T(['World type', 'Hazard', 'Surface'], Object.values(D.PK).map(k => [k.n, `${k.hz} (${D.HAZ[k.hz]})`, k.ht]), [5, 4, 8], 'Planet types and their surface hazard.');
-H(2, '5.4 Places to visit');
-P('Settlements depend on who owns the system. Each species settles the world types it was born to; humans and Kesh also dig lunar colonies; every empire builds orbital stations; capitals add a showpiece. Non-human capitals always include a shirt-sleeve **visitor concourse**, so a human can always reach at least one market in every empire.');
+H(2, '5.5 Places to visit');
+P('Settlements depend on the system\'s status and its peoples. Each species settles the world types it was born to; humans and Kesh also dig lunar colonies; governments build orbital stations; capitals add a showpiece. Non-human capitals always include a shirt-sleeve **visitor concourse**. Abandoned systems leave ruins; primitive worlds cannot be landed on; outposts appear in otherwise empty space.');
 T(['Location', 'Who builds it', 'Notes'], [
   ['Surface city', 'All species on their home world types', 'Night-side city lights; the hazard is the species\' habitat'],
   ['Lunar colony', 'Humans, Kesh', 'Mining, research and refinery economies'],
@@ -135,11 +177,13 @@ T(['Location', 'Who builds it', 'Notes'], [
   ['Quiet node', 'The Quiet', 'Never accepts docking'],
   ['Derelict', 'Nobody, any more', 'Board once for salvage, a story, sometimes an ambush'],
   ['Anomaly', 'Unknown', 'Scan once for valuable data and a strange effect'],
-  ['Gate', 'Unknown', 'Instant transit for the player'],
+  ['Ruin', 'A civilisation that left or died', 'A derelict settlement in an abandoned system'],
+  ['Primitive world', 'Natives below spaceflight', 'Scan from orbit; landing is forbidden'],
+  ['Gate', 'Unknown', 'Waystation, cluster or great gate; visible with the gravitic HUD'],
 ], [4, 5.5, 7.5]);
 
 H(1, '6. Species and etiquette');
-P('Six spacefaring polities, plus freeholders, raiders and wildlife. Each species has a home environment, a habitat hazard, preferred goods, its own ships and corporations, its own food, and above all its own **etiquette**: one ordinary action it reads as hostile.');
+P('Six authored spacefaring polities, plus species generated for each galaxy, freeholders, raiders and wildlife. Each species has a home environment, a habitat hazard, preferred goods, its own ships and corporations, its own food, and above all its own **etiquette**: one ordinary action it reads as hostile.');
 T(['Polity', 'Habitat (hazard)', 'Etiquette'], D.EMPIRES.map(sp => [`**${D.SP[sp].polity}**`, `${D.SP[sp].hazText} (${D.SP[sp].hab >= 9 ? 'no access' : D.SP[sp].hab})`, D.SP[sp].etiqText || 'None beyond not shooting them.']), [3.6, 4.6, 8.8], 'Species, the habitats the player must survive to board, and what offends them.');
 H(2, '6.1 How misunderstandings play out');
 L([
@@ -212,7 +256,7 @@ P('Power links the systems. Reactor output is `10 + 5 × reactor level`; draw is
 T(['Facility', 'Price', 'Effect'], Object.values(D.FAC).map(f => [f.name, cr(f.price), f.desc]), [4, 2, 11], 'Facilities take one bay each.');
 IMG('outfit.png', 15, 'Outfitter: upgrade levels, power budget and efficiency, hardpoints and facility bays.');
 H(2, '10.3 Crew');
-P('Officers are hired in cantinas from the species around them; deckhands fill bunks. Everyone draws a daily wage, and the crew eat about one unit of food staples, synth-protein or delicacies per four people per day from the hold (half with a galley). Fed crews settle toward morale 60 (80 with a galley); hunger costs 6 morale a day and unpaid wages cost 8. Below 25 morale the ship performs at 82%, above 80 at 105%. Fewer hands than the hull\'s minimum crew cuts performance to 70%. Treating the crew at a cantina lifts morale, but unfamiliar alien food can make them ill unless there is a medic or medbay aboard.');
+P('Officers are hired in cantinas from the species around them; Deckhands fill bunks. Everyone draws a daily wage, and the crew eat about one unit of Food Staples, Synth-protein or Delicacies per four people per day from the hold (half with a Galley). Fed crews settle toward morale 60 (80 with a galley); hunger costs 6 morale a day and unpaid wages cost 8. Below 25 morale the ship performs at 82%, above 80 at 105%. Fewer hands than the hull\'s minimum crew cuts performance to 70%. Treating the crew at a cantina lifts morale, but unfamiliar alien food can make them ill unless there is a Medic or Medbay aboard.');
 T(['Role', 'Effect', 'Typical fee', 'Wage/day'], Object.values(D.ROLES).map(r => [r.name, r.desc, cr(r.fee), r.wage]), [3, 8, 3, 2.5], 'Crew roles. Bonuses stack up to three or four officers of a role.');
 
 H(1, '11. Activities');
@@ -253,10 +297,11 @@ L([
 ]);
 
 H(1, '14. Technical architecture');
-P('The game is plain JavaScript in classic script tags sharing one global scope, so it runs from a double-clicked `index.html` with no server and no build step on Linux or Windows. Google Fonts load when online and fall back to system fonts when offline.');
+P('The game is plain JavaScript in classic script tags sharing one global scope, so it runs from a double-clicked `index.html` with no server and no build step on Linux or Windows. The UI font is Alegreya Sans, self-hosted in `fonts/` under the SIL Open Font License, so the game needs no network connection. Its figures are old-style and set slightly larger.');
 T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
-  'data.js': 'Utilities, seeded RNG, and all content tables: species, goods, economies, hulls, weapons, upgrades, facilities, roles, world types, events, lore',
-  'universe.js': 'Galaxy, system and settlement generation; positions; news and lightlag; war state; markets; contract boards; new game',
+  'data.js': 'Utilities, seeded RNG, and all content tables: star classes, galaxy types and ages, generation options, alignments, species archetypes, goods, economies, hulls, weapons, upgrades, facilities, roles, world types, events, lore',
+  'galaxy.js': 'The 3D galaxy density model, lazy cells of gated systems, gate classes and links, graph searches and lightlag',
+  'universe.js': 'Species, organisations and politics; system, peoples and settlement generation; gate placement and condition; positions; news; war state; markets; contract boards; new game',
   'flight.js': 'Player stats; entering systems; NPC spawning and AI; hostility; weapons and damage; etiquette; hailing; scanning; mining; the daily simulation',
   'render.js': 'Canvas rendering of space, bodies, ships and effects; HUD; minimap; gate map',
   'ui.js': 'HTML overlays: docking tabs, landing, derelicts, death, map side panel, console, menu, help, intro',
@@ -264,22 +309,23 @@ T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
 }[f] || '']), [3, 1.5, 12.5], 'Source files.');
 H(2, '14.1 State');
 L([
-  '`U`, the universe, is rebuilt from the seed whenever needed and never saved: systems, gate links, the lightlag and hop matrices, locations.',
+  '`U`, the universe, is rebuilt from the generation settings whenever needed and never saved. Nothing is generated up front: cells, systems, organisations and graph searches are computed on demand and cached, with caches trimmed as the player travels.',
   '`G`, the game state, is everything that changes, saved as JSON: day, player ship and cargo, events, what the player and each system have been told, market stocks, remembered prices, visits, surveys, contracts, standing, codex and log. A save is typically 40–60 KB.',
   '`F`, the flight state, is transient: NPCs, shots, particles, pickups, asteroids. Entering a system regenerates it.',
   'Market stocks and the news reach of every system are evaluated lazily from timestamps, so the whole galaxy keeps "running" while only the player\'s system is simulated.',
 ]);
 
 H(1, '15. Testing');
-P(`The game has an automated test system that runs on Debian with tools already installed (Node, Firefox, Python 3) and no packages. One command, \`./run-tests.sh\`, runs everything and exits with a failure code if anything breaks; \`--quick\` skips screenshots and \`--soak\` adds long randomized sessions.`);
+P(`The tests are built from standard libraries, each doing one job: Cucumber runs stories written in Gherkin, jsdom gives the game a real DOM inside Node, Playwright drives headless Firefox for the screenshots, and Node's own test runner checks low-level invariants. \`./docker-test.sh\` runs everything in a container that has exactly those tools, and exits with a failure code if anything breaks; \`--quick\` skips the photographs, and \`--soak\` adds the long haul.`);
+P(`The high-level tests read like plot summaries: "Tomas has cast off from the capital. When a famine breaks out in his home system, the home system knows of it at once, but the system with the longest lightlag within six jumps has not heard." Each line of a story plays the real game the way a person would, pressing keys, clicking buttons and running real frames of the main loop, and a gate crossing takes its days in a story just as it does in play.`);
 T(['Layer', 'What it does', 'Size'], [
   ['Syntax', 'Every script parses; every script index.html loads exists', 'All JS files'],
-  ['Logic', 'Loads the real game files into a Node VM with a stub browser and drives them directly. Covers generation invariants across seeds, pricing, lightlag delays, wars and peace, contracts, bounties, each species\' etiquette, hailing, reputation, death, crew upkeep, landing tolerance, derelicts, save/load and routing', `${testCount} tests`],
-  ['UI sweep', 'Renders every tab at every dockable location in two galaxies, plus every console, map and menu view, and fails on visible "undefined", "NaN" or "[object Object]"', 'Hundreds of screens'],
-  ['Soak', 'Random flying, fighting, docking and jumping across 25 systems per seed, checking for exceptions, NaN state and runaway entity counts', '3 seeds (10 with --soak)'],
-  ['Screenshots', 'Headless Firefox with a throwaway profile drives the real page into named scenarios. A green marker means the scenario finished; any error paints a red banner. A stdlib-only PNG decoder checks for the marker, the banner and blank images, and the run writes a contact sheet', `${scenCount} scenarios, including phone width`],
-], [2.6, 11, 3.4], 'Test layers.');
-P('The suite was checked against deliberately planted bugs: breaking the lightlag rule failed three logic tests, and making the market screen throw failed the UI sweep and its screenshot. Building it also caught a real defect: the player\'s faction tag was overwriting their list of installed facilities.');
+  ['Unit tests (node:test)', 'Generation invariants across seven kinds of galaxy, market pricing for every good, and the test harness itself', `${testCount} tests`],
+  ['Stories (Cucumber, jsdom)', 'Lightlag and the news, gates, markets, outfitting, contracts, crew upkeep, other minds, insurance, landings and derelicts, saved careers, world generation, the shape of whole galaxies, and an inspector who opens every screen at every port within five jumps in two galaxies, failing on visible "undefined", "NaN" or "[object Object]"', `${storyCount} scenarios in ${features.length - 1} features`],
+  ['The long haul', 'A restless captain flies at random through 25 systems in each of three galaxies, thrusting, firing, hailing, scanning, docking, dying and jumping, checking for exceptions, NaN state and runaway entity counts', '3 galaxies (10 with --soak, 60 systems each)'],
+  ['Screens (Cucumber, Playwright)', 'Short stories played in headless Firefox and photographed. A picture passes when its story finished without an error, the screen shows no "undefined" or "NaN" and the picture is not blank; the run writes a contact sheet', `${scenCount} screens, including phone width`],
+], [3.4, 10.2, 3.4], 'Test layers.');
+P('The suite was checked against deliberately planted bugs: breaking the lightlag rule failed five of the news stories, and making the market screen throw failed eleven stories, among them the inspector\'s tour, the market screenshots and every long haul. Writing the stories also turned up real defects: a new career knows its starting news on day 0 and, because the day is stored as the time it heard, treats that news as never heard (it is missing from the news console and arrives a second time on day 1); a new captain in some galaxies starts docked at a habitat their crew cannot enter; and most stations that circle a moon swing inside the moon\'s planet for part of each orbit. An earlier version of the suite caught the player\'s faction tag overwriting their list of installed facilities.');
 
 H(1, '16. Known gaps and next steps');
 T(['Area', 'Current state', 'Possible next step'], [
@@ -297,8 +343,10 @@ T(['Area', 'Current state', 'Possible next step'], [
 H(1, 'Appendix A. Parameter reference');
 T(['Parameter', 'Value'], [
   ['Real seconds per game day (flight)', D.DAY_SEC],
-  ['Gate ring radius', `${cr(D.GATE_R)} units`],
-  ['Gate link lightlag', '`round(map distance / 17) + 2` days'],
+  ['Gate distance from star', `≥ 2 AU × max(1, √mass) × class factor + star radius; 1 AU = ${cr(D.AU)} units`],
+  ['Gate link lightlag', '`round(2 + ly × {1.05, 1.25, 1.5})` days by gate class'],
+  ['Lightlag search', `exact up to ${D.LAG_MAX} days, estimated beyond`],
+  ['Transit ward', `${cr(D.WARD.price)} cr, up to ${D.WARD.max}; prevents total loss below 55% condition`],
   ['New event interval', '1.2–3 days'],
   ['Pre-game news history', '70 days'],
   ['Docking', 'relative speed ≤ 170, within 110 of the surface (gates 170)'],
@@ -307,7 +355,7 @@ T(['Parameter', 'Value'], [
   ['Power capacity and recharge', '100 + 40 × reactor, 18 + 9 × reactor per second'],
   ['Engines', '+12% thrust and top speed per level'],
   ['Radar and scan range', '2,600 + 700 × sensor level; 380 + 160 × sensor level'],
-  ['Starting position', '3,000 cr, Wren Skiff, pulse laser, one deckhand, human capital'],
+  ['Starting position', '3,000 cr, Wren Skiff, Pulse Laser, one Deckhand, human capital'],
   ['Hostile threshold', 'standing below −30'],
   ['Death deductible', '12% of hull price'],
   ['Expedition cooldown', '20 days per world'],
@@ -372,4 +420,4 @@ console.log(`wrote ${out}: ${tab} tables, ${fig} figures, ${(xml.length / 1024).
 try {
   require('child_process').execFileSync('soffice', ['--headless', '--convert-to', 'odt', out, '--outdir', __dirname], { stdio: 'pipe', timeout: 120000 });
   fs.unlinkSync(out); console.log('converted to ' + out.replace(/\.fodt$/, '.odt'));
-} catch (e) { console.log('soffice not available: open the .fodt directly in LibreOffice/OpenOffice'); }
+} catch (e) { console.log(`soffice not available: open the .fodt in LibreOffice, or convert it with\n  soffice --headless --convert-to odt --outdir docs docs/${path.basename(out)}`); }

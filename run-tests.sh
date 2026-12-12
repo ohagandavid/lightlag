@@ -1,74 +1,86 @@
 #!/usr/bin/env bash
-# Lightlag test runner. Needs node (>= 18) and, for screenshots, firefox + python3.
-#   ./run-tests.sh            syntax + logic tests + screenshot checks
-#   ./run-tests.sh --quick    syntax + logic tests only (a few seconds)
-#   ./run-tests.sh --soak     also a long randomized soak over 10 galaxies
-#   ./run-tests.sh --shots    screenshot checks only
-#   ./run-tests.sh --only market,map   just these screenshot scenarios
-# Results: tests/out/ (unit.log, *.png, index.html contact sheet). Exit code 0 = all passed.
+# Lightlag test runner. ./docker-test.sh runs it in a container that has everything it needs;
+# to run it directly you need node >= 20.19 and `npm ci` (and `npx playwright install firefox`
+# for the screens).
+#   ./run-tests.sh                    syntax, unit tests, stories, screens photographed in Firefox
+#   ./run-tests.sh --quick            syntax, unit tests, stories (screens staged in jsdom, no pictures)
+#   ./run-tests.sh --soak             also the long haul: 10 galaxies, 60 systems each
+#   ./run-tests.sh --shots            the screens only
+#   ./run-tests.sh --only market,map  just these screens
+#   ./run-tests.sh --story <text>     just the stories whose scenario name matches <text> (a regex)
+# Results: tests/out/ (unit.log, stories.html, screens.html, <screen>.png and .json, index.html
+# contact sheet). Exit code 0 = all passed.
 set -u
 cd "$(dirname "$0")"
 ROOT=$PWD OUT=$ROOT/tests/out
-QUICK=0 SOAK=0 SHOTS_ONLY=0 ONLY=""
+QUICK=0 SOAK=0 SHOTS_ONLY=0 ONLY="" STORY=""
 while [ $# -gt 0 ]; do case $1 in
-  --quick) QUICK=1 ;; --soak) SOAK=1 ;; --shots) SHOTS_ONLY=1 ;; --only) ONLY=$2; shift ;;
-  -h|--help) sed -n '2,9p' "$0"; exit 0 ;; *) echo "unknown option $1"; exit 2 ;; esac; shift; done
+  --quick) QUICK=1 ;; --soak) SOAK=1 ;; --shots) SHOTS_ONLY=1 ;; --only) ONLY=$2; shift ;; --story) STORY=$2; shift ;;
+  -h|--help) sed -n '2,12p' "$0"; exit 0 ;; *) echo "unknown option $1"; exit 2 ;; esac; shift; done
+[ -n "$ONLY" ] && SHOTS_ONLY=1
 mkdir -p "$OUT"
 B=$'\e[1m' G=$'\e[32m' R=$'\e[31m' Y=$'\e[33m' N=$'\e[0m'
 [ -t 1 ] || { B= G= R= Y= N=; }
 FAILS=()
 step() { printf '\n%s== %s ==%s\n' "$B" "$1" "$N"; }
+CUKE=cucumber-js; [ -x node_modules/.bin/cucumber-js ] && CUKE=node_modules/.bin/cucumber-js
+command -v "$CUKE" >/dev/null || { echo "${R}cucumber-js not found${N}: run npm ci, or use ./docker-test.sh"; exit 2; }
 
 if [ $SHOTS_ONLY = 0 ]; then
   step "Syntax"
-  ok=1; for f in js/*.js tests/*.js tests/unit/*.js tests/visual/*.js; do
+  ok=1; for f in js/*.js tests/*.js tests/unit/*.js tests/stories/*.js tests/stories/*/*.js cucumber.js docs/*.js; do
     node --check "$f" 2>"$OUT/syntax.err" || { ok=0; echo "${R}FAIL${N} $f"; cat "$OUT/syntax.err"; FAILS+=("syntax: $f"); }
   done; [ $ok = 1 ] && echo "${G}ok${N} all scripts parse"
   # every script the page loads must exist
   for s in $(grep -o 'src="js/[^"]*"' index.html | cut -d'"' -f2); do [ -f "$s" ] || { echo "${R}FAIL${N} index.html loads missing $s"; FAILS+=("missing $s"); }; done
 
-  step "Logic tests"
-  export SOAK_SEEDS=${SOAK_SEEDS:-1,2,3} SOAK_JUMPS=${SOAK_JUMPS:-25}
-  [ $SOAK = 1 ] && export SOAK_SEEDS=1,2,3,4,5,6,7,8,9,10 SOAK_JUMPS=60
-  node --test --test-reporter=spec tests/unit/ >"$OUT/unit.log" 2>&1; rc=$?
-  grep -E '^[[:space:]]*(✔|✖)' "$OUT/unit.log" | grep -v 'failing tests' | sed -E 's/ \([0-9.]+ms\)$//' | awk '!seen[$0]++' \
-    | sed -e "s/✔/${G}✔${N}/" -e "s/✖/${R}✖${N}/"
-  if [ $rc != 0 ]; then
-    FAILS+=("logic tests")
-    echo; echo "${R}Failure details${N} (full log: tests/out/unit.log):"
-    sed -n '/failing tests:/,$p' "$OUT/unit.log" | grep -vE '^\s+at (node:|async |Test\.|process\.|new Promise)' | head -60
+  if [ -z "$STORY" ]; then
+    step "Unit tests"
+    node --test --test-reporter=spec tests/unit/ >"$OUT/unit.log" 2>&1; rc=$?
+    grep -E '^[[:space:]]*(✔|✖)' "$OUT/unit.log" | grep -v 'failing tests' | sed -E 's/ \([0-9.]+ms\)$//' | awk '!seen[$0]++' \
+      | sed -e "s/✔/${G}✔${N}/" -e "s/✖/${R}✖${N}/"
+    if [ $rc != 0 ]; then
+      FAILS+=("unit tests")
+      echo; echo "${R}Failure details${N} (full log: tests/out/unit.log):"
+      sed -n '/failing tests:/,$p' "$OUT/unit.log" | grep -vE '^\s+at (node:|async |Test\.|process\.|new Promise)' | head -60
+    fi
   fi
-  [ $QUICK = 1 ] && SKIP_SHOTS=1
+
+  step "Stories"
+  # a full run photographs the screens in Firefox below, so here they run only in a quick run
+  tags='not @long'; [ $QUICK = 0 ] && [ -z "$STORY" ] && tags='not @long and not @screen'
+  args=(--profile stories --tags "$tags"); [ -n "$STORY" ] && args+=(--name "$STORY")
+  "$CUKE" "${args[@]}" || FAILS+=("stories (report: tests/out/stories.html)")
+  if [ $SOAK = 1 ]; then
+    step "The long haul"
+    "$CUKE" --profile soak || FAILS+=("the long haul (report: tests/out/soak.html)")
+  fi
 fi
 
-if [ "${SKIP_SHOTS:-0}" = 0 ]; then
-  step "Screenshots"
-  if ! command -v firefox >/dev/null || ! command -v python3 >/dev/null; then
-    echo "${Y}skipped${N}: needs firefox and python3"
+if [ $QUICK = 0 ] && [ -z "$STORY" ]; then
+  step "Screens"
+  if ! node -e "process.exit(require('fs').existsSync(require('playwright').firefox.executablePath()) ? 0 : 1)" 2>/dev/null; then
+    echo "${Y}skipped${N}: needs Playwright's Firefox (npx playwright install firefox, or use ./docker-test.sh)"
   else
-    # build the scenario page from the real index.html so it never drifts
-    sed -e 's#href="style.css"#href="../../style.css"#' -e 's#src="js/#src="../../js/#g' \
-        -e 's#</body>#<script src="../visual/scenarios.js"></script></body>#' index.html >"$OUT/shot.html"
-    SCEN="intro help fly combat belt planet cylinder gate transit overview market market@420x860 cantina jobs yard outfit services alien tether map map@900x700 console codex news land derelict death menu"
-    [ -n "$ONLY" ] && SCEN=$(echo "$ONLY" | tr , ' ')
-    PROFILE=$(mktemp -d); trap 'rm -rf "$PROFILE"' EXIT
-    rows=""
-    for sc in $SCEN; do
-      size=1400x850; [[ $sc == *@* ]] && size=${sc#*@}
-      file="$OUT/${sc/@/_}.png"; rm -f "$file"
-      timeout 90 firefox --headless --no-remote --profile "$PROFILE" --window-size="${size/x/,}" \
-        --screenshot "$file" "file://$OUT/shot.html#$sc" >/dev/null 2>&1
-      res=$(python3 tests/visual/check_png.py "$file"); st=$?
-      if [ $st = 0 ]; then printf '%s✔%s %-18s %s\n' "$G" "$N" "$sc" "${res#PASS }"; cls=ok
-      else printf '%s✖%s %-18s %s\n' "$R" "$N" "$sc" "${res#FAIL }"; FAILS+=("screenshot $sc"); cls=bad; fi
-      rows+="<figure class=$cls><img src=\"${sc/@/_}.png\" loading=lazy><figcaption><b>$sc</b> ${res}</figcaption></figure>"
-    done
-    cat >"$OUT/index.html" <<EOF
-<!DOCTYPE html><meta charset=utf-8><title>Lightlag screenshots</title>
+    names=$(grep -oE '^ +@[a-z0-9-]+' tests/stories/screens.feature | tr -d ' @')
+    tags='@screen'
+    if [ -n "$ONLY" ]; then names=$(echo "$ONLY" | tr , ' '); tags="@screen and ($(echo "$ONLY" | sed -e 's/[a-z0-9-]*/@&/g' -e 's/,/ or /g'))"; fi
+    for n in $names; do rm -f "$OUT/$n.png" "$OUT/$n.json"; done
+    "$CUKE" --profile screens --tags "$tags" || FAILS+=("screens (report: tests/out/screens.html)")
+    # contact sheet of every photograph, in the order of screens.feature
+    node - "$OUT" tests/stories/screens.feature >"$OUT/index.html" <<'EOF'
+const fs = require('fs'), path = require('path'), [out, feature] = process.argv.slice(2);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const names = [...fs.readFileSync(feature, 'utf8').matchAll(/^ +@([a-z0-9-]+)/gm)].map(m => m[1]);
+const figs = names.filter(n => fs.existsSync(path.join(out, n + '.json'))).map(n => {
+  const r = JSON.parse(fs.readFileSync(path.join(out, n + '.json'), 'utf8'));
+  return `<figure class=${r.ok ? 'ok' : 'bad'}><a href="${n}.png"><img src="${n}.png" loading=lazy></a><figcaption><b>${n}</b> ${esc(r.scenario)} (${r.width}×${r.height})${r.problems.map(p => `<br>${esc(p)}`).join('')}</figcaption></figure>`;
+});
+console.log(`<!DOCTYPE html><meta charset=utf-8><title>Lightlag screens</title>
 <style>body{background:#0b0d18;color:#dde;font:15px system-ui;margin:20px}figure{display:inline-block;margin:8px;width:460px;vertical-align:top}
 img{width:100%;border:3px solid #2a3;border-radius:6px}.bad img{border-color:#e33}.bad figcaption{color:#f88}figcaption{font-size:13px}</style>
-<h1>Lightlag screenshots</h1><p>$(date). Green border = passed the automatic check. Red = failed. Click an image to open it full size.</p>
-$(echo "$rows" | sed 's#<img src="\([^"]*\)"#<a href="\1"><img src="\1"#g; s#</figcaption>#</figcaption></a>#g')
+<h1>Lightlag screens</h1><p>${new Date().toString()}. Green border: the scenario passed. Red: it failed. Click a picture to open it full size.</p>
+${figs.join('\n')}`);
 EOF
     echo "Contact sheet: file://$OUT/index.html"
   fi

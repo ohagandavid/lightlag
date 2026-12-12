@@ -48,36 +48,39 @@ function setDifficulty(d) {
 }
 
 // ================= save / load =================
-const SAVE_KEY = 'lightlag.save.v1';
+const SAVE_KEY = 'lightlag.save.v2'; // v1 saves came from the old fixed 56-star generator
 function autosave(loud) {
   if (!G || F.dead) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); if (loud) UI.toast('Game saved.'); }
   catch (e) { if (loud) UI.toast('This browser won\'t keep saves here. Use Export in the menu instead.'); }
 }
 function applySave(g) {
-  if (!g || !g.seed || !g.p) throw new Error('bad save');
-  U = genUniverse(g.seed); G = g;
-  const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [] };
+  if (!g || !g.p || g.v !== 2 || !g.gen) throw new Error('bad save');
+  genUniverse(g.gen); G = g;
+  const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {} };
+  if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0;
   for (const k in d) if (G[k] == null) G[k] = d[k];
   G.mode = 'fly'; F.dead = false; F.msgs = [];
   const x = G.p.x, y = G.p.y, a = G.p.a;
   enterSystem(G.sys);
   G.p.x = x; G.p.y = y; G.p.a = a; G.p.vx = 0; G.p.vy = 0; G.p.cd = [];
   syncP();
-  msg(`Welcome back, captain. Day ${G.day.toFixed(1)}, ${U.sys[G.sys].name}.`, '#9cf');
+  msg(`Welcome back, captain. Day ${G.day.toFixed(1)}, ${SYS(G.sys).name}.`, '#9cf');
 }
 function loadGame() {
   try { const t = localStorage.getItem(SAVE_KEY); if (!t) return false; applySave(JSON.parse(t)); return true; }
   catch (e) { UI.toast('Could not load the save.'); return false; }
 }
-function startNew(seed) {
-  const st = newGame(seed);
+function startNew(cfgOrSeed) {
+  const st = newGame(cfgOrSeed);
   UI.close();
   F.msgs = []; F.dead = false;
   enterSystem(G.sys);
   const p = locPos(st, G.day); P.x = p.x + 200; P.y = p.y; syncP();
   G.p.hands = 1;
-  msg(`Day 0. ${U.sys[G.sys].name}, heart of the ${SP.human.polity}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
+  const g = U.gal;
+  msg(`Day 0. ${SYS(G.sys).name}, heart of the ${SP.human.polity}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
+  msg(`A ${GALAGE[g.cfg.age].n.toLowerCase()} ${GALTYPE[g.cfg.type].n.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
   msg('Dock (E) to trade, find contracts, and hear the news. Press M for the gate map, I for your ship.', '#9cf');
   UI.dock(st);
 }
@@ -101,6 +104,18 @@ addEventListener('keydown', e => {
   }
   if (UI.open === 'dock' && /^Digit[1-7]$/.test(e.code)) { const b = $panel.querySelectorAll('.tabs button')[+e.code.slice(5) - 1]; if (b) b.click(); return; }
   if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
+  if (G.mode === 'map' && !UI.open) {
+    if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
+    const rot = { ArrowLeft: [-0.03, 0], KeyA: [-0.03, 0], ArrowRight: [0.03, 0], KeyD: [0.03, 0], ArrowUp: [0, -0.02], KeyW: [0, -0.02], ArrowDown: [0, 0.02], KeyS: [0, 0.02] }[e.code];
+    if (rot) { // holding a key speeds up: each repeat adds to the gain, up to 4x
+      if (!e.repeat) MAP.holdN = 0;
+      const g = 1 + Math.min(3, 0.15 * (MAP.holdN = (MAP.holdN || 0) + 1));
+      MAP.yaw += rot[0] * g; MAP.pitch = clamp(MAP.pitch + rot[1] * g, 0, Math.PI / 2);
+    }
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') { MAP.goal = null; MAP.u = clamp(MAP.u + 0.08, 0, 1); }
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') { MAP.goal = null; MAP.u = clamp(MAP.u - 0.08, 0, 1); }
+    return;
+  }
   if (e.code === 'KeyI' && (G.mode === 'fly' || UI.open === 'ship')) { UI.open === 'ship' ? UI.close() : UI.ship('ship'); return; }
   if (UI.open || G.mode !== 'fly' || F.dead) { INPUT.k = {}; return; }
   INPUT.k[e.code] = true;
@@ -109,6 +124,7 @@ addEventListener('keydown', e => {
     case 'KeyE': interact(); break;
     case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else msg('No gate in range.', '#889'); break; }
     case 'KeyH': hail(); break;
+    case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist on: gates marked.' : 'Gravitic assist off. Good luck finding the gates.', '#9cf'); break;
     case 'KeyC': scanStart(); break;
     case 'Tab': cycleTarget(false); break;
     case 'KeyR': cycleTarget(true); break;
@@ -121,16 +137,35 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { INPUT.k[e.code] = false; });
 addEventListener('blur', () => { INPUT.k = {}; INPUT.mdown = false; });
-cv.addEventListener('mousemove', e => { INPUT.mx = e.clientX; INPUT.my = e.clientY; if (G && G.mode === 'map') { MAP.hover = mapPick(e.clientX, e.clientY); } });
+cv.addEventListener('mousemove', e => {
+  INPUT.mx = e.clientX; INPUT.my = e.clientY;
+  if (G && G.mode === 'map') {
+    const d = MAP.drag;
+    if (d) {
+      // turn by each move, faster the quicker the pointer moves (up to 3x), so fine aiming stays slow
+      const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+      const ex = e.clientX - d.lx, ey = e.clientY - d.ly; d.lx = e.clientX; d.ly = e.clientY;
+      const gx = 1 + 2 * Math.min(1, Math.abs(ex) / 30), gy = 1 + 2 * Math.min(1, Math.abs(ey) / 30);
+      MAP.yaw += ex * MAP.sens * gx; MAP.pitch = clamp(MAP.pitch + ey * MAP.sens * 0.75 * gy, 0, Math.PI / 2);
+    }
+    else MAP.hover = mapPick(e.clientX, e.clientY);
+  }
+});
 cv.addEventListener('mousedown', e => {
   initAudio();
   if (!G) return;
-  if (G.mode === 'map') { const s = mapPick(e.clientX, e.clientY); if (s != null) { MAP.sel = s; UI.mapSide(); } return; }
+  if (G.mode === 'map') { MAP.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; return; }
   if (e.button === 0 && G.mode === 'fly' && !UI.open) INPUT.mdown = true;
 });
-addEventListener('mouseup', () => { INPUT.mdown = false; });
+addEventListener('mouseup', e => {
+  INPUT.mdown = false;
+  if (G && G.mode === 'map' && MAP.drag) { const d = MAP.drag; MAP.drag = null; if (!d.moved && MAP.u > 0.5) { const s = mapPick(e.clientX, e.clientY); if (s != null) { MAP.sel = s; UI.mapSide(); } } }
+});
 cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('wheel', e => { if (G && G.mode === 'fly') { CAM.z = clamp(CAM.z * (e.deltaY > 0 ? 0.9 : 1.1), 0.2, 1.6); e.preventDefault(); } }, { passive: false });
+cv.addEventListener('wheel', e => {
+  if (G && G.mode === 'fly') { CAM.z = clamp(CAM.z * (e.deltaY > 0 ? 0.9 : 1.1), 0.2, 1.6); e.preventDefault(); }
+  else if (G && G.mode === 'map') { MAP.goal = null; MAP.u = clamp(MAP.u + (e.deltaY > 0 ? -0.05 : 0.05), 0, 1); e.preventDefault(); }
+}, { passive: false });
 
 // ================= loop =================
 let last = performance.now();
@@ -138,7 +173,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   try {
     if (G && U) {
-      const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro';
+      const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro' || UI.open === 'gate';
       if (G.mode === 'fly' && !paused) updateFlight(dt);
       if (G.mode === 'map') drawMap();
       else { drawWorld(); if (G.mode === 'fly') { drawHUD(); drawTransit(); } }

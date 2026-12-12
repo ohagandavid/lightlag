@@ -2,45 +2,109 @@
 
 Like the rest of Lightlag, this test system was generated entirely by Claude (Anthropic's AI model) in Claude Code.
 
-Run everything from the project folder:
+The high-level tests are stories: short plot summaries of a captain's career, written in
+Gherkin and played against the real game.
 
-    ./run-tests.sh            # syntax, logic tests, screenshot checks (~3 min)
-    ./run-tests.sh --quick    # syntax and logic tests only (~10 s)
-    ./run-tests.sh --soak     # adds a long randomized soak over 10 galaxies
-    ./run-tests.sh --shots    # screenshots only
-    ./run-tests.sh --only market,map
+```gherkin
+Scenario: A captain who leaves at once arrives ahead of the news
+  Given Tomas carries plenty of food and 3 transit wards
+  And he has cast off from the capital
+  And he waits at the gate where a ship most outruns the news within four jumps
+  When news breaks there and he jumps at once
+  Then he arrives before the news does
+  And the news catches up with him only once the gap has passed
+```
 
-Exit code 0 means everything passed. Output lands in `tests/out/`:
-`unit.log` (full logic test log), one PNG per scenario, and `index.html`,
-a contact sheet with every screenshot (green border = passed).
+## Running them
 
-Needs: Docker only, via `./docker-test.sh` (same options; see `.devcontainer/`). Or locally: `node` 18+ (Debian 13 ships 20), `firefox` and `python3` for screenshots.
-No npm packages.
+Run everything from the project folder, in the test container (Docker is the only thing
+the host needs):
 
-## What's checked
+    ./docker-test.sh                  # syntax, unit tests, stories, screens photographed in Firefox (~1.5 min)
+    ./docker-test.sh --quick          # syntax, unit tests, stories; screens staged without pictures (~1 min)
+    ./docker-test.sh --soak           # adds the long haul: 10 galaxies, 60 systems each
+    ./docker-test.sh --shots          # the screens only
+    ./docker-test.sh --only market,map
+    ./docker-test.sh --story "news"   # just the stories whose scenario name matches (a regex)
 
-- **Syntax**: every script parses; every script `index.html` loads exists.
-- **Logic** (`tests/unit/`, Node's built-in test runner): the real game files run in a
-  VM with a stub DOM (`tests/harness.js`). Covers galaxy generation for several seeds,
-  markets, lightlag news delays, wars and peace, contracts, bounties, etiquette for each
-  species, hailing, reputation, death and respawn, crew upkeep, landing tolerance,
-  derelicts, save/load/export, routing, and a render of every screen at every dockable
-  location that fails on visible `undefined`, `NaN` or `[object Object]`.
-  `soak.test.js` flies, fights, docks and jumps at random, checking for crashes,
-  NaN state and runaway entity counts.
-- **Screenshots** (`tests/visual/`): `run-tests.sh` builds `tests/out/shot.html` from
-  `index.html`, and `scenarios.js` drives the real game into each named state in
-  headless Firefox (with a throwaway profile, so your open Firefox is untouched).
-  On success the page shows a green square bottom-right; any error paints a red banner.
-  `check_png.py` checks for both and for blank images, so a person only needs to look
-  at the contact sheet for judgment calls (layout, looks).
+`./run-tests.sh` takes the same options outside the container, after `npm ci` (and
+`npx playwright install firefox` for the screens). Exit code 0 means everything passed.
+Output lands in `tests/out/`: `stories.html` and `screens.html` (Cucumber's reports, with
+every step), `unit.log`, one PNG per screen with a `.json` verdict beside it, and
+`index.html`, a contact sheet of every screen (green border = passed).
 
-Tests are reproducible: set `TEST_SEED=n` to change the in-game randomness, and
-`SOAK_SEEDS=1,2,3 SOAK_JUMPS=25` to tune the soak.
+Runs are reproducible: `TEST_SEED=n` changes the in-game randomness, and `SOAK_JUMPS=n`
+changes how many systems each restless captain crosses in the long haul.
 
-## Adding tests
+## The libraries
 
-- Logic: add a `*.test.js` in `tests/unit/`. `load()` gives a fresh game; `g.run(code)`
-  evaluates code inside it and returns plain data.
-- Screenshot: add a function to the `S` table in `tests/visual/scenarios.js` and its
-  name to `SCEN` in `run-tests.sh` (append `@WxH` for another window size).
+| Library | Job |
+| --- | --- |
+| [Cucumber](https://github.com/cucumber/cucumber-js) (`@cucumber/cucumber`) | Runs the stories in `tests/stories/*.feature` |
+| [jsdom](https://github.com/jsdom/jsdom) | A standard DOM in Node: `index.html` is parsed for real and its scripts run in order |
+| [Playwright](https://playwright.dev) | Drives headless Firefox for the screens and photographs them |
+| `node:test` and `node:assert` | Node's own test runner, for the low-level invariants in `tests/unit/` |
+
+Versions are pinned in `package-lock.json`, and all of them run on Node 20, the Node that
+Debian 13 ships and the test container uses.
+
+## How a story plays the game
+
+`tests/harness.js` loads the game into jsdom. It stubs only what jsdom lacks: canvas
+drawing accepts any call, and the clock stands still until a test runs frames.
+`requestAnimationFrame` queues the game's main loop, and `__frames(n)` runs it n times.
+`Math.random` is seeded, so a story plays out the same way every time. Firefox gets the
+same clock and seed, so a screen looks the same on every run.
+
+Each scenario gets a fresh game page. Step definitions in `tests/stories/steps/` reach into
+it with `this.play(fn, ...args)`. The source of `fn` runs inside the page, next to the
+game's globals, and the arguments and result travel as JSON. Helpers for playing like a
+person live in the page as `STORY` (`tests/stories/page/story.js`):
+
+- `press`, `hold`, `click`, `type`: keys, buttons and text boxes.
+- `frames`, `framesUntil`, `days`: time.
+- `dockAt`, `lineUpFor`, `jumpTo`, `visit`: places.
+- `breakNews`, `near`: things happening.
+- `slips`: finds "undefined", "NaN" and the like on screen.
+
+Travel takes its real gate days in a story, as it does in play.
+
+## Adding a story
+
+1. Write it in a `.feature` file in `tests/stories/`. Name a captain and a galaxy
+   ("Given Ilse Varga, a new captain in galaxy 21"), then say what happens, in the words a
+   player would use.
+2. Run it: `./docker-test.sh --story "<scenario name>"`. Cucumber prints a ready-to-fill
+   snippet for every step it doesn't know yet.
+3. Add the missing steps to the file in `tests/stories/steps/` that fits, or a new one.
+   Steps play the game through `this.play()` and check with `node:assert`.
+
+These words are already understood (`tests/stories/support/params.js`):
+
+| Word | Matches |
+| --- | --- |
+| `{captain}` | The captain's name, full or first, or a pronoun: she, he, they |
+| `{inventory}` | Lists like "5,000 credits, 40 crates of food staples and 3 transit wards" |
+| `{good}` | A good, by its name in the game |
+| `{hull}` | A hull, by its name in the game |
+| `{species}` | A species, by its name in the game |
+| `{shape}` | A galaxy's age and type, such as "ancient barred spiral" |
+| `{stars}` | A number of stars, such as "a trillion" or "100 thousand" |
+| `{key}` | A key, such as J, Escape or 2 |
+| `{amount}` | A number, commas allowed |
+
+A story name that is not the captain's is caught as a mistake.
+
+## Adding a screen
+
+Add a scenario to `tests/stories/screens.feature` with a tag that names the picture
+(`@market`), set the scene, and end with `Then the screen reads cleanly`. To use another
+window size, start with `Given a 420 by 860 pixel window`. The picture lands in
+`tests/out/<tag>.png`. `--quick` stages every screen in jsdom without taking pictures.
+
+## Adding a unit test
+
+Some checks are about the code rather than a career, such as an invariant over every good
+or every galaxy type. Put those in a `*.test.js` file in `tests/unit/`. There, `load()`
+gives a fresh game, `g.run(code)` evaluates code in it, and `g.play(fn, ...args)` runs a
+function in it.

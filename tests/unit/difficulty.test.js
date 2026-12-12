@@ -32,8 +32,9 @@ test('easy and hard move each lever the right way', () => {
   const at = lvl => g.run(`(() => { setDifficulty('${lvl}'); const l = locById(G.p.lastDock), gd = goodsAt(l)[0];
     ACT.undock(); G.p.armor = null; G.p.shield = null; syncP(); P.shield = 0; const a0 = P.armor;
     damage(P, 10, { sm: 1, am: 1 }, null); const lost = a0 - P.armor;
-    // raider presence on arrival, averaged over many entries into a pirate-heavy system
-    const s = U.sys.reduce((a, b) => b.pirate > a.pirate ? b : a); let raiders = 0;
+    // raider presence on arrival, averaged over many entries into a pirate-heavy system nearby: the worst
+    // one where even Hard leaves a raid short of certain (raider dens, at a chance of 1, are always raided)
+    const s = nearSystems(8, 300).filter(x => x.pirate * DIFFICULTY.hard.raiders < 1).reduce((a, b) => b.pirate > a.pirate ? b : a); let raiders = 0;
     for (let i = 0; i < 300; i++) { enterSystem(s.id); raiders += F.ents.filter(e => e.fac === 'raider' && !e.bounty).length; }
     enterSystem(l.sys); UI.dock(l);
     return { lost, raiders, cost: deathCost(), sell: sellPrice(l, gd), buy: priceOf(l, gd) }; })()`);
