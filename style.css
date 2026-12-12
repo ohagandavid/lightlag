@@ -108,3 +108,4 @@ dl.keys dt{font-weight:700;color:var(--acc)}
 #side ul.links li{padding:3px 0;border-bottom:1px solid rgba(160,180,230,.08)}
 #side ul.links small{display:block}
 dd small{display:block;opacity:.75}
+.cheat{display:flex;gap:8px;align-items:center}.cheat input{flex:1;min-width:0}#cheatout p{margin:6px 0 0}

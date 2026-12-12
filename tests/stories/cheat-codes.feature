@@ -9,7 +9,7 @@ Feature: Cheat codes
 
   Scenario: Money on demand
     When she enters the cheat code "credits 500000"
-    Then she has 500,000 credits
+    Then her purse holds 500,000 credits
     And her log says she cheated
 
   Scenario: Afford a large ship the honest way, with cheated money
