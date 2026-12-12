@@ -69,7 +69,8 @@ function regOrg(o) { if (!U.orgs[o.id]) U.orgs[o.id] = o; return U.orgs[o.id]; }
 function ORG(id) {
   if (U.orgs[id]) return U.orgs[id];
   try {
-    if (id.startsWith('g:')) politics(stub(id.slice(2).split(':')[0]));
+    if (id.startsWith('g:') && id.endsWith(':rime')) SYS(id.slice(2).split(':')[0]);
+    else if (id.startsWith('g:')) politics(stub(id.slice(2).split(':')[0]));
     else if (id.startsWith('l:')) SYS(id.split(':')[1]);
     else if (id[0] === 'E') { const [x, y, z] = id.slice(1).split(',').map(Number); empCell(x, y, z); }
     else if (id[0] === 'A') { const [x, y, z] = id.slice(1).split(',').map(Number); allyCell(x, y, z); }
@@ -272,9 +273,29 @@ function genSystem(a) {
   s.den = !!(s.clan && ORG(s.clan).home === s.id); if (s.den) s.pirate = 1;
   s.fauna = INHABITED.includes(s.status) ? r.range(0, 0.2) : r.range(0.2, 0.9);
   populate(s, r);
+  addRimehold(s);
   placeGates(s);
   s.locs.forEach((l, i) => { l.id = s.id + ':' + i; l.sys = s.id; l.idx = i; });
   return s;
+}
+
+// Cold company: some frozen rogue planets, with no sun to warm them, are home to a
+// cold-loving people living under the ice. Their own random stream keeps the rest of the
+// system exactly as it would be without them.
+const RIME_CHANCE = 0.5;
+const coldLoving = k => SP[k].home.includes('frozen') && SP[k].hab >= 2 && !SP[k].nodock;
+function addRimehold(s) {
+  if (!s.rogue || INHABITED.includes(s.status)) return;
+  const p = s.locs[0];
+  if (!p || !p.rogue || !['frozen', 'icegiant'].includes(p.kind)) return;
+  const r = RNG(hash32(stub(s.id).seed, 'rime'));
+  if (!r.chance(RIME_CHANCE)) return;
+  const sp = pickSpecies(stub(s.id), r, coldLoving);
+  if (!coldLoving(sp)) return;
+  const ag = rollAlign(r, 1.2, 0.5);
+  const org = regOrg({ id: 'g:' + s.id + ':rime', kind: 'govt', name: `${r.pick(['Deep Hold', 'Still Assembly', 'Rime Council', 'Long Night Moot'])} Of ${s.name}`, sp, ...ag, home: s.id, size: 'local', color: orgColorFor(r, sp), desc: `The cold-loving people living under the ice of the rogue planet ${s.name}.` });
+  mkSettle(p, org.id, sp, r, 'rimehold', r.pick(['research', 'mining']), { name: `${s.name} Ice-hold`, pop: r.int(2000, 90000), pops: [{ sp, share: 1, origin: 'natives' }] });
+  p.cold = true; s.orgs.push(org.id);
 }
 
 // Planets: zones scale with the star's luminosity; metallicity sets how many form.
@@ -640,7 +661,7 @@ function newGame(cfgOrSeed) {
   G = {
     v: 2, gen: U.cfg, seed: U.cfg.seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, wear: {}, mode: 'fly',
     jobs: [], route: [], rep: {}, grav: true,
-    codex: { human: 1 }, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
+    codex: { human: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
       credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
       cargo: { food: 12 }, crew: [], hands: 1, morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null

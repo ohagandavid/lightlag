@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX,
+const D = g.run(`({ RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
 // The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
@@ -196,6 +196,10 @@ L([
 ]);
 Note('Design intent: aggression in Lightlag is usually an accident between minds that cannot fully read each other. The tools that fix it (translators, linguists, knowledge) are investments rather than dialogue puzzles.');
 IMG('alien.png', 15, 'A Kesh brood-market cantina: the food is from the Kesh menu, some of it flagged "unfamiliar" for human crews.');
+H(2, '6.2 Cold company');
+P(`Rogue planets have no star, and most are empty. But ${pct(D.RIME_CHANCE)} of the frozen worlds and ice giants among them are home to a cold-loving people: the Vashti, or a generated species from frozen worlds whose habitat is hazard 2 or worse. They live in an **ice-hold** under the surface, run by their own small government, and the only way in is through the rogue planet's gate. They greet every captain who docks, but meet a stranger in person only aboard a **large-class** hull, the only kind with a hold big enough to chill into a hall for their envoys. Hosting them pays ${cr(D.COLD_PAY)} credits of first-contact data (half as much again with a science lab), raises standing with their government by ${D.COLD_REP} (and with the Vashti Lattice by a third of that), and writes the meeting into the codex. Each ice-hold receives a captain only once.`);
+Note('Design intent: a reason to own a big, slow ship beyond cargo space, and a destination at the far end of the gate network that rewards the long trip with a meeting rather than a market.');
+IMG('icehold.png', 15, 'Docked at a Vashti ice-hold on a rogue planet in an Atlas Freighter: the habitat is too cold to board, so trade goes through a tether, but the envoys will come aboard a large-class ship.');
 
 H(1, '7. Information and lightlag');
 H(2, '7.1 Events');
@@ -248,7 +252,8 @@ IMG('combat.png', 15, 'Combat with three raiders: target bracket and readout, ed
 H(1, '10. Ships, outfitting and crew');
 H(2, '10.1 Hulls');
 P(`${D.HULLS.length} hulls from ${Object.keys(D.CORPS).length} manufacturers. Each shipyard sells the hulls of its owner's corporations; concourses, cylinders and freeports also stock Halvorsen. The current hull trades in at 60% of its price, plus part of the cost of pods and quarters. Upgrade levels, weapons and facilities move to the new hull where they fit; anything that doesn't fit is sold at half price.`);
-T(['Hull', 'Maker', 'Price', 'Hull', 'Shield', 'Hold', 'Crew', 'Guns', 'Bays', 'Thrust', 'Speed', 'Env'], D.HULLS.map(h => [h.name, D.CORPS[h.corp].name, cr(h.price), h.armor, h.shield, h.cargo, `${h.crew} (${h.minCrew})`, h.ws, h.bays, h.acc, h.vmax, h.env]), [3.3, 3.3, 1.8, 1.2, 1.4, 1.3, 1.4, 1.2, 1.2, 1.4, 1.4, 1.0], 'Hulls. Crew is berths, with the minimum crew (including the captain) in brackets. The player starts in a Wren Skiff.');
+P(`Hulls come in three size classes, by length: **light** (under 16 m), **medium** (16 to 20 m) and **large** (over 20 m). Only a large-class hull can host the envoys of a cold-loving people (section 6.2).`);
+T(['Hull', 'Maker', 'Class', 'Price', 'Hull', 'Shield', 'Hold', 'Crew', 'Guns', 'Bays', 'Thrust', 'Speed', 'Env'], D.HULLS.map(h => [h.name, D.CORPS[h.corp].name, D.HCLASS[D.cls[h.id]], cr(h.price), h.armor, h.shield, h.cargo, `${h.crew} (${h.minCrew})`, h.ws, h.bays, h.acc, h.vmax, h.env]), [2.6, 2.6, 1.7, 1.6, 1.1, 1.5, 1.2, 1.3, 1.2, 1.2, 1.5, 1.4, 1.0], 'Hulls. Crew is berths, with the minimum crew (including the captain) in brackets. The player starts in a Wren Skiff.');
 Note('Special traits: the Hivewright Sclerite\'s chitin slowly heals hull damage; the Guild Pathfinder has extra sensor depth; the Lumen Drifter, Tidecaller and Pathfinder are rated for environment 2.');
 H(2, '10.2 Upgrades and power');
 T(['System', 'Effect per level', 'Mk 1', 'Mk 2', 'Mk 3', 'Mk 4', 'Mk 5'], Object.entries(D.UPG).map(([k, u]) => [u.name, u.desc, ...D.upg[k].map(cr)]), [3, 6, 1.6, 1.6, 1.6, 1.6, 1.6], 'Upgrade costs: base × (level + 1)^1.7.');

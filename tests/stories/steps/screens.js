@@ -55,6 +55,14 @@ When('{captain} travels/travel to the nearest rogue planet and flies/fly close p
     const l = s.locs.find(x => x.type === 'planet'); STORY.hover(l, l.radius + 200, 0); STORY.frames(4);
   });
 });
+When('{captain} travels/travel to the nearest ice-hold on a rogue planet in a(n) {hull} and docks/dock', function (c, hull) {
+  return this.play(h => {
+    let l = null;
+    for (const s of nearSystems(16, 4000)) if (s.rogue && (l = s.locs.find(x => x.cold))) break;
+    if (!l) throw new Error('no ice-hold within sixteen jumps');
+    G.p.hull = h; G.p.hands = HULL[h].minCrew; G.p.cargo.food = 150; syncP(); STORY.visit(l.sys); F.ents = []; STORY.dockAt(l); STORY.frames(2);
+  }, hull);
+});
 
 // ---------- gates ----------
 When('the crossing is a little past halfway through the tunnel', function () {
