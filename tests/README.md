@@ -14,7 +14,7 @@ Exit code 0 means everything passed. Output lands in `tests/out/`:
 `unit.log` (full logic test log), one PNG per scenario, and `index.html`,
 a contact sheet with every screenshot (green border = passed).
 
-Needs: `node` 18+ (Debian 13 ships 20), `firefox` and `python3` for screenshots.
+Needs: Docker only, via `./docker-test.sh` (same options; see `.devcontainer/`). Or locally: `node` 18+ (Debian 13 ships 20), `firefox` and `python3` for screenshots.
 No npm packages.
 
 ## What's checked

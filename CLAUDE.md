@@ -1,0 +1,40 @@
+# Lightlag: working rules for Claude
+
+Several Claude sessions may work on this repo at the same time. Every task follows
+this workflow so they never collide.
+
+## 1. One task = one git worktree + branch
+
+- Start each task in its own worktree on a new branch from `main`:
+  `git worktree add ../lightlag-<task> -b <task> main` (or the EnterWorktree tool /
+  `claude --worktree`), then work only inside that folder.
+- Never edit files in another worktree or in `~/lightlag` itself unless the user asks:
+  another session may own it. `git worktree list` shows what exists.
+- Never use bare `git stash` / `git stash pop`: the stash is shared between worktrees.
+  Set work aside with a WIP commit instead.
+
+## 2. Test in Docker, not on the host
+
+- Run tests only with `./docker-test.sh` (same options as `run-tests.sh`:
+  `--quick`, `--soak`, `--shots`, `--only market,map`). It builds the image from
+  `.devcontainer/Dockerfile` on first use and mounts only the current worktree, with
+  no network, so parallel worktrees can test at once.
+- `--quick` after each change; the full run (about 1 min) before every commit you
+  hand back. Exit code 0 = all passed. Open PNGs in `tests/out/` only when a check
+  fails or a visual judgment is needed.
+- New feature → add a logic test or screenshot scenario (see `tests/README.md`).
+- If a tool is missing from the container, add it to `.devcontainer/Dockerfile`
+  (the image tag follows the file's hash, so it rebuilds automatically).
+- Exception: `node docs/make-design-doc.js` needs LibreOffice (`soffice`), so run it on
+  the host, after `./docker-test.sh --shots`.
+
+## 3. Commit on the branch; ask before anything leaves the machine
+
+- Commit finished, tested work on the task branch with the repo-local identity
+  (already configured). Commit only your own task's files.
+- Do not push, and do not merge into `main`, unless the user asks: pushing `main`
+  deploys GitHub Pages. When asked to merge, merge the branch into `main`, re-run
+  `./docker-test.sh` there, then remove the worktree (`git worktree remove`) and
+  delete the branch.
+- When republishing the game as an artifact, leave out `tests/`, `docs/`,
+  `.devcontainer/`, `docker-test.sh` and `CLAUDE.md`.

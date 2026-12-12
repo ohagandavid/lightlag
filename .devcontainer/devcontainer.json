@@ -1,0 +1,10 @@
+{
+  "name": "Lightlag",
+  "build": { "dockerfile": "Dockerfile" },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/work,type=bind",
+  "workspaceFolder": "/work",
+  "runArgs": ["--init", "--shm-size=1g"],
+  "postCreateCommand": "git config --global --add safe.directory /work",
+  "remoteUser": "root",
+  "updateRemoteUserUID": false
+}

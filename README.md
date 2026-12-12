@@ -29,12 +29,19 @@ full list.
 | `js/` | Game code: data, universe generation, flight and combat, rendering, UI, main loop |
 | `tests/` | Automated tests: logic, UI sweep, soak, headless screenshot checks |
 | `run-tests.sh` | Runs every test; exit code 0 means all passed |
+| `docker-test.sh`, `.devcontainer/` | Runs the same tests in a Docker container (no local node/firefox needed) |
 | `docs/` | Design document (OpenDocument) and the script that generates it |
 
 ## Tests
 
     ./run-tests.sh          # everything (~3 min): needs node, firefox, python3
     ./run-tests.sh --quick  # logic tests only (~10 s)
+
+Or, with nothing but Docker installed, run the same tests in the dev container
+(`.devcontainer/`, also usable from VS Code "Reopen in Container"):
+
+    ./docker-test.sh          # same options as run-tests.sh
+    ./docker-test.sh --quick
 
 See `tests/README.md` for details.
 
