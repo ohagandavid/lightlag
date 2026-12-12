@@ -382,20 +382,23 @@ function mapCross(x, y, col) {
   ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 8, 0, TAU); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 15, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 15, y); ctx.moveTo(x, y - 15); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 15); ctx.stroke();
 }
-// Arrow at the screen edge pointing at an off-screen point. Returns false if the point is on screen.
+// Edge arrow pointing at an off-screen map point. The map is drawn left of the side panel,
+// so the arrow is kept inside that area, centred where mapXf centres it. Returns false if the
+// point is inside the area (the caller then draws it in place).
 function mapEdge(sx, sy, col, label, cross = false) {
-  const m = 40;
-  if (sx > m && sy > m && sx < VW - m && sy < VH - m) return false;
-  const cx = VW / 2, cy = VH / 2, a = Math.atan2(sy - cy, sx - cx);
-  const k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
-  const x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k;
+  const m = 40, side = VW > 900 ? 360 : 0, W = VW - side, cx = W / 2, cy = VH / 2 + 20;
+  const x0 = m, x1 = W - m, y0 = m, y1 = VH - m;
+  if (sx > x0 && sx < x1 && sy > y0 && sy < y1) return false;
+  const dx = sx - cx, dy = sy - cy, L = Math.hypot(dx, dy) || 1e-6, ux = dx / L, uy = dy / L;
+  const tx = ux > 1e-9 ? (x1 - cx) / ux : ux < -1e-9 ? (x0 - cx) / ux : Infinity;
+  const ty = uy > 1e-9 ? (y1 - cy) / uy : uy < -1e-9 ? (y0 - cy) / uy : Infinity;
+  const k = Math.min(tx, ty), x = cx + ux * k, y = cy + uy * k, a = Math.atan2(uy, ux);
   ctx.fillStyle = col;
   if (cross) mapCross(x, y, col); else { poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], x, y, a, 10); ctx.fill(); }
-  if (label) { // label set inward from the arrow, so it stays on screen
-    const ca = Math.cos(a), sa = Math.sin(a);
+  if (label) { // label set inward from the marker, so it stays on screen
     ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
-    ctx.textAlign = ca < -0.5 ? 'left' : ca > 0.5 ? 'right' : 'center';
-    ctx.fillText(label, ca < -0.5 ? x + 24 : ca > 0.5 ? x - 24 : x, Math.abs(ca) > 0.5 ? y + 4 : y + (sa > 0 ? -18 : 18));
+    ctx.textAlign = ux < -0.5 ? 'left' : ux > 0.5 ? 'right' : 'center';
+    ctx.fillText(label, ux < -0.5 ? x + 24 : ux > 0.5 ? x - 24 : x, Math.abs(ux) > 0.5 ? y + 4 : y + (uy > 0 ? -18 : 18));
   }
   return true;
 }
@@ -424,12 +427,18 @@ function drawMap() {
     ctx.globalAlpha = 1;
   }
   const C = P3({ x: 0, y: 0, z: 0 }), coreLy = dist3(o, { x: 0, y: 0, z: 0 }), gl = Math.max(6, U.gal.R * 0.07 * k);
-  if (cloudA > 0.01) { const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, gl * 2.2); g.addColorStop(0, `rgba(255,220,170,${0.5 * cloudA})`); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, gl * 2.2, 0, TAU); ctx.fill(); }
-  const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, coreCol = 'rgba(255,150,50,0.95)';
-  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
-  // gate network: the core is always far beyond the screen, so its orange crosshair sits on the edge in its direction
-  if (MAP.u > 0.5) mapEdge(C.x, C.y, coreCol, coreTxt, true);
-  else if (!mapEdge(C.x, C.y, 'rgba(255,210,150,0.85)', coreTxt)) { ctx.fillStyle = 'rgba(255,210,150,0.85)'; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + gl * 2.2 + 12); }
+  // The core is hidden while it lies between you and the viewer (depth above your own).
+  // Behind you, an orange crosshair marks it: on its true spot when on screen, otherwise on the map's edge in its direction.
+  const front = C.d > 0;
+  if (!front) {
+    if (cloudA > 0.01) { const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, gl * 2.2); g.addColorStop(0, `rgba(255,220,170,${0.5 * cloudA})`); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, gl * 2.2, 0, TAU); ctx.fill(); }
+    const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, pa = 0.75 + 0.2 * Math.sin(performance.now() / 400), mk = `rgba(255,150,50,${pa})`;
+    ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
+    if (!mapEdge(C.x, C.y, mk, coreTxt, true)) {
+      mapCross(C.x, C.y, mk);
+      ctx.fillStyle = 'rgba(255,190,120,0.95)'; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + 28);
+    }
+  }
   // visited systems: always visible, so the explored patch shows against the whole galaxy
   ctx.globalAlpha = 1; ctx.fillStyle = '#7ff6ff';
   for (const v of Object.keys(G.visited)) { const q = P3(stub(v)); ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
