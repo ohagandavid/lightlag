@@ -377,19 +377,25 @@ function mapK(t, D) { const kG = t.s / (U.gal.R * 1.15), kL = t.s / D.maxD; retu
 function mapToggle() { MAP.goal = MAP.u > 0.5 ? 0 : 1; }
 // A round length of light-years, close to the target length in ly.
 function niceLy(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 2 ? 1 : f < 5 ? 2 : 5) * p; }
+// Orange-style crosshair mark, used for the galactic core.
+function mapCross(x, y, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 8, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 15, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 15, y); ctx.moveTo(x, y - 15); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 15); ctx.stroke();
+}
 // Arrow at the screen edge pointing at an off-screen point. Returns false if the point is on screen.
-function mapEdge(sx, sy, col, label) {
+function mapEdge(sx, sy, col, label, cross = false) {
   const m = 40;
   if (sx > m && sy > m && sx < VW - m && sy < VH - m) return false;
   const cx = VW / 2, cy = VH / 2, a = Math.atan2(sy - cy, sx - cx);
   const k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
   const x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k;
-  ctx.fillStyle = col; poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], x, y, a, 10); ctx.fill();
+  ctx.fillStyle = col;
+  if (cross) mapCross(x, y, col); else { poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], x, y, a, 10); ctx.fill(); }
   if (label) { // label set inward from the arrow, so it stays on screen
     const ca = Math.cos(a), sa = Math.sin(a);
     ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
     ctx.textAlign = ca < -0.5 ? 'left' : ca > 0.5 ? 'right' : 'center';
-    ctx.fillText(label, ca < -0.5 ? x + 14 : ca > 0.5 ? x - 14 : x, Math.abs(ca) > 0.5 ? y + 4 : y + (sa > 0 ? -18 : 18));
+    ctx.fillText(label, ca < -0.5 ? x + 24 : ca > 0.5 ? x - 24 : x, Math.abs(ca) > 0.5 ? y + 4 : y + (sa > 0 ? -18 : 18));
   }
   return true;
 }
@@ -419,17 +425,11 @@ function drawMap() {
   }
   const C = P3({ x: 0, y: 0, z: 0 }), coreLy = dist3(o, { x: 0, y: 0, z: 0 }), gl = Math.max(6, U.gal.R * 0.07 * k);
   if (cloudA > 0.01) { const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, gl * 2.2); g.addColorStop(0, `rgba(255,220,170,${0.5 * cloudA})`); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, gl * 2.2, 0, TAU); ctx.fill(); }
-  const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, coreCol = 'rgba(255,210,150,0.85)';
+  const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, coreCol = 'rgba(255,150,50,0.95)';
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
-  if (!mapEdge(C.x, C.y, coreCol, coreTxt)) {
-    // on screen: an orange crosshair on the core, with its label under it
-    const r = Math.max(14, gl * 1.6), a = 0.55 + 0.25 * Math.sin(performance.now() / 400);
-    ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(255,150,50,${a})`; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(C.x, C.y, r, 0, TAU); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(C.x - r - 10, C.y); ctx.lineTo(C.x - r + 4, C.y); ctx.moveTo(C.x + r - 4, C.y); ctx.lineTo(C.x + r + 10, C.y);
-    ctx.moveTo(C.x, C.y - r - 10); ctx.lineTo(C.x, C.y - r + 4); ctx.moveTo(C.x, C.y + r - 4); ctx.lineTo(C.x, C.y + r + 10); ctx.stroke();
-    ctx.fillStyle = coreCol; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + r + 26);
-  }
+  // gate network: the core is always far beyond the screen, so its orange crosshair sits on the edge in its direction
+  if (MAP.u > 0.5) mapEdge(C.x, C.y, coreCol, coreTxt, true);
+  else if (!mapEdge(C.x, C.y, 'rgba(255,210,150,0.85)', coreTxt)) { ctx.fillStyle = 'rgba(255,210,150,0.85)'; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + gl * 2.2 + 12); }
   // visited systems: always visible, so the explored patch shows against the whole galaxy
   ctx.globalAlpha = 1; ctx.fillStyle = '#7ff6ff';
   for (const v of Object.keys(G.visited)) { const q = P3(stub(v)); ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
