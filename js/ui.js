@@ -133,7 +133,7 @@ TAB.market = (l, st) => {
     let best = null; for (const id in G.seen) { if (id === l.id) continue; const sp = G.seen[id].p[g]; if (sp && (!best || sp > best.p)) best = { p: sp, id, t: G.seen[id].t }; }
     const tag = E.prod.includes(g) ? '<i class="t ex">export</i>' : E.cons.includes(g) ? '<i class="t im">import</i>' : '';
     const ev = evtFactor(l, g) !== 1 ? '<i class="t nw">news</i>' : '';
-    const bestTxt = best ? `${fmt(best.p * 0.9)} at ${esc(locById(best.id).sname)} <small>(${ago(G.day - best.t)})</small>` : '<small>none seen</small>';
+    const bestTxt = best ? `${fmt(Math.max(1, Math.round(best.p * diff().sellRatio)))} at ${esc(locById(best.id).sname)} <small>(${ago(G.day - best.t)})</small>` : '<small>none seen</small>';
     return `<tr><td>${GOOD[g].name}${tag}${ev}${GOOD[g].illegal ? '<i class="t il">illegal</i>' : ''}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(s)}</td><td class="n">${stock}</td><td class="n">${have || ''}</td>
       <td class="acts">${btn('buy', g + ':1', '+1', free < 1 || G.p.credits < b || stock < 1)}${btn('buy', g + ':10', '+10', free < 1 || G.p.credits < b || stock < 1)}${btn('buy', g + ':999', 'Max', free < 1 || G.p.credits < b || stock < 1)}
       ${btn('sell', g + ':1', '−1', !have)}${btn('sell', g + ':999', 'All', !have)}</td><td class="best">${bestTxt}</td></tr>`;
@@ -162,7 +162,7 @@ function makeRumors(l, n, extra = []) {
   const pool = [], near = bfs(l.sys, 4, 120), sp4 = new Set();
   for (const id of near.keys()) for (const p of SYS(id).peoples) sp4.add(p.sp);
   for (const sp of sp4) if (!G.etiqKnown[sp] && SP[sp].etiq) pool.push({ k: 'tip', sp, t: `A word of advice about the ${SP[sp].name}: ${SP[sp].etiqText}` });
-  const der = [...near.keys()].map(SYS).flatMap(s => s.locs.filter(x => (x.type === 'derelict' || x.type === 'anomaly') && !G.hints[x.id] && !G.looted[x.id] && !G.scanned[x.id]));
+  const der = [...near.keys()].map(SYS).flatMap(s => s.locs.filter(x => (x.type === 'derelict' || x.type === 'anomaly') && !G.hints[x.id] && G.looted[x.id] == null && G.scanned[x.id] == null));
   for (const d of der.slice(0, 4)) pool.push({ k: 'hint', id: d.id, t: d.type === 'derelict' ? `A prospector swears there's ${d.ruin ? 'a dead settlement' : 'a dead ship'} in the ${SYS(d.sys).name} system. "Nobody's been aboard. Yet."` : `Pilots coming through ${SYS(d.sys).name} report sensor ghosts. Something strange out there.` });
   const others = [...near].filter(([id, h]) => h <= 3 && id !== l.sys).flatMap(([id]) => settlements(id));
   for (const o of others.slice(0, 6)) { const g = R.pick(ECON[o.econ].cons); pool.push({ k: 'price', t: `They say ${o.sname} in ${SYS(o.sys).name} always pays well for ${GOOD[g].name.toLowerCase()}.` }); }
@@ -188,7 +188,7 @@ function crewCands(l) {
 TAB.cantina = (l, st) => {
   const n = Math.max(1, crewCount());
   const menu = cuisine(l).map((f, i) => `<li><span>${esc(f[0])}${f[3] ? ' <i class="t il">unfamiliar</i>' : ''}</span><span class="n">${fmt(f[1] * n)} cr</span>${btn('eat', i, `Treat the crew (+${f[2]} morale)`, G.p.credits < f[1] * n)}</li>`).join('');
-  const share = G.events.filter(e => G.known[e.id] && !knows(e, l.sys) && (e.type === 'war' || e.type === 'peace' || G.day < e.t + Math.max(e.dur || 0, NEWS_STALE + 30)));
+  const share = G.events.filter(e => G.known[e.id] != null && !knows(e, l.sys) && (e.type === 'war' || e.type === 'peace' || G.day < e.t + Math.max(e.dur || 0, NEWS_STALE + 30)));
   const cands = crewCands(l), free = st.berths - crewCount() - paxCount();
   return `<div class="cols"><div>
     <h3>Kitchen &amp; bar</h3><ul class="menu">${menu || '<li>Nothing your crew can eat.</li>'}</ul>
@@ -349,7 +349,7 @@ UI.land = function (l) {
   G.mode = 'dock'; UI.loc = null; P.vx = P.vy = 0; F.auto = false;
   const prim = l.primitive;
   UI.show(`<div class="dock small" style="--sp:#9fb3c8"><header class="dh"><div><h2>${esc(l.name)}</h2><p>${locType(l)} · ${esc(SYS(l.sys).name)} system · ${prim ? 'pre-spaceflight natives' : 'uninhabited'}</p></div></header>
-    <section class="body"><p class="lead">${esc(PK[l.kind].ht)}${l.rogue ? '. No sun: only starlight and the heat of its own core' : ''}.</p><dl><dt>Hazard</dt><dd>${hz(l.hazard)}</dd><dt>Your tolerance</dt><dd>${st.env}</dd><dt>Surveyed</dt><dd>${G.surveyed[l.id] ? 'Yes' : 'No: scan from orbit with C'}</dd></dl>
+    <section class="body"><p class="lead">${esc(PK[l.kind].ht)}${l.rogue ? '. No sun: only starlight and the heat of its own core' : ''}.</p><dl><dt>Hazard</dt><dd>${hz(l.hazard)}</dd><dt>Your tolerance</dt><dd>${st.env}</dd><dt>Surveyed</dt><dd>${G.surveyed[l.id] != null ? 'Yes' : 'No: scan from orbit with C'}</dd></dl>
     ${prim ? `<p class="bad">A ${esc(prim.era)} civilisation of ${esc(SP[prim.sp].name)} lives below. Every spacefaring power observes non-interference here; a landing party would be seen.</p>` : ok ? (ready ? `<p>Send a landing party to prospect the surface. It takes half a day. ${st.medic ? 'Your medical staff will stand by.' : 'Without a medic or medbay, injuries are more likely.'}</p>${btn('expedition', l.id, 'Send landing party', false, 'big')}` : '<p class="muted">Your crew already picked this site over recently.</p>')
       : `<p class="bad">Surface conditions exceed your environment tolerance (${st.env} of ${l.hazard} needed). Env-suit lockers, hardsuit bays and pressure-rated hulls raise it.</p>`}
     <div id="expo"></div></section><footer>${btn('leave', '', 'Lift off (Esc)', false, 'big')}</footer></div>`, 'land');
@@ -363,7 +363,7 @@ ACT.expedition = id => {
   const free = () => st.cargo - cargoUsed();
   for (const g of EXPO[l.kind] || ['ore']) { const q = Math.min(free(), r.int(1, 6) + l.hazard); if (q > 0) { G.p.cargo[g] = (G.p.cargo[g] || 0) + q; out.push(`Recovered ${q} ${GOOD[g].name.toLowerCase()}.`); } }
   if (r.chance(0.05 + l.hazard * 0.02) && free() > 0) { G.p.cargo.artifact = (G.p.cargo.artifact || 0) + 1; out.push('The party found something buried that nobody here made. 1 xeno-artifact.'); }
-  if (!G.surveyed[id]) { G.surveyed[id] = G.day; const v = Math.round((100 + l.hazard * 70) * (hasFac('lab') ? 1.5 : 1)); G.p.data = (G.p.data || 0) + v; out.push(`Ground survey data +${v} cr.`); for (const j of G.jobs) if (j.type === 'survey' && j.sys === l.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled.'); } }
+  if (G.surveyed[id] == null) { G.surveyed[id] = G.day; const v = Math.round((100 + l.hazard * 70) * (hasFac('lab') ? 1.5 : 1)); G.p.data = (G.p.data || 0) + v; out.push(`Ground survey data +${v} cr.`); for (const j of G.jobs) if (j.type === 'survey' && j.sys === l.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled.'); } }
   sfx('pick');
   $panel.querySelector('#expo').innerHTML = `<h3>Expedition report</h3>${out.map(t => `<p>${esc(t)}</p>`).join('')}`;
   $panel.querySelector('[data-a=expedition]').remove();
@@ -374,7 +374,7 @@ ACT.leave = () => { UI.close(); G.mode = 'fly'; };
 UI.derelict = function (l) {
   G.mode = 'dock'; UI.loc = null; P.vx = P.vy = 0; F.auto = false;
   let body;
-  if (G.looted[l.id]) body = '<p class="muted">Stripped to the frames. Someone (you) got here first.</p>';
+  if (G.looted[l.id] != null) body = '<p class="muted">Stripped to the frames. Someone (you) got here first.</p>';
   else {
     G.looted[l.id] = G.day; G.hints[l.id] = 1;
     const r = RNG(l.seed), out = [], t = l.tier || 1, st = pstats();
@@ -420,7 +420,7 @@ UI.mapOpen = function () { G.mode = 'map'; MAP.sel = G.sys; MAP.cache = null; UI
 UI.mapClose = function () { G.mode = 'fly'; $side.classList.add('hide'); };
 UI.mapSide = function () {
   const s = SYS(MAP.sel), vis = G.visited[s.id] != null, near = isNear(s.id);
-  const known = G.events.filter(e => G.known[e.id] && e.sys === s.id).sort((a, b) => b.t - a.t).slice(0, 5);
+  const known = G.events.filter(e => G.known[e.id] != null && e.sys === s.id).sort((a, b) => b.t - a.t).slice(0, 5);
   const setl = vis ? s.locs.filter(l => l.settle) : [];
   const lg = newsLag(G.sys, s.id), trip = lag(G.sys, s.id), hp = hops(G.sys, s.id), o = stub(G.sys), ly = dist3(o, s), dz = s.z - o.z;
   const jobs = G.jobs.filter(j => j.sys === s.id || (j.to && locById(j.to).sys === s.id));
@@ -463,7 +463,7 @@ UI.ship = function (sub = 'ship') {
   if (sub === 'cargo') { const ks = Object.keys(p.cargo); body = ks.length ? `<ul class="shop">${ks.map(g => `<li><b>${GOOD[g].name}</b> <span class="n">${p.cargo[g]}</span>${btn('jet', g, 'Jettison all')}</li>`).join('')}</ul>` : '<p class="muted">Hold empty.</p>'; body += `<p class="hint">Food staples, synth-protein and delicacies in the hold feed your crew: about one unit per four people a day.</p>`; }
   if (sub === 'crew') body = `<p>Morale ${Math.round(p.morale)}. Low morale weakens everything; feed them, pay them, treat them at cantinas.</p><ul class="crew">${p.crew.map((c, i) => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc} · ${ROLES[c.role].wage} cr/day</small>${btn('dismiss', i, 'Dismiss')}</li>`).join('')}<li><b>${p.hands} deckhand${p.hands === 1 ? '' : 's'}</b><small>5 cr/day each. Minimum crew for this hull: ${h.minCrew}, counting you.</small>${btn('dismisshand', '', 'Dismiss one', !p.hands)}</li></ul>`;
   if (sub === 'jobs') body = activeJobs(true);
-  if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id]).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived with ships, with you, or (from far off) by the slow hyperlight signal. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${esc(e.text)}<small>${SYS(e.sys).name} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
+  if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id] != null).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived with ships, with you, or (from far off) by the slow hyperlight signal. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${esc(e.text)}<small>${SYS(e.sys).name} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
   if (sub === 'codex') {
     const met = Object.keys(SP).filter(k => G.codex[k] || k === 'raider' || k === 'fauna'), unmet = EMPIRES.filter(k => !G.codex[k]).length;
     const orgs = Object.keys(G.codex).filter(k => !SP[k]).map(ORG).filter(o => o.name !== 'Unknown').sort((a, b) => a.name.localeCompare(b.name));

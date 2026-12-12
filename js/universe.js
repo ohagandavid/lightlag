@@ -411,6 +411,13 @@ function populate(s, r) {
       type, radius: type === 'oneill' ? 70 : type === 'carrier' ? 90 : type === 'outpost' ? 40 : 34, seed: r.int(1, 1e9),
       orbit: host >= 0 && type !== 'carrier' ? { p: host, r: hr + r.range(140, 240), a0: r.range(0, TAU), w: r.range(0.5, 0.9) * (r.chance(0.5) ? 1 : -1) } : { p: -1, r: opt.orbitR || r.range(2200, 6500), a0: r.range(0, TAU), w: type === 'carrier' ? 0.12 : 0.05 }
     };
+    // A station circling a moon must keep clear of the planet the moon circles: if its orbit
+    // would swing it into the planet, the moon (and the moons beyond it) move out to make room.
+    const m = host >= 0 && type !== 'carrier' ? s.locs[host] : null;
+    if (m && m.moon && m.orbit && m.orbit.p >= 0) {
+      const push = s.locs[m.orbit.p].radius + l.orbit.r + l.radius + 40 - m.orbit.r;
+      if (push > 0) for (const o of s.locs) if (o.moon && o.orbit && o.orbit.p === m.orbit.p && o.orbit.r >= m.orbit.r) o.orbit.r += push;
+    }
     mkSettle(l, org, sp, r, type, econ, opt); l.name = l.sname; s.locs.push(l); return l;
   };
   const mix = () => s.peoples.slice(0, 3);
@@ -549,7 +556,7 @@ function newsWait(sid) { const p = polOf(sid); return p.owner === 'quiet' ? 3 : 
 function knows(e, sid) { return G.day >= e.t + newsLag(e.sys, sid) || !!(G.told[sid] && G.told[sid][e.id] != null); }
 function learnNews(sid) {
   let n = 0;
-  for (const e of G.events) if (!G.known[e.id] && knows(e, sid)) { G.known[e.id] = G.day; n++; }
+  for (const e of G.events) if (G.known[e.id] == null && knows(e, sid)) { G.known[e.id] = G.day; n++; }
   return n;
 }
 function evtActive(e) { return e.dur && G.day >= e.t && G.day < e.t + e.dur; }
@@ -654,9 +661,9 @@ function boardJobs(l) {
       j.pay = Math.round(j.qty * GOOD[j.good].base * 1.9); j.deadline = G.day + 15; j.to = l.id;
       j.desc = `Deliver ${j.qty} units of ${GOOD[j.good].name.toLowerCase()} here. Mining it yourself is encouraged.`;
     } else if (type === 'survey') {
-      const cands = near(1, 4, s => !(s.owner && ORG(s.owner).sp === 'quiet') && s.locs.filter(p => p.type === 'planet' && !G.surveyed[p.id]).length >= 2);
+      const cands = near(1, 4, s => !(s.owner && ORG(s.owner).sp === 'quiet') && s.locs.filter(p => p.type === 'planet' && G.surveyed[p.id] == null).length >= 2);
       if (!cands.length) continue;
-      const ts = r.pick(cands); j.sys = ts.id; j.need = Math.min(3, ts.locs.filter(p => p.type === 'planet' && !G.surveyed[p.id]).length);
+      const ts = r.pick(cands); j.sys = ts.id; j.need = Math.min(3, ts.locs.filter(p => p.type === 'planet' && G.surveyed[p.id] == null).length);
       j.pay = 700 + 420 * j.need + (ts.owner ? 0 : 500); j.deadline = G.day + lag(l.sys, ts.id) + 16; j.done = 0;
       j.desc = `Survey ${j.need} unscanned worlds in ${ts.name}${ts.owner ? '' : ' (unclaimed space)'}. Scan with C.`;
     }
@@ -684,7 +691,10 @@ function newGame(cfgOrSeed) {
   rebuildLinks([]);
   // history of news already in flight across the network
   for (let t = -70; t < 0; t += R.range(1.5, 3.5)) pushEvent(t);
-  const st = SYS(home).locs.find(l => l.settle && l.stype === 'station') || settlements(home)[0];
+  // Start somewhere the crew can step aboard: a dockable settlement whose interior the starting
+  // hull's environment tolerance can take, a station if there is one.
+  const env = HULL[G.p.hull].env, board = l => l.settle && l.dock && l.hazard <= env, setl = settlements(home);
+  const st = setl.find(l => board(l) && l.stype === 'station') || setl.find(board) || SYS(home).locs.find(l => l.settle && l.stype === 'station') || setl[0];
   G.p.lastDock = st.id;
   learnNews(home);
   G.visited[home] = 0; G.stats.systems = 1;
