@@ -11,7 +11,7 @@ let G = null; // dynamic game state (saved)
 const CELL = 10, LINK_MAX = 25, RING = 3; // ly. Gate links never exceed LINK_MAX; RING * CELL >= LINK_MAX.
 const RHO_SAT = 0.006;  // gated systems per ly³ never exceed this: where gravity wells crowd, gates thin out
 const AU = 1000;        // in-system units per astronomical unit
-const LAG_MAX = 60;     // days of lightlag computed exactly over the gate graph; farther is estimated
+const LAG_MAX = 60;     // days of lightlag computed exactly over the gate graph; farther, news goes by hyperlight
 const EMPC = 60, ALC = 20, RGC = 40; // cell sizes (ly) for empire, alliance and regional-organisation seeds
 
 function hash32() {
@@ -287,8 +287,16 @@ function lag(a, b) {
   const m = lagFrom(a); if (m.has(b)) return m.get(b);
   return Math.max(LAG_MAX + 1, Math.round(dist3(stub(a), stub(b)) * 1.7 + 4));
 }
+// Hyperlight: every settled system beams its news out at HYPERLIGHT days a light-year. Far
+// slower than a ship crossing gates, but it never stops, so news reaches every system in the
+// end. Ships carry news only within LAG_MAX days over the gate graph; beyond that only the
+// hyperlight signal gets there. Capital ships' hyperdrives cross space at the same speed.
+const HYPERLIGHT = 10; // days per light-year
+const hyperDays = (a, b) => a === b ? 0 : Math.max(1, Math.round(dist3(stub(a), stub(b)) * HYPERLIGHT));
+// By ship, or null when no ship carries the news there within LAG_MAX days.
+function shipNewsLag(a, b) { if (a === b) return 0; const m = lagFrom(a, true); return m.has(b) ? m.get(b) : null; }
 function newsLag(a, b) {
   if (a === b) return 0;
-  const m = lagFrom(a, true); if (m.has(b)) return m.get(b);
-  return Math.max(LAG_MAX + 1, Math.round(lag(a, b) + 1.5 * hops(a, b))); // beyond the search: travel plus typical waits
+  const s = shipNewsLag(a, b), h = hyperDays(a, b);
+  return s == null ? h : Math.min(s, h);
 }

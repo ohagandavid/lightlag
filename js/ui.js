@@ -188,7 +188,7 @@ function crewCands(l) {
 TAB.cantina = (l, st) => {
   const n = Math.max(1, crewCount());
   const menu = cuisine(l).map((f, i) => `<li><span>${esc(f[0])}${f[3] ? ' <i class="t il">unfamiliar</i>' : ''}</span><span class="n">${fmt(f[1] * n)} cr</span>${btn('eat', i, `Treat the crew (+${f[2]} morale)`, G.p.credits < f[1] * n)}</li>`).join('');
-  const share = G.events.filter(e => G.known[e.id] && !knows(e, l.sys) && (e.type === 'war' || e.type === 'peace' || G.day < e.t + e.dur));
+  const share = G.events.filter(e => G.known[e.id] && !knows(e, l.sys) && (e.type === 'war' || e.type === 'peace' || G.day < e.t + Math.max(e.dur || 0, NEWS_STALE + 30)));
   const cands = crewCands(l), free = st.berths - crewCount() - paxCount();
   return `<div class="cols"><div>
     <h3>Kitchen &amp; bar</h3><ul class="menu">${menu || '<li>Nothing your crew can eat.</li>'}</ul>
@@ -197,7 +197,7 @@ TAB.cantina = (l, st) => {
   </div><div>
     <h3>Share your news</h3>
     <p class="hint">News waits at every station for the next ship out. You didn't wait, so you got here first. Locals pay for word that hasn't reached them yet, and it changes what they believe: peace news can end a border war here.</p>
-    ${share.length ? `<ul class="gossip">${share.map(e => `<li>${esc(e.text)}<small>${Math.max(1, Math.round(e.t + newsLag(e.sys, l.sys) - G.day))} days before it would arrive by lightlag</small>${btn('share', e.id, 'Tell them')}</li>`).join('')}</ul>` : '<p class="muted">You know nothing they don\'t.</p>'}
+    ${share.length ? `<ul class="gossip">${share.map(e => `<li>${esc(e.text)}<small>${Math.max(1, Math.round(e.t + newsLag(e.sys, l.sys) - G.day))} days before it would arrive by lightlag${newsPay(e, l.sys) ? '' : ` · ${Math.round(G.day - e.t)} days old: too stale to be worth anything`}</small>${newsPay(e, l.sys) ? btn('share', e.id, 'Tell them') : ''}</li>`).join('')}</ul>` : '<p class="muted">You know nothing they don\'t.</p>'}
     <h3>Hire crew</h3><p class="hint">Free berths: ${free}. Wages are paid daily.</p>
     <ul class="crew">${cands.map(c => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc}. Fee ${fmt(c.fee)} cr, ${c.wage} cr/day.</small>${btn('hire', c.id, 'Hire', free < 1 || G.p.credits < c.fee)}</li>`).join('')}
     <li><b>Deckhand</b><small>Fills a bunk, pulls a shift. Fee 120 cr, 5 cr/day.</small>${btn('hand', '', 'Hire', free < 1 || G.p.credits < 120)}</li></ul>
@@ -211,11 +211,19 @@ ACT.eat = i => {
   sfx('cash'); UI.render();
 };
 ACT.drink = () => { if (G.p.credits < 20) return; G.p.credits -= 20; const r = makeRumors(UI.loc, 1).slice(-1); UI.rumors.push(...r); UI.render(); };
+// What a cantina pays for news it hasn't heard: more the further ahead of the lightlag it is,
+// full price while it is under NEWS_FRESH days old, falling to nothing at NEWS_STALE days.
+const NEWS_FRESH = 30, NEWS_STALE = 90;
+function newsPay(e, sid) {
+  const age = G.day - e.t, ahead = e.t + newsLag(e.sys, sid) - G.day;
+  if (age >= NEWS_STALE) return 0;
+  const k = age <= NEWS_FRESH ? 1 : 1 - (age - NEWS_FRESH) / (NEWS_STALE - NEWS_FRESH);
+  return Math.max(10, Math.round(clamp(120 + ahead * 28, 100, 1200) * k / 10) * 10);
+}
 ACT.share = id => {
   const e = G.events.find(x => x.id === id), l = UI.loc; if (!e) return;
-  const ahead = e.t + newsLag(e.sys, l.sys) - G.day;
+  const pay = newsPay(e, l.sys); if (!pay) return;
   (G.told[l.sys] = G.told[l.sys] || {})[e.id] = G.day;
-  const pay = Math.round(clamp(120 + ahead * 28, 100, 1200) / 10) * 10;
   G.p.credits += pay; G.stats.news++; G.stats.earned += pay; addRep(l.owner, 1.5);
   note(`They pay ${fmt(pay)} cr for the news${e.type === 'peace' ? ' and immediately signal the border fleets to stand down' : e.type === 'war' ? ' and put their fleets on alert' : ''}.`);
   sfx('cash'); UI.render();
@@ -455,7 +463,7 @@ UI.ship = function (sub = 'ship') {
   if (sub === 'cargo') { const ks = Object.keys(p.cargo); body = ks.length ? `<ul class="shop">${ks.map(g => `<li><b>${GOOD[g].name}</b> <span class="n">${p.cargo[g]}</span>${btn('jet', g, 'Jettison all')}</li>`).join('')}</ul>` : '<p class="muted">Hold empty.</p>'; body += `<p class="hint">Food staples, synth-protein and delicacies in the hold feed your crew: about one unit per four people a day.</p>`; }
   if (sub === 'crew') body = `<p>Morale ${Math.round(p.morale)}. Low morale weakens everything; feed them, pay them, treat them at cantinas.</p><ul class="crew">${p.crew.map((c, i) => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc} · ${ROLES[c.role].wage} cr/day</small>${btn('dismiss', i, 'Dismiss')}</li>`).join('')}<li><b>${p.hands} deckhand${p.hands === 1 ? '' : 's'}</b><small>5 cr/day each. Minimum crew for this hull: ${h.minCrew}, counting you.</small>${btn('dismisshand', '', 'Dismiss one', !p.hands)}</li></ul>`;
   if (sub === 'jobs') body = activeJobs(true);
-  if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id]).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived at the speed of ships, or with you. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${esc(e.text)}<small>${SYS(e.sys).name} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
+  if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id]).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived with ships, with you, or (from far off) by the slow hyperlight signal. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${esc(e.text)}<small>${SYS(e.sys).name} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
   if (sub === 'codex') {
     const met = Object.keys(SP).filter(k => G.codex[k] || k === 'raider' || k === 'fauna'), unmet = EMPIRES.filter(k => !G.codex[k]).length;
     const orgs = Object.keys(G.codex).filter(k => !SP[k]).map(ORG).filter(o => o.name !== 'Unknown').sort((a, b) => a.name.localeCompare(b.name));
@@ -527,7 +535,7 @@ UI.help = function () {
   const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn'], ['S / ↓', 'Brake'], ['Shift', 'Afterburner (drains power)'], ['Space / left click', 'Fire all weapons'], ['V', 'Toggle mouse aim'], ['E', 'Dock, land or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['M', 'Gate map (Tab: whole galaxy and back, drag to turn)'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates'], ['Esc', 'Menu / close']];
   UI.show(`<div class="dock"><header class="dh"><div><h2>How to play</h2><p>Lightlag</p></div></header><section class="body"><div class="cols"><div>
     <h3>Controls</h3><dl class="keys">${keys.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div><div>
-    <h3>The lightlag</h3><p>Every ship, yours included, spends days in the throat of a gate. There is no faster signal: news rides in the holds of ordinary ships, and at every station it waits for the next one heading out. So each system lives in its own out-of-date world, and famines, festivals, wars and treaties ripple across the network over weeks.</p>
+    <h3>The lightlag</h3><p>Every ship, yours included, spends days in the throat of a gate. News rides in the holds of ordinary ships, and at every station it waits for the next one heading out. The only faster-than-light signal, hyperlight, crawls at 10 days a light-year: slower than any ship that leaves at once, but it reaches places ships never go. Old news is worth nothing. So each system lives in its own out-of-date world, and famines, festivals, wars and treaties ripple across the network over weeks.</p>
     <p>A captain who leaves at once beats the news. Hear about a famine, sail that hour with food. Carry word of a peace treaty to a border still fighting. Sell fresh news in cantinas. Take courier contracts. Time spent in gates is paid for: the crew eat and draw wages every day of a crossing.</p>
     <h3>Gates</h3><p>Gates are dark rings a couple of AU or more from any gravity well. You can barely see them; your gravitic-assist HUD (G) marks them. In the crowded core and in dense nebulae they become great gates: bigger, farther out, serving many systems, and hungry for upkeep. Links that nobody maintains degrade. Crossing takes the same days for you as for anyone. A failing link can shake your hull apart; a transit ward from a high-tech dealer saves the ship, though not its paint.</p>
     <h3>Getting by</h3><p>Trade goods between economies, mine asteroids (shoot them, fly over the pieces), haul contracts, hunt raiders, and survey unclaimed systems for the cartographers. Feed your crew: they eat food from your hold.</p>

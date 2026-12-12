@@ -1,9 +1,9 @@
 Feature: Hyperlight
   Hyperlight is the one signal faster than light: every inhabited system beams its news
-  out at 5 days a light-year. That is far slower than a ship crossing gates, so a captain
+  out at 10 days a light-year. That is far slower than a ship crossing gates, so a captain
   who leaves at once still beats it. But it never stops, so news reaches every system in
   the end, even systems no ship visits. News that has grown old is worth nothing to anyone.
-  Capital ships' hyperdrives cross space at the same 5 days a light-year.
+  Capital ships' hyperdrives cross space at the same 10 days a light-year.
 
   Background:
     Given Wendell Achebe, a new captain in galaxy 11
@@ -13,7 +13,7 @@ Feature: Hyperlight
     Given a system that ships reach more than 60 days after news breaks at the capital
     When a famine breaks out at the capital
     Then that system has not heard of it before the hyperlight days have passed
-    But it hears of it once 5 days a light-year have passed, though no ship has carried it
+    But it hears of it once 10 days a light-year have passed, though no ship has carried it
 
   Scenario: Ships still beat hyperlight nearby
     Then within ten jumps of the capital, news by ship arrives sooner than by hyperlight
@@ -32,4 +32,4 @@ Feature: Hyperlight
   Scenario: A hyperdrive jump takes as long as a hyperlight signal
     Given he flies a Concord Fleet Carrier
     When he jumps by hyperdrive to a system 8 light-years away
-    Then the jump takes 40 days, as long as hyperlight takes to cross the same distance
+    Then the jump takes 80 days, as long as hyperlight takes to cross the same distance
