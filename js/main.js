@@ -28,6 +28,25 @@ function sfx(name) {
   o.connect(g); o.start(now); o.stop(now + dur + 0.02);
 }
 
+// ================= difficulty =================
+// A per-browser setting (not part of the save). Medium is the original balance.
+// dmgTaken: damage the player's ship takes · raiders: raider spawn chance
+// deductible: insurance cost on death, as a share of the hull price · sellRatio: sell price vs buy price
+const DIFFICULTY = {
+  easy: { name: 'Easy', dmgTaken: 0.6, raiders: 0.6, deductible: 0.06, sellRatio: 0.94 },
+  medium: { name: 'Medium', dmgTaken: 1, raiders: 1, deductible: 0.12, sellRatio: 0.9 },
+  hard: { name: 'Hard', dmgTaken: 1.4, raiders: 1.5, deductible: 0.25, sellRatio: 0.85 }
+};
+const DIFF_KEY = 'lightlag.difficulty';
+const validDiff = d => typeof d === 'string' && Object.prototype.hasOwnProperty.call(DIFFICULTY, d);
+let difficulty = 'medium';
+try { const d = localStorage.getItem(DIFF_KEY); if (validDiff(d)) difficulty = d; } catch (e) { }
+const diff = () => DIFFICULTY[difficulty];
+function setDifficulty(d) {
+  difficulty = validDiff(d) ? d : 'medium';
+  try { localStorage.setItem(DIFF_KEY, difficulty); } catch (e) { }
+}
+
 // ================= save / load =================
 const SAVE_KEY = 'lightlag.save.v1';
 function autosave(loud) {

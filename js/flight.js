@@ -86,7 +86,7 @@ function enterSystem(sid, from) {
   if (s.owner === 'free') for (let i = 0; i < 3; i++) spawnNPC('free', 'trader', 'scatter');
   if (s.owner === 'quiet') for (let i = 0; i < 3; i++) spawnNPC('quiet', 'patrol', 'scatter');
   if (!civ && s.owner !== 'free' && R.chance(0.35)) spawnNPC(R.pick(['human', 'kesh', 'free']), 'trader', 'gate');
-  const pir = s.pirate + (G.events.some(e => e.type === 'pirates' && e.sys === sid && evtActive(e)) ? 0.6 : 0);
+  const pir = (s.pirate + (G.events.some(e => e.type === 'pirates' && e.sys === sid && evtActive(e)) ? 0.6 : 0)) * diff().raiders;
   if (R.chance(pir)) for (let i = 0; i < R.int(1, s.den ? 5 : 3); i++) spawnNPC('raider', 'raider', 'scatter');
   if (R.chance(s.fauna)) for (let i = 0; i < R.int(1, 3); i++) spawnNPC('fauna', 'fauna', 'belt');
   if (civ && EMPIRES.includes(civ) && !s.capital) for (const sp of EMPIRES) if (sp !== civ && warState(civ, sp, sid)) {
@@ -245,6 +245,7 @@ function fire(src, wid, tgt, slot = 0, nslots = 1) {
 
 function damage(t, dmg, W, src) {
   if (t.dead) return;
+  if (t === P) dmg *= diff().dmgTaken;
   if (t.shield > 0) { const sd = dmg * W.sm; if (t.shield >= sd) { t.shield -= sd; dmg = 0; } else { dmg = (sd - t.shield) / W.sm; t.shield = 0; } }
   t.armor -= dmg * W.am; t.hitT = 0.12;
   if (t === P) { F.shake = Math.min(12, (F.shake || 0) + dmg * 0.3); if (F.auto) { F.auto = false; msg('Autopilot disengaged: taking fire.', '#ff9a7a'); } if (P.armor <= 0) playerDie(src); return; }
@@ -552,7 +553,7 @@ function updateFlight(dt) {
     F.spawnT = R.range(10, 22);
     const s = U.sys[G.sys], civ = s.owner;
     if (civ && civ !== 'quiet' && F.ents.filter(e => e.fac === civ).length < 3 + settlements(G.sys).length) spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate');
-    if (R.chance(s.pirate * 0.25) && F.ents.filter(e => e.fac === 'raider').length < 4) { spawnNPC('raider', 'raider', 'gate'); }
+    if (R.chance(s.pirate * 0.25 * diff().raiders) && F.ents.filter(e => e.fac === 'raider').length < 4) { spawnNPC('raider', 'raider', 'gate'); }
   }
   // ---- shots ----
   for (const s of F.shots) {
