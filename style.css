@@ -52,7 +52,7 @@ i.t.ex{background:rgba(110,200,140,.18);color:#9fe0b0}i.t.im{background:rgba(110
 ul.menu,ul.gossip,ul.crew,ul.jobs,ul.shop,ul.codex{list-style:none;padding:0;margin:0}
 ul.menu li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(160,180,230,.07)}
 ul.gossip li{padding:8px 0 8px 12px;border-left:2px solid var(--line);margin-bottom:6px}
-ul.gossip li.news{border-left-color:var(--acc)}ul.gossip li.tip{border-left-color:#9fe0b0}ul.gossip li.hint{border-left-color:#c9b6ff}
+ul.gossip li.news{border-left-color:var(--acc)}ul.gossip li.tip{border-left-color:#9fe0b0}ul.gossip li.hint,ul.gossip li.transit{border-left-color:#c9b6ff}
 ul.crew li,ul.jobs li,ul.shop li{padding:10px 0;border-bottom:1px solid rgba(160,180,230,.08)}
 ul.jobs li p{margin:4px 0}
 ul.jobs em{color:#ff9a86;font-style:normal;font-size:14px;display:block;margin-top:4px}

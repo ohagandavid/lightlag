@@ -71,7 +71,7 @@ addEventListener('keydown', e => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (!G) return;
-  if (F.transit) { INPUT.k = {}; return; } // nothing to steer inside a gate; it takes two seconds
+  if (F.transit) { INPUT.k = {}; return; } // nothing to steer inside a gate; the animation lasts about five seconds (TRANSIT)
   if (e.code === 'Escape') {
     if (UI.open === 'dock') return ACT.undock();
     if (UI.open === 'land') return ACT.leave();

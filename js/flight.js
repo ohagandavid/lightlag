@@ -46,8 +46,10 @@ function msg(text, col = '#cfe8ff', log = false) {
   if (G && G.mode === 'dock' && typeof UI !== 'undefined' && UI.loc) UI.notes.push(text);
   F.msgs.push({ text, col, t: F.t });
   if (F.msgs.length > 7) F.msgs.shift();
-  if (log) { G.log.unshift({ d: G.day, text }); if (G.log.length > 80) G.log.pop(); }
+  if (log) logAdd({ d: G.day, text });
 }
+// The captain's log (console, Log tab): newest first, capped so saves stay small.
+function logAdd(e) { G.log.unshift(e); if (G.log.length > 80) G.log.pop(); }
 function msgFrom(e, text) { msg(`${e.name} (${SP[e.fac].name}): ${text}`, SP[e.fac].color); }
 
 function syncP() {
@@ -322,7 +324,8 @@ function interact() {
 // The animation runs in three beats: the ship dives into the gate (IN), the throat of the gate
 // with the days ticking by (TUN), then it opens onto the new system (OUT). The simulation
 // jumps forward at the end of IN, hidden behind the tunnel.
-const TRANSIT = { IN: 0.45, TUN: 1.25, OUT: 0.5 };
+// Slow enough to read the readout in the tunnel: about five and a half seconds in all.
+const TRANSIT = { IN: 0.8, TUN: 3.6, OUT: 1.1 };
 function jump(g) {
   if (!g || g.type !== 'gate' || F.transit || F.dead) return;
   const from = G.sys, to = g.gateTo, days = U.adj[from].find(e => e.to === to).days;
@@ -341,9 +344,15 @@ function crossGate(tr) {
   while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (next === Math.floor(next)) dailyTick(); }
   F.quiet = false;
   tr.crossed = true;
+  const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits, ate = f0 - f1;
+  const route = `${U.sys[tr.from].name} → ${U.sys[tr.to].name}`;
+  const dd = `${tr.days} day${tr.days === 1 ? '' : 's'}`, costs = `${paid > 0 ? ` Wages ${fmt(paid)} cr.` : ''}${ate > 0 ? ` Rations eaten: ${ate}.` : ''}`;
+  const text = `Gate transit ${route}: ${dd} in the gate, day ${tr.d0.toFixed(1)} to day ${G.day.toFixed(1)}.${costs}${Math.round(p.morale) !== Math.round(m0) ? ` Morale ${Math.round(m0)} → ${Math.round(p.morale)}.` : ''}`;
+  // short form on the HUD, stamped for the end of the animation so it doesn't fade while hidden
+  msg(`${route}: ${dd} in the gate, arrived day ${G.day.toFixed(1)}.${costs}`, '#c9b6ff');
+  F.msgs[F.msgs.length - 1].t += Math.max(0, TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT - tr.t);
+  logAdd({ d: G.day, text, kind: 'transit', from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, wages: paid, food: ate, morale: [Math.round(m0), Math.round(p.morale)] });
   enterSystem(tr.to, tr.from);
-  const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits;
-  msg(`Gate transit from ${U.sys[tr.from].name}: ${tr.days} days in the throat of the gate. ${paid > 0 ? `Wages ${fmt(paid)} cr. ` : ''}${f0 - f1 > 0 ? `Rations eaten: ${f0 - f1}.` : ''}`, '#c9b6ff', true);
   if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
 }
 function transitTick(dt) {

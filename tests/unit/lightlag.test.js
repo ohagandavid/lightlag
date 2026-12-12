@@ -2,6 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const { load } = require('../harness');
 
+const TRANSIT_IN_MAX = 1;
 function game() { const g = load(); g.run('startNew(11); ACT.undock()'); return g; }
 
 test('news reaches each system only after its lightlag delay', () => {
@@ -52,7 +53,7 @@ test('a gate crossing takes its days for the player too, with upkeep for each da
   const r = g.run(`(() => { G.p.cargo = { food: 40 }; G.p.credits = 5000; const e = U.adj[G.sys][0], d0 = G.day, c0 = G.p.credits;
     const gate = U.sys[G.sys].locs.find(l => l.gateTo === e.to); jump(gate); finishTransit();
     return { days: e.days, elapsed: G.day - d0, there: G.sys === e.to, wages: c0 - G.p.credits, food: 40 - (G.p.cargo.food || 0),
-      logged: G.log.some(x => /Gate transit from/.test(x.text)) }; })()`);
+      logged: G.log.some(x => x.kind === 'transit') }; })()`);
   assert.equal(r.there, true);
   assert.ok(Math.abs(r.elapsed - r.days) < 1e-9, `elapsed ${r.elapsed} for a ${r.days}-day gate`);
   assert.equal(r.wages, r.days * 5, 'one deckhand paid for every day of the crossing');
@@ -77,11 +78,42 @@ test('the transit animation runs in real frames, then hands control back', () =>
   const g = game();
   const r = g.run(`(() => { const s0 = G.sys, gate = U.sys[G.sys].locs.find(l => l.type === 'gate'); jump(gate);
     const started = !!F.transit, again = (jump(gate), F.transit.t); let frames = 0, crossedAt = -1;
-    while (F.transit && frames < 400) { updateFlight(1 / 60); drawWorld(); drawHUD(); drawTransit(); frames++; if (crossedAt < 0 && G.sys !== s0) crossedAt = frames; }
-    return { started, again, frames, crossedAt, there: G.sys === gate.gateTo, total: TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT }; })()`);
+    while (F.transit && frames < 600) { updateFlight(1 / 60); drawWorld(); drawHUD(); drawTransit(); frames++; if (crossedAt < 0 && G.sys !== s0) crossedAt = frames; }
+    return { started, again, frames, crossedAt, there: G.sys === gate.gateTo, total: TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT, tun: TRANSIT.TUN,
+      instant: (() => { const s1 = G.sys, g2 = U.sys[G.sys].locs.find(l => l.type === 'gate'); jump(g2); finishTransit(); return !F.transit && G.sys === g2.gateTo && G.sys !== s1; })() }; })()`);
   assert.equal(r.started, true); assert.equal(r.again, 0, 'a second jump during transit is ignored');
   assert.equal(r.there, true);
-  assert.ok(r.total >= 1.5 && r.total <= 2.6, `animation lasts ${r.total}s`);
+  assert.ok(r.total >= 5 && r.total <= 6, `animation lasts ${r.total}s: slow enough to read`);
+  assert.ok(r.tun >= 3, `tunnel lasts ${r.tun}s, long enough to read the readout`);
   assert.ok(Math.abs(r.frames / 60 - r.total) < 0.05, `took ${r.frames} frames`);
-  assert.ok(r.crossedAt > 0 && r.crossedAt / 60 < 0.6, 'the system changes early, hidden behind the tunnel');
+  assert.ok(r.crossedAt > 0 && r.crossedAt / 60 <= TRANSIT_IN_MAX, 'the system changes early, hidden behind the tunnel');
+  assert.equal(r.instant, true, 'finishTransit still completes a jump at once');
+});
+
+test('each gate transit leaves a full entry in the captain\'s log, kept through save and load', () => {
+  const g = game();
+  const r = g.run(`(() => { G.p.cargo = { food: 40 }; G.p.credits = 5000; const e = U.adj[G.sys][0], from = G.sys, d0 = G.day, n0 = G.log.length;
+    jump(U.sys[G.sys].locs.find(l => l.gateTo === e.to)); finishTransit();
+    const t = G.log.find(x => x.kind === 'transit'), arrive = G.day;
+    autosave(); G.log = []; loadGame(); const back = G.log.find(x => x.kind === 'transit');
+    UI.ship('log'); const html = $panel.innerHTML;
+    return { e, from, d0, arrive, added: G.log.filter(x => x.kind === 'transit').length, t, back, names: [U.sys[from].name, U.sys[e.to].name], html }; })()`);
+  const t = r.t;
+  assert.equal(r.added, 1, 'one log entry per crossing');
+  assert.equal(t.kind, 'transit');
+  assert.equal(t.from, r.from); assert.equal(t.to, r.e.to); assert.equal(t.days, r.e.days);
+  assert.ok(Math.abs(t.d0 - r.d0) < 1e-9); assert.ok(Math.abs(t.d - r.arrive) < 1e-9);
+  assert.equal(t.wages, r.e.days * 5); assert.equal(t.food, r.e.days);
+  assert.ok(t.text.includes(`${r.names[0]} → ${r.names[1]}`), t.text);
+  assert.ok(t.text.includes(`${r.e.days} day`) && t.text.includes(`day ${r.arrive.toFixed(1)}`) && /Wages/.test(t.text) && /Rations eaten/.test(t.text), t.text);
+  assert.deepEqual(r.back, t, 'the entry survives save and load');
+  assert.ok(r.html.includes('class="transit"') && r.html.includes(r.names[1]), 'shown in the console Log tab');
+});
+
+test('old saves without a log, or with plain log entries, still load and show the Log tab', () => {
+  const g = game();
+  const r = g.run(`(() => { const s = JSON.parse(JSON.stringify(G)); delete s.log; applySave(s); const a = Array.isArray(G.log);
+    G.log = [{ d: 3, text: 'Bought a thing.' }]; autosave(); loadGame(); let ok = true; try { UI.ship('log'); } catch (e) { ok = false; }
+    return { a, ok, n: G.log.length }; })()`);
+  assert.equal(r.a, true); assert.equal(r.ok, true); assert.equal(r.n, 1);
 });

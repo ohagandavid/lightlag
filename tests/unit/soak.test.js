@@ -32,7 +32,7 @@ for (const seed of SEEDS) test(`soak: seed ${seed}, ${JUMPS} systems`, { timeout
       const l = R.pick(settlements(G.sys));
       if (l && G.rep[l.owner] > -30 && l.hazard <= pstats().env) { F.ents = F.ents.filter(e => !hostileTo(e, P)); UI.dock(l); if (UI.open === 'dock') { docks++; ACT.buy(R.pick(goodsAt(l)) + ':3'); ACT.undock(); } }
       K.Space = false; jump(R.pick(U.sys[G.sys].locs.filter(x => x.type === 'gate')));
-      for (let i = 0; i < 80 && F.transit; i++) { updateFlight(1 / 30); drawWorld(); drawHUD(); drawTransit(); }
+      for (let i = 0; i < 240 && F.transit; i++) { updateFlight(1 / 30); drawWorld(); drawHUD(); drawTransit(); }
       if (F.transit) errs.push(where + ': transit never finished');
       check(where + ' after jump');
     }
