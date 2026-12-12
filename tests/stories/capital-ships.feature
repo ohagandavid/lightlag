@@ -1,7 +1,7 @@
 Feature: Capital ships
   Capital ships are too big for most gates. Only the great gates of the galactic core and
   the dense nebulae can swallow their bulk. Instead, every capital ship has a hyperdrive. It
-  crosses open space at hyperlight, the same speed as faster-than-light signals, which is
+  crosses open space at hyperlight, the speed of the faster-than-light news signal, which is
   slower than a gate but goes anywhere. Capital ships come in three size classes, each
   heavier, better armed, with bigger hangars and more of a town on board than the last.
   The two largest can carry a gate ring and open a new link wherever they set it down.
