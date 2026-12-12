@@ -1,0 +1,353 @@
+'use strict';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let VW = 0, VH = 0, DPR = 1;
+const CAM = { x: 0, y: 0, z: 0.8 };
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; cv.style.width = VW + 'px'; cv.style.height = VH + 'px'; }
+addEventListener('resize', resize); resize();
+const screenToWorld = (sx, sy) => ({ x: (sx - VW / 2) / CAM.z + CAM.x, y: (sy - VH / 2) / CAM.z + CAM.y });
+const w2s = (x, y) => ({ x: (x - CAM.x) * CAM.z + VW / 2, y: (y - CAM.y) * CAM.z + VH / 2 });
+
+// ---------- starfield ----------
+const STARL = [0.04, 0.12, 0.25].map((f, li) => { const r = RNG(77 + li); return { f, s: Array.from({ length: 160 }, () => ({ x: r.range(0, 2048), y: r.range(0, 2048), b: r.range(0.3, 1) * (0.5 + li * 0.25), z: r.range(0.6, 1.6) * (li + 1) * 0.6 })) }; });
+function drawStars() {
+  for (const L of STARL) {
+    const ox = (-CAM.x * L.f) % 2048, oy = (-CAM.y * L.f) % 2048;
+    for (const s of L.s) {
+      let x = (s.x + ox + 4096) % 2048, y = (s.y + oy + 4096) % 2048;
+      for (let tx = x; tx < VW; tx += 2048) for (let ty = y; ty < VH; ty += 2048) { ctx.globalAlpha = s.b; ctx.fillStyle = '#dfe8ff'; ctx.fillRect(tx, ty, s.z, s.z); }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- planet textures (cached) ----------
+const TEX = new Map();
+function planetTex(l) {
+  if (TEX.has(l.id)) return TEX.get(l.id);
+  const r = RNG(l.seed), R0 = Math.ceil(l.radius), c = document.createElement('canvas');
+  c.width = c.height = R0 * 2; const g = c.getContext('2d');
+  const [c0, c1] = PK[l.kind].c;
+  g.save(); g.beginPath(); g.arc(R0, R0, R0, 0, TAU); g.clip();
+  g.fillStyle = c0; g.fillRect(0, 0, R0 * 2, R0 * 2);
+  if (l.kind === 'gas' || l.kind === 'icegiant') {
+    for (let y = 0; y < R0 * 2; y += 2) { const v = Math.sin(y * 0.09 + r.range(0, 0.4)) + Math.sin(y * 0.031 + l.seed % 7); g.globalAlpha = 0.18 + 0.18 * Math.abs(v); g.fillStyle = v > 0 ? c1 : '#fff'; g.fillRect(0, y, R0 * 2, 2); }
+    if (r.chance(0.6)) { g.globalAlpha = 0.5; g.fillStyle = '#c0583a'; g.beginPath(); g.ellipse(r.range(R0 * 0.6, R0 * 1.4), r.range(R0 * 0.7, R0 * 1.3), R0 * 0.16, R0 * 0.09, 0, 0, TAU); g.fill(); }
+  } else {
+    const blobs = l.kind === 'temperate' ? 28 : 40;
+    for (let i = 0; i < blobs; i++) { g.globalAlpha = r.range(0.25, 0.7); g.fillStyle = l.kind === 'temperate' && i % 3 ? '#3e8a4f' : c1; g.beginPath(); g.arc(r.range(0, R0 * 2), r.range(0, R0 * 2), r.range(R0 * 0.08, R0 * 0.45), 0, TAU); g.fill(); }
+    if (l.kind === 'volcanic') for (let i = 0; i < 14; i++) { g.globalAlpha = 0.9; g.strokeStyle = '#ff7a2a'; g.lineWidth = r.range(1, 2.5); g.beginPath(); g.moveTo(r.range(0, R0 * 2), r.range(0, R0 * 2)); g.lineTo(r.range(0, R0 * 2), r.range(0, R0 * 2)); g.stroke(); }
+    if (l.kind === 'temperate' || l.kind === 'ocean') for (let i = 0; i < 18; i++) { g.globalAlpha = 0.35; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(r.range(0, R0 * 2), r.range(0, R0 * 2), r.range(R0 * 0.1, R0 * 0.4), r.range(2, R0 * 0.07), r.range(-0.3, 0.3), 0, TAU); g.fill(); }
+    if (l.kind === 'frozen' || l.kind === 'temperate') { g.globalAlpha = 0.8; g.fillStyle = '#f4fbff'; g.fillRect(0, 0, R0 * 2, R0 * 0.18); g.fillRect(0, R0 * 1.84, R0 * 2, R0 * 0.18); }
+  }
+  g.restore();
+  TEX.set(l.id, c); return c;
+}
+
+function drawPlanet(l, p, star) {
+  const s = w2s(p.x, p.y), rr = l.radius * CAM.z;
+  if (s.x < -rr * 2 || s.y < -rr * 2 || s.x > VW + rr * 2 || s.y > VH + rr * 2) return;
+  if (l.ring) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(l.tilt); ctx.strokeStyle = 'rgba(220,200,170,0.35)'; ctx.lineWidth = rr * 0.18; ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.75, rr * 0.5, 0, Math.PI, TAU); ctx.stroke(); ctx.restore(); }
+  ctx.drawImage(planetTex(l), s.x - rr, s.y - rr, rr * 2, rr * 2);
+  // terminator: shade side away from the star
+  const la = Math.atan2(-p.y, -p.x), gx = s.x + Math.cos(la) * rr * 0.6, gy = s.y + Math.sin(la) * rr * 0.6;
+  const gr = ctx.createRadialGradient(gx, gy, rr * 0.2, gx, gy, rr * 2.1);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.45, 'rgba(0,0,8,0.35)'); gr.addColorStop(0.75, 'rgba(0,0,10,0.88)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(s.x, s.y, rr + 0.5, 0, TAU); ctx.fill();
+  if (l.kind !== 'barren' && l.kind !== 'volcanic') { ctx.strokeStyle = 'rgba(160,200,255,0.25)'; ctx.lineWidth = Math.max(1, rr * 0.06); ctx.beginPath(); ctx.arc(s.x, s.y, rr + ctx.lineWidth / 2, la - 1.3, la + 1.3); ctx.stroke(); }
+  if (l.ring) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(l.tilt); ctx.strokeStyle = 'rgba(220,200,170,0.45)'; ctx.lineWidth = rr * 0.18; ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.75, rr * 0.5, 0, 0, Math.PI); ctx.stroke(); ctx.restore(); }
+  if (l.settle) { // city lights on the night side
+    const r = RNG(l.seed + 3); ctx.fillStyle = l.owner ? SP[l.owner].color : '#ffd'; ctx.globalAlpha = 0.85;
+    for (let i = 0; i < 26; i++) { const a = la + Math.PI + r.range(-1.1, 1.1), d = r.range(0.2, 0.9) * rr; ctx.fillRect(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d, 1.5, 1.5); }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function poly(pts, x, y, a, sc, sx = 1) { ctx.beginPath(); const c = Math.cos(a), s = Math.sin(a); pts.forEach(([px, py], i) => { px *= sc; py *= sc * sx; const X = x + px * c - py * s, Y = y + px * s + py * c; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); }
+
+function drawStructure(l, p) {
+  const s = w2s(p.x, p.y), z = CAM.z, R0 = l.radius * z, t = F.t;
+  if (s.x < -300 || s.y < -300 || s.x > VW + 300 || s.y > VH + 300) return;
+  const col = l.owner ? SP[l.owner].color : '#aab';
+  ctx.save(); ctx.translate(s.x, s.y);
+  switch (l.type) {
+    case 'station': case 'concourse': {
+      ctx.rotate(t * 0.15 + (l.seed % 10));
+      ctx.strokeStyle = '#9aa6b8'; ctx.lineWidth = Math.max(1, 5 * z); ctx.beginPath(); ctx.arc(0, 0, R0, 0, TAU); ctx.stroke();
+      for (let i = 0; i < 4; i++) { ctx.rotate(TAU / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R0, 0); ctx.stroke(); }
+      ctx.fillStyle = '#566173'; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.35, 0, TAU); ctx.fill();
+      ctx.fillStyle = col; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + i); ctx.fillRect(Math.cos(a) * R0 - 1.5, Math.sin(a) * R0 - 1.5, 3, 3); }
+      if (l.type === 'concourse') { ctx.globalAlpha = 0.6; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R0 * 1.25, 0, TAU); ctx.stroke(); }
+      break;
+    }
+    case 'oneill': {
+      ctx.rotate((l.seed % 6) + t * 0.01);
+      const L = R0 * 2.2, Wd = R0 * 0.55;
+      ctx.fillStyle = '#3b4350'; ctx.beginPath(); ctx.roundRect(-L / 2, -Wd / 2, L, Wd, Wd / 2); ctx.fill();
+      const ph = (t * 0.6) % 1;
+      for (let i = 0; i < 6; i++) { const x = -L / 2 + ((i + ph) / 6) * L; ctx.fillStyle = i % 2 ? '#5aa36f' : 'rgba(170,220,255,0.75)'; ctx.fillRect(x, -Wd * 0.35, L / 12, Wd * 0.7); }
+      ctx.strokeStyle = '#c7d1df'; ctx.lineWidth = Math.max(1, 2 * z); ctx.beginPath(); ctx.roundRect(-L / 2, -Wd / 2, L, Wd, Wd / 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(200,230,255,0.35)'; for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-L / 2, sgn * Wd / 2); ctx.lineTo(L / 2, sgn * Wd / 2); ctx.lineTo(L / 2.4, sgn * Wd * 1.3); ctx.lineTo(-L / 2.4, sgn * Wd * 1.3); ctx.closePath(); ctx.fill(); }
+      break;
+    }
+    case 'carrier': {
+      const v = locVel(l, G.day); ctx.rotate(Math.atan2(v.y, v.x));
+      ctx.fillStyle = '#4a4f5c'; poly(SHAPES[l.owner === 'kesh' ? 'kesh' : l.owner === 'oru' ? 'oru' : l.owner === 'thalm' ? 'thalm' : 'freighter'], 0, 0, 0, R0); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 2 * z); ctx.stroke();
+      ctx.fillStyle = col; for (let i = -3; i <= 3; i++) { ctx.globalAlpha = 0.4 + 0.6 * ((Math.sin(t * 2 + i) + 1) / 2); ctx.fillRect(i * R0 * 0.2, -R0 * 0.12, 3, R0 * 0.24); }
+      ctx.globalAlpha = 0.7; ctx.fillStyle = '#9cf'; ctx.beginPath(); ctx.arc(-R0 * 1.05, 0, R0 * 0.18 * (1 + 0.2 * Math.sin(t * 9)), 0, TAU); ctx.fill();
+      break;
+    }
+    case 'outpost': {
+      ctx.rotate(l.seed % 6); ctx.fillStyle = '#6d6258'; poly(SHAPES.oru, 0, 0, 0, R0); ctx.fill();
+      ctx.fillStyle = 'rgba(190,230,255,0.7)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(Math.cos(i * 2) * R0 * 0.45, Math.sin(i * 2) * R0 * 0.45, R0 * 0.22, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = col; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4); ctx.fillRect(-2, -R0 - 6, 4, 4);
+      break;
+    }
+    case 'derelict': {
+      ctx.rotate((l.seed % 6) + t * 0.03); ctx.fillStyle = '#3a3a40'; poly(SHAPES.freighter, 0, 0, 0, R0); ctx.fill();
+      ctx.strokeStyle = '#6a6a72'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = R0 * 0.2; ctx.beginPath(); ctx.moveTo(-R0 * 0.2, -R0); ctx.lineTo(R0 * 0.1, R0); ctx.stroke();
+      if (!G.looted[l.id] && Math.sin(t * 5) > 0.6) { ctx.fillStyle = '#ff5040'; ctx.fillRect(R0 * 0.6, -2, 4, 4); }
+      break;
+    }
+    case 'anomaly': {
+      for (let i = 0; i < 4; i++) { ctx.strokeStyle = `hsla(${(t * 40 + i * 70) % 360},90%,70%,${0.5 - i * 0.1})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, R0 * (1 + 0.2 * Math.sin(t * 2 + i)), R0 * 0.5, t * 0.5 + i, 0, TAU); ctx.stroke(); }
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.25, 0, TAU); ctx.fill();
+      break;
+    }
+    case 'node': {
+      ctx.rotate(t * 0.2); ctx.fillStyle = '#121216'; poly(SHAPES.quiet, 0, 0, 0, R0 * 1.3); ctx.fill(); ctx.strokeStyle = '#e4e4ea'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = `rgba(255,255,255,${0.4 + 0.4 * Math.sin(t * 1.3)})`; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.2, 0, TAU); ctx.fill();
+      break;
+    }
+    case 'gate': {
+      const to = U.sys[l.gateTo], gc = to.owner ? SP[to.owner].color : '#8899aa';
+      ctx.rotate(t * 0.25);
+      for (let i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.fillStyle = '#7d8696'; ctx.fillRect(R0 * 0.85, -R0 * 0.1, R0 * 0.3, R0 * 0.2); }
+      ctx.rotate(-t * 0.6);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R0 * 0.85); g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(0.5, gc + '55'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.85, 0, TAU); ctx.fill();
+      ctx.strokeStyle = gc; ctx.lineWidth = Math.max(1, 3 * z); ctx.beginPath(); ctx.arc(0, 0, R0 * 0.85, 0, TAU); ctx.stroke();
+      break;
+    }
+  }
+  ctx.restore();
+}
+
+function drawShip(e) {
+  const s = w2s(e.x, e.y), z = CAM.z, sz = e.size * z * 1.5;
+  if (s.x < -80 || s.y < -80 || s.x > VW + 80 || s.y > VH + 80) return;
+  const h = e.h || HULL[e.hull];
+  const col = e === P ? '#ffffff' : SP[e.fac].color;
+  if (e.thr) { const fl = sz * (e.burn ? 1.6 : 1) * (0.8 + R.f() * 0.5); ctx.fillStyle = e.burn ? '#9fe0ff' : '#ffb35a'; ctx.globalAlpha = 0.85; poly([[-0.7, 0.25], [-0.7 - fl / sz, 0], [-0.7, -0.25]], s.x, s.y, e.a, sz); ctx.fill(); ctx.globalAlpha = 1; }
+  const flap = h.shape === 'ray' ? 1 + 0.25 * Math.sin(F.t * 3 + e.x * 0.01) : h.shape === 'worm' ? 1 + 0.15 * Math.sin(F.t * 6) : 1;
+  poly(SHAPES[h.shape], s.x, s.y, e.a, sz, flap);
+  ctx.fillStyle = e.hitT > 0 ? '#fff' : h.col; ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 1.5 * z); ctx.stroke();
+  if (e.fac === 'fauna') { ctx.globalAlpha = 0.25; ctx.fillStyle = h.col; ctx.beginPath(); ctx.arc(s.x, s.y, sz * 1.4, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  if (e.hitT > 0 && e.shield > 0) { ctx.strokeStyle = 'rgba(120,200,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, sz * 1.5, 0, TAU); ctx.stroke(); }
+}
+
+// ---------- world ----------
+function drawWorld() {
+  const s = U.sys[G.sys];
+  CAM.x = P.x + (F.shake ? R.range(-F.shake, F.shake) : 0); CAM.y = P.y + (F.shake ? R.range(-F.shake, F.shake) : 0);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH);
+  const ng = ctx.createRadialGradient(VW * 0.3, VH * 0.4, 0, VW * 0.3, VH * 0.4, Math.max(VW, VH));
+  ng.addColorStop(0, s.neb); ng.addColorStop(1, '#04050b'); ctx.globalAlpha = 0.7; ctx.fillStyle = ng; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1;
+  drawStars();
+  // star
+  const ss = w2s(0, 0), sr = s.star.r * CAM.z;
+  const sg = ctx.createRadialGradient(ss.x, ss.y, sr * 0.3, ss.x, ss.y, sr * 4);
+  sg.addColorStop(0, s.star.c); sg.addColorStop(0.25, s.star.c + '66'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr * 4, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr, 0, TAU); ctx.fill();
+  // orbits & belts
+  ctx.lineWidth = 1;
+  for (const l of s.locs) if (l.orbit && l.type === 'planet') {
+    const c = l.orbit.p >= 0 ? locPos(s.locs[l.orbit.p], G.day) : { x: 0, y: 0 }, cs = w2s(c.x, c.y);
+    ctx.strokeStyle = l.orbit.p >= 0 ? 'rgba(140,160,200,0.08)' : 'rgba(140,160,200,0.13)';
+    ctx.beginPath(); ctx.arc(cs.x, cs.y, l.orbit.r * CAM.z, 0, TAU); ctx.stroke();
+  }
+  for (const b of s.belts) { ctx.strokeStyle = 'rgba(180,160,130,0.06)'; ctx.lineWidth = 500 * CAM.z; ctx.beginPath(); ctx.arc(ss.x, ss.y, b.r * CAM.z, 0, TAU); ctx.stroke(); }
+  ctx.lineWidth = 1;
+  // bodies & structures
+  const pos = s.locs.map(l => locPos(l, G.day));
+  s.locs.forEach((l, i) => { if (l.type === 'planet') drawPlanet(l, pos[i], s.star); });
+  s.locs.forEach((l, i) => { if (l.type !== 'planet') drawStructure(l, pos[i]); });
+  // asteroids
+  for (const r of F.roids) {
+    const p = w2s(r.x, r.y), rr = r.r * CAM.z; if (p.x < -rr || p.y < -rr || p.x > VW + rr || p.y > VH + rr) continue;
+    ctx.beginPath(); r.shape.forEach((m, i) => { const a = r.a + i / r.shape.length * TAU, X = p.x + Math.cos(a) * rr * m, Y = p.y + Math.sin(a) * rr * m; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath();
+    ctx.fillStyle = r.type === 'ore' ? '#5d544b' : r.type === 'ice' ? '#7d97a8' : r.type === 'crystal' ? '#4b3d6e' : '#6e5434'; ctx.fill();
+    ctx.strokeStyle = ROIDC[r.type]; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // pickups
+  for (const k of F.picks) { const p = w2s(k.x, k.y); ctx.fillStyle = k.g === 'artifact' ? '#ffe28a' : '#bff'; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(F.t * 2); ctx.fillRect(-3, -3, 6, 6); ctx.restore(); }
+  // ships
+  for (const e of F.ents) drawShip(e);
+  if (!F.dead) drawShip(P);
+  // shots
+  for (const sh of F.shots) { const p = w2s(sh.x, sh.y), v = hyp(sh.vx, sh.vy); ctx.strokeStyle = sh.col; ctx.lineWidth = sh.w.homing ? 3 : 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - sh.vx / v * 14, p.y - sh.vy / v * 14); ctx.stroke(); }
+  // particles
+  for (const q of F.parts) {
+    const p = w2s(q.x, q.y); ctx.globalAlpha = clamp(q.life / q.max, 0, 1);
+    if (q.ring) { ctx.strokeStyle = q.col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, q.s * CAM.z * (1 - q.life / q.max) + 2, 0, TAU); ctx.stroke(); }
+    else { ctx.fillStyle = q.col; ctx.fillRect(p.x - q.s / 2, p.y - q.s / 2, q.s, q.s); }
+  }
+  ctx.globalAlpha = 1;
+  // labels
+  ctx.font = '600 12px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center';
+  s.locs.forEach((l, i) => {
+    if (l.moon && !l.settle) return;
+    const p = w2s(pos[i].x, pos[i].y); if (p.x < -50 || p.y < -50 || p.x > VW + 50 || p.y > VH + 50) return;
+    const off = (l.radius || 30) * CAM.z * (l.type === 'oneill' ? 1.4 : 1) + 16;
+    ctx.fillStyle = l.settle ? SP[l.owner].color : l.type === 'gate' ? '#c9b6ff' : 'rgba(210,220,240,0.6)';
+    ctx.fillText(locName(l), p.x, p.y + off);
+    if (l.settle && l.type === 'planet') { ctx.fillStyle = 'rgba(210,220,240,0.5)'; ctx.fillText(l.name, p.x, p.y + off + 14); }
+  });
+  if (F.flash) { ctx.fillStyle = `rgba(200,180,255,${F.flash})`; ctx.fillRect(0, 0, VW, VH); }
+}
+
+// ---------- HUD ----------
+function bar(x, y, w, h, v, max, col, label) {
+  ctx.fillStyle = 'rgba(10,14,28,0.7)'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(v / max, 0, 1), h);
+  ctx.fillStyle = '#e8eefc'; ctx.font = '600 12px Barlow, system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`${label}  ${Math.round(v)}/${Math.round(max)}`, x + 6, y + h - 4);
+}
+function edgeArrow(wx, wy, col, label) {
+  const s = w2s(wx, wy), m = 40;
+  if (s.x > m && s.y > m && s.x < VW - m && s.y < VH - m) return false;
+  const cx = VW / 2, cy = VH / 2, a = Math.atan2(s.y - cy, s.x - cx);
+  const k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+  const x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k;
+  ctx.fillStyle = col; poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], x, y, a, 10); ctx.fill();
+  if (label) { ctx.font = '600 12px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x - Math.cos(a) * 30, y - Math.sin(a) * 24); }
+  return true;
+}
+function drawHUD() {
+  const st = P.st, s = U.sys[G.sys];
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // target bracket
+  if (F.target && !F.target.dead) {
+    const t = F.target, p = w2s(t.x, t.y), r = t.size * CAM.z + 10;
+    ctx.strokeStyle = hostileTo(t, P) ? '#ff6a5a' : SP[t.fac].color; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 8, y); ctx.lineTo(x, y); ctx.lineTo(x, y - Math.sin(a) * 8); ctx.stroke(); }
+    edgeArrow(t.x, t.y, ctx.strokeStyle, t.name);
+  }
+  // hostile edge markers
+  for (const e of F.ents) if (e !== F.target && hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < st.radar) edgeArrow(e.x, e.y, '#ff5b4f', '');
+  // nav
+  if (F.nav) {
+    const p = locPos(F.nav, G.day), d = hyp(p.x - P.x, p.y - P.y);
+    if (!edgeArrow(p.x, p.y, '#9cf', `${locName(F.nav)} · ${fmt(d)}`)) { const sp = w2s(p.x, p.y), r = (F.nav.radius || 30) * CAM.z + 18; ctx.strokeStyle = 'rgba(150,200,255,0.6)'; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(sp.x, sp.y, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  // scan ring
+  if (F.scan) { const p = w2s(P.x, P.y); ctx.strokeStyle = '#7ff6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * F.scan.t / F.scan.need); ctx.stroke(); }
+  // top-left: system
+  ctx.textAlign = 'left'; ctx.fillStyle = '#eef3ff'; ctx.font = '700 22px "Chakra Petch", system-ui, sans-serif';
+  ctx.fillText(s.name, 18, 34);
+  ctx.font = '600 13px Barlow, system-ui, sans-serif'; ctx.fillStyle = s.owner ? SP[s.owner].color : '#9aa3b5';
+  ctx.fillText(`${s.owner ? SP[s.owner].polity : 'Unclaimed'}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${s.star.n}`, 18, 54);
+  ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}`, 18, 72);
+  if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${G.route.length} jump${G.route.length > 1 ? 's' : ''} to ${U.sys[G.route[G.route.length - 1]].name}`, 18, 90); }
+  // messages
+  ctx.font = '500 14px Barlow, system-ui, sans-serif';
+  let y = 124;
+  for (const m of F.msgs) { const age = F.t - m.t; if (age > 14) continue; ctx.globalAlpha = clamp(1.6 - age / 10, 0, 1); ctx.fillStyle = 'rgba(4,6,14,0.55)'; const w = Math.min(ctx.measureText(m.text).width, VW * 0.55); ctx.fillRect(14, y - 15, w + 10, 20); ctx.fillStyle = m.col; wrapClip(m.text, 19, y, VW * 0.55); y += 22; }
+  ctx.globalAlpha = 1;
+  // bottom-left bars
+  const bx = 18, by = VH - 128, bw = Math.min(280, VW * 0.35);
+  bar(bx, by, bw, 18, P.shield, st.maxShield, '#3d8fd6', 'Shields');
+  bar(bx, by + 22, bw, 18, P.armor, st.maxArmor, '#d6763d', 'Hull');
+  bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', 'Power');
+  ctx.fillStyle = '#dfe6f5'; ctx.font = '600 13px Barlow, system-ui, sans-serif';
+  ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
+  ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? '   ·   AUTOPILOT' : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}`, bx, by + 98);
+  // prompt
+  const it = nearestInteract();
+  if (it && !F.dead) {
+    let t;
+    if (it.type === 'gate') t = `[J] Jump to ${U.sys[it.gateTo].name}`;
+    else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
+    else t = `[E] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
+    ctx.font = '700 16px "Chakra Petch", system-ui, sans-serif'; ctx.textAlign = 'center';
+    const w = ctx.measureText(t).width + 30; ctx.fillStyle = 'rgba(8,12,26,0.8)'; ctx.fillRect(VW / 2 - w / 2, VH - 90, w, 32);
+    ctx.fillStyle = '#ffe28a'; ctx.fillText(t, VW / 2, VH - 68);
+  }
+  // minimap
+  const ms = Math.min(210, VW * 0.26), mx = VW - ms - 14, my = 14, sc = ms / (GATE_R * 2.3);
+  ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(mx, my, ms, ms); ctx.strokeStyle = 'rgba(150,170,210,0.3)'; ctx.strokeRect(mx, my, ms, ms);
+  const mc = (x, y) => [mx + ms / 2 + x * sc, my + ms / 2 + y * sc];
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, ms, ms); ctx.clip();
+  ctx.fillStyle = s.star.c; let [a, b] = mc(0, 0); ctx.beginPath(); ctx.arc(a, b, 3, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,170,210,0.25)'; ctx.beginPath(); ctx.arc(a, b, st.radar * sc, 0, TAU); [a, b] = mc(P.x, P.y); ctx.moveTo(a + st.radar * sc, b); ctx.arc(a, b, st.radar * sc, 0, TAU); ctx.stroke();
+  for (const l of s.locs) {
+    const p = locPos(l, G.day);[a, b] = mc(p.x, p.y);
+    ctx.fillStyle = l.type === 'gate' ? '#c9b6ff' : l.settle ? SP[l.owner].color : l.type === 'derelict' ? '#888' : l.type === 'anomaly' ? '#f6f' : l.type === 'planet' ? (G.surveyed[l.id] ? '#8a9' : '#567') : '#aaa';
+    const r = l.type === 'gate' ? 3 : l.type === 'planet' && !l.moon ? 2.5 : 1.8;
+    if (l.type === 'gate') ctx.fillRect(a - r, b - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(a, b, r, 0, TAU); ctx.fill(); }
+    if (l === F.nav) { ctx.strokeStyle = '#9cf'; ctx.beginPath(); ctx.arc(a, b, 6, 0, TAU); ctx.stroke(); }
+  }
+  for (const r of F.roids) { if (R.f() < 0.5) continue;[a, b] = mc(r.x, r.y); ctx.fillStyle = '#6a6055'; ctx.fillRect(a, b, 1, 1); }
+  for (const e of F.ents) { if (hyp(e.x - P.x, e.y - P.y) > st.radar) continue;[a, b] = mc(e.x, e.y); ctx.fillStyle = e.bounty ? '#ff2a2a' : hostileTo(e, P) ? '#ff5b4f' : SP[e.fac].color; ctx.fillRect(a - 1.5, b - 1.5, 3, 3); }
+  [a, b] = mc(P.x, P.y); ctx.fillStyle = '#fff'; poly([[1, 0], [-0.7, 0.6], [-0.7, -0.6]], a, b, P.a, 5); ctx.fill();
+  ctx.restore();
+  // target box
+  if (F.target && !F.target.dead) {
+    const t = F.target, tx = VW - ms - 14, ty = my + ms + 10;
+    ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(tx, ty, ms, 74);
+    ctx.textAlign = 'left'; ctx.fillStyle = SP[t.fac].color; ctx.font = '700 13px "Chakra Petch", system-ui, sans-serif'; ctx.fillText(t.name.slice(0, 28), tx + 8, ty + 18);
+    ctx.font = '500 12px Barlow, system-ui, sans-serif'; ctx.fillStyle = '#b9c3d8';
+    ctx.fillText(`${SP[t.fac].name} · ${t.role}${hostileTo(t, P) ? ' · HOSTILE' : ''} · ${fmt(hyp(t.x - P.x, t.y - P.y))}`, tx + 8, ty + 34);
+    ctx.fillStyle = '#3d8fd6'; ctx.fillRect(tx + 8, ty + 44, (ms - 16) * clamp(t.shield / (t.maxShield || 1), 0, 1), 6);
+    ctx.fillStyle = '#d6763d'; ctx.fillRect(tx + 8, ty + 56, (ms - 16) * clamp(t.armor / t.maxArmor, 0, 1), 6);
+  }
+  ctx.textAlign = 'right'; ctx.font = '500 12px Barlow, system-ui, sans-serif'; ctx.fillStyle = 'rgba(200,210,230,0.55)';
+  ctx.fillText('M map · I ship · N nav · Z autopilot · H hail · C scan · Tab target · Esc menu', VW - 14, VH - 14);
+}
+function wrapClip(t, x, y, w) { if (ctx.measureText(t).width <= w) { ctx.fillText(t, x, y); return; } let s = t; while (s.length > 4 && ctx.measureText(s + '…').width > w) s = s.slice(0, -4); ctx.fillText(s + '…', x, y); }
+
+// ---------- galaxy map ----------
+const MAP = { sel: null, hover: null };
+function mapXf() {
+  const pad = 40, side = VW > 900 ? 360 : 0, w = VW - side - pad * 2, h = VH - pad * 2, k = Math.min(w / 1600, h / 1000);
+  return { k, ox: pad + (w - 1600 * k) / 2, oy: pad + (h - 1000 * k) / 2 };
+}
+function mapPos(s) { const t = mapXf(); return { x: t.ox + s.x * t.k, y: t.oy + s.y * t.k }; }
+function drawMap() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#05060d'; ctx.fillRect(0, 0, VW, VH);
+  CAM.x += 0.3; drawStars();
+  const t = mapXf();
+  // territory
+  for (const s of U.sys) if (s.owner && (G.visited[s.id] != null || isNear(s.id))) { const p = mapPos(s); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 70 * t.k); g.addColorStop(0, SP[s.owner].color + '40'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 70 * t.k, 0, TAU); ctx.fill(); }
+  // gates
+  for (const [a, b] of U.edges) { const p = mapPos(U.sys[a]), q = mapPos(U.sys[b]); ctx.strokeStyle = 'rgba(150,160,200,0.22)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+  // route
+  if (G.route.length) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 3; ctx.beginPath(); let p = mapPos(U.sys[G.sys]); ctx.moveTo(p.x, p.y); for (const id of G.route) { p = mapPos(U.sys[id]); ctx.lineTo(p.x, p.y); } ctx.stroke(); }
+  // lightlag ripple from selected
+  const jobSys = new Set(G.jobs.map(j => j.sys != null ? j.sys : j.to ? locById(j.to).sys : null));
+  const evSys = new Set(G.events.filter(e => G.known[e.id] && (evtActive(e) || e.type === 'war')).map(e => e.sys));
+  ctx.textAlign = 'center';
+  for (const s of U.sys) {
+    const p = mapPos(s), vis = G.visited[s.id] != null, near = isNear(s.id);
+    const col = s.owner && (vis || near) ? SP[s.owner].color : '#8d95a8';
+    ctx.fillStyle = vis ? col : '#05060d'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(p.x, p.y, s.capital && (vis || near) ? 6 : 4.5, 0, TAU); ctx.fill(); ctx.stroke();
+    if (evSys.has(s.id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '700 12px Barlow, sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
+    if (jobSys.has(s.id)) { ctx.strokeStyle = '#ffe28a'; ctx.beginPath(); poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 10); ctx.stroke(); }
+    if (s.locs.some(l => G.hints[l.id] && !G.looted[l.id])) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
+    if (s.id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
+    if (MAP.sel === s.id || MAP.hover === s.id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
+    ctx.font = (vis ? '600 ' : '400 ') + '11px Barlow, sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)';
+    ctx.fillText(s.name, p.x, p.y + 18);
+  }
+  ctx.textAlign = 'left'; ctx.font = '700 22px "Chakra Petch", sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText('Gate network', 20, 34);
+  ctx.font = '500 13px Barlow, sans-serif'; ctx.fillStyle = '#9aa3b5';
+  ctx.fillText('Click a system for what you know about it. Filled = visited, ! = known news, ◇ = contract. M or Esc to close.', 20, 54);
+}
+const isNear = sid => U.adj[G.sys].some(e => e.to === sid) || sid === G.sys || Object.keys(G.visited).some(v => U.adj[v].some(e => e.to === sid));
+function mapPick(mx, my) { let b = null, bd = 18; for (const s of U.sys) { const p = mapPos(s), d = hyp(p.x - mx, p.y - my); if (d < bd) { bd = d; b = s.id; } } return b; }

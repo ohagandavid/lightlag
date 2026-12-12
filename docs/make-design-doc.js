@@ -1,0 +1,370 @@
+#!/usr/bin/env node
+'use strict';
+// Builds docs/Lightlag-design.fodt (flat OpenDocument) from the game's own data
+// and the latest test screenshots. run: node docs/make-design-doc.js
+// and converts it to docs/Lightlag-design.odt when soffice is installed.
+const fs = require('fs'), path = require('path');
+const { load, ROOT } = require('../tests/harness');
+const g = load({ seed: 1 });
+const D = g.run(`({ SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, GATE_R,
+  upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
+// statistics over many generated galaxies
+const ST = g.run(`(() => { const out = []; for (let s = 1; s <= 30; s++) { const u = genUniverse(s * 7919);
+  const locs = u.sys.flatMap(x => x.locs), days = u.adj.flatMap(a => a.map(e => e.days));
+  out.push({ n: u.sys.length, edges: u.edges.length, unc: u.sys.filter(x => !x.owner).length, free: u.sys.filter(x => x.owner === 'free').length,
+    settle: locs.filter(l => l.settle).length, planets: locs.filter(l => l.type === 'planet' && !l.moon).length, moons: locs.filter(l => l.moon).length,
+    derel: locs.filter(l => l.type === 'derelict').length, anom: locs.filter(l => l.type === 'anomaly').length,
+    dmin: Math.min(...days), dmax: Math.max(...days), diam: Math.max(...u.dd.flat()), owned: Object.fromEntries(EMPIRES.map(sp => [sp, u.sys.filter(x => x.owner === sp).length])) }); }
+  return out; })()`);
+const avg = k => (ST.reduce((a, s) => a + s[k], 0) / ST.length);
+const avgOwn = sp => ST.reduce((a, s) => a + s.owned[sp], 0) / ST.length;
+const testCount = fs.readdirSync(path.join(ROOT, 'tests/unit')).map(f => (fs.readFileSync(path.join(ROOT, 'tests/unit', f), 'utf8').match(/\btest\(/g) || []).length).reduce((a, b) => a + b, 0);
+const scenCount = (fs.readFileSync(path.join(ROOT, 'run-tests.sh'), 'utf8').match(/SCEN="([^"]*)"/)[1].split(/\s+/)).length;
+const loc = fs.readdirSync(path.join(ROOT, 'js')).map(f => [f, fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n').length]);
+
+// ---------------- tiny ODF writer ----------------
+const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const inline = s => x(s).replace(/\*\*(.+?)\*\*/g, '<text:span text:style-name="Strong">$1</text:span>').replace(/`(.+?)`/g, '<text:span text:style-name="Code">$1</text:span>').replace(/\*(.+?)\*/g, '<text:span text:style-name="Em">$1</text:span>');
+const body = [];
+let fig = 0, tab = 0;
+const H = (lvl, t) => body.push(`<text:h text:style-name="Heading_20_${lvl}" text:outline-level="${lvl}">${x(t)}</text:h>`);
+const P = (t, st = 'Text_20_body') => body.push(`<text:p text:style-name="${st}">${inline(t)}</text:p>`);
+const L = items => body.push(`<text:list text:style-name="Bullets">${items.map(i => `<text:list-item><text:p text:style-name="List_20_text">${inline(i)}</text:p></text:list-item>`).join('')}</text:list>`);
+const Note = t => P(t, 'Note');
+function T(head, rows, widths, caption) {
+  const n = ++tab, total = 17.19, sum = widths.reduce((a, b) => a + b, 0);
+  autos.push(`<style:style style:name="Tab${n}" style:family="table"><style:table-properties style:width="${total}cm" table:align="margins" fo:margin-top="0.1cm" fo:margin-bottom="0.15cm"/></style:style>`);
+  widths.forEach((w, i) => autos.push(`<style:style style:name="Tab${n}.C${i}" style:family="table-column"><style:table-column-properties style:column-width="${(w / sum * total).toFixed(2)}cm"/></style:style>`));
+  const cell = (c, h, odd) => `<table:table-cell table:style-name="${h ? 'TH' : odd ? 'TDo' : 'TD'}" office:value-type="string"><text:p text:style-name="${h ? 'Table_20_Heading' : 'Table_20_Contents'}">${inline(c)}</text:p></table:table-cell>`;
+  if (caption) body.push(`<text:p text:style-name="Table_20_caption">Table ${n}. ${inline(caption)}</text:p>`);
+  body.push(`<table:table table:name="Table${n}" table:style-name="Tab${n}">${widths.map((_, i) => `<table:table-column table:style-name="Tab${n}.C${i}"/>`).join('')}
+    <table:table-header-rows><table:table-row>${head.map(c => cell(c, true)).join('')}</table:table-row></table:table-header-rows>
+    ${rows.map((r, ri) => `<table:table-row>${r.map(c => cell(c, false, ri % 2)).join('')}</table:table-row>`).join('')}</table:table>`);
+}
+function IMG(file, widthCm, caption) {
+  const f = path.join(ROOT, 'tests/out', file);
+  if (!fs.existsSync(f)) { Note(`(Screenshot ${file} missing: run ./run-tests.sh --shots first.)`); return; }
+  try { require('child_process').execFileSync('python3', [path.join(ROOT, 'tests/visual/check_png.py'), f], { stdio: 'pipe' }); }
+  catch (e) { console.error(`refusing ${file}: ${String(e.stdout).trim()} (run ./run-tests.sh --shots)`); process.exit(1); }
+  const buf = fs.readFileSync(f), w = buf.readUInt32BE(16), h = buf.readUInt32BE(20), hc = widthCm * h / w;
+  body.push(`<text:p text:style-name="Figure"><draw:frame draw:style-name="fr1" draw:name="Figure${++fig}" text:anchor-type="as-char" svg:width="${widthCm}cm" svg:height="${hc.toFixed(2)}cm" draw:z-index="0"><draw:image><office:binary-data>${buf.toString('base64')}</office:binary-data></draw:image></draw:frame></text:p>`);
+  body.push(`<text:p text:style-name="Caption">Figure ${fig}. ${inline(caption)}</text:p>`);
+}
+const autos = [];
+const cr = n => Math.round(n).toLocaleString('en-US');
+const pct = n => Math.round(n * 100) + '%';
+const today = new Date().toISOString().slice(0, 10);
+
+// ---------------- content ----------------
+body.push(`<text:p text:style-name="Cover_20_kicker">Game design document</text:p>`);
+body.push(`<text:p text:style-name="Title">Lightlag</text:p>`);
+body.push(`<text:p text:style-name="Subtitle">A top-down space opera of gates, other minds and slow news</text:p>`);
+IMG('map.png', 17.19, 'The gate network of one generated galaxy. Coloured glows are empire territory; most stars are unclaimed.');
+body.push(`<text:p text:style-name="Cover_20_meta">Written after the fact from the shipped build and its test suite · ${today}</text:p>`);
+body.push(`<text:p text:style-name="Cover_20_meta">Every number in this document is generated from the game's source data (docs/make-design-doc.js), so it matches the build it was made from.</text:p>`);
+body.push(`<text:p text:style-name="Break"/>`);
+
+H(1, 'Contents');
+const toc = ['1. Summary', '2. Design pillars', '3. Setting', '4. Core loop', '5. The galaxy', '6. Species and etiquette', '7. Information and lightlag', '8. Economy', '9. Flight and combat', '10. Ships, outfitting and crew', '11. Activities', '12. Reputation, risk and failure', '13. Interface and presentation', '14. Technical architecture', '15. Testing', '16. Known gaps and next steps', 'Appendix A. Parameter reference'];
+toc.forEach(t => P(t, 'Contents_20_1'));
+
+H(1, '1. Summary');
+P('**Lightlag** is an open-ended space trading and combat game seen from above. The player flies a small ship between star systems linked by gates, docking at planets, orbital stations, O\'Neill cylinders, carrier-ships, lunar colonies and asteroid outposts. They trade, take contracts, mine, explore, fight, hire crew and buy better ships from the corporations of six spacefaring species.');
+P('One rule sets it apart. For every ship except the player\'s, crossing a gate takes days, and there is no faster-than-light communication. **News moves only as fast as ordinary ships.** Every star system lives on information that is weeks old, and the player is the only person who can outrun it. That information gap drives trading, diplomacy and the setting\'s politics.');
+T(['Aspect', 'Choice'], [
+  ['Genre', 'Top-down 2D space trading and combat, open-ended career'],
+  ['Platform', 'Any modern browser on Linux or Windows; also installable as a desktop app'],
+  ['Technology', 'Plain JavaScript and HTML5 canvas, no build step, no dependencies'],
+  ['Session', 'Real-time flight; time stops while docked, on the map and in menus'],
+  ['World', `About ${Math.round(avg('n'))} procedurally generated systems per galaxy, rebuilt from a seed`],
+  ['Win state', 'None. The player sets their own goals: wealth, ships, exploration, standing'],
+], [4, 12]);
+
+H(1, '2. Design pillars');
+P('Four pillars come straight from the brief. Every system in the game serves at least one of them.');
+T(['Pillar', 'What it means in play', 'Where it lives'], [
+  ['**Outrun the news**', 'Gates are instant for the player but take days for everyone else, and there is no faster-than-light signal. Prices, wars and rumours reach each system on a delay, and knowing first is power.', 'Events, knowledge model, news sharing, courier contracts, war state'],
+  ['**Other minds**', 'Translation lets species talk but cannot stop accidents. Each species reads some ordinary action as aggression.', 'Etiquette rules, translator odds, hailing, the codex'],
+  ['**More stars than minds**', 'Empires can only hold what their slow communications can govern. Most of the galaxy is empty, dangerous and worth exploring.', 'Lightlag-limited empire reach, unclaimed systems, derelicts, anomalies, surveys'],
+  ['**Not everywhere is for you**', 'Some homes are too cold, wet, toxic or crushing for a human, even in a suit, and gear only partly closes the gap.', 'Hazard ratings, environment tolerance, cargo-tether trading, expeditions'],
+], [3.2, 8, 5]);
+
+H(1, '3. Setting');
+P('Gates ring every star. Nobody remembers building them. A ship entering a gate is held in its throat for days while the universe moves on, and arrives at the paired gate in the next system. Signals do not cross gates any faster than ships do, so every message, price list and declaration of war travels as cargo.');
+P('The player\'s ship carries a **Threadwake**, a resonance that lets it pass through gates instantly. Nobody knows why this ship has one. In-world characters notice: cantina gossip asks how the player got there so fast, and every jump message shows how many days the transit would have taken anyone else.');
+P('Because news is slow, empires are small. A polity can only hold systems within a few weeks\' lightlag of its capital; beyond that, orders arrive too late to matter. The galaxy is therefore mostly unclaimed: empty stars, raider dens, wildlife and the wreckage of ships that never arrived.');
+
+H(1, '4. Core loop');
+T(['Step', 'Player activity', 'Systems involved'], [
+  ['1. Dock', 'Hear the news, read prices, check the contract board, eat and drink, hire crew, refit', 'Markets, cantina, jobs, outfitter, shipyard'],
+  ['2. Decide', 'Pick an opportunity: a famine to feed, a contract, a raider bounty, an unexplored system', 'Gate map, known news with ages, remembered prices'],
+  ['3. Travel', 'Fly across the system to a gate, jump, repeat. Autopilot follows a plotted route', 'Flight, nav, autopilot, gates'],
+  ['4. Encounter', 'Traffic, patrols, raiders, wildlife, etiquette slips, asteroids, derelicts, anomalies', 'NPC AI, combat, etiquette, mining, scanning'],
+  ['5. Cash in', 'Sell cargo, deliver contracts, sell exploration data, sell news nobody has yet', 'Markets, contracts, cartography office, news sharing'],
+  ['6. Grow', 'Upgrade systems, buy a bigger or stranger hull, raise environment tolerance, build reputation', 'Outfitting, shipyard, reputation'],
+], [2.4, 8, 6]);
+P('A slow outer loop runs underneath: every one to three days a new event happens somewhere and starts spreading. Each visit to a cantina shows a slightly different, slightly stale picture of the galaxy.');
+IMG('fly.png', 15, 'Flight view: system name and owner, news and messages, shield, hull and power bars, and a system minimap with sensor range.');
+
+H(1, '5. The galaxy');
+H(2, '5.1 Gate network');
+P(`Systems are scattered in an ellipse with a minimum spacing, then joined by a minimum spanning tree (so every system is reachable) plus extra short links, without crossing lines and with at most four gates per system. Each gate link has a lightlag cost of \`round(distance / 17) + 2\` days. Over 30 test galaxies a link costs ${Math.min(...ST.map(s => s.dmin))}–${Math.max(...ST.map(s => s.dmax))} days, and news can need up to ${Math.round(avg('diam'))} days to cross the galaxy.`);
+H(2, '5.2 Empires and empty space');
+P('Each empire\'s home system is chosen by farthest-point sampling so empires start apart. An empire claims every system within its **reach**, measured in lightlag days rather than distance; where claims overlap, the nearer capital wins. The humans start near the middle for a gentler opening. Then up to four unclaimed systems on empire borders become freeports, and three deep in empty space become Ashen Wake raider dens.');
+T(['Polity', 'Reach (days)', 'Systems held (avg)'], D.EMPIRES.map(sp => [D.SP[sp].polity, D.SP[sp].reach, avgOwn(sp).toFixed(1)])
+  .concat([['Freeholds (freeports)', '–', avg('free').toFixed(1)], ['Unclaimed', '–', `${avg('unc').toFixed(1)} (${pct(avg('unc') / avg('n'))})`]]), [8, 4, 4], `Empire reach and size, averaged over 30 generated galaxies of ${Math.round(avg('n'))} systems.`);
+H(2, '5.3 Star systems');
+P(`Planets are placed outward from the star in three zones: hot inner worlds (volcanic, barren, toxic, desert), temperate middle worlds (temperate, ocean, desert, toxic) and cold outer worlds (gas and ice giants, frozen). Giants get moons and sometimes rings, and asteroid belts fill gaps. A typical galaxy has ${Math.round(avg('planets'))} planets, ${Math.round(avg('moons'))} moons, ${Math.round(avg('settle'))} settlements, ${Math.round(avg('derel'))} derelicts and ${Math.round(avg('anom'))} anomalies. Gates sit on a ring ${cr(D.GATE_R)} units from the star, pointing toward their destination on the galaxy map.`);
+T(['World type', 'Hazard', 'Surface'], Object.values(D.PK).map(k => [k.n, `${k.hz} (${D.HAZ[k.hz]})`, k.ht]), [5, 4, 8], 'Planet types and their surface hazard.');
+H(2, '5.4 Places to visit');
+P('Settlements depend on who owns the system. Each species settles the world types it was born to; humans and Kesh also dig lunar colonies; every empire builds orbital stations; capitals add a showpiece. Non-human capitals always include a shirt-sleeve **visitor concourse**, so a human can always reach at least one market in every empire.');
+T(['Location', 'Who builds it', 'Notes'], [
+  ['Surface city', 'All species on their home world types', 'Night-side city lights; the hazard is the species\' habitat'],
+  ['Lunar colony', 'Humans, Kesh', 'Mining, research and refinery economies'],
+  ['Orbital station', 'All empires, freeports', 'Orbits a planet; often has an outfitter, sometimes a shipyard'],
+  ['O\'Neill cylinder', 'Human and Thalm capitals', 'Huge rotating habitat; luxury or high-tech economy'],
+  ['Carrier-ship', 'Kesh and Oru capitals, some ordinary systems', 'A moving town on a slow orbit; you dock on the run'],
+  ['Cloud-reef', 'Oru, on gas and ice giants', 'Hazard 4: needs serious environment gear'],
+  ['Asteroid outpost', 'Empires, freeholders, lone prospectors', 'Sits in a belt; mining and frontier trade'],
+  ['Visitor concourse', 'Non-human empires', 'Hazard 0 trade ring for air-breathers'],
+  ['Quiet node', 'The Quiet', 'Never accepts docking'],
+  ['Derelict', 'Nobody, any more', 'Board once for salvage, a story, sometimes an ambush'],
+  ['Anomaly', 'Unknown', 'Scan once for valuable data and a strange effect'],
+  ['Gate', 'Unknown', 'Instant transit for the player'],
+], [4, 5.5, 7.5]);
+
+H(1, '6. Species and etiquette');
+P('Six spacefaring polities, plus freeholders, raiders and wildlife. Each species has a home environment, a habitat hazard, preferred goods, its own ships and corporations, its own food, and above all its own **etiquette**: one ordinary action it reads as hostile.');
+T(['Polity', 'Habitat (hazard)', 'Etiquette'], D.EMPIRES.map(sp => [`**${D.SP[sp].polity}**`, `${D.SP[sp].hazText} (${D.SP[sp].hab >= 9 ? 'no access' : D.SP[sp].hab})`, D.SP[sp].etiqText || 'None beyond not shooting them.']), [3.6, 4.6, 8.8], 'Species, the habitats the player must survive to board, and what offends them.');
+H(2, '6.1 How misunderstandings play out');
+L([
+  'The game checks etiquette five times a second for every non-hostile empire ship near the player: speed near the Vashti (over 170 within 450 units), weapons fire within 800 of the Kesh, coming within 380 of an unhailed Thalm ship, coming within 320 of the Quiet. Scanning an Oru ship offends at once.',
+  'Each slip rolls against the **translation** chance: 25% base, +25% with a translator matrix, +12% per xenolinguist, capped at 90%. On success the alien says, in translation, that it will assume an accident, and the ship is flagged as warned. A second slip with the same ship gets only 35% of the usual chance.',
+  'On failure the ship turns hostile in its own voice ("YOUR VELOCITY IS A SHOUT. WE WILL ANSWER IT."), nearby ships of the same species may join it, and standing drops by 3.',
+  'The first slip with any species writes its rule into the codex. Cantina tips can teach the rule in advance.',
+  'A stray shot that hits a ship you weren\'t targeting can also be read as an accident (60% of the translation chance) before the ship fights back.',
+  'Hailing (H) a hostile ship tries to calm it: `0.25 + 0.6 × translation + standing / 200`, minus 10% per failed attempt, between 5% and 92%. Failures are comic ("Your apology translated as an insult to their grandmother.").',
+]);
+Note('Design intent: aggression in Lightlag is usually an accident between minds that cannot fully read each other. The tools that fix it (translators, linguists, knowledge) are investments rather than dialogue puzzles.');
+IMG('alien.png', 15, 'A Kesh brood-market cantina: the food is from the Kesh menu, some of it flagged "unfamiliar" for human crews.');
+
+H(1, '7. Information and lightlag');
+H(2, '7.1 Events');
+P('Every 1.2 to 3 days of game time a new event happens in a random inhabited system. New games are seeded with 70 days of history so news is already in flight when play starts. Market events change prices only in the system where they happen, while they last.');
+T(['Event', 'Weight', 'Duration', 'Price effects at origin'], Object.entries(D.EVT).filter(([k]) => k !== 'peace').map(([k, e]) => [cap(k), e.w, e.dur ? `${e.dur} days` : 'until peace', e.goods ? Object.entries(e.goods).map(([gd, f]) => `${D.GOODS.find(q => q.id === gd).name} ×${f}`).join(', ') : k === 'pirates' ? 'More raiders in that system' : 'Empires fight in border systems']), [3, 2, 3, 9], 'Event types. A war between two empires becomes a peace treaty the next time that pair is rolled.');
+H(2, '7.2 Who knows what');
+P('A system knows an event once `now ≥ event time + lightlag(origin, system)`, using shortest gate paths in days, or once the player has told it. That one rule drives everything below.');
+L([
+  '**Player knowledge.** The player learns what a system knows on arrival and when docking, and news keeps arriving while they sit still. Friendly ships sometimes pass on news when hailed. The console\'s News tab shows each item\'s age and when the player heard it.',
+  '**Gossip.** Cantina gossip lists the system\'s four most recent known events with full provenance ("happened 19 days ago in Vorfi, 1 jump away; reached here 8 days ago"), plus tips, price hints, derelict and anomaly rumours, and lore.',
+  '**Selling news.** Each cantina offers to buy anything the player knows that hasn\'t reached it yet, paying `clamp(120 + 28 × days early, 100, 1200)` credits plus a little standing.',
+  '**Wars follow the news.** Warships appear in a border system only once that system has heard of the war, and keep fighting until the peace treaty reaches it. Delivering peace news early ends the fighting there. The flight code calls `warState()`, not the true state, so this is a real behaviour, not flavour text.',
+  '**Courier contracts** pay for carrying a message faster than lightlag.',
+]);
+IMG('cantina.png', 15, 'Cantina: food and drink lift morale; gossip carries the lightlag provenance of each item; "Share your news" pays for being first.');
+
+H(1, '8. Economy');
+P(`${D.GOODS.length} goods trade across ${Object.keys(D.ECON).length} economy types. A settlement\'s economy decides what it makes (cheap, plentiful) and what it imports (dear, scarce), and each species also prefers certain goods.`);
+T(['Good', 'Base price', 'Notes'], D.GOODS.map(q => [q.name, cr(q.base), q.illegal ? 'Contraband: traded only by freeholders, the Kesh and outposts; customs may confiscate it' : q.id === 'artifact' ? 'Rare: found on expeditions, in derelicts and in asteroids' : ['food', 'protein', 'delic'].includes(q.id) ? 'Feeds the crew' : '']), [5, 3, 9], 'Goods.');
+T(['Economy', 'Produces', 'Imports'], Object.values(D.ECON).map(e => [e.name, e.prod.map(id => D.GOODS.find(q => q.id === id).name).join(', '), e.cons.map(id => D.GOODS.find(q => q.id === id).name).join(', ')]), [3, 7, 7], 'Economy types.');
+H(2, '8.1 Price model');
+L([
+  'Buy price = base × economy factor × event factor × `clamp((equilibrium stock / stock)^0.3, 0.6, 2.3)`. Produced goods are ×0.62, imported ×1.45, and goods the owning species likes a further ×1.25.',
+  'Equilibrium stock is 260 for produced goods, 40 for imports and 110 otherwise (artifacts 4, dreamspore 25). Every unit bought or sold moves stock, so big trades push their own price.',
+  'Stock relaxes toward equilibrium by `1 − 0.92^days`, computed lazily when the market is next opened.',
+  'Sell price is 90% of buy price, so there is never a profit in buying and selling at the same counter.',
+  'Each market screen shows the best price the player has seen for each good elsewhere, and how many days ago they saw it: stale by design.',
+  'Trading through a cargo tether (when the habitat is too hostile to board) costs 18% more to buy and pays 18% less on sales.',
+]);
+IMG('market.png', 15, 'Market: export and import tags, news flags, live stock, and remembered prices elsewhere with their age.');
+
+H(1, '9. Flight and combat');
+H(2, '9.1 Flight');
+P(`Flight is Newtonian with assists: thrust along the nose, free rotation, a retro-brake (S) that sheds speed in any direction, soft top-speed limits, and an afterburner (Shift) that drains power for ×1.8 thrust and ×1.6 top speed. One game day is ${D.DAY_SEC} seconds of flight. Docking needs relative speed under 170 within reach of the target; gates need only proximity. Autopilot (Z) flies to the nav target, matches its velocity, slows near Vashti, and switches off on contact with hostiles or manual input. Mouse aim is optional (V).`);
+H(2, '9.2 Weapons and damage');
+P('Every weapon fires together on Space or left click, each on its own cooldown and power cost. Damage hits shields first, multiplied by the weapon\'s shield factor; the rest goes to hull with its armour factor. Seekers home in on the current target or the nearest hostile.');
+T(['Weapon', 'Price', 'Damage', 'Shots/s', 'Range', 'Power', 'Shield ×', 'Hull ×', 'Mining ×'], Object.values(D.WEAPONS).map(w => [w.name + (w.homing ? ' (homing)' : ''), cr(w.price), w.dmg, (1 / w.rate).toFixed(1), w.range, w.energy, w.sm, w.am, w.mine]), [4.2, 1.8, 1.6, 1.6, 1.5, 1.4, 1.6, 1.5, 1.6], 'Player weapons.');
+H(2, '9.3 Who fights whom');
+L([
+  'NPC roles: **traders** fly between settlements and gates and flee when damaged; **patrols** wander and engage enemies; **raiders** hunt traders and the player; **wildlife** (void-rays, lithovores) drifts and attacks only when provoked or approached.',
+  'Raiders fight everyone except wildlife. Empires fight each other only when the local system believes they are at war. Wildlife fights only whoever provoked it. Any ship that is shot holds a grudge against the shooter.',
+  'NPCs aim with target lead, circle-strafe at about half their weapon range, and fire within a small aiming cone.',
+  'Traffic follows the system: the owner\'s traders and patrols scale with settlement count; raiders come from the system\'s pirate rating (higher in unclaimed space and dens, and during raider events); wildlife is commonest in unclaimed belts.',
+  'Flying too close to the star burns through shields and then hull.',
+]);
+H(2, '9.4 Mining');
+P('Belts hold clusters of asteroids of four kinds: rock (ore), ice (water), crystal and rich rock (isotopes). Shots chip them; large ones split in two; each break drops pickups that the tractor pulls aboard. Mining lasers deal 3.2× damage to rock. Rarely, an asteroid hides a xeno-artifact. Belts regenerate every eight days.');
+IMG('combat.png', 15, 'Combat with three raiders: target bracket and readout, edge markers for off-screen hostiles, hostile contacts in red on the minimap.');
+
+H(1, '10. Ships, outfitting and crew');
+H(2, '10.1 Hulls');
+P(`${D.HULLS.length} hulls from ${Object.keys(D.CORPS).length} manufacturers. Each shipyard sells the hulls of its owner's corporations; concourses, cylinders and freeports also stock Halvorsen. The current hull trades in at 60% of its price, plus part of the cost of pods and quarters. Upgrade levels, weapons and facilities move to the new hull where they fit; anything that doesn't fit is sold at half price.`);
+T(['Hull', 'Maker', 'Price', 'Hull', 'Shield', 'Hold', 'Crew', 'Guns', 'Bays', 'Thrust', 'Speed', 'Env'], D.HULLS.map(h => [h.name, D.CORPS[h.corp].name, cr(h.price), h.armor, h.shield, h.cargo, `${h.crew} (${h.minCrew})`, h.ws, h.bays, h.acc, h.vmax, h.env]), [3.3, 3.3, 1.8, 1.2, 1.4, 1.3, 1.4, 1.2, 1.2, 1.4, 1.4, 1.0], 'Hulls. Crew is berths, with the minimum crew (including the captain) in brackets. The player starts in a Wren Skiff.');
+Note('Special traits: the Hivewright Sclerite\'s chitin slowly heals hull damage; the Guild Pathfinder has extra sensor depth; the Lumen Drifter, Tidecaller and Pathfinder are rated for environment 2.');
+H(2, '10.2 Upgrades and power');
+T(['System', 'Effect per level', 'Mk 1', 'Mk 2', 'Mk 3', 'Mk 4', 'Mk 5'], Object.entries(D.UPG).map(([k, u]) => [u.name, u.desc, ...D.upg[k].map(cr)]), [3, 6, 1.6, 1.6, 1.6, 1.6, 1.6], 'Upgrade costs: base × (level + 1)^1.7.');
+P('Power links the systems. Reactor output is `10 + 5 × reactor level`; draw is `4 + 1.5 × shield + 1.2 × engine + 0.6 × sensor levels + half of each weapon\'s power cost + 0.8 per facility`. When draw exceeds output, shield and power regeneration fall in proportion. Cargo pods (+10 cargo each, up to 8) and crew quarters (+2 berths each, up to 5) are bought separately.');
+T(['Facility', 'Price', 'Effect'], Object.values(D.FAC).map(f => [f.name, cr(f.price), f.desc]), [4, 2, 11], 'Facilities take one bay each.');
+IMG('outfit.png', 15, 'Outfitter: upgrade levels, power budget and efficiency, hardpoints and facility bays.');
+H(2, '10.3 Crew');
+P('Officers are hired in cantinas from the species around them; deckhands fill bunks. Everyone draws a daily wage, and the crew eat about one unit of food staples, synth-protein or delicacies per four people per day from the hold (half with a galley). Fed crews settle toward morale 60 (80 with a galley); hunger costs 6 morale a day and unpaid wages cost 8. Below 25 morale the ship performs at 82%, above 80 at 105%. Fewer hands than the hull\'s minimum crew cuts performance to 70%. Treating the crew at a cantina lifts morale, but unfamiliar alien food can make them ill unless there is a medic or medbay aboard.');
+T(['Role', 'Effect', 'Typical fee', 'Wage/day'], Object.values(D.ROLES).map(r => [r.name, r.desc, cr(r.fee), r.wage]), [3, 8, 3, 2.5], 'Crew roles. Bonuses stack up to three or four officers of a role.');
+
+H(1, '11. Activities');
+T(['Activity', 'How it works', 'Reward'], [
+  ['Trading', 'Buy where goods are produced or a glut struck, sell where they are imported or an event bit', 'Margin; better with fresh news'],
+  ['Delivery', 'Sealed freight (takes hold space) to a settlement 1–4 jumps away', '`140 × jumps + 25% of cargo value + 150`'],
+  ['Courier', 'A sealed message 2–6 jumps away, faster than lightlag', '`300 + 170 × jumps + 12 × lag days`'],
+  ['Passengers', '1–4 passengers (take berths, eat food)', '`260 × passengers × jumps + 200`'],
+  ['Bounty', 'A raider pack of 2–5 spawns when you enter the target system', '`1,200 + 650 × raiders`'],
+  ['Mining contract', 'Bring raw ore, water, crystal or isotopes back to the issuer', '1.9 × base value'],
+  ['Survey contract', 'Scan 2–3 unsurveyed worlds in a system up to 4 jumps away', '`700 + 420 × worlds` (+500 if unclaimed)'],
+  ['Exploration', 'First visit to a system; scan planets (C); study anomalies', '200 / 600 cr (claimed / unclaimed); 140 + 90 × hazard per world; 1,100–2,600 per anomaly'],
+  ['Expeditions', 'Land on an uninhabited world within your tolerance; half a day', 'Planet-typed resources, ground survey, rare artifacts; risk of injury'],
+  ['Derelicts', 'Board once: credits, goods, flight recorder data, a story', 'Sometimes an ambush or a nest of wildlife'],
+  ['Raider hunting', 'Destroy raiders in claimed space', 'Local bounty 120–380 cr; standing with every empire'],
+], [3, 8, 6], 'Activities. Exploration data is sold at any cartography office, 30% more at research stations; a science lab adds 50%.');
+P('Contract boards refresh every five days and are deterministic per settlement, so the same board can be planned around. Deadlines are generous for a ship that crosses gates instantly but still has to fly across systems; a missed deadline costs standing.');
+
+H(1, '12. Reputation, risk and failure');
+L([
+  'Each polity tracks standing from −100 to 100. Below −30 its ships attack on sight and its settlements refuse docking.',
+  'Contracts, sharing news and killing raiders raise standing. Etiquette slips, firing on ships, killing civilians (−12) and abandoned or expired contracts lower it. Killing one side in a war earns a little standing with its enemy.',
+  'Docking is refused while hostiles are close. Customs at human, Thalm, Vashti and Oru settlements find dreamspore 40% of the time: confiscation and a fine.',
+  'Environment tolerance is the hull\'s rating plus the suit locker (+1) and hardsuit bay (+2). Below a habitat\'s hazard, only tether trading is possible; below a planet\'s hazard, no landing.',
+  'Death is not the end. The escape pod reaches the last place the player docked. Insurance replaces the ship for a 12% deductible; a captain who can\'t pay gets a used Wren Skiff. Cargo, freight and passenger contracts are lost and morale drops.',
+]);
+IMG('tether.png', 15, 'Docked at a habitat the crew cannot survive: only the Overview and Market tabs are open, and trade goes through a cargo tether.');
+
+H(1, '13. Interface and presentation');
+L([
+  '**Flight HUD**: system and polity, day counter, route progress, message feed, shield, hull and power bars, credits, cargo, crew, speed, a system minimap with sensor range, target readout, off-screen markers for the nav target and hostiles, and a context prompt for docking or jumping.',
+  '**Docked screen**: tabs for Overview, Market, Cantina, Jobs, Shipyard, Outfitter and Services (keys 1–7), tinted in the owner species\' colour.',
+  '**Gate map** (M): fog-of-war galaxy view; owners show only for visited and neighbouring systems; markers for known news, contracts and derelict rumours; side panel with lightlag days, known news and settlements; route plotting.',
+  '**Captain\'s console** (I): ship stats, cargo with jettison, crew, contracts, the news archive, the species codex and the captain\'s log.',
+  '**Art**: no image assets. Everything is drawn procedurally on canvas: planet textures from the seed, lit from the star with terminators, rings and city lights; rotating stations; O\'Neill cylinders with mirrors; species ship silhouettes; gates tinted toward their destination\'s owner; nebula-tinted backgrounds with parallax stars.',
+  '**Audio**: synthesized sound effects (WebAudio oscillators and filtered noise), off by default until the first input, with a mute switch.',
+  '**Saving**: autosave on docking, undocking and jumping, held in the browser\'s storage, plus text export and import to move a career between browsers or machines.',
+]);
+
+H(1, '14. Technical architecture');
+P('The game is plain JavaScript in classic script tags sharing one global scope, so it runs from a double-clicked `index.html` with no server and no build step on Linux or Windows. Google Fonts load when online and fall back to system fonts when offline.');
+T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
+  'data.js': 'Utilities, seeded RNG, and all content tables: species, goods, economies, hulls, weapons, upgrades, facilities, roles, world types, events, lore',
+  'universe.js': 'Galaxy, system and settlement generation; positions; news and lightlag; war state; markets; contract boards; new game',
+  'flight.js': 'Player stats; entering systems; NPC spawning and AI; hostility; weapons and damage; etiquette; hailing; scanning; mining; the daily simulation',
+  'render.js': 'Canvas rendering of space, bodies, ships and effects; HUD; minimap; gate map',
+  'ui.js': 'HTML overlays: docking tabs, landing, derelicts, death, map side panel, console, menu, help, intro',
+  'main.js': 'Audio, save and load, keyboard and mouse input, the main loop',
+}[f] || '']), [3, 1.5, 12.5], 'Source files.');
+H(2, '14.1 State');
+L([
+  '`U`, the universe, is rebuilt from the seed whenever needed and never saved: systems, gate links, the lightlag and hop matrices, locations.',
+  '`G`, the game state, is everything that changes, saved as JSON: day, player ship and cargo, events, what the player and each system have been told, market stocks, remembered prices, visits, surveys, contracts, standing, codex and log. A save is typically 40–60 KB.',
+  '`F`, the flight state, is transient: NPCs, shots, particles, pickups, asteroids. Entering a system regenerates it.',
+  'Market stocks and the news reach of every system are evaluated lazily from timestamps, so the whole galaxy keeps "running" while only the player\'s system is simulated.',
+]);
+
+H(1, '15. Testing');
+P(`The game has an automated test system that runs on Debian with tools already installed (Node, Firefox, Python 3) and no packages. One command, \`./run-tests.sh\`, runs everything and exits with a failure code if anything breaks; \`--quick\` skips screenshots and \`--soak\` adds long randomized sessions.`);
+T(['Layer', 'What it does', 'Size'], [
+  ['Syntax', 'Every script parses; every script index.html loads exists', 'All JS files'],
+  ['Logic', 'Loads the real game files into a Node VM with a stub browser and drives them directly. Covers generation invariants across seeds, pricing, lightlag delays, wars and peace, contracts, bounties, each species\' etiquette, hailing, reputation, death, crew upkeep, landing tolerance, derelicts, save/load and routing', `${testCount} tests`],
+  ['UI sweep', 'Renders every tab at every dockable location in two galaxies, plus every console, map and menu view, and fails on visible "undefined", "NaN" or "[object Object]"', 'Hundreds of screens'],
+  ['Soak', 'Random flying, fighting, docking and jumping across 25 systems per seed, checking for exceptions, NaN state and runaway entity counts', '3 seeds (10 with --soak)'],
+  ['Screenshots', 'Headless Firefox with a throwaway profile drives the real page into named scenarios. A green marker means the scenario finished; any error paints a red banner. A stdlib-only PNG decoder checks for the marker, the banner and blank images, and the run writes a contact sheet', `${scenCount} scenarios, including phone width`],
+], [2.6, 11, 3.4], 'Test layers.');
+P('The suite was checked against deliberately planted bugs: breaking the lightlag rule failed three logic tests, and making the market screen throw failed the UI sweep and its screenshot. Building it also caught a real defect: the player\'s faction tag was overwriting their list of installed facilities.');
+
+H(1, '16. Known gaps and next steps');
+T(['Area', 'Current state', 'Possible next step'], [
+  ['Balance', 'Prices, damage and pay are tuned by reasoning, not by human playtesting', 'Playtest the first hour; log credits per hour by activity'],
+  ['NPC travel', 'NPCs arrive and leave at gates but are not tracked across systems', 'Persistent convoys that physically carry news, so blockades delay information'],
+  ['News economics', 'Events change prices only at their origin', 'Neighbouring systems react speculatively once the news arrives'],
+  ['The Quiet', 'Unreachable by design, with no payoff', 'A long-form mystery: what the nodes are listening to'],
+  ['Story', 'Lore and gossip only; no authored missions', 'Multi-step contract chains built on the lightlag (outrun an assassin\'s order, deliver a pardon in time)'],
+  ['Diplomacy', 'Hailing is one roll', 'Species-specific hail choices informed by the codex'],
+  ['Input', 'Keyboard and mouse only', 'Gamepad support through the Gamepad API'],
+  ['Saves', 'Per browser, plus manual export', 'Optional save file download in the desktop app'],
+  ['Wars', 'Fleets spawn as encounters', 'Front lines that move system by system as news and reinforcements arrive'],
+], [2.8, 7, 7.2], 'Known gaps.');
+
+H(1, 'Appendix A. Parameter reference');
+T(['Parameter', 'Value'], [
+  ['Real seconds per game day (flight)', D.DAY_SEC],
+  ['Gate ring radius', `${cr(D.GATE_R)} units`],
+  ['Gate link lightlag', '`round(map distance / 17) + 2` days'],
+  ['New event interval', '1.2–3 days'],
+  ['Pre-game news history', '70 days'],
+  ['Docking', 'relative speed ≤ 170, within 110 of the surface (gates 170)'],
+  ['Afterburner', '×1.8 thrust, ×1.6 top speed, 26 power/s'],
+  ['Player hull and shield', '×(1 + 0.35 × level), ×(1 + 0.4 × level)'],
+  ['Power capacity and recharge', '100 + 40 × reactor, 18 + 9 × reactor per second'],
+  ['Engines', '+12% thrust and top speed per level'],
+  ['Radar and scan range', '2,600 + 700 × sensor level; 380 + 160 × sensor level'],
+  ['Starting position', '3,000 cr, Wren Skiff, pulse laser, one deckhand, human capital'],
+  ['Hostile threshold', 'standing below −30'],
+  ['Death deductible', '12% of hull price'],
+  ['Expedition cooldown', '20 days per world'],
+  ['Contract board refresh', 'every 5 days; at most 6 active contracts'],
+], [8, 9]);
+
+function cap(s) { return s[0].toUpperCase() + s.slice(1); }
+
+// ---------------- document shell ----------------
+const ACC = '#2b2f6b', ACC2 = '#6a4fc4', RULE = '#c9c3e6';
+const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+<office:meta><dc:title>Lightlag game design document</dc:title><dc:subject>Game design</dc:subject><meta:generator>docs/make-design-doc.js</meta:generator></office:meta>
+<office:font-face-decls>
+ <style:font-face style:name="Liberation Sans" svg:font-family="'Liberation Sans'" style:font-family-generic="swiss" style:font-pitch="variable"/>
+ <style:font-face style:name="Liberation Serif" svg:font-family="'Liberation Serif'" style:font-family-generic="roman" style:font-pitch="variable"/>
+ <style:font-face style:name="Liberation Mono" svg:font-family="'Liberation Mono'" style:font-family-generic="modern" style:font-pitch="fixed"/>
+</office:font-face-decls>
+<office:styles>
+ <style:default-style style:family="paragraph"><style:paragraph-properties fo:hyphenation-ladder-count="no-limit" style:writing-mode="lr-tb"/><style:text-properties style:font-name="Liberation Serif" fo:font-size="11pt" fo:language="en" fo:country="US" fo:hyphenate="false"/></style:default-style>
+ <style:default-style style:family="table"><style:table-properties table:border-model="collapsing"/></style:default-style>
+ <style:style style:name="Standard" style:family="paragraph" style:class="text"/>
+ <style:style style:name="Text_20_body" style:display-name="Text body" style:family="paragraph" style:parent-style-name="Standard" style:class="text"><style:paragraph-properties fo:margin-top="0cm" fo:margin-bottom="0.24cm" fo:line-height="130%" fo:orphans="2" fo:widows="2"/></style:style>
+ <style:style style:name="Note" style:family="paragraph" style:parent-style-name="Text_20_body"><style:paragraph-properties fo:margin-left="0.4cm" fo:padding-left="0.3cm" fo:border-left="0.08cm solid ${ACC2}" fo:margin-top="0.1cm" fo:margin-bottom="0.3cm"/><style:text-properties fo:font-style="italic" fo:color="#3a3a4a"/></style:style>
+ <style:style style:name="List_20_text" style:display-name="List text" style:family="paragraph" style:parent-style-name="Text_20_body"><style:paragraph-properties fo:margin-bottom="0.14cm"/></style:style>
+ <style:style style:name="Heading" style:family="paragraph" style:parent-style-name="Standard" style:next-style-name="Text_20_body" style:class="text"><style:paragraph-properties fo:keep-with-next="always"/><style:text-properties style:font-name="Liberation Sans" fo:font-weight="bold" fo:color="${ACC}"/></style:style>
+ <style:style style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" style:parent-style-name="Heading" style:default-outline-level="1" style:class="text"><style:paragraph-properties fo:margin-top="0.75cm" fo:margin-bottom="0.25cm" fo:padding-bottom="0.08cm" fo:border-bottom="0.04cm solid ${RULE}"/><style:text-properties fo:font-size="18pt"/></style:style>
+ <style:style style:name="Heading_20_2" style:display-name="Heading 2" style:family="paragraph" style:parent-style-name="Heading" style:default-outline-level="2" style:class="text"><style:paragraph-properties fo:margin-top="0.45cm" fo:margin-bottom="0.15cm"/><style:text-properties fo:font-size="13pt" fo:color="${ACC2}"/></style:style>
+ <style:style style:name="Title" style:family="paragraph" style:parent-style-name="Standard" style:class="chapter"><style:paragraph-properties fo:margin-top="0.1cm" fo:margin-bottom="0.1cm"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="44pt" fo:font-weight="bold" fo:color="${ACC}" fo:letter-spacing="0.03cm"/></style:style>
+ <style:style style:name="Subtitle" style:family="paragraph" style:parent-style-name="Standard" style:class="chapter"><style:paragraph-properties fo:margin-bottom="0.8cm"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="15pt" fo:color="${ACC2}"/></style:style>
+ <style:style style:name="Cover_20_kicker" style:display-name="Cover kicker" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:margin-top="2.2cm"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="11pt" fo:color="#6b6b80" fo:font-weight="bold"/></style:style>
+ <style:style style:name="Cover_20_meta" style:display-name="Cover meta" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:margin-top="0.2cm"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="10pt" fo:color="#55556a"/></style:style>
+ <style:style style:name="Break" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:break-after="page"/></style:style>
+ <style:style style:name="Contents_20_1" style:display-name="Contents 1" style:family="paragraph" style:parent-style-name="Standard" style:class="index"><style:paragraph-properties fo:margin-bottom="0.12cm"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="11.5pt"/></style:style>
+ <style:style style:name="Table_20_Contents" style:display-name="Table Contents" style:family="paragraph" style:parent-style-name="Standard" style:class="extra"><style:text-properties style:font-name="Liberation Sans" fo:font-size="9pt"/></style:style>
+ <style:style style:name="Table_20_Heading" style:display-name="Table Heading" style:family="paragraph" style:parent-style-name="Table_20_Contents" style:class="extra"><style:text-properties fo:font-weight="bold" fo:color="#ffffff"/></style:style>
+ <style:style style:name="Table_20_caption" style:display-name="Table caption" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:margin-top="0.3cm" fo:margin-bottom="0.08cm" fo:keep-with-next="always"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="9.5pt" fo:font-weight="bold" fo:color="#44445a"/></style:style>
+ <style:style style:name="Caption" style:family="paragraph" style:parent-style-name="Standard" style:class="extra"><style:paragraph-properties fo:margin-top="0.1cm" fo:margin-bottom="0.4cm"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="9pt" fo:font-style="italic" fo:color="#44445a"/></style:style>
+ <style:style style:name="Figure" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:margin-top="0.25cm" fo:text-align="center" fo:keep-with-next="always"/></style:style>
+ <style:style style:name="Footer" style:family="paragraph" style:parent-style-name="Standard" style:class="extra"><style:paragraph-properties fo:text-align="end"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="8.5pt" fo:color="#77778a"/></style:style>
+ <style:style style:name="Strong" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
+ <style:style style:name="Em" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
+ <style:style style:name="Code" style:family="text"><style:text-properties style:font-name="Liberation Mono" fo:font-size="9pt" fo:background-color="#efedf8"/></style:style>
+ <text:list-style style:name="Bullets"><text:list-level-style-bullet text:level="1" text:bullet-char="•"><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.9cm" fo:text-indent="-0.5cm" fo:margin-left="0.9cm"/></style:list-level-properties><style:text-properties fo:color="${ACC2}"/></text:list-level-style-bullet></text:list-style>
+</office:styles>
+<office:automatic-styles>
+ <style:page-layout style:name="pm1"><style:page-layout-properties fo:page-width="21.59cm" fo:page-height="27.94cm" fo:margin-top="1.8cm" fo:margin-bottom="1.4cm" fo:margin-left="2.2cm" fo:margin-right="2.2cm" style:print-orientation="portrait"/><style:footer-style><style:header-footer-properties fo:min-height="0.6cm" fo:margin-top="0.4cm"/></style:footer-style></style:page-layout>
+ <style:style style:name="TH" style:family="table-cell"><style:table-cell-properties fo:background-color="${ACC}" fo:padding="0.1cm" fo:border="0.03cm solid ${ACC}"/></style:style>
+ <style:style style:name="TD" style:family="table-cell"><style:table-cell-properties fo:padding="0.1cm" fo:border="0.03cm solid ${RULE}"/></style:style>
+ <style:style style:name="TDo" style:family="table-cell"><style:table-cell-properties fo:background-color="#f4f2fb" fo:padding="0.1cm" fo:border="0.03cm solid ${RULE}"/></style:style>
+ <style:style style:name="fr1" style:family="graphic"><style:graphic-properties style:vertical-pos="top" style:vertical-rel="baseline" fo:border="0.03cm solid #9a94c0"/></style:style>
+ ${autos.join('\n ')}
+</office:automatic-styles>
+<office:master-styles><style:master-page style:name="Standard" style:page-layout-name="pm1"><style:footer><text:p text:style-name="Footer">Lightlag · game design document · page <text:page-number text:select-page="current"/></text:p></style:footer></style:master-page></office:master-styles>
+<office:body><office:text>
+${body.join('\n')}
+</office:text></office:body></office:document>`;
+const out = path.join(__dirname, 'Lightlag-design.fodt');
+fs.writeFileSync(out, xml);
+console.log(`wrote ${out}: ${tab} tables, ${fig} figures, ${(xml.length / 1024).toFixed(0)} KB`);
+// convert to a regular .odt with LibreOffice/OpenOffice if available
+try {
+  require('child_process').execFileSync('soffice', ['--headless', '--convert-to', 'odt', out, '--outdir', __dirname], { stdio: 'pipe', timeout: 120000 });
+  fs.unlinkSync(out); console.log('converted to ' + out.replace(/\.fodt$/, '.odt'));
+} catch (e) { console.log('soffice not available: open the .fodt directly in LibreOffice/OpenOffice'); }

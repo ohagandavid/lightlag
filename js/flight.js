@@ -1,0 +1,610 @@
+'use strict';
+// ================= player ship stats =================
+function crewCount() { return G.p.crew.length + G.p.hands; }
+function paxCount() { return G.jobs.filter(j => j.type === 'passenger').reduce((a, j) => a + j.pax, 0); }
+function nRole(r) { return G.p.crew.filter(c => c.role === r).length; }
+function hasFac(f) { return G.p.mods.includes(f); }
+function cargoUsed() { let n = 0; for (const k in G.p.cargo) n += G.p.cargo[k]; for (const j of G.jobs) if (j.type === 'deliver') n += j.qty; return n; }
+function powerInfo(p = G.p) {
+  const out = 10 + p.lv.reactor * 5;
+  const draw = 4 + p.lv.shield * 1.5 + p.lv.engine * 1.2 + p.lv.sensor * 0.6 + p.weapons.reduce((a, w) => a + WEAPONS[w].energy * 0.5, 0) + p.mods.length * 0.8;
+  return { out, draw, eff: Math.min(1, out / draw) };
+}
+function pstats() {
+  const p = G.p, h = HULL[p.hull], lv = p.lv, pw = powerInfo();
+  const short = crewCount() + 1 < h.minCrew ? 0.7 : 1; // the captain counts
+  const mf = (p.morale < 25 ? 0.82 : p.morale > 80 ? 1.05 : 1) * short;
+  const eng = 1 + 0.15 * Math.min(3, nRole('engineer')), pil = 1 + 0.08 * Math.min(3, nRole('pilot'));
+  return {
+    maxArmor: h.armor * (1 + 0.35 * lv.armor), maxShield: h.shield * (1 + 0.4 * lv.shield),
+    shieldRegen: (4 + lv.shield * 2.5 + h.shield * 0.02) * eng * pw.eff * mf,
+    energyMax: 100 + lv.reactor * 40, energyRegen: (18 + lv.reactor * 9) * eng * pw.eff * mf,
+    acc: h.acc * (1 + 0.12 * lv.engine) * pil * mf, vmax: h.vmax * (1 + 0.12 * lv.engine) * (0.95 + 0.05 * pil),
+    turn: h.turn * pil, size: h.size,
+    radar: 2600 + (lv.sensor + (h.sensor || 0)) * 700, scan: 380 + (lv.sensor + (h.sensor || 0)) * 160,
+    reach: (45 + lv.sensor * 12) * (hasFac('tractor') ? 3 : 1),
+    cargo: h.cargo + p.pods * 10, berths: h.crew + p.quarters * 2,
+    env: h.env + (hasFac('env1') ? 1 : 0) + (hasFac('env2') ? 2 : 0),
+    dmg: (1 + 0.12 * Math.min(4, nRole('gunner'))) * mf,
+    xlat: clamp(0.25 + (hasFac('xlat') ? 0.25 : 0) + 0.12 * nRole('linguist'), 0, 0.9),
+    medic: hasFac('medbay') || nRole('medic') > 0
+  };
+}
+
+// ================= flight state =================
+const F = { ents: [], shots: [], parts: [], picks: [], roids: [], msgs: [], t: 0, firedT: -9, scan: null, nav: null, auto: false, spawnT: 0, target: null, dead: false, etiqT: 0, hailCD: 0, deadT: 0 };
+let P = null; // player entity view
+const NPCH = {
+  quiet: { size: 17, shape: 'quiet', col: '#e4e4ea', armor: 220, shield: 280, acc: 260, turn: 3, vmax: 420 },
+  ray: { size: 34, shape: 'ray', col: '#c6f06a', armor: 170, shield: 0, acc: 150, turn: 2.0, vmax: 250 },
+  worm: { size: 24, shape: 'worm', col: '#c2a878', armor: 120, shield: 0, acc: 210, turn: 2.8, vmax: 300 }
+};
+const NPCW = { spit: { name: 'Spit', dmg: 10, rate: 0.7, speed: 520, range: 520, energy: 0, col: '#c6f06a', sm: 1, am: 1 } };
+const wpn = id => WEAPONS[id] || NPCW[id];
+
+function msg(text, col = '#cfe8ff', log = false) {
+  if (G && G.mode === 'dock' && typeof UI !== 'undefined' && UI.loc) UI.notes.push(text);
+  F.msgs.push({ text, col, t: F.t });
+  if (F.msgs.length > 7) F.msgs.shift();
+  if (log) { G.log.unshift({ d: G.day, text }); if (G.log.length > 80) G.log.pop(); }
+}
+function msgFrom(e, text) { msg(`${e.name} (${SP[e.fac].name}): ${text}`, SP[e.fac].color); }
+
+function syncP() {
+  const st = pstats();
+  P = G.p; P.fac = 'player'; P.size = st.size; P.st = st;
+  if (P.armor == null || P.armor > st.maxArmor) P.armor = st.maxArmor;
+  if (P.shield == null || P.shield > st.maxShield) P.shield = st.maxShield;
+  P.maxArmor = st.maxArmor; P.maxShield = st.maxShield;
+  if (!P.cd) P.cd = [];
+}
+
+// ================= systems =================
+function enterSystem(sid, from) {
+  G.sys = sid; const s = U.sys[sid];
+  F.ents = []; F.shots = []; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null;
+  syncP();
+  if (from != null) {
+    const g = s.locs.find(l => l.gateTo === from), gp = locPos(g, G.day), d = hyp(gp.x, gp.y);
+    P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = -gp.x / d * 120; P.vy = -gp.y / d * 120; P.a = Math.atan2(-gp.y, -gp.x);
+  }
+  genRoids(s);
+  if (G.visited[sid] == null) {
+    G.visited[sid] = G.day; G.stats.systems++;
+    const v = Math.round((s.owner ? 200 : 600) * (hasFac('lab') ? 1.5 : 1));
+    G.p.data = (G.p.data || 0) + v;
+    msg(`New system charted: ${s.name}. Exploration data +${v} cr.`, '#ffe28a', true);
+  }
+  if (s.owner && !G.codex[s.owner] && s.owner !== 'free') { G.codex[s.owner] = 1; msg(`First contact logged: ${SP[s.owner].polity}. See the codex (I).`, SP[s.owner].color, true); }
+  const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
+  if (G.route.length && G.route[0] === sid) G.route.shift();
+  if (G.route.length) { const g = s.locs.find(l => l.gateTo === G.route[0]); if (g) F.nav = g; } else G.route = [];
+  // traffic
+  const civ = s.owner && s.owner !== 'free' ? s.owner : null;
+  const nSet = settlements(sid).length;
+  if (civ) for (let i = 0; i < Math.min(9, 2 + nSet * 1.3); i++) spawnNPC(civ, R.chance(0.65) ? 'trader' : 'patrol', i < 3 ? 'scatter' : 'gate');
+  if (s.owner === 'free') for (let i = 0; i < 3; i++) spawnNPC('free', 'trader', 'scatter');
+  if (s.owner === 'quiet') for (let i = 0; i < 3; i++) spawnNPC('quiet', 'patrol', 'scatter');
+  if (!civ && s.owner !== 'free' && R.chance(0.35)) spawnNPC(R.pick(['human', 'kesh', 'free']), 'trader', 'gate');
+  const pir = s.pirate + (G.events.some(e => e.type === 'pirates' && e.sys === sid && evtActive(e)) ? 0.6 : 0);
+  if (R.chance(pir)) for (let i = 0; i < R.int(1, s.den ? 5 : 3); i++) spawnNPC('raider', 'raider', 'scatter');
+  if (R.chance(s.fauna)) for (let i = 0; i < R.int(1, 3); i++) spawnNPC('fauna', 'fauna', 'belt');
+  if (civ && EMPIRES.includes(civ) && !s.capital) for (const sp of EMPIRES) if (sp !== civ && warState(civ, sp, sid)) {
+    for (let i = 0; i < R.int(1, 3); i++) spawnNPC(sp, 'patrol', 'gate');
+    msg(`Warning: ${SP[sp].polity} warships active. This system is at war with them.`, '#ff9a7a');
+  }
+  for (const j of G.jobs) if (j.type === 'bounty' && j.sys === sid && !j.spawned) {
+    j.spawned = true; j.left = j.count;
+    const a = R.range(0, TAU), rr = R.range(2500, 5000);
+    for (let i = 0; i < j.count; i++) { const e = spawnNPC('raider', 'raider', { x: Math.cos(a) * rr + R.range(-300, 300), y: Math.sin(a) * rr + R.range(-300, 300) }); e.bounty = j.id; e.name = `${e.name} [bounty]`; }
+    msg(`Bounty target located in ${s.name}. Marked red on radar.`, '#ff9a7a');
+  }
+  autosave();
+}
+
+function genRoids(s) {
+  F.roids = [];
+  const r = RNG(hashStr('roid' + s.id + ':' + Math.floor(G.day / 8)));
+  for (const b of s.belts) for (let c = 0; c < b.n; c++) {
+    const a = b.a0 + c * TAU / b.n + r.range(-0.3, 0.3), rr = b.r + r.range(-200, 200);
+    const cx = Math.cos(a) * rr, cy = Math.sin(a) * rr;
+    for (let k = r.int(14, 26); k > 0; k--) {
+      const rad = r.range(10, 46);
+      const type = r.wpick({ ore: 6, ice: 2, crystal: 0.8 + b.rich, rich: 0.3 + b.rich * 0.8 });
+      F.roids.push(mkRoid(cx + r.range(-650, 650), cy + r.range(-650, 650), rad, type, r));
+    }
+  }
+}
+function mkRoid(x, y, rad, type, r = R) {
+  return { x, y, vx: r.range(-6, 6), vy: r.range(-6, 6), r: rad, a: r.range(0, TAU), va: r.range(-0.4, 0.4), type, hp: rad * 2.2, shape: Array.from({ length: 9 }, () => r.range(0.72, 1.12)) };
+}
+const ROIDC = { ore: '#8b7d6e', ice: '#b8d8e8', crystal: '#b48cff', rich: '#d8a050' };
+const ROIDG = { ore: 'ore', ice: 'water', crystal: 'crystal', rich: 'iso' };
+
+function npcHull(fac, role) {
+  if (fac === 'quiet') return NPCH.quiet;
+  if (fac === 'fauna') return R.chance(0.5) ? NPCH.ray : NPCH.worm;
+  const pool = {
+    human: role === 'trader' ? ['skiff', 'pelican', 'pelican', 'atlas'] : ['kestrel', 'kestrel', 'pelican'],
+    kesh: ['sclerite'], vashti: ['lancer'], thalm: ['tidecaller'], oru: ['drifter'],
+    free: ['skiff', 'pelican', 'corsair', 'pathfinder'], raider: ['corsair', 'corsair', 'kestrel', 'skiff']
+  }[fac];
+  return HULL[R.pick(pool)];
+}
+function spawnNPC(fac, role, where) {
+  const s = U.sys[G.sys], h = npcHull(fac, role);
+  const mult = role === 'patrol' ? 1.3 : role === 'raider' ? 0.9 + Math.min(0.8, G.stats.kills * 0.01) : 1;
+  const e = {
+    kind: 'npc', fac, role, h, name: R.pick(SP[fac].names || ['Unknown']), size: h.size,
+    x: 0, y: 0, vx: 0, vy: 0, a: R.range(0, TAU), maxArmor: h.armor * mult, maxShield: h.shield * mult,
+    acc: h.acc * 0.9, turn: h.turn * 0.9, vmax: h.vmax * (role === 'trader' ? 0.7 : 0.9), cd: R.range(0, 1), think: 0, offT: 0,
+    weapon: fac === 'fauna' ? 'spit' : fac === 'quiet' ? 'ion' : role === 'trader' ? 'pulse' : R.pick(role === 'raider' ? ['pulse', 'driver', 'ion', 'pulse', 'seeker'] : ['driver', 'plasma', 'pulse']),
+    cargo: role === 'trader' ? R.pick(GOODS.filter(g => !g.illegal)).id : null
+  };
+  if (fac === 'fauna') e.name = e.h === NPCH.ray ? 'Void-ray' : 'Lithovore';
+  e.armor = e.maxArmor; e.shield = e.maxShield;
+  let pos;
+  if (where && where.x != null) pos = where;
+  else if (where === 'gate') { const g = R.pick(s.locs.filter(l => l.type === 'gate')); pos = g ? locPos(g, G.day) : polar(6000, R.range(0, TAU)); }
+  else if (where === 'belt' && s.belts.length) { const b = R.pick(s.belts); pos = polar(b.r, b.a0 + R.range(0, TAU)); }
+  else pos = polar(R.range(1800, 7000), R.range(0, TAU));
+  e.x = pos.x + R.range(-200, 200); e.y = pos.y + R.range(-200, 200);
+  // keep fresh spawns away from the player
+  if (hyp(e.x - P.x, e.y - P.y) < 900 && role !== 'trader') { e.x += 1200; }
+  pickGoal(e);
+  F.ents.push(e);
+  return e;
+}
+function pickGoal(e) {
+  const s = U.sys[G.sys];
+  if (e.role === 'trader') { const opts = s.locs.filter(l => (l.settle && l.dock) || l.type === 'gate'); e.dest = R.pick(opts); e.wp = null; }
+  else if (e.role === 'fauna') e.wp = { x: e.x + R.range(-1500, 1500), y: e.y + R.range(-1500, 1500) };
+  else { const l = R.pick(s.locs); const p = locPos(l, G.day); e.wp = { x: p.x + R.range(-600, 600), y: p.y + R.range(-600, 600) }; e.dest = null; }
+}
+
+// ================= hostility =================
+function hostileTo(e, t) {
+  if (t === P) {
+    if (e.hostP || e.fac === 'raider') return true;
+    if (e.fac === 'fauna') return e.angry > 0;
+    if (G.rep[e.fac] != null && G.rep[e.fac] < -30) return true;
+    return false;
+  }
+  if (t.dead || t.fac === e.fac) return false;
+  if (e.grudge === t) return true;
+  if (e.fac === 'fauna' || t.fac === 'fauna') return false;
+  if (e.fac === 'raider' || t.fac === 'raider') return true;
+  if (EMPIRES.includes(e.fac) && EMPIRES.includes(t.fac)) return warState(e.fac, t.fac, G.sys);
+  return false;
+}
+function pickEnemy(e) {
+  const range = e.fac === 'fauna' ? 900 : e.role === 'trader' ? 900 : 2000;
+  let best = null, bd = range;
+  if (!F.dead && G.mode === 'fly' && hostileTo(e, P)) { const d = hyp(P.x - e.x, P.y - e.y); if (d < bd * (e.hostP || e.bounty ? 2 : 1)) { bd = d; best = P; } }
+  for (const t of F.ents) { if (t === e) continue; const d = hyp(t.x - e.x, t.y - e.y); if (d < bd && hostileTo(e, t)) { bd = d; best = t; } }
+  return best;
+}
+
+// ================= physics helpers =================
+function turnTo(e, want, dt, turn) { const d = angNorm(want - e.a), m = turn * dt; e.a += Math.abs(d) < m ? d : Math.sign(d) * m; return Math.abs(d); }
+function seekVel(e, dvx, dvy, dt) {
+  const ax = dvx - e.vx, ay = dvy - e.vy, d = hyp(ax, ay), m = e.acc * dt;
+  if (d < m) { e.vx = dvx; e.vy = dvy; } else { e.vx += ax / d * m; e.vy += ay / d * m; }
+  e.thr = d > 5;
+}
+function goTo(e, tx, ty, dt, stop = true) {
+  const dx = tx - e.x, dy = ty - e.y, d = hyp(dx, dy) || 1;
+  const v = stop ? Math.min(e.vmax, Math.sqrt(2 * e.acc * 0.7 * Math.max(0, d - 40))) : e.vmax;
+  seekVel(e, dx / d * v, dy / d * v, dt);
+  if (d > 60) turnTo(e, Math.atan2(dy, dx), dt, e.turn);
+  return d;
+}
+
+// ================= NPC AI =================
+function aiNPC(e, dt) {
+  e.cd -= dt; e.think -= dt; e.offT -= dt; if (e.angry) e.angry -= dt;
+  if (e.think <= 0) { e.think = 0.4 + R.f() * 0.4; e.enemy = pickEnemy(e); }
+  const t = e.enemy;
+  if (t && !t.dead && !(t === P && (F.dead || G.mode !== 'fly'))) {
+    const dx = t.x - e.x, dy = t.y - e.y, d = hyp(dx, dy);
+    const W = wpn(e.weapon);
+    if (e.role === 'trader' && e.armor < e.maxArmor * 0.6) { seekVel(e, -dx / d * e.vmax, -dy / d * e.vmax, dt); turnTo(e, Math.atan2(-dy, -dx), dt, e.turn); return; }
+    const lt = d / W.speed, ax = t.x + (t.vx - e.vx) * lt, ay = t.y + (t.vy - e.vy) * lt;
+    const aim = Math.atan2(ay - e.y, ax - e.x);
+    const off = turnTo(e, aim, dt, e.turn);
+    const want = W.range * 0.55;
+    // circle-strafe a bit
+    const side = (e.x * 7 + e.y) % 2 > 1 ? 1 : -1;
+    const k = d > want ? 1 : d < want * 0.5 ? -0.6 : 0;
+    seekVel(e, (dx / d * k + (-dy / d) * side * 0.5) * e.vmax, (dy / d * k + (dx / d) * side * 0.5) * e.vmax, dt);
+    if (off < 0.18 && d < W.range && e.cd <= 0) { fire(e, e.weapon, t); e.cd = W.rate * (e.fac === 'fauna' ? 1.2 : 1.6) * R.range(0.9, 1.4); }
+    return;
+  }
+  if (e.role === 'trader' && e.dest) {
+    const p = locPos(e.dest, G.day), d = goTo(e, p.x, p.y, dt, true);
+    if (d < (e.dest.radius || 40) + 40) { e.gone = true; burst(e.x, e.y, '#9cf', 8, 60); }
+  } else {
+    if (!e.wp || hyp(e.wp.x - e.x, e.wp.y - e.y) < 150) pickGoal(e);
+    const sp = e.role === 'fauna' ? 0.35 : 0.6; const vm = e.vmax; e.vmax = vm * sp; goTo(e, e.wp.x, e.wp.y, dt, false); e.vmax = vm;
+    if (e.role === 'fauna' && !F.dead && hyp(P.x - e.x, P.y - e.y) < 320 && G.mode === 'fly') { e.angry = 25; }
+  }
+}
+
+// ================= weapons =================
+function fire(src, wid, tgt, slot = 0, nslots = 1) {
+  const W = wpn(wid);
+  const off = nslots > 1 ? (slot - (nslots - 1) / 2) * 6 : 0;
+  const ca = Math.cos(src.a), sa = Math.sin(src.a);
+  const x = src.x + ca * src.size - sa * off, y = src.y + sa * src.size + ca * off;
+  const spread = (R.f() - 0.5) * 0.04;
+  const dm = src === P ? P.st.dmg : (src.role === 'patrol' ? 1.1 : 0.8);
+  F.shots.push({ x, y, vx: Math.cos(src.a + spread) * W.speed + src.vx, vy: Math.sin(src.a + spread) * W.speed + src.vy, life: W.range / W.speed, dmg: W.dmg * dm, w: W, own: src, col: W.col, hom: W.homing ? tgt : null });
+  if (src === P) { F.firedT = F.t; sfx(wid === 'seeker' ? 'missile' : wid === 'driver' ? 'thud' : 'zap'); }
+  else if (hyp(src.x - P.x, src.y - P.y) < 1400) sfx('ezap');
+}
+
+function damage(t, dmg, W, src) {
+  if (t.dead) return;
+  if (t.shield > 0) { const sd = dmg * W.sm; if (t.shield >= sd) { t.shield -= sd; dmg = 0; } else { dmg = (sd - t.shield) / W.sm; t.shield = 0; } }
+  t.armor -= dmg * W.am; t.hitT = 0.12;
+  if (t === P) { F.shake = Math.min(12, (F.shake || 0) + dmg * 0.3); if (F.auto) { F.auto = false; msg('Autopilot disengaged: taking fire.', '#ff9a7a'); } if (P.armor <= 0) playerDie(src); return; }
+  if (src === P) provoke(t);
+  else if (src && src !== t) t.grudge = src;
+  if (t.armor <= 0) kill(t, src);
+}
+function provoke(e) {
+  if (e.fac === 'fauna') { e.angry = 40; return; }
+  if (e.fac === 'raider' || e.hostP) return;
+  const st = P.st;
+  // a stray shot at someone you weren't targeting may be read as an accident
+  if (F.target !== e && !e.warned && R.f() < st.xlat * 0.6) { e.warned = true; msgFrom(e, '(translated) Watch your fire, captain. Once is an accident.'); G.rep[e.fac] -= 1; return; }
+  e.hostP = true; G.rep[e.fac] -= 4;
+  msgFrom(e, e.fac === 'human' || e.fac === 'free' ? 'You fired on us! Weapons free!' : R.pick(SP[e.fac].offend || ['!']));
+  for (const o of F.ents) if (o.fac === e.fac && o !== e && hyp(o.x - e.x, o.y - e.y) < 2200) o.hostP = true;
+}
+function kill(e, src) {
+  e.dead = true; e.gone = true;
+  explode(e.x, e.y, e.size, e.fac === 'fauna' ? '#c6f06a' : '#ffb070');
+  sfx('boom');
+  const drops = e.role === 'trader' ? R.int(2, 5) : e.fac === 'fauna' ? R.int(1, 3) : R.int(0, 3);
+  for (let i = 0; i < drops; i++) {
+    const g = e.fac === 'fauna' ? R.pick(['protein', 'protein', 'delic', 'artifact']) : e.cargo && R.chance(0.6) ? e.cargo : R.pick(['metal', 'mach', 'elec', 'ore', 'data', 'narc']);
+    dropPick(e.x, e.y, g, g === 'artifact' ? 1 : R.int(1, 4));
+  }
+  if (src !== P) return;
+  G.stats.kills++;
+  const s = U.sys[G.sys];
+  if (e.fac === 'raider') {
+    for (const k of EMPIRES) G.rep[k] = Math.min(100, G.rep[k] + 0.6);
+    G.rep.free = Math.min(100, G.rep.free + 0.5);
+    if (s.owner && s.owner !== 'quiet') { const b = R.int(120, 380); G.p.credits += b; G.stats.earned += b; msg(`Raider destroyed. ${SP[s.owner].polity} bounty: ${b} cr.`, '#ffe28a'); }
+    else msg('Raider destroyed.', '#ffe28a');
+    if (e.bounty) { const j = G.jobs.find(j => j.id === e.bounty); if (j) { j.left--; if (j.left <= 0) completeJob(j, `Bounty complete in ${s.name}.`); } }
+  } else if (e.fac === 'fauna') { msg(`${e.name} killed.`, '#c6f06a'); }
+  else {
+    G.rep[e.fac] -= 12;
+    for (const k of EMPIRES) if (k !== e.fac && trueWar(k, e.fac)) G.rep[k] = Math.min(100, G.rep[k] + 3);
+    msg(`You destroyed a ${SP[e.fac].polity} vessel. They will remember.`, '#ff9a7a', true);
+  }
+}
+function playerDie(src) {
+  if (F.dead) return;
+  F.dead = true; F.deadT = 0; P.armor = 0;
+  explode(P.x, P.y, P.size * 2, '#ffd0a0'); sfx('boom');
+  msg('Hull breach. Escape pods away.', '#ff6a5a', true);
+}
+
+// ================= pickups & effects =================
+function dropPick(x, y, g, q) { F.picks.push({ x, y, vx: R.range(-60, 60), vy: R.range(-60, 60), g, q, life: 90 }); }
+function burst(x, y, col, n, sp, life = 0.6) { for (let i = 0; i < n; i++) { const a = R.range(0, TAU), v = R.range(0.2, 1) * sp; F.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * R.range(0.5, 1.2), max: life, col, s: R.range(1, 3) }); } }
+function explode(x, y, size, col) { burst(x, y, col, 30 + size, 220, 1.1); burst(x, y, '#fff', 10, 90, 0.4); F.parts.push({ x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, col: '#fff', s: size * 2.5, ring: true }); }
+
+// ================= player actions =================
+function nearestInteract() {
+  const s = U.sys[G.sys]; let best = null, bd = Infinity;
+  for (const l of s.locs) {
+    if (l.type === 'anomaly' || (l.type === 'planet' && PK[l.kind].hz >= 5 && !l.settle)) continue;
+    if (l.type === 'node') continue;
+    const p = locPos(l, G.day), d = hyp(p.x - P.x, p.y - P.y) - (l.radius || 30);
+    const reach = l.type === 'gate' ? 170 : 110;
+    if (d < reach && d < bd) { bd = d; best = l; }
+  }
+  return best;
+}
+function relSpeed(l) { const v = locVel(l, G.day); return hyp(P.vx - v.x, P.vy - v.y); }
+function interact() {
+  const l = nearestInteract(); if (!l) return;
+  if (l.type === 'gate') return jump(l);
+  if (relSpeed(l) > 170) { msg('Too fast to dock. Match speed first (S to brake).', '#ffcf7a'); return; }
+  UI.dock(l);
+}
+function jump(g) {
+  if (!g || g.type !== 'gate') return;
+  const from = G.sys;
+  sfx('jump'); F.flash = 1;
+  msg(`Gate transit to ${U.sys[g.gateTo].name}. Elapsed: 0 seconds. (Others would need ${U.adj[from].find(e => e.to === g.gateTo).days} days.)`, '#c9b6ff');
+  enterSystem(g.gateTo, from);
+}
+function hail() {
+  if (F.hailCD > 0) return; F.hailCD = 1.5;
+  let e = F.target && !F.target.dead && F.target.kind === 'npc' && hyp(F.target.x - P.x, F.target.y - P.y) < 1800 ? F.target : null;
+  if (!e) { let bd = 1600; for (const o of F.ents) { const d = hyp(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; e = o; } } }
+  if (!e) { msg('No one in hailing range.', '#889'); return; }
+  sfx('hail');
+  const sp = SP[e.fac];
+  if (EMPIRES.includes(e.fac) && !G.codex[e.fac]) { G.codex[e.fac] = 1; msg(`First contact logged: ${sp.polity}.`, sp.color, true); }
+  if (e.fac === 'raider') { msgFrom(e, R.pick(sp.greet)); if (cargoUsed() === 0 && R.chance(0.2)) { e.role = 'trader'; e.dest = R.pick(U.sys[G.sys].locs.filter(l => l.type === 'gate')); msgFrom(e, 'Empty hold? Not worth the ammo.'); } return; }
+  if (e.fac === 'fauna') { msg(`${e.name}: ${R.pick(sp.greet)}`, sp.color); return; }
+  e.hailed = true;
+  if (e.hostP) {
+    const ch = clamp(0.25 + P.st.xlat * 0.6 + G.rep[e.fac] / 200 - (e.hailFails || 0) * 0.1, 0.05, 0.92);
+    if (R.f() < ch) { e.hostP = false; e.enemy = null; e.offT = 12; e.warned = true; msgFrom(e, R.pick(sp.calm)); for (const o of F.ents) if (o.fac === e.fac && hyp(o.x - e.x, o.y - e.y) < 2200) { o.hostP = false; o.enemy = null; o.offT = 12; } }
+    else { e.hailFails = (e.hailFails || 0) + 1; msg(R.pick(['Your apology translated as an insult to their grandmother.', 'The translator produced only static.', 'They heard "surrender your young". Hail failed.', 'Translation garbled. They are not listening.']), '#ff9a7a'); }
+    return;
+  }
+  msgFrom(e, R.pick(sp.greet));
+  // ships carry news from where they've been
+  const unknown = G.events.filter(ev => !G.known[ev.id] && knows(ev, G.sys) === false && G.day > ev.t + U.dd[ev.sys][G.sys] * 0.6);
+  if (unknown.length && R.chance(0.5)) { const ev = R.pick(unknown); G.known[ev.id] = G.day; msg(`They pass on news: ${ev.text}`, '#9fd'); }
+}
+function scanStart() {
+  let tgt = null;
+  const st = P.st;
+  if (F.target && !F.target.dead && hyp(F.target.x - P.x, F.target.y - P.y) < st.scan * 3) tgt = F.target;
+  if (!tgt) {
+    let bd = Infinity;
+    for (const l of U.sys[G.sys].locs) {
+      if (l.type !== 'planet' && l.type !== 'anomaly' && l.type !== 'derelict') continue;
+      const p = locPos(l, G.day), d = hyp(p.x - P.x, p.y - P.y) - l.radius;
+      if (d < st.scan && d < bd) { bd = d; tgt = l; }
+    }
+  }
+  if (!tgt) { msg(`Nothing within scan range (${Math.round(st.scan)}). Get closer to a world, anomaly or ship.`, '#889'); return; }
+  F.scan = { tgt, t: 0, need: tgt.kind === 'npc' ? 0.6 : 1.6 };
+  sfx('scan');
+  if (tgt.kind === 'npc' && tgt.fac === 'oru') offend(tgt, true);
+}
+function scanTick(dt) {
+  const sc = F.scan; if (!sc) return;
+  const t = sc.tgt, p = t.kind === 'npc' ? t : locPos(t, G.day);
+  const range = (t.kind === 'npc' ? P.st.scan * 3 : P.st.scan) + (t.radius || 0) + 60;
+  if (hyp(p.x - P.x, p.y - P.y) > range || t.dead) { F.scan = null; msg('Scan lost: out of range.', '#889'); return; }
+  sc.t += dt; if (sc.t < sc.need) return;
+  F.scan = null;
+  const lab = hasFac('lab') ? 1.5 : 1;
+  if (t.kind === 'npc') { msg(`Scan: ${t.name}, ${SP[t.fac].name} ${t.h.name || 'organism'}. Hull ${Math.round(t.armor)}/${Math.round(t.maxArmor)}, shields ${Math.round(t.shield)}. Armed: ${wpn(t.weapon).name}.`, '#bde'); return; }
+  if (t.type === 'planet') {
+    if (G.surveyed[t.id]) { msg(`${t.name}: already surveyed. ${PK[t.kind].n}, hazard ${t.hazard} (${PK[t.kind].ht}).`, '#bde'); return; }
+    G.surveyed[t.id] = G.day; G.stats.surveys++;
+    const v = Math.round((140 + t.hazard * 90 + (U.sys[G.sys].owner ? 0 : 120)) * lab);
+    G.p.data = (G.p.data || 0) + v;
+    msg(`Survey complete: ${t.name}. ${PK[t.kind].n}, hazard ${t.hazard}: ${PK[t.kind].ht}. Data +${v} cr.`, '#ffe28a');
+    for (const j of G.jobs) if (j.type === 'survey' && j.sys === G.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled; data transmitted.'); }
+  } else if (t.type === 'anomaly') {
+    if (G.scanned[t.id]) { msg(`${t.name}: already studied. It hums at you, reproachfully.`, '#bde'); return; }
+    G.scanned[t.id] = G.day;
+    const v = Math.round(R.range(1100, 2600) * lab); G.p.data = (G.p.data || 0) + v;
+    const fx = R.int(0, 3);
+    let extra = '';
+    if (fx === 0) { G.day += 2; extra = 'Your chronometers disagree with each other. Two days have passed.'; }
+    else if (fx === 1) { G.p.morale = Math.min(100, G.p.morale + 15); extra = 'The crew stood at the viewports for an hour. Morale +15.'; }
+    else if (fx === 2) { const d = U.sys.filter(s => s.locs.some(l => l.type === 'derelict' && !G.looted[l.id])); if (d.length) { const s = R.pick(d); const l = s.locs.find(l => l.type === 'derelict'); G.hints[l.id] = 1; extra = `In the static: a distress beacon from ${s.name}. Marked on your map.`; } }
+    else { P.shield = 0; extra = 'A surge drains your shields.'; }
+    msg(`Anomaly studied: ${t.name}. Data +${v} cr. ${extra}`, '#ffe28a', true);
+  } else if (t.type === 'derelict') {
+    msg(`${t.name}: ${G.looted[t.id] ? 'already stripped.' : 'life support dead, cargo bay sealed. Board with E.'}`, '#bde');
+    G.hints[t.id] = 1;
+  }
+}
+function offend(e, byScan = false) {
+  if (e.hostP || e.offT > 0) return;
+  e.offT = 8;
+  const sp = SP[e.fac];
+  const ch = P.st.xlat * (e.warned ? 0.35 : 1);
+  if (R.f() < ch) { e.warned = true; msgFrom(e, '(translated) ' + R.pick(sp.forgive)); G.rep[e.fac] -= 1; }
+  else {
+    e.hostP = true; G.rep[e.fac] -= 3; msgFrom(e, R.pick(sp.offend)); sfx('alarm');
+    for (const o of F.ents) if (o.fac === e.fac && o !== e && hyp(o.x - e.x, o.y - e.y) < 1400 && R.chance(0.6)) o.hostP = true;
+  }
+  if (!G.etiqKnown[e.fac]) { G.etiqKnown[e.fac] = 1; msg(`Codex: ${sp.etiqText}`, '#ffe28a', true); }
+}
+function etiquette() {
+  const sp = hyp(P.vx, P.vy);
+  for (const e of F.ents) {
+    if (!SP[e.fac].etiq || e.hostP || e.offT > 0 || e.dead) continue;
+    const d = hyp(e.x - P.x, e.y - P.y);
+    switch (SP[e.fac].etiq) {
+      case 'speed': if (d < 450 && sp > 170) offend(e); break;
+      case 'weapons': if (d < 800 && F.t - F.firedT < 0.3) offend(e); break;
+      case 'hail': if (d < 380 && !e.hailed) offend(e); break;
+      case 'proximity': if (d < 320) offend(e); break;
+    }
+  }
+}
+function cycleTarget(hostileOnly) {
+  const list = F.ents.filter(e => !e.dead && hyp(e.x - P.x, e.y - P.y) < P.st.radar && (!hostileOnly || hostileTo(e, P))).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y));
+  if (!list.length) { F.target = null; return; }
+  const i = list.indexOf(F.target); F.target = hostileOnly ? list[0] : list[(i + 1) % list.length];
+}
+function cycleNav() {
+  const s = U.sys[G.sys];
+  const list = s.locs.filter(l => l.settle || l.type === 'gate' || l.type === 'derelict' || l.type === 'anomaly' || (l.type === 'planet' && !l.moon)).sort((a, b) => { const pa = locPos(a, G.day), pb = locPos(b, G.day); return hyp(pa.x - P.x, pa.y - P.y) - hyp(pb.x - P.x, pb.y - P.y); });
+  const i = list.indexOf(F.nav); F.nav = list[(i + 1) % list.length];
+  msg(`Nav: ${locName(F.nav)} (${locType(F.nav)})`, '#9cf');
+}
+
+// ================= main flight update =================
+function updateFlight(dt) {
+  F.t += dt; F.hailCD -= dt;
+  const prevDay = Math.floor(G.day);
+  G.day += dt / DAY_SEC;
+  if (Math.floor(G.day) !== prevDay) dailyTick();
+  const st = P.st;
+  // ---- player control ----
+  if (!F.dead) {
+    const K = INPUT.k;
+    const burn = (K.ShiftLeft || K.ShiftRight) && P.energy > 5;
+    const manual = K.KeyW || K.ArrowUp || K.KeyS || K.ArrowDown || K.KeyA || K.KeyD || K.ArrowLeft || K.ArrowRight;
+    if (manual && F.auto) { F.auto = false; msg('Autopilot off.', '#9cf'); }
+    let thr = false;
+    if (F.auto && F.nav) {
+      const p = locPos(F.nav, G.day), v = locVel(F.nav, G.day);
+      const dx = p.x - P.x, dy = p.y - P.y, d = hyp(dx, dy), stopAt = (F.nav.radius || 40) + (F.nav.type === 'gate' ? 60 : 70);
+      const vd = Math.min(st.vmax, Math.sqrt(2 * st.acc * 0.55 * Math.max(0, d - stopAt)));
+      const nearV = F.ents.some(e => e.fac === 'vashti' && !e.hostP && hyp(e.x - P.x, e.y - P.y) < 700);
+      const vlim = nearV ? Math.min(vd, 150) : vd;
+      const wvx = v.x + dx / (d || 1) * vlim, wvy = v.y + dy / (d || 1) * vlim;
+      const ex = wvx - P.vx, ey = wvy - P.vy, ed = hyp(ex, ey);
+      turnTo(P, Math.atan2(ey, ex), dt, st.turn);
+      if (ed > 8) { const m = Math.min(ed, st.acc * dt); P.vx += ex / ed * m; P.vy += ey / ed * m; thr = true; }
+      if (d < stopAt + 20 && ed < 30) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? 'Press J to jump.' : 'Press E to dock.'}`, '#9cf'); }
+      if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 1100)) { F.auto = false; msg('Autopilot off: hostile contact.', '#ff9a7a'); }
+    } else {
+      if (INPUT.mouseAim && INPUT.mx != null) { const w = screenToWorld(INPUT.mx, INPUT.my); turnTo(P, Math.atan2(w.y - P.y, w.x - P.x), dt, st.turn); }
+      if (K.KeyA || K.ArrowLeft) P.a -= st.turn * dt;
+      if (K.KeyD || K.ArrowRight) P.a += st.turn * dt;
+      if (K.KeyW || K.ArrowUp) { const a = st.acc * (burn ? 1.8 : 1); P.vx += Math.cos(P.a) * a * dt; P.vy += Math.sin(P.a) * a * dt; thr = true; }
+      if (K.KeyS || K.ArrowDown) { const s = hyp(P.vx, P.vy); if (s > 0) { const m = Math.min(s, st.acc * 0.9 * dt); P.vx -= P.vx / s * m; P.vy -= P.vy / s * m; } }
+    }
+    P.thr = thr; P.burn = burn && thr;
+    if (P.burn) P.energy -= 26 * dt;
+    const vcap = st.vmax * (P.burn ? 1.6 : 1), sp = hyp(P.vx, P.vy);
+    if (sp > vcap) { const k = Math.max(vcap / sp, 1 - 1.5 * dt); P.vx *= k; P.vy *= k; }
+    P.x += P.vx * dt; P.y += P.vy * dt;
+    // weapons
+    if (K.Space || INPUT.mdown) {
+      P.weapons.forEach((w, i) => {
+        const W = WEAPONS[w];
+        if ((P.cd[i] || 0) <= 0 && P.energy >= W.energy) {
+          P.energy -= W.energy; P.cd[i] = W.rate;
+          fire(P, w, F.target && !F.target.dead ? F.target : nearestHostile(), i, P.weapons.length);
+        }
+      });
+    }
+    for (let i = 0; i < P.weapons.length; i++) P.cd[i] = (P.cd[i] || 0) - dt;
+    P.energy = Math.min(st.energyMax, P.energy + st.energyRegen * dt);
+    if (F.t - (P.lastHit || -9) > 1.5) P.shield = Math.min(st.maxShield, P.shield + st.shieldRegen * dt);
+    if (P.hull === 'sclerite') P.armor = Math.min(st.maxArmor, P.armor + 0.8 * dt);
+    // star heat
+    const sr = U.sys[G.sys].star.r, ds = hyp(P.x, P.y);
+    if (ds < sr * 1.7) { P.shield = Math.max(0, P.shield - 30 * dt); if (P.shield <= 0) P.armor -= 12 * dt; if (F.t % 1 < dt) msg('Hull temperature critical!', '#ff6a5a'); if (P.armor <= 0) playerDie(null); }
+    scanTick(dt);
+    F.etiqT -= dt; if (F.etiqT <= 0) { F.etiqT = 0.2; etiquette(); }
+  } else {
+    F.deadT += dt;
+    if (F.deadT > 2.2 && !UI.open) UI.death();
+  }
+  if (P.hitT) P.hitT -= dt;
+  // ---- NPCs ----
+  for (const e of F.ents) {
+    aiNPC(e, dt);
+    const sp = hyp(e.vx, e.vy); if (sp > e.vmax * 1.1) { e.vx *= e.vmax * 1.1 / sp; e.vy *= e.vmax * 1.1 / sp; }
+    e.x += e.vx * dt; e.y += e.vy * dt;
+    if (e.hitT) e.hitT -= dt;
+    if (e.maxShield) e.shield = Math.min(e.maxShield, e.shield + e.maxShield * 0.03 * dt);
+  }
+  F.ents = F.ents.filter(e => !e.gone);
+  if (F.target && F.target.gone) F.target = null;
+  // ---- traffic ----
+  F.spawnT -= dt;
+  if (F.spawnT <= 0) {
+    F.spawnT = R.range(10, 22);
+    const s = U.sys[G.sys], civ = s.owner;
+    if (civ && civ !== 'quiet' && F.ents.filter(e => e.fac === civ).length < 3 + settlements(G.sys).length) spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate');
+    if (R.chance(s.pirate * 0.25) && F.ents.filter(e => e.fac === 'raider').length < 4) { spawnNPC('raider', 'raider', 'gate'); }
+  }
+  // ---- shots ----
+  for (const s of F.shots) {
+    if (s.hom && !s.hom.dead) { const a = Math.atan2(s.hom.y - s.y, s.hom.x - s.x), ca = Math.atan2(s.vy, s.vx), na = ca + clamp(angNorm(a - ca), -3 * dt, 3 * dt), v = s.w.speed; s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; if (R.chance(0.5)) F.parts.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.4, max: 0.4, col: '#aaa', s: 2 }); }
+    s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    if (s.life <= 0) continue;
+    // hit ships
+    const targets = s.own === P ? F.ents : F.ents.concat(F.dead || G.mode !== 'fly' ? [] : [P]);
+    for (const t of targets) {
+      if (t === s.own || t.dead) continue;
+      if (hyp(t.x - s.x, t.y - s.y) < t.size * 1.3 + 4) {
+        s.life = 0; damage(t, s.dmg, s.w, s.own); burst(s.x, s.y, s.col, 5, 120, 0.3);
+        if (t === P) { P.lastHit = F.t; sfx('hit'); }
+        break;
+      }
+    }
+    if (s.life <= 0) continue;
+    for (const r of F.roids) {
+      if (Math.abs(r.x - s.x) > r.r + 4 || Math.abs(r.y - s.y) > r.r + 4) continue;
+      if (hyp(r.x - s.x, r.y - s.y) < r.r) { s.life = 0; r.hp -= s.dmg * (s.w.mine || 1); burst(s.x, s.y, ROIDC[r.type], 4, 90, 0.3); if (r.hp <= 0) breakRoid(r, s.own === P); break; }
+    }
+  }
+  F.shots = F.shots.filter(s => s.life > 0);
+  // ---- asteroids ----
+  for (const r of F.roids) {
+    r.x += r.vx * dt; r.y += r.vy * dt; r.a += r.va * dt;
+    if (!F.dead && Math.abs(r.x - P.x) < r.r + P.size && Math.abs(r.y - P.y) < r.r + P.size) {
+      const d = hyp(r.x - P.x, r.y - P.y), m = r.r + P.size * 0.8;
+      if (d < m) {
+        const nx = (P.x - r.x) / d, ny = (P.y - r.y) / d, rel = (P.vx - r.vx) * nx + (P.vy - r.vy) * ny;
+        if (rel < 0) { P.vx -= 1.6 * rel * nx; P.vy -= 1.6 * rel * ny; if (-rel > 80) { damage(P, -rel * 0.08, { sm: 1, am: 1 }, null); sfx('thud'); } }
+        P.x = r.x + nx * m; P.y = r.y + ny * m;
+      }
+    }
+  }
+  F.roids = F.roids.filter(r => r.hp > 0);
+  // ---- pickups ----
+  for (const k of F.picks) {
+    k.life -= dt; k.x += k.vx * dt; k.y += k.vy * dt; k.vx *= 0.99; k.vy *= 0.99;
+    if (F.dead) continue;
+    const d = hyp(P.x - k.x, P.y - k.y);
+    if (d < st.reach * 2.5) { k.vx += (P.x - k.x) / d * 500 * dt; k.vy += (P.y - k.y) / d * 500 * dt; }
+    if (d < P.size + 10) {
+      const free = st.cargo - cargoUsed();
+      if (free <= 0) { if (!k.warned) { msg('Cargo hold full.', '#ffcf7a'); k.warned = true; } continue; }
+      const q = Math.min(free, k.q); G.p.cargo[k.g] = (G.p.cargo[k.g] || 0) + q; k.q -= q;
+      msg(`+${q} ${GOOD[k.g].name}`, '#bfe'); sfx('pick');
+      if (k.q <= 0) k.life = 0;
+    }
+  }
+  F.picks = F.picks.filter(k => k.life > 0);
+  // ---- particles ----
+  for (const q of F.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; }
+  F.parts = F.parts.filter(q => q.life > 0);
+  if (F.parts.length > 900) F.parts.splice(0, F.parts.length - 900);
+  if (F.flash) F.flash = Math.max(0, F.flash - dt * 2);
+  if (F.shake) F.shake = Math.max(0, F.shake - dt * 20);
+}
+function nearestHostile() { let b = null, bd = 1500; for (const e of F.ents) { const d = hyp(e.x - P.x, e.y - P.y); if (d < bd && hostileTo(e, P)) { bd = d; b = e; } } return b; }
+function breakRoid(r, byP) {
+  burst(r.x, r.y, ROIDC[r.type], 14, 150, 0.7); sfx('crack');
+  if (r.r > 22) for (let i = 0; i < 2; i++) { const n = mkRoid(r.x + R.range(-8, 8), r.y + R.range(-8, 8), r.r * 0.55, r.type); n.vx = R.range(-40, 40); n.vy = R.range(-40, 40); F.roids.push(n); }
+  const q = Math.max(1, Math.round(r.r / 12 * (r.type === 'rich' || r.type === 'crystal' ? 0.6 : 1)));
+  dropPick(r.x, r.y, ROIDG[r.type], q);
+  if (byP && r.type !== 'ore' && R.chance(0.04)) { dropPick(r.x, r.y, 'artifact', 1); msg('Something odd was embedded in that rock...', '#ffe28a'); }
+}
+
+// ================= daily simulation =================
+function dailyTick() {
+  const p = G.p, st = pstats();
+  // news arrives by lightlag even while you sit still
+  for (const e of G.events) if (!G.known[e.id] && knows(e, G.sys)) { G.known[e.id] = G.day; if (G.mode === 'fly') msg(`News arrives (${Math.round(G.day - e.t)} days old): ${e.text}`, '#9fd'); }
+  while (G.day >= G.nextEvt) { pushEvent(G.nextEvt); G.nextEvt += R.range(1.2, 3); }
+  G.events = G.events.filter(e => e.type === 'war' || e.type === 'peace' || G.day < e.t + (e.dur || 0) + 140);
+  if (Math.floor(G.day) % 10 === 0) { const ids = new Set(G.events.map(e => e.id)); for (const k in G.known) if (!ids.has(k)) delete G.known[k]; }
+  // crew upkeep
+  const mouths = crewCount() + paxCount();
+  let need = Math.ceil(mouths / 4 * (hasFac('galley') ? 0.5 : 1));
+  for (const f of FOODS) { const take = Math.min(need, p.cargo[f] || 0); if (take) { p.cargo[f] -= take; need -= take; if (!p.cargo[f]) delete p.cargo[f]; } }
+  if (need > 0) { p.morale -= 6; if (G.mode === 'fly') msg('The galley is empty. Crew are hungry (carry food staples, protein or delicacies).', '#ffcf7a'); }
+  else { const tgt = hasFac('galley') ? 80 : 60; p.morale += (tgt - p.morale) * 0.06; }
+  const wages = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
+  if (p.credits >= wages) p.credits -= wages; else { p.morale -= 8; if (G.mode === 'fly') msg('Wages unpaid. Grumbling on the lower decks.', '#ffcf7a'); }
+  p.morale = clamp(p.morale, 0, 100);
+  if (hasFac('refinery') && (p.cargo.ore || 0) >= 2) { const n = Math.min(Math.floor(p.cargo.ore / 2), 6); p.cargo.ore -= n * 2; p.cargo.metal = (p.cargo.metal || 0) + n; if (!p.cargo.ore) delete p.cargo.ore; }
+  // job deadlines
+  for (const j of G.jobs.slice()) if (G.day > j.deadline) { G.jobs.splice(G.jobs.indexOf(j), 1); if (j.owner && G.rep[j.owner] != null) G.rep[j.owner] -= 4; msg(`Contract expired: ${j.desc}`, '#ff9a7a', true); }
+}
+function completeJob(j, text) {
+  const i = G.jobs.indexOf(j); if (i < 0) return;
+  G.jobs.splice(i, 1);
+  let pay = j.pay;
+  G.p.credits += pay; G.stats.jobs++; G.stats.earned += pay;
+  if (j.owner && G.rep[j.owner] != null) G.rep[j.owner] = Math.min(100, G.rep[j.owner] + 4);
+  msg(`${text} +${fmt(pay)} cr.`, '#ffe28a', true); sfx('cash');
+}
