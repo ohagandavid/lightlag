@@ -1,0 +1,284 @@
+@screen
+Feature: Screens
+  Kit Ashby poses on every screen of the game. With ./run-tests.sh each scenario is played
+  in Firefox at 1400 by 850 pixels unless it says otherwise, then photographed into
+  tests/out under the name of its tag, and tests/out/index.html shows them all. A picture
+  passes when its story finished without an error, the screen shows no "undefined" or
+  "NaN", and the picture is not blank.
+
+  @intro
+  Scenario: The title screen
+    Given Kit Ashby is at the title screen
+    Then the screen reads cleanly
+
+  @worldgen
+  Scenario: Designing a trillion-star barred spiral
+    Given Kit Ashby is at the title screen
+    When she opens Advanced World Generation
+    And she chooses a barred spiral of a trillion stars
+    Then the screen reads cleanly
+
+  @worldgen2
+  Scenario: Designing a small, ancient elliptical galaxy
+    Given Kit Ashby is at the title screen
+    When she opens Advanced World Generation
+    And she chooses an ancient elliptical galaxy of 10 thousand stars
+    Then the screen reads cleanly
+
+  @help
+  Scenario: How to play
+    Given Kit Ashby is at the title screen
+    When she opens How to play
+    Then the screen reads cleanly
+
+  @fly
+  Scenario: Flying out from the capital, with traffic about
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she thrusts for two seconds
+    And a Kesh trader and a human patrol pass close by
+    Then the screen reads cleanly
+
+  @combat
+  Scenario: Three raiders
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When three raiders close in
+    And she targets the nearest and holds the trigger for a second and a half
+    Then the screen reads cleanly
+
+  @belt
+  Scenario: Mining an asteroid belt
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she travels to the nearest system with an asteroid belt, in human space if she can
+    And she lines up on an asteroid and holds the trigger for a second and a half
+    Then the screen reads cleanly
+
+  @planet
+  Scenario: Close to a big planet
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she flies close past the biggest planet in the system and zooms out a little
+    Then the screen reads cleanly
+
+  @cylinder
+  Scenario: An O'Neill cylinder
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she flies up to the capital's O'Neill cylinder
+    Then the screen reads cleanly
+
+  @gate
+  Scenario: A gate, marked by the gravitic assist
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she flies up to a gate
+    Then the screen reads cleanly
+
+  @transit
+  Scenario: In the throat of a gate
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 3 transit wards
+    And she has cast off from the capital
+    And she is lined up at the gate to the first neighbouring system
+    When she presses J
+    And the crossing is a little past halfway through the tunnel
+    Then the screen reads cleanly
+
+  @greatgate
+  Scenario: A great gate asks where to go
+    Given Kit Ashby began in a spiral galaxy of 100 thousand stars from seed 3
+    And she has 3 transit wards
+    And she has cast off from the capital
+    When she travels to the nearest great gate, plots no route and zooms out a little
+    And she presses J
+    Then the gate asks her to pick a destination
+    And the screen reads cleanly
+
+  @nograv
+  Scenario: The same gate with the gravitic assist off
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she flies up to a gate
+    And she presses G
+    Then the screen reads cleanly
+
+  @rogue
+  Scenario: A rogue planet, with no sun
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she travels to the nearest rogue planet and flies close past it
+    Then the screen reads cleanly
+
+  @overview
+  Scenario: Docked at the capital
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    Then the screen reads cleanly
+
+  @market
+  Scenario: The market, after buying food
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she buys 6 crates of food staples at the market
+    Then the screen reads cleanly
+
+  @market-narrow
+  Scenario: The market on a phone
+    Given a 420 by 860 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she buys 6 crates of food staples at the market
+    Then the screen reads cleanly
+
+  @cantina
+  Scenario: The cantina
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she opens the cantina tab and buys a stranger a drink
+    Then the screen reads cleanly
+
+  @jobs
+  Scenario: The contract board, with a contract taken
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she accepts the first contract she can take on the board
+    Then the screen reads cleanly
+
+  @yard
+  Scenario: The shipyard
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she opens the yard tab
+    Then the screen reads cleanly
+
+  @outfit
+  Scenario: The outfitter
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she opens the outfit tab
+    Then the screen reads cleanly
+
+  @services
+  Scenario: Station services
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she opens the services tab
+    Then the screen reads cleanly
+
+  @alien
+  Scenario: Supper in a Kesh brood-market
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
+    When she docks at a Kesh settlement in the Kesh capital
+    And she opens the cantina tab
+    Then the screen reads cleanly
+
+  @tether
+  Scenario: Trading through a cargo tether
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    And a settlement too harsh for Kit's crew lies within eight jumps
+    And its people neither like nor dislike her
+    When she flies there and docks
+    And she opens the market tab
+    Then the screen reads cleanly
+
+  @map
+  Scenario: The gate map, four jumps out, with a route to the Kesh
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 99 transit wards
+    And she has cast off from the capital
+    When she jumps through four gates picked at random
+    And she opens the map and plots a route to the Kesh capital
+    Then the screen reads cleanly
+
+  @map-small
+  Scenario: The gate map in a small window
+    Given a 900 by 700 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she has 99 transit wards
+    And she has cast off from the capital
+    When she jumps through four gates picked at random
+    And she opens the map and plots a route to the Kesh capital
+    Then the screen reads cleanly
+
+  @galaxy
+  Scenario: The whole galaxy, tilted
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she opens the map and glides out to the whole galaxy
+    And she tilts the map with the down arrow
+    Then the screen reads cleanly
+
+  @zoom
+  Scenario: Halfway out, the gate network fading into the galaxy
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she opens the map and rolls the wheel out until her gates fade into the galaxy
+    And she tilts the map with the down arrow
+    Then the screen reads cleanly
+
+  @primitive
+  Scenario: Landing among a people who have not yet left their world
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
+    And she has cast off from the capital
+    When she travels to the nearest world with a primitive people and lands
+    Then the screen reads cleanly
+
+  @console
+  Scenario: The captain's console
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she presses I
+    Then the screen reads cleanly
+
+  @codex
+  Scenario: The codex, with every empire met and two etiquettes learnt
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has met every empire and learnt Vashti and Kesh etiquette
+    And she has cast off from the capital
+    When she presses I and opens the codex page
+    Then the screen reads cleanly
+
+  @news
+  Scenario: The news, as far as it has reached
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she presses I and opens the news page
+    Then the screen reads cleanly
+
+  @land
+  Scenario: A landing party comes back
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
+    And she has cast off from the capital
+    And an uninhabited world of hazard 3 or 4 lies within eight jumps
+    When she flies there and lands
+    And she sends a landing party
+    Then the screen reads cleanly
+
+  @derelict
+  Scenario: Boarding a derelict
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    And a derelict drifts within eight jumps
+    When she flies there and boards
+    Then the screen reads cleanly
+
+  @death
+  Scenario: Ship lost
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When her ship is destroyed
+    And the insurer's offer comes up a couple of seconds later
+    Then the screen reads cleanly
+
+  @menu
+  Scenario: The pause menu
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she presses Escape
+    Then the screen reads cleanly

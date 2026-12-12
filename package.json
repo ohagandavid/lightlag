@@ -1,0 +1,17 @@
+{
+  "name": "lightlag",
+  "private": true,
+  "description": "Top-down space opera trading game. The game itself needs no packages; these are for the tests.",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "./run-tests.sh",
+    "test:quick": "./run-tests.sh --quick"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "12.9.0",
+    "jsdom": "29.1.1",
+    "playwright": "1.66.0"
+  }
+}

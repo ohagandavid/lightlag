@@ -1,0 +1,111 @@
+'use strict';
+// The world each story runs in: a fresh game page per scenario, in one of two engines.
+//   jsdom    (default) the game in Node with a standard DOM; fast, used for every story.
+//   firefox  the game in Playwright's headless Firefox; used for the screens, which it
+//            photographs into tests/out/<name>.png with a <name>.json verdict beside it.
+// Steps reach into the page with this.play(fn, ...args): fn's source runs inside the game
+// (so it cannot use variables from the step), args and the result travel as JSON.
+const { setWorldConstructor, World, Before, After, AfterAll, setDefaultTimeout, Status } = require('@cucumber/cucumber');
+const fs = require('fs'), path = require('path');
+const harness = require('../../harness');
+
+const STORY_JS = 'tests/stories/page/story.js';
+const OUT = path.join(harness.ROOT, 'tests', 'out');
+const SEED = () => +process.env.TEST_SEED || 1;
+setDefaultTimeout(60 * 1000);
+
+class JsdomEngine {
+  get name() { return 'jsdom'; }
+  async open({ width, height }) { this.g = harness.load({ seed: SEED(), width, height, scripts: [STORY_JS] }); this.errors = this.g.errors; }
+  async play(fn, args) { return this.g.play(fn, ...args); }
+  async resize(width, height) {
+    this.g.play((w, h) => { innerWidth = w; innerHeight = h; dispatchEvent(new Event('resize')); }, width, height);
+  }
+  async screenshot() { return null; }
+  async close() { if (this.g) this.g.close(); }
+}
+
+let firefox = null; // one browser per worker process, a fresh context per scenario
+class BrowserEngine {
+  get name() { return 'firefox'; }
+  async open({ width, height }) {
+    this.errors = [];
+    if (!firefox) firefox = await require('playwright').firefox.launch();
+    this.context = await firefox.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+    // serve the game from the work tree; nothing else is reachable
+    await this.context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      const file = path.join(harness.ROOT, decodeURIComponent(url.pathname));
+      if (url.hostname !== 'lightlag.test') return route.abort();
+      if (!file.startsWith(harness.ROOT + path.sep) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
+      return route.fulfill({ path: file });
+    });
+    const page = this.page = await this.context.newPage();
+    page.on('console', m => { if (m.type() === 'error') this.errors.push(m.text()); });
+    page.on('pageerror', e => this.errors.push(String(e && e.stack || e)));
+    await page.addInitScript({ content: harness.prelude(SEED()) });
+    await page.goto('http://lightlag.test/index.html');
+    await page.addScriptTag({ path: path.join(harness.ROOT, STORY_JS) });
+  }
+  async play(fn, args) {
+    return this.page.evaluate(async ([src, args]) => {
+      const r = await (0, eval)(`(${src})`)(...args);
+      return r === undefined ? undefined : JSON.parse(JSON.stringify(r));
+    }, [String(fn), args]);
+  }
+  async resize(width, height) { await this.page.setViewportSize({ width, height }); }
+  async screenshot(file) { return this.page.screenshot(file ? { path: file } : {}); }
+  // Says why a picture looks blank (too few colours, or too little contrast), or null.
+  async blank(png) {
+    return this.page.evaluate(async b64 => {
+      const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), ch => ch.charCodeAt(0))], { type: 'image/png' }));
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data, colours = new Set(), lum = [];
+      for (let y = 0; y < c.height; y += 12) for (let x = 0; x < c.width; x += 12) {
+        const i = (y * c.width + x) * 4; colours.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); lum.push((d[i] + d[i + 1] + d[i + 2]) / 3);
+      }
+      const mean = lum.reduce((a, b) => a + b, 0) / lum.length, v = lum.reduce((a, b) => a + (b - mean) ** 2, 0) / lum.length;
+      return colours.size < 25 || v < 4 ? `looks blank (${colours.size} colours, variance ${v.toFixed(1)})` : null;
+    }, png.toString('base64'));
+  }
+  async close() { if (this.context) await this.context.close(); }
+}
+AfterAll(async () => { if (firefox) await firefox.close(); });
+
+class StoryWorld extends World {
+  constructor(options) {
+    super(options);
+    this.engine = this.parameters.engine === 'firefox' ? new BrowserEngine() : new JsdomEngine();
+    this.window = { width: 1400, height: 850 };
+    this.cast = null; // the captain, once a step names them
+  }
+  play(fn, ...args) { return this.engine.play(fn, args); }
+}
+setWorldConstructor(StoryWorld);
+
+// Screen scenarios are tagged @screen plus one tag naming the picture, e.g. @market.
+const shotName = tags => tags.includes('@screen') ? (tags.find(t => t !== '@screen' && t !== '@long') || '').slice(1) : null;
+
+Before(async function ({ pickle }) {
+  this.shot = shotName(pickle.tags.map(t => t.name));
+  await this.engine.open(this.window);
+});
+
+After(async function ({ pickle, result }) {
+  const e = this.engine;
+  let blank = null;
+  try {
+    const failed = result.status !== Status.PASSED || e.errors.length > 0;
+    if (this.shot && e.name === 'firefox') {
+      fs.mkdirSync(OUT, { recursive: true });
+      blank = await e.blank(await e.screenshot(path.join(OUT, `${this.shot}.png`)));
+      const problems = [...(result.message ? [result.message.split('\n')[0]] : []), ...(blank ? [blank] : []), ...e.errors.slice(0, 5)];
+      fs.writeFileSync(path.join(OUT, `${this.shot}.json`), JSON.stringify({ name: this.shot, scenario: pickle.name, ok: !failed && !blank, ...this.window, problems }, null, 1) + '\n');
+    } else if (failed && e.name === 'firefox') this.attach(await e.screenshot(), 'image/png');
+  } finally { await e.close(); }
+  if (e.errors.length) throw new Error(`The game logged ${e.errors.length} error(s):\n  ${e.errors.slice(0, 5).join('\n  ')}`);
+  if (blank) throw new Error(`tests/out/${this.shot}.png ${blank}`);
+});
+
+module.exports = { OUT };

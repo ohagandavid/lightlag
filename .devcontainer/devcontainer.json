@@ -1,6 +1,6 @@
 {
   "name": "Lightlag",
-  "build": { "dockerfile": "Dockerfile" },
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
   "workspaceMount": "source=${localWorkspaceFolder},target=/work,type=bind",
   "workspaceFolder": "/work",
   "runArgs": ["--init", "--shm-size=1g"],
