@@ -118,7 +118,7 @@ function drawStructure(l, p) {
       ctx.rotate((l.seed % 6) + t * 0.03); ctx.fillStyle = '#3a3a40'; poly(SHAPES.freighter, 0, 0, 0, R0); ctx.fill();
       ctx.strokeStyle = '#6a6a72'; ctx.lineWidth = 1; ctx.stroke();
       ctx.strokeStyle = '#000'; ctx.lineWidth = R0 * 0.2; ctx.beginPath(); ctx.moveTo(-R0 * 0.2, -R0); ctx.lineTo(R0 * 0.1, R0); ctx.stroke();
-      if (!G.looted[l.id] && Math.sin(t * 5) > 0.6) { ctx.fillStyle = '#ff5040'; ctx.fillRect(R0 * 0.6, -2, 4, 4); }
+      if (G.looted[l.id] == null && Math.sin(t * 5) > 0.6) { ctx.fillStyle = '#ff5040'; ctx.fillRect(R0 * 0.6, -2, 4, 4); }
       break;
     }
     case 'anomaly': {
@@ -310,7 +310,7 @@ function drawHUD() {
   for (const l of s.locs) {
     if (l.type === 'gate' && !G.grav) continue;
     const p = locPos(l, G.day);[a, b] = mc(p.x, p.y);
-    ctx.fillStyle = l.type === 'gate' ? '#c9b6ff' : l.settle ? orgColor(l.owner) : l.type === 'derelict' ? '#888' : l.type === 'anomaly' ? '#f6f' : l.type === 'planet' ? (G.surveyed[l.id] ? '#8a9' : '#567') : '#aaa';
+    ctx.fillStyle = l.type === 'gate' ? '#c9b6ff' : l.settle ? orgColor(l.owner) : l.type === 'derelict' ? '#888' : l.type === 'anomaly' ? '#f6f' : l.type === 'planet' ? (G.surveyed[l.id] != null ? '#8a9' : '#567') : '#aaa';
     const r = l.type === 'gate' ? 3 : l.type === 'planet' && !l.moon ? 2.5 : 1.8;
     if (l.type === 'gate') ctx.fillRect(a - r, b - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(a, b, r, 0, TAU); ctx.fill(); }
     if (l === F.nav) { ctx.strokeStyle = '#9cf'; ctx.beginPath(); ctx.arc(a, b, 6, 0, TAU); ctx.stroke(); }
@@ -449,7 +449,7 @@ function drawMap() {
     }
     if (G.route.length) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 3; ctx.beginPath(); let p = pts.get(G.sys); ctx.moveTo(p.x, p.y); for (const id of G.route) { const q = pts.get(id); if (!q) break; ctx.lineTo(q.x, q.y); } ctx.stroke(); }
     const jobSys = new Set(G.jobs.map(j => j.sys != null ? j.sys : j.to ? j.to.slice(0, j.to.lastIndexOf(':')) : null));
-    const evSys = new Set(G.events.filter(e => G.known[e.id] && (evtActive(e) || e.type === 'war')).map(e => e.sys));
+    const evSys = new Set(G.events.filter(e => G.known[e.id] != null && (evtActive(e) || e.type === 'war')).map(e => e.sys));
     const order = [...pts.values()].sort((a, b) => a.d - b.d), depthK = 1 / (D.maxD * 2);
     ctx.textAlign = 'center';
     for (const p of order) {
@@ -466,7 +466,7 @@ function drawMap() {
       ctx.globalAlpha = netA;
       if (evSys.has(id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '800 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
       if (jobSys.has(id)) { ctx.strokeStyle = '#ffe28a'; poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 10); ctx.stroke(); }
-      if (vis && SYS(id).locs.some(l => G.hints[l.id] && !G.looted[l.id])) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
+      if (vis && SYS(id).locs.some(l => G.hints[l.id] && G.looted[l.id] == null)) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
       if (id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
       if (MAP.sel === id || MAP.hover === id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
       if (netA > 0.5 && (vis || near || MAP.hover === id || MAP.sel === id)) { ctx.font = (vis ? '700 ' : '500 ') + '11px "LL Figures", "Alegreya Sans", sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(sysName(p.s), p.x, p.y + 18); }
