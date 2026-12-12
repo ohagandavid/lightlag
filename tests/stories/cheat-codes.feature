@@ -38,3 +38,40 @@ Feature: Cheat codes
     When she enters the cheat code "make me rich"
     Then the game says it doesn't know that code and lists the ones it does
     And her log does not mention cheating
+
+  Scenario: Changing what a faction thinks of her
+    When she enters the cheat code "standing kesh -100"
+    Then the Kesh think she is hostile
+    And a Kesh station refuses to let her dock
+    When she enters the cheat code "standing kesh 80"
+    Then the Kesh think she is honoured
+    And the Kesh station lets her dock
+
+  Scenario: Invincible against three raiders
+    When she enters the cheat code "invincible"
+    And three raiders close in and fire on her for twenty seconds
+    Then her hull and shields are untouched
+    When she enters the cheat code "invincible off"
+    And the raiders keep firing for five seconds
+    Then her hull has taken damage
+
+  Scenario: Invisible to a raider, until she opens fire
+    When she enters the cheat code "invisible"
+    And a raider is 300 metres away
+    Then the raider pays her no attention for ten seconds
+    When she fires her guns
+    Then the raider sees her and turns on her
+
+  Scenario: Spawning a hostile ship
+    When she enters the cheat code "spawn raider"
+    Then a raider appears within 1,000 metres
+    And it is hostile to her
+    When she enters the cheat code "spawn kesh"
+    Then a Kesh trader appears within 1,000 metres
+    And it is hostile to her, though the Kesh themselves are not
+
+  Scenario: Spawning asteroids to mine
+    When she enters the cheat code "spawn asteroids"
+    Then a field of at least 8 asteroids surrounds her
+    When she lines up on the nearest one and mines it to pieces
+    Then raw ore is drifting there for her to pick up
