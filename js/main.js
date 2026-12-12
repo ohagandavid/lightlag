@@ -88,7 +88,11 @@ addEventListener('keydown', e => {
   if (G.mode === 'map' && !UI.open) {
     if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
     const rot = { ArrowLeft: [-0.06, 0], KeyA: [-0.06, 0], ArrowRight: [0.06, 0], KeyD: [0.06, 0], ArrowUp: [0, -0.04], KeyW: [0, -0.04], ArrowDown: [0, 0.04], KeyS: [0, 0.04] }[e.code];
-    if (rot) { MAP.yaw += rot[0]; MAP.pitch = clamp(MAP.pitch + rot[1], 0, Math.PI / 2); }
+    if (rot) { // holding a key speeds up: each repeat adds to the gain, up to 4x
+      if (!e.repeat) MAP.holdN = 0;
+      const g = 1 + Math.min(3, 0.15 * (MAP.holdN = (MAP.holdN || 0) + 1));
+      MAP.yaw += rot[0] * g; MAP.pitch = clamp(MAP.pitch + rot[1] * g, 0, Math.PI / 2);
+    }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') { MAP.goal = null; MAP.u = clamp(MAP.u + 0.08, 0, 1); }
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') { MAP.goal = null; MAP.u = clamp(MAP.u - 0.08, 0, 1); }
     return;
@@ -118,14 +122,20 @@ cv.addEventListener('mousemove', e => {
   INPUT.mx = e.clientX; INPUT.my = e.clientY;
   if (G && G.mode === 'map') {
     const d = MAP.drag;
-    if (d) { const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true; MAP.yaw = d.yaw + dx * MAP.sens; MAP.pitch = clamp(d.pitch + dy * MAP.sens * 0.75, 0, Math.PI / 2); }
+    if (d) {
+      // turn by each move, faster the quicker the pointer moves (up to 3x), so fine aiming stays slow
+      const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+      const ex = e.clientX - d.lx, ey = e.clientY - d.ly; d.lx = e.clientX; d.ly = e.clientY;
+      const gx = 1 + 2 * Math.min(1, Math.abs(ex) / 30), gy = 1 + 2 * Math.min(1, Math.abs(ey) / 30);
+      MAP.yaw += ex * MAP.sens * gx; MAP.pitch = clamp(MAP.pitch + ey * MAP.sens * 0.75 * gy, 0, Math.PI / 2);
+    }
     else MAP.hover = mapPick(e.clientX, e.clientY);
   }
 });
 cv.addEventListener('mousedown', e => {
   initAudio();
   if (!G) return;
-  if (G.mode === 'map') { MAP.drag = { x: e.clientX, y: e.clientY, yaw: MAP.yaw, pitch: MAP.pitch, moved: false }; return; }
+  if (G.mode === 'map') { MAP.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; return; }
   if (e.button === 0 && G.mode === 'fly' && !UI.open) INPUT.mdown = true;
 });
 addEventListener('mouseup', e => {
