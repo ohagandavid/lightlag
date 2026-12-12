@@ -2,6 +2,10 @@
 
 A top-down space opera trading and combat game in plain HTML5 and JavaScript.
 
+**Play in your browser: https://ohagandavid.github.io/lightlag/**
+
+> **Authorship:** Lightlag was generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, tests, design document and this documentation. David O'Hagan supplied the concept and direction through prompts; no code or assets were written by hand.
+
 Gates ring every star. Crossing one takes every ship days, except yours. News travels
 only as fast as ordinary ships, so every system lives on weeks-old information, and you
 are the only one who can outrun it. Trade, haul contracts, mine, explore unclaimed
@@ -9,7 +13,7 @@ systems, fight raiders, and try not to offend species whose etiquette you don't 
 
 ## Play
 
-Open `index.html` in Firefox, Chrome or Edge on Linux or Windows. No install, no build,
+Play online at https://ohagandavid.github.io/lightlag/, or open `index.html` in Firefox, Chrome or Edge on Linux or Windows. No install, no build,
 no server. Progress autosaves in the browser; use **Export save** in the Esc menu to move
 a career between browsers or machines.
 

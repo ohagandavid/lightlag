@@ -53,7 +53,7 @@ function IMG(file, widthCm, caption) {
 const autos = [];
 const cr = n => Math.round(n).toLocaleString('en-US');
 const pct = n => Math.round(n * 100) + '%';
-const today = new Date().toISOString().slice(0, 10);
+const today = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
 
 // ---------------- content ----------------
 body.push(`<text:p text:style-name="Cover_20_kicker">Game design document</text:p>`);
@@ -61,6 +61,7 @@ body.push(`<text:p text:style-name="Title">Lightlag</text:p>`);
 body.push(`<text:p text:style-name="Subtitle">A top-down space opera of gates, other minds and slow news</text:p>`);
 IMG('map.png', 17.19, 'The gate network of one generated galaxy. Coloured glows are empire territory; most stars are unclaimed.');
 body.push(`<text:p text:style-name="Cover_20_meta">Written after the fact from the shipped build and its test suite · ${today}</text:p>`);
+body.push(`<text:p text:style-name="Cover_20_meta">Generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) in Claude Code, from a concept and direction by David O'Hagan.</text:p>`);
 body.push(`<text:p text:style-name="Cover_20_meta">Every number in this document is generated from the game's source data (docs/make-design-doc.js), so it matches the build it was made from.</text:p>`);
 body.push(`<text:p text:style-name="Break"/>`);
 
@@ -70,6 +71,7 @@ toc.forEach(t => P(t, 'Contents_20_1'));
 
 H(1, '1. Summary');
 P('**Lightlag** is an open-ended space trading and combat game seen from above. The player flies a small ship between star systems linked by gates, docking at planets, orbital stations, O\'Neill cylinders, carrier-ships, lunar colonies and asteroid outposts. They trade, take contracts, mine, explore, fight, hire crew and buy better ships from the corporations of six spacefaring species.');
+P('**Authorship.** Lightlag was generated entirely by Claude (Anthropic\'s AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, automated tests and this design document. David O\'Hagan supplied the concept and direction through prompts; no code or assets were written by hand. The document itself is generated from the game\'s source data.');
 P('One rule sets it apart. For every ship except the player\'s, crossing a gate takes days, and there is no faster-than-light communication. **News moves only as fast as ordinary ships.** Every star system lives on information that is weeks old, and the player is the only person who can outrun it. That information gap drives trading, diplomacy and the setting\'s politics.');
 T(['Aspect', 'Choice'], [
   ['Genre', 'Top-down 2D space trading and combat, open-ended career'],
@@ -78,6 +80,8 @@ T(['Aspect', 'Choice'], [
   ['Session', 'Real-time flight; time stops while docked, on the map and in menus'],
   ['World', `About ${Math.round(avg('n'))} procedurally generated systems per galaxy, rebuilt from a seed`],
   ['Win state', 'None. The player sets their own goals: wealth, ships, exploration, standing'],
+  ['Authorship', 'Generated entirely by Claude (Anthropic) in Claude Code; concept and direction by David O\'Hagan'],
+  ['Play online', 'https://ohagandavid.github.io/lightlag/'],
 ], [4, 12]);
 
 H(1, '2. Design pillars');

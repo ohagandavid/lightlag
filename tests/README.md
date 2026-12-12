@@ -1,5 +1,7 @@
 # Lightlag tests
 
+Like the rest of Lightlag, this test system was generated entirely by Claude (Anthropic's AI model) in Claude Code.
+
 Run everything from the project folder:
 
     ./run-tests.sh            # syntax, logic tests, screenshot checks (~3 min)
