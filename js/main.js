@@ -1,7 +1,13 @@
 'use strict';
 // ================= audio =================
+// Sound setting (default on). Stored under 'lightlag.mute' ('1' = off) for old saves' sake.
 const AUDIO = { ctx: null, muted: false };
-try { AUDIO.muted = !!localStorage.getItem('lightlag.mute'); } catch (e) { }
+function loadSoundSetting() { AUDIO.muted = false; try { AUDIO.muted = !!localStorage.getItem('lightlag.mute'); } catch (e) { } }
+function setSound(on) {
+  AUDIO.muted = !on; try { localStorage.setItem('lightlag.mute', on ? '' : '1'); } catch (e) { }
+  try { if (AUDIO.ctx) on ? AUDIO.ctx.resume() : AUDIO.ctx.suspend(); } catch (e) { }
+}
+loadSoundSetting();
 // Settings: pause on gate exit (default on) shows what happened in the gate before the world moves on.
 const GATEPAUSE = { on: true };
 try { GATEPAUSE.on = localStorage.getItem('lightlag.gatepause') !== '0'; } catch (e) { }
