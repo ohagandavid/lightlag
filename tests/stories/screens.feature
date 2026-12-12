@@ -208,7 +208,16 @@ Feature: Screens
   Scenario: The whole galaxy, tilted
     Given Kit Ashby, a new captain in galaxy 424242
     And she has cast off from the capital
-    When she opens the map, switches to the galaxy view and tilts it
+    When she opens the map and glides out to the whole galaxy
+    And she tilts the map with the down arrow
+    Then the screen reads cleanly
+
+  @zoom
+  Scenario: Halfway out, the gate network fading into the galaxy
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she opens the map and rolls the wheel out until her gates fade into the galaxy
+    And she tilts the map with the down arrow
     Then the screen reads cleanly
 
   @primitive

@@ -338,10 +338,13 @@ function gateLine(to) { const l = linkBetween(G.sys, to), c = linkCond(l.key); r
 function wrapClip(t, x, y, w) { if (ctx.measureText(t).width <= w) { ctx.fillText(t, x, y); return; } let s = t; while (s.length > 4 && ctx.measureText(s + '…').width > w) s = s.slice(0, -4); ctx.fillText(s + '…', x, y); }
 
 // ---------- galaxy map ----------
-// Two views of the 3D galaxy: the local gate network around you (drag to rotate,
-// wheel to zoom; drop-lines show height above or below your plane), and the whole
-// galaxy drawn from its density model.
-const MAP = { sel: null, hover: null, view: 'local', yaw: -0.5, pitch: 0.75, zoom: 1, drag: null, proj: [], cache: null };
+// One view at two scales, always centred on your own system and turning about it. Far out
+// (MAP.u = 0) you see the whole galaxy with your gate network as a speck in it; close in
+// (MAP.u = 1) you see the gate network itself. Between them the two cross-fade, so the
+// network stays connected to the galaxy it sits in. Wheel or + − moves along the scale;
+// Tab glides to either end.
+// sens: radians turned per pixel dragged (halved from 0.008 so a sliver view turns slowly).
+const MAP = { sel: null, hover: null, u: 1, goal: null, yaw: -0.5, pitch: 0.75, drag: null, proj: [], cache: null, sens: 0.002 };
 const MAP_HOPS = 7;
 function mapData() {
   const c = MAP.cache;
@@ -369,75 +372,136 @@ function proj3(dx, dy, dz, k, cx, cy) {
   const x1 = dx * cy_ - dy * sy, y1 = dx * sy + dy * cy_;
   return { x: cx + x1 * k, y: cy + (y1 * cp - dz * sp) * k, d: y1 * sp + dz * cp };
 }
+const mapSmooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+// Pixels per light-year, interpolated on a log scale from the whole galaxy (u = 0) to the gate network (u = 1).
+function mapK(t, D) { const kG = t.s / (U.gal.R * 1.15), kL = t.s / D.maxD; return kG * Math.pow(kL / kG, MAP.u); }
+function mapToggle() { MAP.goal = MAP.u > 0.5 ? 0 : 1; }
+// A round length of light-years, close to the target length in ly.
+function niceLy(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 2 ? 1 : f < 5 ? 2 : 5) * p; }
+// Orange-style crosshair mark, used for the galactic core.
+function mapCross(x, y, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 8, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 15, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 15, y); ctx.moveTo(x, y - 15); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 15); ctx.stroke();
+}
+// Edge arrow pointing at an off-screen map point. The map is drawn left of the side panel,
+// so the arrow is kept inside that area, centred where mapXf centres it. Returns false if the
+// point is inside the area (the caller then draws it in place).
+function mapEdge(sx, sy, col, label, cross = false) {
+  const m = 40, side = VW > 900 ? 360 : 0, W = VW - side, cx = W / 2, cy = VH / 2 + 20;
+  const x0 = m, x1 = W - m, y0 = m, y1 = VH - m;
+  if (sx > x0 && sx < x1 && sy > y0 && sy < y1) return false;
+  const dx = sx - cx, dy = sy - cy, L = Math.hypot(dx, dy) || 1e-6, ux = dx / L, uy = dy / L;
+  const tx = ux > 1e-9 ? (x1 - cx) / ux : ux < -1e-9 ? (x0 - cx) / ux : Infinity;
+  const ty = uy > 1e-9 ? (y1 - cy) / uy : uy < -1e-9 ? (y0 - cy) / uy : Infinity;
+  const k = Math.min(tx, ty), x = cx + ux * k, y = cy + uy * k, a = Math.atan2(uy, ux);
+  ctx.fillStyle = col;
+  if (cross) mapCross(x, y, col); else { poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], x, y, a, 10); ctx.fill(); }
+  if (label) { // label set inward from the marker, so it stays on screen
+    ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
+    ctx.textAlign = ux < -0.5 ? 'left' : ux > 0.5 ? 'right' : 'center';
+    ctx.fillText(label, ux < -0.5 ? x + 24 : ux > 0.5 ? x - 24 : x, Math.abs(ux) > 0.5 ? y + 4 : y + (uy > 0 ? -18 : 18));
+  }
+  return true;
+}
+// Gate links: degraded ones by condition (red, orange); the rest by gate class, so the dense
+// core's great gates (class 3, violet) stand out as the hubs they are.
+function mapLinkStyle(e, c) {
+  if (c <= 0.02) return { col: 'rgba(90,90,100,0.3)', w: 1, dash: [3, 4] };
+  if (c < 0.3) return { col: 'rgba(255,106,90,0.6)', w: 1.2, dash: [4, 4] };
+  if (c < 0.55) return { col: 'rgba(255,179,90,0.5)', w: 1.2, dash: [] };
+  if (e.cls === 3) return { col: 'rgba(201,182,255,0.7)', w: 2.4, dash: [] };
+  if (e.cls === 2) return { col: 'rgba(150,160,200,0.38)', w: 1.4, dash: [] };
+  return { col: 'rgba(150,160,200,0.2)', w: 1, dash: [] };
+}
 function drawMap() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH);
-  const D = mapData(), t = mapXf();
-  MAP.proj = [];
-  if (MAP.view === 'galaxy') return drawGalaxyView(D, t);
-  const o = stub(G.sys), k = t.s / D.maxD * MAP.zoom;
+  if (MAP.goal != null) { MAP.u += (MAP.goal - MAP.u) * 0.12; if (Math.abs(MAP.goal - MAP.u) < 0.003) { MAP.u = MAP.goal; MAP.goal = null; } }
+  const D = mapData(), t = mapXf(), o = stub(G.sys), k = mapK(t, D);
   const P3 = p => proj3(p.x - o.x, p.y - o.y, p.z - o.z, k, t.cx, t.cy);
-  for (const f of D.field) { const p = P3(f); ctx.globalAlpha = f.b; ctx.fillStyle = '#c8d2ee'; ctx.fillRect(p.x, p.y, 1.2, 1.2); }
-  ctx.globalAlpha = 1;
-  // reference rings in your system's galactic plane, every 10 ly
-  ctx.strokeStyle = 'rgba(120,140,190,0.16)'; ctx.lineWidth = 1;
-  for (let rr = 10; rr <= D.maxD * 1.05; rr += 10) { ctx.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * TAU, p = proj3(Math.cos(a) * rr, Math.sin(a) * rr, 0, k, t.cx, t.cy); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke(); }
-  // toward the galactic core
-  { const a = Math.atan2(-o.y, -o.x), p = proj3(Math.cos(a) * D.maxD, Math.sin(a) * D.maxD, 0, k, t.cx, t.cy); ctx.fillStyle = 'rgba(255,210,150,0.5)'; ctx.font = '700 11px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('→ galactic core', p.x, p.y); }
-  const pts = new Map(); for (const id of D.nodes) { const s = stub(id), p = P3(s); p.id = id; p.s = s; pts.set(id, p); }
-  // gate links, coloured by condition
-  for (const id of D.nodes) for (const e of links(id)) {
-    if (e.to < id || !D.set.has(e.to)) continue;
-    const a = pts.get(id), b = pts.get(e.to), known = D.near.has(id) || D.near.has(e.to), c = known ? linkCond(e.key) : 1;
-    ctx.strokeStyle = c <= 0.02 ? 'rgba(90,90,100,0.25)' : c < 0.3 ? 'rgba(255,106,90,0.55)' : c < 0.55 ? 'rgba(255,179,90,0.45)' : `rgba(150,160,200,${e.cls === 3 ? 0.4 : 0.22})`;
-    ctx.lineWidth = e.cls === 3 ? 2 : 1; if (c < 0.3) ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
-  }
-  if (G.route.length) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 3; ctx.beginPath(); let p = pts.get(G.sys); ctx.moveTo(p.x, p.y); for (const id of G.route) { const q = pts.get(id); if (!q) break; ctx.lineTo(q.x, q.y); } ctx.stroke(); }
-  const jobSys = new Set(G.jobs.map(j => j.sys != null ? j.sys : j.to ? j.to.slice(0, j.to.lastIndexOf(':')) : null));
-  const evSys = new Set(G.events.filter(e => G.known[e.id] && (evtActive(e) || e.type === 'war')).map(e => e.sys));
-  const order = [...pts.values()].sort((a, b) => a.d - b.d), depthK = 1 / (D.maxD * 2);
-  ctx.textAlign = 'center';
-  for (const p of order) {
-    const id = p.id, vis = G.visited[id] != null, near = D.near.has(id), pol = polOf(id), f = clamp(0.75 + p.d * depthK, 0.4, 1.2);
-    // drop-line to your plane shows height above or below it
-    const base = proj3(p.s.x - o.x, p.s.y - o.y, 0, k, t.cx, t.cy);
-    ctx.strokeStyle = 'rgba(120,140,190,0.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(base.x, base.y); ctx.stroke();
-    const col = pol.owner && (vis || near) ? orgColor(pol.owner) : '#8d95a8';
-    if (pol.owner && (vis || near)) { const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16 * f); g.addColorStop(0, col + '40'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 16 * f, 0, TAU); ctx.fill(); }
-    ctx.globalAlpha = clamp(f, 0.35, 1); ctx.fillStyle = vis ? col : '#05060d'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
-    const r0 = (pol.status === 'core' && (vis || near) ? 6 : 4.2) * f;
-    if (p.s.rogue) { poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, r0); ctx.fill(); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.arc(p.x, p.y, r0, 0, TAU); ctx.fill(); ctx.stroke(); }
+  const cloudA = 1 - mapSmooth((MAP.u - 0.5) / 0.4), netA = mapSmooth((MAP.u - 0.3) / 0.4);
+  MAP.proj = [];
+  // the galaxy: its stars, the empires' homeworlds, and the core it turns about
+  if (cloudA > 0.01) {
+    for (const p of U.galPts) { const q = P3(p); ctx.globalAlpha = p.b * 0.55 * cloudA; ctx.fillStyle = p.c; ctx.fillRect(q.x, q.y, 1.3, 1.3); }
+    for (const sp of EMPIRES) if (U.homes[sp] && G.codex[sp]) { const q = P3(stub(U.homes[sp])); ctx.globalAlpha = cloudA; ctx.fillStyle = SP[sp].color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
     ctx.globalAlpha = 1;
-    if (evSys.has(id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '800 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
-    if (jobSys.has(id)) { ctx.strokeStyle = '#ffe28a'; poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 10); ctx.stroke(); }
-    if (vis && SYS(id).locs.some(l => G.hints[l.id] && !G.looted[l.id])) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
-    if (id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
-    if (MAP.sel === id || MAP.hover === id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
-    if (vis || near || MAP.hover === id || MAP.sel === id) { ctx.font = (vis ? '700 ' : '500 ') + '11px "LL Figures", "Alegreya Sans", sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(sysName(p.s), p.x, p.y + 18); }
-    MAP.proj.push(p);
   }
-  mapTitle('Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to rotate, wheel to zoom, click a system. Lines drop to your plane. Tab: whole galaxy. M or Esc closes.`);
+  const C = P3({ x: 0, y: 0, z: 0 }), coreLy = dist3(o, { x: 0, y: 0, z: 0 }), gl = Math.max(6, U.gal.R * 0.07 * k);
+  // The core is hidden while it lies between you and the viewer (depth above your own).
+  // Behind you, an orange crosshair marks it: on its true spot when on screen, otherwise on the map's edge in its direction.
+  const front = C.d > 0;
+  if (!front) {
+    if (cloudA > 0.01) { const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, gl * 2.2); g.addColorStop(0, `rgba(255,220,170,${0.5 * cloudA})`); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, gl * 2.2, 0, TAU); ctx.fill(); }
+    const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, pa = 0.75 + 0.2 * Math.sin(performance.now() / 400), mk = `rgba(255,150,50,${pa})`;
+    ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
+    if (!mapEdge(C.x, C.y, mk, coreTxt, true)) {
+      mapCross(C.x, C.y, mk);
+      ctx.fillStyle = 'rgba(255,190,120,0.95)'; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + 28);
+    }
+  }
+  // visited systems: always visible, so the explored patch shows against the whole galaxy
+  ctx.globalAlpha = 1; ctx.fillStyle = '#7ff6ff';
+  for (const v of Object.keys(G.visited)) { const q = P3(stub(v)); ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
+  // your network's own extent, as a halo, so it shows even when too small to draw node by node
+  const halo = Math.max(8, Math.min(D.maxD * k, 400));
+  if (netA < 0.99) { const g = ctx.createRadialGradient(t.cx, t.cy, 0, t.cx, t.cy, halo); g.addColorStop(0, `rgba(201,182,255,${0.45 * (1 - netA)})`); g.addColorStop(1, 'rgba(201,182,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(t.cx, t.cy, halo, 0, TAU); ctx.fill(); }
+  // the gate network
+  if (netA > 0.01) {
+    for (const f of D.field) { const p = P3(f); ctx.globalAlpha = f.b * netA; ctx.fillStyle = '#c8d2ee'; ctx.fillRect(p.x, p.y, 1.2, 1.2); }
+    const pts = new Map(); for (const id of D.nodes) { const s = stub(id), p = P3(s); p.id = id; p.s = s; pts.set(id, p); }
+    ctx.globalAlpha = netA;
+    for (const id of D.nodes) for (const e of links(id)) {
+      if (e.to < id || !D.set.has(e.to)) continue;
+      const a = pts.get(id), b = pts.get(e.to), known = D.near.has(id) || D.near.has(e.to), st = mapLinkStyle(e, known ? linkCond(e.key) : 1);
+      ctx.strokeStyle = st.col; ctx.lineWidth = st.w; ctx.setLineDash(st.dash);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (G.route.length) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 3; ctx.beginPath(); let p = pts.get(G.sys); ctx.moveTo(p.x, p.y); for (const id of G.route) { const q = pts.get(id); if (!q) break; ctx.lineTo(q.x, q.y); } ctx.stroke(); }
+    const jobSys = new Set(G.jobs.map(j => j.sys != null ? j.sys : j.to ? j.to.slice(0, j.to.lastIndexOf(':')) : null));
+    const evSys = new Set(G.events.filter(e => G.known[e.id] && (evtActive(e) || e.type === 'war')).map(e => e.sys));
+    const order = [...pts.values()].sort((a, b) => a.d - b.d), depthK = 1 / (D.maxD * 2);
+    ctx.textAlign = 'center';
+    for (const p of order) {
+      const id = p.id, vis = G.visited[id] != null, near = D.near.has(id), pol = polOf(id), f = clamp(0.75 + p.d * depthK, 0.4, 1.2);
+      // drop-line to your plane shows height above or below it
+      const base = proj3(p.s.x - o.x, p.s.y - o.y, 0, k, t.cx, t.cy);
+      ctx.globalAlpha = netA; ctx.strokeStyle = 'rgba(120,140,190,0.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(base.x, base.y); ctx.stroke();
+      const col = pol.owner && (vis || near) ? orgColor(pol.owner) : '#8d95a8';
+      if (pol.owner && (vis || near)) { const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16 * f); g.addColorStop(0, col + '40'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = netA; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 16 * f, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = clamp(f, 0.35, 1) * netA; ctx.fillStyle = vis ? col : '#05060d'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+      const r0 = (pol.status === 'core' && (vis || near) ? 6 : 4.2) * f;
+      if (p.s.rogue) { poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, r0); ctx.fill(); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.arc(p.x, p.y, r0, 0, TAU); ctx.fill(); ctx.stroke(); }
+      ctx.globalAlpha = netA;
+      if (evSys.has(id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '800 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
+      if (jobSys.has(id)) { ctx.strokeStyle = '#ffe28a'; poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 10); ctx.stroke(); }
+      if (vis && SYS(id).locs.some(l => G.hints[l.id] && !G.looted[l.id])) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
+      if (id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
+      if (MAP.sel === id || MAP.hover === id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
+      if (netA > 0.5 && (vis || near || MAP.hover === id || MAP.sel === id)) { ctx.font = (vis ? '700 ' : '500 ') + '11px "LL Figures", "Alegreya Sans", sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(sysName(p.s), p.x, p.y + 18); }
+      if (netA > 0.5) MAP.proj.push(p);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // you, at the centre, while the galaxy is in view
+  if (netA < 0.6) { const pulse = 10 + 4 * Math.sin(performance.now() / 300); ctx.globalAlpha = 1 - netA; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.cx, t.cy, pulse, 0, TAU); ctx.moveTo(t.cx - 22, t.cy); ctx.lineTo(t.cx - 6, t.cy); ctx.moveTo(t.cx + 6, t.cy); ctx.lineTo(t.cx + 22, t.cy); ctx.stroke(); ctx.globalAlpha = 1; }
+  // scale bar, about 110 px long
+  const ly = niceLy(110 / k), w = ly * k;
+  ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
+  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
+  if (MAP.u > 0.5) {
+    mapTitle('Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to turn, click a system, wheel out to see the galaxy.`, 'Violet lines: great gates, where the core crowds gates into hubs. Orange and red: degraded links.');
+  } else {
+    const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
+    mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
+  }
 }
-function drawGalaxyView(D, t) {
-  const g = U.gal, k = t.s / (g.R * 1.15) * MAP.zoom, o = stub(G.sys);
-  for (const p of U.galPts) { const q = proj3(p.x, p.y, p.z, k, t.cx, t.cy); ctx.globalAlpha = p.b * 0.55; ctx.fillStyle = p.c; ctx.fillRect(q.x, q.y, 1.3, 1.3); }
-  ctx.globalAlpha = 1;
-  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left';
-  for (const sp of EMPIRES) if (U.homes[sp] && G.codex[sp]) { const h = stub(U.homes[sp]), q = proj3(h.x, h.y, h.z, k, t.cx, t.cy); ctx.fillStyle = SP[sp].color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
-  for (const v of Object.keys(G.visited)) { const s = stub(v), q = proj3(s.x, s.y, s.z, k, t.cx, t.cy); ctx.fillStyle = '#7ff6ff'; ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
-  const q = proj3(o.x, o.y, o.z, k, t.cx, t.cy), pulse = 10 + 4 * Math.sin(performance.now() / 300);
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, pulse, 0, TAU); ctx.moveTo(q.x - 22, q.y); ctx.lineTo(q.x - 6, q.y); ctx.moveTo(q.x + 6, q.y); ctx.lineTo(q.x + 22, q.y); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.fillText(`You: ${sysName(o)}`, q.x + 16, q.y - 12);
-  // scale bar
-  const ly = Math.pow(10, Math.floor(Math.log10(g.R * 0.5))), w = ly * k;
-  ctx.strokeStyle = '#9aa3b5'; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke(); ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
-  mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `${GALAGE[g.cfg.age].n}, ${GALAGE[g.cfg.age].yrs}. About ${fmt(g.R * 2)} light-years across. Cyan: systems you have visited. Drag to rotate, wheel to zoom. Tab: local gate network.`);
-}
-function mapTitle(a, b) {
+function mapTitle(a, b, c) {
   ctx.textAlign = 'left'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText(a, 20, 34);
-  ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#9aa3b5'; wrapClip(b, 20, 54, VW - (VW > 900 ? 400 : 40));
+  const w = VW - (VW > 900 ? 400 : 40);
+  ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#9aa3b5'; wrapClip(b, 20, 54, w);
+  if (c) { ctx.fillStyle = 'rgba(201,182,255,0.75)'; wrapClip(c, 20, 72, w); }
 }
 function mapPick(mx, my) { let b = null, bd = 18; for (const p of MAP.proj) { const d = hyp(p.x - mx, p.y - my); if (d < bd) { bd = d; b = p.id; } } return b; }
 // ---------- gate transit ----------

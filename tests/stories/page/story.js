@@ -28,6 +28,8 @@ var STORY = (function () {
   const keyDown = code => key('keydown', code), keyUp = code => key('keyup', code);
   // Holds a key down for some seconds of real frames.
   function hold(code, seconds, ms = FRAME) { key('keydown', code); frames(Math.round(seconds * 1000 / ms), ms); key('keyup', code); }
+  // Rolls the mouse wheel over the game, one notch: down (+1) zooms out, up (-1) zooms in.
+  function wheel(dir) { $('cv').dispatchEvent(new WheelEvent('wheel', { deltaY: 100 * dir, bubbles: true, cancelable: true })); }
   // The on-screen button for an action (data-a) and value (data-v), in the panel or the map's side bar.
   function button(a, v) {
     const sel = `[data-a="${a}"]` + (v != null ? `[data-v="${String(v).replace(/["\\]/g, '\\$&')}"]` : '');
@@ -193,5 +195,5 @@ var STORY = (function () {
     };
   }
 
-  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, button, click, tryClick, type, newCareer, designGalaxy, here, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, lineUpFor, crossing, jumpTo, breakNews, near, lastMsg, msgs, panelText, tabs, badText, slips, state };
+  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, newCareer, designGalaxy, here, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, lineUpFor, crossing, jumpTo, breakNews, near, lastMsg, msgs, panelText, tabs, badText, slips, state };
 })();

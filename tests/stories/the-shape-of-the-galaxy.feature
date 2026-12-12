@@ -1,7 +1,7 @@
 Feature: The shape of the galaxy
   Every galaxy grows from its settings. Its size, type and age shape the stars; peoples
   and governments fill the gate network; links wear out where nobody keeps them up.
-  These stories survey whole galaxies, so no captain is needed.
+  These stories survey whole galaxies, so most need no captain.
 
   Scenario: Size, type and age shape the stars
     When the generator builds six galaxies from seed 3 and samples their stars
@@ -11,8 +11,8 @@ Feature: The shape of the galaxy
     And it has more than three times the share of hot blue and white stars
     And the ancient spiral has more giants, white dwarfs and neutron stars
 
-  Scenario Outline: Who governs the gate systems of a <age> galaxy
-    When the generator surveys the gate systems of a <age> galaxy from seed 21
+  Scenario Outline: Who governs the gate systems of <galaxy>
+    When the generator surveys the gate systems of <galaxy> from seed 21
     Then system governments hold more than twice as many worlds as empires do
     And empires and alliances still exist
     And fewer than 5% of gated systems are rogue planets
@@ -20,9 +20,9 @@ Feature: The shape of the galaxy
     And some claimed systems are empty or abandoned
 
     Examples:
-      | age     |
-      | young   |
-      | ancient |
+      | galaxy            |
+      | a young galaxy    |
+      | an ancient galaxy |
 
   Scenario: Young civilisations share their systems more often
     When the generator surveys the gate systems of a young and an ancient galaxy from seed 21
@@ -41,3 +41,10 @@ Feature: The shape of the galaxy
     Then the links of the well-kept galaxy are in better shape, by more than 0.05
     And a maintained link does not decay in 300 days
     But an unmaintained link in the crumbling galaxy does
+
+  Scenario: No captain sees more than a sliver of the galaxy
+    Given Ines Okafor, a new captain in galaxy 5
+    And she has cast off from the capital
+    When she opens the map and glides out to the whole galaxy
+    Then the galaxy holds over a thousand gated systems for every one she has visited
+    And counting them again from scratch gives the same number

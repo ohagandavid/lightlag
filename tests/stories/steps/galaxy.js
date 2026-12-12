@@ -55,7 +55,7 @@ const survey = (seed, age) => {
   }
   return k;
 };
-When('the generator surveys the gate systems of a {word} galaxy from seed {int}', async function (age, seed) {
+When('the generator surveys the gate systems of a(n) {word} galaxy from seed {int}', async function (age, seed) {
   this.politics = await this.play(survey, seed, age);
 });
 When('the generator surveys the gate systems of a young and an ancient galaxy from seed {int}', async function (seed) {

@@ -4,6 +4,8 @@ tests/out/
 node_modules/
 # intermediate file from docs/make-design-doc.js
 docs/*.fodt
+# personal Claude Code settings for this checkout
+.claude/settings.local.json
 # editor and OS clutter
 .DS_Store
 Thumbs.db

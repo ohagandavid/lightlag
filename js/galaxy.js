@@ -156,6 +156,22 @@ function posInfo(x, y, z) {
 }
 const gatedDensity = rho => U.gateFrac * rho / (1 + rho / RHO_SAT);
 const gateClass = rho => rho < 0.012 ? 1 : rho < 0.07 ? 2 : 3;
+// Estimated number of gated systems in the whole galaxy: the integral of gatedDensity over
+// the galaxy, by importance sampling from the stars' own distribution (arms ignored in the
+// sampling proposal, so the estimate is a little rough but cheap and deterministic).
+function gatedTotal() {
+  if (U.gatedEst) return U.gatedEst;
+  const g = U.gal, gu = Object.assign({}, g, { arm: null }), tw = g.comps.reduce((a, c) => a + c.w, 0), r = RNG(hash32(U.seed, 'gated-total'));
+  const M = 4000, lyCube = g.R ** 3; let sum = 0;
+  for (let i = 0; i < M; i++) {
+    let x = r.f() * tw, c = g.comps[0]; for (const k of g.comps) { x -= k.w; if (x <= 0) { c = k; break; } }
+    const p = sampleComp(c, r), q = compAt(gu, p[0], p[1], p[2]).tot / tw;
+    if (!(q > 0)) continue;
+    const rho = g.N / lyCube * compAt(g, p[0], p[1], p[2]).tot; // stars per ly³ at that point
+    sum += gatedDensity(rho) / q;
+  }
+  return (U.gatedEst = lyCube * sum / M);
+}
 
 // ---------- cells of gated systems ----------
 // Each cell holds a Poisson number of gated systems drawn from the local density,

@@ -52,13 +52,17 @@ When('{captain} opens/open the menu, then the help', async function (c) {
     return out;
   }));
 });
-When('{captain} looks/look at every system within seven jumps on the map, then at the whole galaxy', async function (c) {
+When('{captain} looks/look at every system within seven jumps on the map, then out at the whole galaxy and back', async function (c) {
   note(this, await this.play(() => {
-    const out = [];
+    const out = [], read = what => { for (const x of STORY.slips()) out.push(`${what}: ${x}`); };
     STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('M did not open the map');
-    for (const s of nearSystems(7, 200)) { MAP.sel = s.id; UI.mapSide(); STORY.frames(1); for (const x of STORY.slips()) out.push(`map, ${s.name}: ${x}`); }
-    STORY.press('Tab'); STORY.frames(2); for (const x of STORY.slips()) out.push(`galaxy map: ${x}`);
-    STORY.press('Tab'); STORY.press('KeyM');
+    for (const s of nearSystems(7, 200)) { MAP.sel = s.id; UI.mapSide(); STORY.frames(1); read(`map, ${s.name}`); }
+    // Tab glides out to the whole galaxy, then back in: the map is drawn at every step between
+    for (const [to, u] of [['the whole galaxy', 0], ['the gate network', 1]]) {
+      STORY.press('Tab'); STORY.framesUntil(() => { read(`map, gliding to ${to}`); return MAP.goal == null; }, `the map to glide to ${to}`, 300);
+      if (MAP.u !== u) out.push(`Tab left the map ${MAP.u} of the way in, short of ${to}`);
+    }
+    STORY.press('KeyM');
     return out;
   }));
 });

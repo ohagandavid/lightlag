@@ -80,19 +80,7 @@ When('{captain} jumps/jump through four gates picked at random', function (c) {
   });
 });
 
-// ---------- the map ----------
-When('{captain} opens/open the map and plots/plot a route to the Kesh capital', function (c) {
-  return this.play(() => {
-    STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('the map did not open');
-    MAP.sel = U.homes.kesh; UI.mapSide(); STORY.click('route', U.homes.kesh); STORY.frames(2);
-  });
-});
-When('{captain} opens/open the map, switches/switch to the galaxy view and tilts/tilt it', function (c) {
-  return this.play(() => {
-    STORY.press('KeyM'); STORY.press('Tab'); STORY.press('ArrowDown'); STORY.press('ArrowDown'); STORY.frames(2);
-    if (MAP.view !== 'galaxy') throw new Error('Tab did not switch the map to the galaxy view');
-  });
-});
+// (the map's steps are in map.js)
 
 // ---------- docked ----------
 When('{captain} opens/open the {word} tab', function (c, tab) { return this.play(tab => STORY.click('tab', tab), tab); });

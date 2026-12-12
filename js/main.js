@@ -86,11 +86,15 @@ addEventListener('keydown', e => {
   if (UI.open === 'dock' && /^Digit[1-7]$/.test(e.code)) { const b = $panel.querySelectorAll('.tabs button')[+e.code.slice(5) - 1]; if (b) b.click(); return; }
   if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
   if (G.mode === 'map' && !UI.open) {
-    if (e.code === 'Tab') { MAP.view = MAP.view === 'local' ? 'galaxy' : 'local'; MAP.zoom = 1; UI.mapSide(); }
-    const rot = { ArrowLeft: [-0.12, 0], KeyA: [-0.12, 0], ArrowRight: [0.12, 0], KeyD: [0.12, 0], ArrowUp: [0, -0.08], KeyW: [0, -0.08], ArrowDown: [0, 0.08], KeyS: [0, 0.08] }[e.code];
-    if (rot) { MAP.yaw += rot[0]; MAP.pitch = clamp(MAP.pitch + rot[1], 0, Math.PI / 2); }
-    if (e.code === 'Equal' || e.code === 'NumpadAdd') MAP.zoom = clamp(MAP.zoom * 1.2, 0.3, 12);
-    if (e.code === 'Minus' || e.code === 'NumpadSubtract') MAP.zoom = clamp(MAP.zoom / 1.2, 0.3, 12);
+    if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
+    const rot = { ArrowLeft: [-0.03, 0], KeyA: [-0.03, 0], ArrowRight: [0.03, 0], KeyD: [0.03, 0], ArrowUp: [0, -0.02], KeyW: [0, -0.02], ArrowDown: [0, 0.02], KeyS: [0, 0.02] }[e.code];
+    if (rot) { // holding a key speeds up: each repeat adds to the gain, up to 4x
+      if (!e.repeat) MAP.holdN = 0;
+      const g = 1 + Math.min(3, 0.15 * (MAP.holdN = (MAP.holdN || 0) + 1));
+      MAP.yaw += rot[0] * g; MAP.pitch = clamp(MAP.pitch + rot[1] * g, 0, Math.PI / 2);
+    }
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') { MAP.goal = null; MAP.u = clamp(MAP.u + 0.08, 0, 1); }
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') { MAP.goal = null; MAP.u = clamp(MAP.u - 0.08, 0, 1); }
     return;
   }
   if (e.code === 'KeyI' && (G.mode === 'fly' || UI.open === 'ship')) { UI.open === 'ship' ? UI.close() : UI.ship('ship'); return; }
@@ -118,24 +122,30 @@ cv.addEventListener('mousemove', e => {
   INPUT.mx = e.clientX; INPUT.my = e.clientY;
   if (G && G.mode === 'map') {
     const d = MAP.drag;
-    if (d) { const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true; MAP.yaw = d.yaw + dx * 0.008; MAP.pitch = clamp(d.pitch + dy * 0.006, 0, Math.PI / 2); }
+    if (d) {
+      // turn by each move, faster the quicker the pointer moves (up to 3x), so fine aiming stays slow
+      const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+      const ex = e.clientX - d.lx, ey = e.clientY - d.ly; d.lx = e.clientX; d.ly = e.clientY;
+      const gx = 1 + 2 * Math.min(1, Math.abs(ex) / 30), gy = 1 + 2 * Math.min(1, Math.abs(ey) / 30);
+      MAP.yaw += ex * MAP.sens * gx; MAP.pitch = clamp(MAP.pitch + ey * MAP.sens * 0.75 * gy, 0, Math.PI / 2);
+    }
     else MAP.hover = mapPick(e.clientX, e.clientY);
   }
 });
 cv.addEventListener('mousedown', e => {
   initAudio();
   if (!G) return;
-  if (G.mode === 'map') { MAP.drag = { x: e.clientX, y: e.clientY, yaw: MAP.yaw, pitch: MAP.pitch, moved: false }; return; }
+  if (G.mode === 'map') { MAP.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; return; }
   if (e.button === 0 && G.mode === 'fly' && !UI.open) INPUT.mdown = true;
 });
 addEventListener('mouseup', e => {
   INPUT.mdown = false;
-  if (G && G.mode === 'map' && MAP.drag) { const d = MAP.drag; MAP.drag = null; if (!d.moved && MAP.view === 'local') { const s = mapPick(e.clientX, e.clientY); if (s != null) { MAP.sel = s; UI.mapSide(); } } }
+  if (G && G.mode === 'map' && MAP.drag) { const d = MAP.drag; MAP.drag = null; if (!d.moved && MAP.u > 0.5) { const s = mapPick(e.clientX, e.clientY); if (s != null) { MAP.sel = s; UI.mapSide(); } } }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => {
   if (G && G.mode === 'fly') { CAM.z = clamp(CAM.z * (e.deltaY > 0 ? 0.9 : 1.1), 0.2, 1.6); e.preventDefault(); }
-  else if (G && G.mode === 'map') { MAP.zoom = clamp(MAP.zoom * (e.deltaY > 0 ? 0.88 : 1.14), 0.3, 12); e.preventDefault(); }
+  else if (G && G.mode === 'map') { MAP.goal = null; MAP.u = clamp(MAP.u + (e.deltaY > 0 ? -0.05 : 0.05), 0, 1); e.preventDefault(); }
 }, { passive: false });
 
 // ================= loop =================
