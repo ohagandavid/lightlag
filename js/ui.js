@@ -426,6 +426,8 @@ UI.menu = function () {
   UI.show(`<div class="dock small"><header class="dh"><div><h2>Paused</h2><p>Day ${G.day.toFixed(1)} · ${esc(U.sys[G.sys].name)}</p></div></header><section class="body menu-b">
     ${btn('closeany', '', 'Resume', false, 'big')}${btn('help', '', 'Controls & how to play')}${btn('save', '', 'Save game')}${btn('loadgame', '', 'Load last save', !has)}
     ${btn('export', '', 'Export save as text')}${btn('import', '', 'Import save from text')}${btn('mute', '', AUDIO.muted ? 'Sound: off' : 'Sound: on')}${btn('newgame', '', 'New game')}
+    <h3>Settings</h3>
+    ${btn('gatepause', '', `Pause on gate exit: ${GATEPAUSE.on ? 'on' : 'off'}`)}
     <div id="io"></div></section></div>`, 'menu');
 };
 ACT.loadgame = () => { if (loadGame()) UI.close(); };
@@ -434,6 +436,21 @@ ACT.copy = () => { const ta = $panel.querySelector('textarea'); ta.select(); nav
 ACT.import = () => { $panel.querySelector('#io').innerHTML = `<textarea rows="5" placeholder="Paste exported save text"></textarea>${btn('doimport', '', 'Load this save')}`; };
 ACT.doimport = () => { try { const t = $panel.querySelector('textarea').value.trim(); const g = JSON.parse(decodeURIComponent(escape(atob(t)))); applySave(g); UI.close(); UI.toast('Save imported.'); } catch (e) { UI.toast('That doesn\'t look like a Lightlag save.'); } };
 ACT.mute = () => { AUDIO.muted = !AUDIO.muted; try { localStorage.setItem('lightlag.mute', AUDIO.muted ? '1' : ''); } catch (e) { } UI.menu(); };
+ACT.gatepause = () => { GATEPAUSE.on = !GATEPAUSE.on; try { localStorage.setItem('lightlag.gatepause', GATEPAUSE.on ? '1' : '0'); } catch (e) { } UI.menu(); };
+// Shown when the ship emerges from a gate (if the setting is on); the world waits until it closes.
+UI.gatePause = function (t) {
+  const nm = id => esc(U.sys[id].name), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const rows = [['From', nm(t.from)], ['To', nm(t.to)], ['In transit', pl(t.days, 'day')], ['Arrived', `day ${t.day.toFixed(1)}`],
+    ['Wages paid', `${fmt(t.paid)} cr`], ['Rations eaten', `${t.eaten} (${t.food} left)`],
+    ['Morale', `${Math.round(t.morale)}${t.morale < t.morale0 - 0.5 ? ` <span class="bad">(was ${Math.round(t.morale0)})</span>` : ''}`],
+    ['Credits', `${fmt(t.credits)} cr`]];
+  if (t.route) rows.push(['Route', `${nm(t.route.dest)}: ${pl(t.route.jumps, 'jump')}, ${pl(t.route.days, 'day')} in gates`]);
+  UI.show(`<div class="dock small"><header class="dh"><div><h2>Gate transit</h2><p>${nm(t.from)} → ${nm(t.to)}</p></div></header><section class="body">
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${t.news.length ? `<h3>News on arrival</h3><ul class="gossip">${t.news.map(n => `<li class="news">${esc(n)}</li>`).join('')}</ul>` : ''}
+    <p class="hint">Paused. This can be turned off in the menu (Esc), under Settings.</p></section>
+    <footer>${btn('closeany', '', 'Continue (Enter)', false, 'big')}</footer></div>`, 'gate');
+};
 ACT.newgame = () => UI.intro(true);
 ACT.help = () => UI.help();
 UI.help = function () {

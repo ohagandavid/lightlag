@@ -18,6 +18,8 @@
     cylinder() { startNew(424242); ACT.undock(); const l = U.sys[G.sys].locs.find(x => x.stype === 'oneill') || U.sys[G.sys].locs.find(x => x.settle); const p = locPos(l, G.day); P.x = p.x + 260; P.y = p.y + 120; fly(2); },
     // mid-crossing, frozen in the throat of the gate so the screenshot is stable
     transit() { startNew(424242); ACT.undock(); const g = U.sys[G.sys].locs.find(x => x.type === 'gate'); const p = locPos(g, G.day); P.x = p.x - 150; P.y = p.y; jump(g); fly(Math.ceil(TRANSIT.IN * 30) + 1); F.transit.t = TRANSIT.IN + TRANSIT.TUN * 0.6; transitTick = function () { }; },
+    // just out of a gate with "Pause on gate exit" on: the transit summary panel
+    gatepause() { startNew(424242); ACT.undock(); G.p.cargo.food = 20; const g = U.sys[G.sys].locs.find(x => x.type === 'gate'); plotRoute(U.homes.kesh); const p = locPos(g, G.day); P.x = p.x - 150; P.y = p.y; GATEPAUSE.on = true; jump(g); fly(Math.ceil((TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT) * 30) + 2); },
     gate() { startNew(424242); ACT.undock(); const g = U.sys[G.sys].locs.find(x => x.type === 'gate'); const p = locPos(g, G.day); P.x = p.x - 150; P.y = p.y; fly(2); },
     market() { dockTab('market'); ACT.buy('food:6'); },
     cantina() { dockTab('cantina'); },

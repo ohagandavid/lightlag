@@ -49,7 +49,7 @@ if [ "${SKIP_SHOTS:-0}" = 0 ]; then
     # build the scenario page from the real index.html so it never drifts
     sed -e 's#href="style.css"#href="../../style.css"#' -e 's#src="js/#src="../../js/#g' \
         -e 's#</body>#<script src="../visual/scenarios.js"></script></body>#' index.html >"$OUT/shot.html"
-    SCEN="intro help fly combat belt planet cylinder gate transit overview market market@420x860 cantina jobs yard outfit services alien tether map map@900x700 console codex news land derelict death menu"
+    SCEN="intro help fly combat belt planet cylinder gate transit gatepause overview market market@420x860 cantina jobs yard outfit services alien tether map map@900x700 console codex news land derelict death menu"
     [ -n "$ONLY" ] && SCEN=$(echo "$ONLY" | tr , ' ')
     PROFILE=$(mktemp -d); trap 'rm -rf "$PROFILE"' EXIT
     rows=""
