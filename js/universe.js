@@ -129,7 +129,7 @@ function allyCell(ix, iy, iz) {
   const rg = gatedDensity(posInfo(x, y, z).rho); let A = null;
   if (rg > 3e-5 && r.chance(0.55)) {
     const reach = Math.min(ALC * 0.9, Math.cbrt(3 * r.int(2, 5) / (4 * Math.PI * rg))), hub = nearestNode(x, y, z, 1, n => !n.rogue);
-    if (hub) A = regOrg({ id: 'A' + key, kind: 'alliance', name: r.pick(['%S Accord', '%S Mutual Pact', 'Cooperative of %S', '%S Concordance']).replace('%S', sysName(hub)), x: hub.x, y: hub.y, z: hub.z, reach, sp: null, ...rollAlign(r, 1.3, 0.5), color: hslHex(r.int(0, 359), 50, 65), size: 'cluster', desc: 'Neighbouring system governments that share patrols, tariffs and news.' });
+    if (hub) A = regOrg({ id: 'A' + key, kind: 'alliance', name: r.pick(['%S Accord', '%S Mutual Pact', 'Cooperative Of %S', '%S Concordance']).replace('%S', sysName(hub)), x: hub.x, y: hub.y, z: hub.z, reach, sp: null, ...rollAlign(r, 1.3, 0.5), color: hslHex(r.int(0, 359), 50, 65), size: 'cluster', desc: 'Neighbouring system governments that share patrols, tariffs and news.' });
   }
   U.ally.set(key, A); return A;
 }
@@ -141,12 +141,12 @@ function allianceOf(a) {
 }
 // Organisations spanning a handful of systems: raider clans, trade leagues, mercenaries...
 const RGKIND = {
-  clan: { w: 1, names: ['the %A Wake', '%A Lantern Clan', 'Sons of %N', '%N Reavers', 'the %A Fang'], al: [['C', 'E'], ['N', 'E'], ['C', 'E']] },
-  smugglers: { w: 0.5, names: ['the %A Hand', '%N Runners', 'the Quiet %N Trade'], al: [['C', 'N'], ['N', 'E']] },
-  league: { w: 0.7, names: ['%N Trade League', '%N Mercantile', 'Guild of %N Haulers'], al: [['L', 'N'], ['N', 'N'], ['N', 'G']] },
-  mercs: { w: 0.4, names: ['%N Free Company', 'the %A Blades', '%N Lances'], al: [['N', 'N'], ['L', 'N'], ['N', 'E']] },
-  pilgrims: { w: 0.3, names: ['Pilgrims of the %A Gate', 'Order of %N', 'the %A Procession'], al: [['L', 'G'], ['N', 'G'], ['C', 'G']] },
-  guild: { w: 0.3, names: ['%N Wayfinders', '%A Cartographers', 'Society of %N Surveyors'], al: [['N', 'G'], ['C', 'G']] }
+  clan: { w: 1, names: ['The %A Wake', '%A Lantern Clan', 'Sons Of %N', '%N Reavers', 'The %A Fang'], al: [['C', 'E'], ['N', 'E'], ['C', 'E']] },
+  smugglers: { w: 0.5, names: ['The %A Hand', '%N Runners', 'The Quiet %N Trade'], al: [['C', 'N'], ['N', 'E']] },
+  league: { w: 0.7, names: ['%N Trade League', '%N Mercantile', 'Guild Of %N Haulers'], al: [['L', 'N'], ['N', 'N'], ['N', 'G']] },
+  mercs: { w: 0.4, names: ['%N Free Company', 'The %A Blades', '%N Lances'], al: [['N', 'N'], ['L', 'N'], ['N', 'E']] },
+  pilgrims: { w: 0.3, names: ['Pilgrims Of The %A Gate', 'Order Of %N', 'The %A Procession'], al: [['L', 'G'], ['N', 'G'], ['C', 'G']] },
+  guild: { w: 0.3, names: ['%N Wayfinders', '%A Cartographers', 'Society Of %N Surveyors'], al: [['N', 'G'], ['C', 'G']] }
 };
 function rgnCell(ix, iy, iz) {
   const key = ix + ',' + iy + ',' + iz; if (U.rgn.has(key)) return U.rgn.get(key);
@@ -205,8 +205,8 @@ function pinEmpires(r) {
   }
   // the Ashen Wake: a raider clan that works the space just outside human territory
   const a = r.range(0, TAU), d = hr * 1.1, den = nearestNode(s0.x + Math.cos(a) * d, s0.y + Math.sin(a) * d, s0.z, 3, n => !taken.has(n.id) && !n.rogue);
-  if (den) U.pinned.push(regOrg({ id: 'wake', kind: 'clan', name: 'the Ashen Wake', law: 'C', moral: 'E', sp: 'human', x: den.x, y: den.y, z: den.z, reach: hr * 0.9, home: den.id, size: 'regional', color: '#ff5b4f', desc: SP.raider.desc }));
-  else regOrg({ id: 'wake', kind: 'clan', name: 'the Ashen Wake', law: 'C', moral: 'E', sp: 'human', x: 0, y: 0, z: 0, reach: 0, size: 'regional', color: '#ff5b4f', desc: SP.raider.desc });
+  if (den) U.pinned.push(regOrg({ id: 'wake', kind: 'clan', name: 'The Ashen Wake', law: 'C', moral: 'E', sp: 'human', x: den.x, y: den.y, z: den.z, reach: hr * 0.9, home: den.id, size: 'regional', color: '#ff5b4f', desc: SP.raider.desc }));
+  else regOrg({ id: 'wake', kind: 'clan', name: 'The Ashen Wake', law: 'C', moral: 'E', sp: 'human', x: 0, y: 0, z: 0, reach: 0, size: 'regional', color: '#ff5b4f', desc: SP.raider.desc });
   regOrg({ id: 'fauna', kind: 'fauna', name: 'Void fauna', law: 'N', moral: 'N', sp: 'fauna', color: SP.fauna.color, size: 'lone', desc: SP.fauna.desc });
 }
 
@@ -350,7 +350,7 @@ function makeLocals(s, r) {
     const n = r.int(0, 2); for (let i = 0; i < n; i++) { const k = r.pick(['Mining Co-op', 'Haulage', 'Salvage', 'Shipping', 'Couriers']); mk('company', 'local', `${genName(r)} ${k}`, r.pick(['L', 'N', 'N', 'C']), r.pick(['G', 'N', 'N', 'E']), sp()); }
     if (r.chance(0.6)) { const who = sp(), b = beat(); mk('lone', 'lone', `${SP[who].crewNames.length ? r.pick(SP[who].crewNames) : 'Captain ' + genName(r)}, trading around ${b}`, r.pick(['N', 'C']), r.pick(['G', 'N', 'N']), who, b); }
   } else if (r.chance(0.4)) { const b = beat(); mk('lone', 'lone', `Prospector ${genName(r)} of ${b}`, 'C', r.pick(['G', 'N']), 'free', b); }
-  if (!s.clan && r.chance(0.3 * U.lawless)) { const b = beat(); mk('pirate', 'lone', `the ${r.pick(ADJ)} ${r.pick(['Kite', 'Jackal', 'Knife', 'Debt', 'Moth'])}`, 'C', r.pick(['E', 'E', 'N']), sp(), b); }
+  if (!s.clan && r.chance(0.3 * U.lawless)) { const b = beat(); mk('pirate', 'lone', `The ${r.pick(ADJ)} ${r.pick(['Kite', 'Jackal', 'Knife', 'Debt', 'Moth'])}`, 'C', r.pick(['E', 'E', 'N']), sp(), b); }
 }
 
 function stationName(sp, r, base) {
@@ -544,8 +544,8 @@ function makeEvent(t) {
     if (!bs.length) return null;
     const [a, , A, B] = R.pick(bs);
     e.a = A; e.b = B; e.sys = a;
-    if (trueWar(A, B)) { e.type = 'peace'; e.text = `Treaty signed at ${sysName(stub(a))}: the ${orgName(A)} and the ${orgName(B)} have ended their war.`; }
-    else e.text = `Border incident at ${sysName(stub(a))}. The ${orgName(A)} and the ${orgName(B)} are at war.`;
+    if (trueWar(A, B)) { e.type = 'peace'; e.text = `Treaty signed at ${sysName(stub(a))}: ${orgName(A)} and ${orgName(B)} have ended their war.`; }
+    else e.text = `Border incident at ${sysName(stub(a))}. ${orgName(A)} and ${orgName(B)} are at war.`;
     return e;
   }
   if (!inhabited.length) return null;

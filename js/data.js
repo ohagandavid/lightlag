@@ -127,7 +127,7 @@ const SP = {
     greet: ['Cut your engines and open your holds.', 'Nice ship. Be a shame if it were ours.', 'Heh. Fresh meat.'],
     names: ['Cinder Debt', 'Ashen Ghast', 'Grudge', 'Bad Weather', 'No Refunds', 'Widowmaker', 'Smokeskull'], etiq: null
   },
-  fauna: { nopick: true, name: 'Void fauna', color: '#c6f06a', desc: 'Space-adapted life: void-rays graze on starlight; lithovores chew through asteroid belts.', etiq: null, greet: ['(a low, vibrating moan)'] }
+  fauna: { nopick: true, name: 'Void Fauna', color: '#c6f06a', desc: 'Space-adapted life: void-rays graze on starlight; lithovores chew through asteroid belts.', etiq: null, greet: ['(a low, vibrating moan)'] }
 };
 // The hand-written polities. Each is an empire whose id is also its species key.
 const EMPIRES = ['human', 'kesh', 'vashti', 'thalm', 'oru', 'quiet'];
@@ -139,20 +139,20 @@ const AUTH = {
 
 // ---------- goods ----------
 const GOODS = [
-  { id: 'water', name: 'Water ice', base: 12 },
-  { id: 'food', name: 'Food staples', base: 22 },
+  { id: 'water', name: 'Water Ice', base: 12 },
+  { id: 'food', name: 'Food Staples', base: 22 },
   { id: 'protein', name: 'Synth-protein', base: 15 },
   { id: 'delic', name: 'Delicacies', base: 85 },
   { id: 'spirits', name: 'Spirits', base: 60 },
   { id: 'meds', name: 'Medicines', base: 115 },
   { id: 'textile', name: 'Textiles', base: 35 },
-  { id: 'ore', name: 'Raw ore', base: 18 },
-  { id: 'metal', name: 'Refined metals', base: 46 },
+  { id: 'ore', name: 'Raw Ore', base: 18 },
+  { id: 'metal', name: 'Refined Metals', base: 46 },
   { id: 'mach', name: 'Machinery', base: 98 },
   { id: 'elec', name: 'Electronics', base: 140 },
-  { id: 'iso', name: 'Rare isotopes', base: 210 },
-  { id: 'crystal', name: 'Lattice crystal', base: 160 },
-  { id: 'data', name: 'Data cores', base: 185 },
+  { id: 'iso', name: 'Rare Isotopes', base: 210 },
+  { id: 'crystal', name: 'Lattice Crystal', base: 160 },
+  { id: 'data', name: 'Data Cores', base: 185 },
   { id: 'artifact', name: 'Xeno-artifacts', base: 420 },
   { id: 'narc', name: 'Dreamspore', base: 260, illegal: true }
 ];
@@ -173,12 +173,12 @@ const ECON = {
 const CORPS = {
   halvorsen: { name: 'Halvorsen Yards', blurb: 'Reliable, repairable, beloved by nobody.' },
   meridian: { name: 'Meridian Heavy Industries', blurb: 'If it hauls, it\'s Meridian.' },
-  brood: { name: 'Kesh Brood-Foundry', blurb: 'Hulls grown, not built. Self-sealing chitin.' },
+  brood: { name: 'Kesh Brood-foundry', blurb: 'Hulls grown, not built. Self-sealing chitin.' },
   lumen: { name: 'Lumen Drift Co.', blurb: 'Buoyant field geometry. Rated for crushing atmospheres.' },
-  tide: { name: 'Tide-Choir Wrights', blurb: 'Each hull is sung into shape over a season.' },
+  tide: { name: 'Tide-choir Wrights', blurb: 'Each hull is sung into shape over a season.' },
   lattice: { name: 'Lattice Works', blurb: 'Grown crystal. Centuries of deliberation per design.' },
   guild: { name: 'Cartographers\' Guild', blurb: 'Built for going where nobody has.' },
-  wake: { name: 'Ashen Wake surplus', blurb: 'Previous owners not available for comment.' }
+  wake: { name: 'Ashen Wake Surplus', blurb: 'Previous owners not available for comment.' }
 };
 const SHAPES = {
   skiff: [[1, 0], [-0.7, 0.6], [-0.4, 0], [-0.7, -0.6]],
@@ -210,30 +210,30 @@ const HULLS = [
 const HULL = Object.fromEntries(HULLS.map(h => [h.id, h]));
 
 const WEAPONS = {
-  pulse: { name: 'Pulse laser', price: 3000, dmg: 8, rate: 0.17, speed: 950, range: 750, energy: 3, col: '#7ff6ff', mine: 1, sm: 1, am: 1 },
-  mining: { name: 'Mining laser', price: 2500, dmg: 5, rate: 0.1, speed: 1000, range: 420, energy: 2, col: '#ffd966', mine: 3.2, sm: 0.6, am: 0.8 },
-  driver: { name: 'Mass driver', price: 7500, dmg: 17, rate: 0.33, speed: 1150, range: 950, energy: 2, col: '#e8e8e8', mine: 1.5, sm: 0.6, am: 1.4 },
-  ion: { name: 'Ion scrambler', price: 9000, dmg: 13, rate: 0.28, speed: 850, range: 650, energy: 5, col: '#8fa8ff', mine: 0.3, sm: 2.2, am: 0.3 },
-  seeker: { name: 'Seeker missiles', price: 12500, dmg: 42, rate: 1.1, speed: 480, range: 1400, energy: 7, col: '#ffa04a', mine: 1, sm: 1, am: 1.1, homing: true },
-  plasma: { name: 'Plasma lance', price: 17000, dmg: 30, rate: 0.5, speed: 720, range: 680, energy: 9, col: '#ff6ef2', mine: 1.2, sm: 1.4, am: 1.1 }
+  pulse: { name: 'Pulse Laser', price: 3000, dmg: 8, rate: 0.17, speed: 950, range: 750, energy: 3, col: '#7ff6ff', mine: 1, sm: 1, am: 1 },
+  mining: { name: 'Mining Laser', price: 2500, dmg: 5, rate: 0.1, speed: 1000, range: 420, energy: 2, col: '#ffd966', mine: 3.2, sm: 0.6, am: 0.8 },
+  driver: { name: 'Mass Driver', price: 7500, dmg: 17, rate: 0.33, speed: 1150, range: 950, energy: 2, col: '#e8e8e8', mine: 1.5, sm: 0.6, am: 1.4 },
+  ion: { name: 'Ion Scrambler', price: 9000, dmg: 13, rate: 0.28, speed: 850, range: 650, energy: 5, col: '#8fa8ff', mine: 0.3, sm: 2.2, am: 0.3 },
+  seeker: { name: 'Seeker Missiles', price: 12500, dmg: 42, rate: 1.1, speed: 480, range: 1400, energy: 7, col: '#ffa04a', mine: 1, sm: 1, am: 1.1, homing: true },
+  plasma: { name: 'Plasma Lance', price: 17000, dmg: 30, rate: 0.5, speed: 720, range: 680, energy: 9, col: '#ff6ef2', mine: 1.2, sm: 1.4, am: 1.1 }
 };
 const UPG = {
-  armor: { name: 'Armor plating', base: 1500, desc: '+35% hull integrity per level' },
-  shield: { name: 'Shield emitters', base: 2000, desc: '+40% shield capacity and faster regeneration' },
+  armor: { name: 'Armor Plating', base: 1500, desc: '+35% hull integrity per level' },
+  shield: { name: 'Shield Emitters', base: 2000, desc: '+40% shield capacity and faster regeneration' },
   reactor: { name: 'Reactor', base: 2200, desc: 'More power: weapons, shields and afterburner draw on it' },
   engine: { name: 'Engines', base: 1800, desc: '+12% acceleration and top speed per level' },
   sensor: { name: 'Sensors', base: 1300, desc: '+radar range, scan range and pickup reach' }
 };
 const upgPrice = (k, lv) => Math.round(UPG[k].base * Math.pow(lv + 1, 1.7) / 50) * 50;
 const FAC = {
-  refinery: { name: 'Ore refinery', price: 8000, desc: 'Turns raw ore into refined metals while you fly (2 ore to 1 metal, about one batch a day).' },
+  refinery: { name: 'Ore Refinery', price: 8000, desc: 'Turns raw ore into refined metals while you fly (2 ore to 1 metal, about one batch a day).' },
   galley: { name: 'Galley', price: 4000, desc: 'Halves food use and lifts crew morale every day.' },
-  lab: { name: 'Science lab', price: 9000, desc: '+50% value from surveys, anomalies and derelict data.' },
+  lab: { name: 'Science Lab', price: 9000, desc: '+50% value from surveys, anomalies and derelict data.' },
   medbay: { name: 'Medbay', price: 6000, desc: 'Treats injuries: safer expeditions and safer alien cuisine.' },
-  xlat: { name: 'Translator matrix', price: 7000, desc: 'Better odds that an etiquette slip reads as an accident, and that hails calm things down.' },
-  env1: { name: 'Env-suit locker', price: 5000, desc: '+1 environment tolerance (cold, pressure, toxins).' },
-  env2: { name: 'Hardsuit bay', price: 14000, desc: '+2 environment tolerance. Stacks with the suit locker.' },
-  tractor: { name: 'Tractor array', price: 5000, desc: 'Triples the reach at which ore and salvage are pulled aboard.' }
+  xlat: { name: 'Translator Matrix', price: 7000, desc: 'Better odds that an etiquette slip reads as an accident, and that hails calm things down.' },
+  env1: { name: 'Env-suit Locker', price: 5000, desc: '+1 environment tolerance (cold, pressure, toxins).' },
+  env2: { name: 'Hardsuit Bay', price: 14000, desc: '+2 environment tolerance. Stacks with the suit locker.' },
+  tractor: { name: 'Tractor Array', price: 5000, desc: 'Triples the reach at which ore and salvage are pulled aboard.' }
 };
 const ROLES = {
   gunner: { name: 'Gunner', desc: '+12% weapon damage', fee: 600, wage: 14 },
@@ -295,9 +295,9 @@ const alignName = o => o.law === 'N' && o.moral === 'N' ? 'True Neutral' : `${LA
 const ORGSIZE = { lone: 'A single ship working part of one system', local: 'One system', cluster: 'A few neighbouring systems', regional: 'A dozen or so systems', empire: 'Dozens to hundreds of systems' };
 const ORGKIND = { empire: 'Empire', govt: 'System government', alliance: 'Alliance', clan: 'Raider clan', league: 'Trade league', mercs: 'Mercenary company', smugglers: 'Smuggling ring', pilgrims: 'Pilgrim order', guild: 'Explorers\' guild', company: 'Company', lone: 'Independent captain', pirate: 'Pirate crew' };
 const GOVNAMES = {
-  LG: ['Republic of %S', 'Commonwealth of %S', '%S Concord'], LN: ['%S Directorate', '%S Authority', 'Syndics of %S'], LE: ['%S Dominion', 'Hegemony of %S', '%S Iron Synod'],
-  NG: ['%S Assembly', 'Free Communes of %S', '%S Stewardship'], NN: ['%S Compact', '%S Council', 'Federated %S'], NE: ['%S Cartel', 'Oligarchy of %S', '%S Combine'],
-  CG: ['%S Free Fellowship', 'Commune of %S', '%S Open Moot'], CN: ['Freeholds of %S', '%S Free Port', '%S Anarchate'], CE: ['Warlords of %S', '%S Reaver Throne', 'Tyranny of %S']
+  LG: ['Republic Of %S', 'Commonwealth Of %S', '%S Concord'], LN: ['%S Directorate', '%S Authority', 'Syndics Of %S'], LE: ['%S Dominion', 'Hegemony Of %S', '%S Iron Synod'],
+  NG: ['%S Assembly', 'Free Communes Of %S', '%S Stewardship'], NN: ['%S Compact', '%S Council', 'Federated %S'], NE: ['%S Cartel', 'Oligarchy Of %S', '%S Combine'],
+  CG: ['%S Free Fellowship', 'Commune Of %S', '%S Open Moot'], CN: ['Freeholds Of %S', '%S Free Port', '%S Anarchate'], CE: ['Warlords Of %S', '%S Reaver Throne', 'Tyranny Of %S']
 };
 const EMPNAMES = { G: ['%N Federation', 'Grand %N Republic', '%N Star Union'], N: ['%N Collective', '%N Ascendancy', '%N Concordat'], E: ['%N Dominion', '%N Imperium', '%N Hegemony'] };
 const SPECNAMES = ['ari', 'eth', 'oni', 'ul', 'ar', 'yn', 'esh', 'or', 'ith'];

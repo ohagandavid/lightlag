@@ -236,7 +236,7 @@ P('Power links the systems. Reactor output is `10 + 5 × reactor level`; draw is
 T(['Facility', 'Price', 'Effect'], Object.values(D.FAC).map(f => [f.name, cr(f.price), f.desc]), [4, 2, 11], 'Facilities take one bay each.');
 IMG('outfit.png', 15, 'Outfitter: upgrade levels, power budget and efficiency, hardpoints and facility bays.');
 H(2, '10.3 Crew');
-P('Officers are hired in cantinas from the species around them; deckhands fill bunks. Everyone draws a daily wage, and the crew eat about one unit of food staples, synth-protein or delicacies per four people per day from the hold (half with a galley). Fed crews settle toward morale 60 (80 with a galley); hunger costs 6 morale a day and unpaid wages cost 8. Below 25 morale the ship performs at 82%, above 80 at 105%. Fewer hands than the hull\'s minimum crew cuts performance to 70%. Treating the crew at a cantina lifts morale, but unfamiliar alien food can make them ill unless there is a medic or medbay aboard.');
+P('Officers are hired in cantinas from the species around them; Deckhands fill bunks. Everyone draws a daily wage, and the crew eat about one unit of Food Staples, Synth-protein or Delicacies per four people per day from the hold (half with a Galley). Fed crews settle toward morale 60 (80 with a galley); hunger costs 6 morale a day and unpaid wages cost 8. Below 25 morale the ship performs at 82%, above 80 at 105%. Fewer hands than the hull\'s minimum crew cuts performance to 70%. Treating the crew at a cantina lifts morale, but unfamiliar alien food can make them ill unless there is a Medic or Medbay aboard.');
 T(['Role', 'Effect', 'Typical fee', 'Wage/day'], Object.values(D.ROLES).map(r => [r.name, r.desc, cr(r.fee), r.wage]), [3, 8, 3, 2.5], 'Crew roles. Bonuses stack up to three or four officers of a role.');
 
 H(1, '11. Activities');
@@ -277,7 +277,7 @@ L([
 ]);
 
 H(1, '14. Technical architecture');
-P('The game is plain JavaScript in classic script tags sharing one global scope, so it runs from a double-clicked `index.html` with no server and no build step on Linux or Windows. Google Fonts load when online and fall back to system fonts when offline.');
+P('The game is plain JavaScript in classic script tags sharing one global scope, so it runs from a double-clicked `index.html` with no server and no build step on Linux or Windows. The UI font is Alegreya Sans, self-hosted in `fonts/` under the SIL Open Font License, so the game needs no network connection. Its figures are old-style and set slightly larger.');
 T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
   'data.js': 'Utilities, seeded RNG, and all content tables: star classes, galaxy types and ages, generation options, alignments, species archetypes, goods, economies, hulls, weapons, upgrades, facilities, roles, world types, events, lore',
   'galaxy.js': 'The 3D galaxy density model, lazy cells of gated systems, gate classes and links, graph searches and lightlag',
@@ -334,7 +334,7 @@ T(['Parameter', 'Value'], [
   ['Power capacity and recharge', '100 + 40 × reactor, 18 + 9 × reactor per second'],
   ['Engines', '+12% thrust and top speed per level'],
   ['Radar and scan range', '2,600 + 700 × sensor level; 380 + 160 × sensor level'],
-  ['Starting position', '3,000 cr, Wren Skiff, pulse laser, one deckhand, human capital'],
+  ['Starting position', '3,000 cr, Wren Skiff, Pulse Laser, one Deckhand, human capital'],
   ['Hostile threshold', 'standing below −30'],
   ['Death deductible', '12% of hull price'],
   ['Expedition cooldown', '20 days per world'],
