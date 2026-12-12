@@ -87,7 +87,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
   if (G.mode === 'map' && !UI.open) {
     if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
-    const rot = { ArrowLeft: [-0.06, 0], KeyA: [-0.06, 0], ArrowRight: [0.06, 0], KeyD: [0.06, 0], ArrowUp: [0, -0.04], KeyW: [0, -0.04], ArrowDown: [0, 0.04], KeyS: [0, 0.04] }[e.code];
+    const rot = { ArrowLeft: [-0.03, 0], KeyA: [-0.03, 0], ArrowRight: [0.03, 0], KeyD: [0.03, 0], ArrowUp: [0, -0.02], KeyW: [0, -0.02], ArrowDown: [0, 0.02], KeyS: [0, 0.02] }[e.code];
     if (rot) { // holding a key speeds up: each repeat adds to the gain, up to 4x
       if (!e.repeat) MAP.holdN = 0;
       const g = 1 + Math.min(3, 0.15 * (MAP.holdN = (MAP.holdN || 0) + 1));

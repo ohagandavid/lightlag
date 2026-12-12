@@ -344,7 +344,7 @@ function wrapClip(t, x, y, w) { if (ctx.measureText(t).width <= w) { ctx.fillTex
 // network stays connected to the galaxy it sits in. Wheel or + − moves along the scale;
 // Tab glides to either end.
 // sens: radians turned per pixel dragged (halved from 0.008 so a sliver view turns slowly).
-const MAP = { sel: null, hover: null, u: 1, goal: null, yaw: -0.5, pitch: 0.75, drag: null, proj: [], cache: null, sens: 0.004 };
+const MAP = { sel: null, hover: null, u: 1, goal: null, yaw: -0.5, pitch: 0.75, drag: null, proj: [], cache: null, sens: 0.002 };
 const MAP_HOPS = 7;
 function mapData() {
   const c = MAP.cache;
