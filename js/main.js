@@ -87,7 +87,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
   if (G.mode === 'map' && !UI.open) {
     if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
-    const rot = { ArrowLeft: [-0.12, 0], KeyA: [-0.12, 0], ArrowRight: [0.12, 0], KeyD: [0.12, 0], ArrowUp: [0, -0.08], KeyW: [0, -0.08], ArrowDown: [0, 0.08], KeyS: [0, 0.08] }[e.code];
+    const rot = { ArrowLeft: [-0.06, 0], KeyA: [-0.06, 0], ArrowRight: [0.06, 0], KeyD: [0.06, 0], ArrowUp: [0, -0.04], KeyW: [0, -0.04], ArrowDown: [0, 0.04], KeyS: [0, 0.04] }[e.code];
     if (rot) { MAP.yaw += rot[0]; MAP.pitch = clamp(MAP.pitch + rot[1], 0, Math.PI / 2); }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') { MAP.goal = null; MAP.u = clamp(MAP.u + 0.08, 0, 1); }
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') { MAP.goal = null; MAP.u = clamp(MAP.u - 0.08, 0, 1); }
@@ -118,7 +118,7 @@ cv.addEventListener('mousemove', e => {
   INPUT.mx = e.clientX; INPUT.my = e.clientY;
   if (G && G.mode === 'map') {
     const d = MAP.drag;
-    if (d) { const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true; MAP.yaw = d.yaw + dx * 0.008; MAP.pitch = clamp(d.pitch + dy * 0.006, 0, Math.PI / 2); }
+    if (d) { const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true; MAP.yaw = d.yaw + dx * MAP.sens; MAP.pitch = clamp(d.pitch + dy * MAP.sens * 0.75, 0, Math.PI / 2); }
     else MAP.hover = mapPick(e.clientX, e.clientY);
   }
 });
