@@ -436,7 +436,7 @@ UI.ship = function (sub = 'ship') {
     body = `<h3>Species</h3><ul class="codex">${met.map(k => `<li style="--sp:${SP[k].color}"><h3>${esc(SP[k].gen ? SP[k].name : SP[k].polity || SP[k].name)}</h3><p>${esc(SP[k].desc)}</p>${SP[k].hazText && !['raider', 'fauna'].includes(k) ? `<small>Habitat: ${esc(SP[k].hazText)}</small>` : ''}${SP[k].etiq ? `<p class="${G.etiqKnown[k] ? 'tip' : 'muted'}">${G.etiqKnown[k] ? esc(SP[k].etiqText) : 'Etiquette: unknown. Ask around in cantinas, or learn the hard way.'}</p>` : ''}${EMPIRES.includes(k) ? `<small>Standing: ${repLabel(rep(k))}</small>` : ''}</li>`).join('')}${unmet ? `<li class="muted"><h3>${unmet} known species not yet contacted</h3><p>And more out in the dark.</p></li>` : ''}</ul>
       <h3>Organisations</h3><ul class="codex">${orgs.map(o => `<li style="--sp:${o.color}"><h3>${esc(cap(o.name))}</h3><p>${ORGKIND[o.kind] || ''} · ${alignName(o)} · ${esc(ORGSIZE[o.size] || '')}${o.sp && SP[o.sp] ? ` · mostly ${esc(SP[o.sp].name)}` : ''}</p><small>Standing: ${repLabel(rep(o.id))}</small></li>`).join('') || '<li class="muted">None met yet.</li>'}</ul>`;
   }
-  if (sub === 'log') body = `<ul class="gossip">${G.log.map(l => `<li>${esc(l.text)}<small>day ${l.d.toFixed(1)}</small></li>`).join('') || '<li class="muted">Empty.</li>'}</ul>`;
+  if (sub === 'log') body = `<ul class="gossip">${G.log.map(l => `<li${l.kind ? ` class="${l.kind}"` : ''}>${esc(l.text)}<small>day ${l.d.toFixed(1)}</small></li>`).join('') || '<li class="muted">Empty.</li>'}</ul>`;
   UI.show(`<div class="dock"><header class="dh"><div><h2>Captain's console</h2><p>${fmt(p.credits)} cr · day ${G.day.toFixed(1)}</p></div></header>
     <nav class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-a="stab" data-v="${k}" class="${k === sub ? 'on' : ''}">${v}</button>`).join('')}</nav>
     <section class="body">${body}</section><footer>${btn('closeany', '', 'Close (Esc)', false, 'big')}</footer></div>`, 'ship');
@@ -465,9 +465,9 @@ UI.menu = function () {
   UI.show(`<div class="dock small"><header class="dh"><div><h2>Paused</h2><p>Day ${G.day.toFixed(1)} · ${esc(SYS(G.sys).name)}</p></div></header><section class="body menu-b">
     ${btn('closeany', '', 'Resume', false, 'big')}${btn('help', '', 'Controls & how to play')}${btn('save', '', 'Save game')}${btn('loadgame', '', 'Load last save', !has)}
     ${btn('export', '', 'Export save as text')}${btn('import', '', 'Import save from text')}${btn('newgame', '', 'New game')}
-    <h3>Settings</h3>
-    ${btn('mute', '', AUDIO.muted ? 'Sound: off' : 'Sound: on')}
+    <h3>Settings</h3>${btn('mute', '', AUDIO.muted ? 'Sound: off' : 'Sound: on')}
     ${btn('difficulty', '', `Difficulty: ${diff().name}`)}
+    ${btn('gatepause', '', `Pause on gate exit: ${GATEPAUSE.on ? 'on' : 'off'}`)}
     <div id="io"></div></section></div>`, 'menu');
 };
 ACT.loadgame = () => { if (loadGame()) UI.close(); };
@@ -475,7 +475,22 @@ ACT.export = () => { const t = btoa(unescape(encodeURIComponent(JSON.stringify(G
 ACT.copy = () => { const ta = $panel.querySelector('textarea'); ta.select(); navigator.clipboard && navigator.clipboard.writeText(ta.value).then(() => UI.toast('Copied.'), () => UI.toast('Select the text and copy it manually.')); };
 ACT.import = () => { $panel.querySelector('#io').innerHTML = `<textarea rows="5" placeholder="Paste exported save text"></textarea>${btn('doimport', '', 'Load this save')}`; };
 ACT.doimport = () => { try { const t = $panel.querySelector('textarea').value.trim(); const g = JSON.parse(decodeURIComponent(escape(atob(t)))); applySave(g); UI.close(); UI.toast('Save imported.'); } catch (e) { UI.toast('That doesn\'t look like a Lightlag save.'); } };
-ACT.mute = () => { AUDIO.muted = !AUDIO.muted; try { localStorage.setItem('lightlag.mute', AUDIO.muted ? '1' : ''); } catch (e) { } UI.menu(); };
+ACT.mute = () => { setSound(AUDIO.muted); UI.menu(); };
+ACT.gatepause = () => { GATEPAUSE.on = !GATEPAUSE.on; try { localStorage.setItem('lightlag.gatepause', GATEPAUSE.on ? '1' : '0'); } catch (e) { } UI.menu(); };
+// Shown when the ship emerges from a gate (if the setting is on); the world waits until it closes.
+UI.gatePause = function (t) {
+  const nm = id => esc(SYS(id).name), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const rows = [['From', nm(t.from)], ['To', nm(t.to)], ['In transit', pl(t.days, 'day')], ['Arrived', `day ${t.day.toFixed(1)}`],
+    ['Wages paid', `${fmt(t.paid)} cr`], ['Rations eaten', `${t.eaten} (${t.food} left)`],
+    ['Morale', `${Math.round(t.morale)}${t.morale < t.morale0 - 0.5 ? ` <span class="bad">(was ${Math.round(t.morale0)})</span>` : ''}`],
+    ['Credits', `${fmt(t.credits)} cr`]];
+  if (t.route) rows.push(['Route', `${nm(t.route.dest)}: ${pl(t.route.jumps, 'jump')}, ${pl(t.route.days, 'day')} in gates`]);
+  UI.show(`<div class="dock small"><header class="dh"><div><h2>Gate transit</h2><p>${nm(t.from)} → ${nm(t.to)}</p></div></header><section class="body">
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${t.news.length ? `<h3>News on arrival</h3><ul class="gossip">${t.news.map(n => `<li class="news">${esc(n)}</li>`).join('')}</ul>` : ''}
+    <p class="hint">Paused. This can be turned off in the menu (Esc), under Settings.</p></section>
+    <footer>${btn('closeany', '', 'Continue (Enter)', false, 'big')}</footer></div>`, 'transit');
+};
 ACT.difficulty = () => { const ks = Object.keys(DIFFICULTY); setDifficulty(ks[(ks.indexOf(difficulty) + 1) % ks.length]); UI.menu(); };
 ACT.newgame = () => UI.intro(true);
 ACT.help = () => UI.help();

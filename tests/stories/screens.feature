@@ -86,6 +86,15 @@ Feature: Screens
     And the crossing is a little past halfway through the tunnel
     Then the screen reads cleanly
 
+  @gatepause
+  Scenario: Out of the gate, the crossing summed up before the world moves on
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 3 transit wards
+    And she carries 20 crates of food staples
+    And she has cast off from the capital
+    When she plots a route to the Kesh capital and jumps through the first gate on it
+    Then the screen reads cleanly
+
   @greatgate
   Scenario: A great gate asks where to go
     Given Kit Ashby began in a spiral galaxy of 100 thousand stars from seed 3

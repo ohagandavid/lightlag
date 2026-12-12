@@ -11,6 +11,16 @@ When('{captain} opens/open the map and plots/plot a route to the Kesh capital', 
     MAP.sel = U.homes.kesh; UI.mapSide(); STORY.click('route', U.homes.kesh); STORY.frames(2);
   });
 });
+// With "Pause on gate exit" on, the far side of the gate holds on a summary of the crossing.
+When('{captain} plots/plot a route to the Kesh capital and jumps/jump through the first gate on it', function (c) {
+  return this.play(() => {
+    STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('the map did not open');
+    MAP.sel = U.homes.kesh; UI.mapSide(); STORY.click('route', U.homes.kesh); STORY.press('KeyM');
+    if (!G.route.length) throw new Error('no route to the Kesh capital');
+    STORY.jumpTo(G.route[0], true);
+    if (UI.open !== 'transit') throw new Error(`no summary on the far side of the gate (${UI.open || 'nothing'} open)`);
+  });
+});
 When('{captain} opens/open the map and glides/glide out to the whole galaxy', function (c) {
   return this.play(() => {
     STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('the map did not open');

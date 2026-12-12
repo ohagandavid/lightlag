@@ -514,7 +514,7 @@ function drawTransit() {
   const { IN, TUN, OUT } = TRANSIT, t = tr.t;
   const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   const a = t < IN ? smooth((t / IN - 0.45) / 0.55) : t < IN + TUN ? 1 : 1 - smooth((t - IN - TUN) / OUT);
-  const prog = smooth((t - IN) / TUN);
+  const prog = smooth((t - IN) / (TUN * 0.8)); // the count finishes with a beat left to read it
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (a > 0) {
     const cx = VW / 2, cy = VH / 2, M = hyp(VW, VH) / 2, tt = t * (0.9 + 1.6 * Math.sin(Math.PI * clamp((t - IN) / TUN, 0, 1)));
@@ -541,15 +541,20 @@ function drawTransit() {
     const h = HULL[P.hull], sz = Math.max(14, P.size * 1.6);
     const fl = sz * (0.9 + R.f() * 0.5); ctx.fillStyle = '#9fe0ff'; ctx.globalAlpha = a * 0.85; poly([[-0.7, 0.25], [-0.7 - fl / sz, 0], [-0.7, -0.25]], cx, cy + 70, -Math.PI / 2, sz); ctx.fill();
     ctx.globalAlpha = a; poly(SHAPES[h.shape], cx, cy + 70, -Math.PI / 2, sz); ctx.fillStyle = h.col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-    // day counter
+    // readout: day counter, route, progress and arrival day
     const day = tr.d0 + tr.days * prog, inside = Math.min(tr.days, Math.floor(tr.days * prog + 1e-6));
-    const back = ctx.createRadialGradient(cx, cy - 50, 0, cx, cy - 50, 230); back.addColorStop(0, 'rgba(4,3,12,0.7)'); back.addColorStop(1, 'rgba(4,3,12,0)');
-    ctx.fillStyle = back; ctx.fillRect(cx - 240, cy - 160, 480, 220);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#f2eeff';
-    ctx.font = '800 46px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText(`Day ${Math.floor(day)}`, cx, cy - 70);
-    ctx.font = '700 15px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#c9b6ff';
-    ctx.fillText(`${SYS(tr.from).name}  →  ${SYS(tr.to).name}`, cx, cy - 40);
-    ctx.fillStyle = 'rgba(220,214,245,0.75)'; ctx.fillText(`In the throat of the gate · day ${Math.max(1, inside)} of ${tr.days}`, cx, cy - 18);
+    // soft elliptical backing so the text reads over the rings (a squashed circle: no hard edges)
+    const back = ctx.createRadialGradient(0, 0, 0, 0, 0, 280); back.addColorStop(0, 'rgba(4,3,12,0.78)'); back.addColorStop(0.6, 'rgba(4,3,12,0.45)'); back.addColorStop(1, 'rgba(4,3,12,0)');
+    ctx.save(); ctx.translate(cx, cy - 76); ctx.scale(1, 0.56); ctx.fillStyle = back; ctx.beginPath(); ctx.arc(0, 0, 280, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.globalAlpha = a * smooth((t - IN * 0.6) / (IN * 0.6));
+    ctx.textAlign = 'center'; ctx.fillStyle = '#c9b6ff'; ctx.font = '700 17px "LL Figures","Alegreya Sans",system-ui,sans-serif';
+    ctx.fillText(`${SYS(tr.from).name}  →  ${SYS(tr.to).name}`, cx, cy - 128);
+    ctx.fillStyle = '#f2eeff'; ctx.font = '800 46px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText(`Day ${Math.floor(day)}`, cx, cy - 80);
+    const bw = 260, bx = cx - bw / 2, by = cy - 62;
+    ctx.fillStyle = 'rgba(201,182,255,0.2)'; ctx.fillRect(bx, by, bw, 4); ctx.fillStyle = tr.col; ctx.fillRect(bx, by, bw * prog, 4);
+    ctx.font = '700 15px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = 'rgba(220,214,245,0.85)';
+    ctx.fillText(`In the throat of the gate · day ${Math.max(1, inside)} of ${tr.days}`, cx, cy - 36);
+    ctx.fillText(`Left day ${tr.d0.toFixed(1)} · arriving day ${(tr.d0 + tr.days).toFixed(1)}`, cx, cy - 16);
     ctx.restore();
   }
   // white flash at the moments of entry and exit

@@ -156,8 +156,14 @@ Then('her/his/their deckhand was paid {int} credits for each of those days', fun
   assert.equal(this.trip.credits - this.trip.now.credits, this.trip.days * wage);
 });
 Then('the crew ate one crate of food a day', function () { assert.equal(this.trip.food - this.trip.now.food, this.trip.days); });
-Then('the crossing is written in the ship\'s log', async function () {
-  assert.ok(await this.play(() => G.log.some(x => /Gate transit from/.test(x.text))));
+// The captain's log gets one full entry per crossing (kept for the steps in careers.js).
+Then('the captain\'s log has one entry for the crossing, giving both systems, the days, the arrival day, the wages and the rations eaten', async function () {
+  const t = this.trip, r = await this.play(t => ({ entries: G.log.filter(x => x.kind === 'transit'), names: [SYS(t.from).name, SYS(t.to).name] }), t);
+  assert.equal(r.entries.length, 1, 'one log entry per crossing');
+  const e = this.logEntry = r.entries[0], arrive = t.now.day;
+  assert.deepEqual([e.from, e.to, e.days, e.wages, e.food], [t.from, t.to, t.days, t.credits - t.now.credits, t.food - t.now.food]);
+  assert.ok(Math.abs(e.d0 - t.day) < 1e-9 && Math.abs(e.d - arrive) < 1e-9, `logged from day ${e.d0} to ${e.d}`);
+  for (const s of [`${r.names[0]} → ${r.names[1]}`, `${t.days} day`, `day ${arrive.toFixed(1)}`, 'Wages', 'Rations eaten']) assert.ok(e.text.includes(s), `"${s}" missing from: ${e.text}`);
 });
 
 Given('{captain} waits/wait at the gate where a ship most outruns the news within four jumps', async function (c) {
@@ -201,11 +207,26 @@ Then('pressing J again changes nothing', async function () {
   assert.ok(r.same);
 });
 When('the crossing plays out', async function () {
-  this.crossing = await this.play(() => ({ ...STORY.crossing(), total: TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT }));
+  this.crossing = await this.play(() => ({ ...STORY.crossing(600, true), total: TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT, tun: TRANSIT.TUN }));
 });
-Then('the new system appeared behind the tunnel within {float} seconds', function (s) {
+Then('the new system appeared behind the tunnel within {float} second(s)', function (s) {
   const c = this.crossing;
-  assert.ok(c.crossedAt > 0 && c.crossedAt / 60 < s, `the system changed after ${c.crossedAt} frames`);
+  assert.ok(c.crossedAt > 0 && c.crossedAt / 60 <= s, `the system changed after ${c.crossedAt} frames`);
+});
+Then('the tunnel alone lasted at least {float} seconds, long enough to read the readout', function (s) {
+  assert.ok(this.crossing.tun >= s, `the tunnel lasts ${this.crossing.tun} s`);
+});
+// "Pause on gate exit", on by default: the world holds still until the captain continues.
+Then('a summary of the crossing waits on the far side, with the world held still', async function () {
+  const r = await this.play(() => {
+    const open = UI.open, text = STORY.panelText(), slips = STORY.slips(), day = G.day, x = P.x, y = P.y;
+    STORY.frames(120);
+    return { open, text, slips, still: G.day === day && P.x === x && P.y === y };
+  });
+  assert.equal(r.open, 'transit', 'no summary after the crossing');
+  for (const s of ['Gate transit', 'In transit', 'Arrived', 'Wages paid', 'Rations eaten']) assert.ok(r.text.includes(s), `"${s}" missing from the summary`);
+  assert.deepEqual(r.slips, []);
+  assert.ok(r.still, 'the world moved on while the summary was open');
 });
 Then('the crossing took between {float} and {float} seconds of frames, as long as the animation', function (lo, hi) {
   const c = this.crossing;

@@ -21,6 +21,25 @@ Feature: Saved careers
     Then they are back in the irregular galaxy, in the same system
     And they have 12,345 credits again
 
+  Scenario: Each crossing is written in full in the captain's log, and kept in the save
+    Given Noor Haddad, a new captain in galaxy 11
+    And they have 5,000 credits and 40 crates of food staples
+    And they have cast off from the capital
+    When they jump through the gate to the first neighbouring system
+    Then the captain's log has one entry for the crossing, giving both systems, the days, the arrival day, the wages and the rations eaten
+    When they lose everything, the captain's log included
+    And they load the last save from the menu
+    Then the entry for the crossing is back in the captain's log, exactly as it was
+    And the console's Log tab shows it, marked as a crossing
+
+  Scenario: Saves from before the full captain's log still load
+    Given Noor Haddad, a new captain in galaxy 11
+    And they have cast off from the capital
+    When they import their career as an older version of the game saved it, with no captain's log
+    Then the career loads, and the console's Log tab opens cleanly
+    When they import their career with a log of one plain entry, "Bought a thing." on day 3
+    Then the console's Log tab shows "Bought a thing.", and nothing else
+
   Scenario: A save from the first version of the game is refused
     Given Noor Haddad, a new captain in galaxy 21
     And they have cast off from the capital

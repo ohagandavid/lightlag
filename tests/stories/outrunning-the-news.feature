@@ -47,7 +47,7 @@ Feature: Outrunning the news
     Then he arrives after exactly the days the link takes
     And his deckhand was paid 5 credits for each of those days
     And the crew ate one crate of food a day
-    And the crossing is written in the ship's log
+    And the captain's log has one entry for the crossing, giving both systems, the days, the arrival day, the wages and the rations eaten
 
   Scenario: A captain who leaves at once arrives ahead of the news
     Given Tomas carries plenty of food and 3 transit wards
@@ -58,7 +58,7 @@ Feature: Outrunning the news
     And the news catches up with him only once the gap has passed
     And nowhere within four jumps does news travel faster than a ship
 
-  Scenario: A gate crossing plays out in real time, then hands back the controls
+  Scenario: A gate crossing plays out slowly enough to read, then waits for the captain
     Given Tomas has 3 transit wards
     And he has cast off from the capital
     And he is lined up at the gate to the first neighbouring system
@@ -66,9 +66,12 @@ Feature: Outrunning the news
     Then he is in the throat of the gate
     And pressing J again changes nothing
     When the crossing plays out
-    Then the new system appeared behind the tunnel within 0.6 seconds
-    And the crossing took between 1.5 and 2.6 seconds of frames, as long as the animation
-    And he is flying in the new system
+    Then the new system appeared behind the tunnel within 1 second
+    And the crossing took between 5 and 6 seconds of frames, as long as the animation
+    And the tunnel alone lasted at least 3 seconds, long enough to read the readout
+    And a summary of the crossing waits on the far side, with the world held still
+    When he presses Enter
+    Then he is flying in the new system
 
   Scenario: News happens within reach, and wars break out between neighbours
     When the galaxy makes 300 pieces of news

@@ -136,21 +136,24 @@ var STORY = (function () {
   function lineUpFor(to) {
     const g = gateFor(here(), to);
     if (!g) throw new Error(`no gate from ${here().name} to ${SYS(to).name}`);
-    if (g.links.length > 1) G.route = [to];
+    if (g.links.length > 1 && G.route[0] !== to) G.route = [to];
     return parkBeside(g);
   }
-  // Waits out a gate transit in real frames.
-  function crossing(max = 400) {
+  // Waits out a gate transit in real frames. With "Pause on gate exit" on (the default) the game
+  // then holds on a summary of the crossing: the captain reads it and presses Enter, unless keep.
+  function crossing(max = 600, keep = false) {
     const s0 = G.sys; let n = 0, crossedAt = -1;
     while (F.transit && n < max) { window.__frames(1, FRAME); n++; if (crossedAt < 0 && G.sys !== s0) crossedAt = n; }
     if (F.transit) throw new Error('the gate transit never finished');
-    return { frames: n, crossedAt };
+    const paused = UI.open === 'transit';
+    if (paused && !keep) press('Enter');
+    return { frames: n, crossedAt, paused };
   }
   // Jumps through the gate to a neighbouring system with J and waits out the crossing.
-  function jumpTo(to) {
+  function jumpTo(to, keep = false) {
     lineUpFor(to); press('KeyJ');
     if (!F.transit) throw new Error(`pressing J at the gate to ${SYS(to).name} did nothing: "${lastMsg()}"`);
-    return crossing();
+    return crossing(600, keep);
   }
 
   // ---------- news ----------

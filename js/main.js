@@ -1,7 +1,16 @@
 'use strict';
 // ================= audio =================
+// Sound setting (default on). Stored under 'lightlag.mute' ('1' = off) for old saves' sake.
 const AUDIO = { ctx: null, muted: false };
-try { AUDIO.muted = !!localStorage.getItem('lightlag.mute'); } catch (e) { }
+function loadSoundSetting() { AUDIO.muted = false; try { AUDIO.muted = !!localStorage.getItem('lightlag.mute'); } catch (e) { } }
+function setSound(on) {
+  AUDIO.muted = !on; try { localStorage.setItem('lightlag.mute', on ? '' : '1'); } catch (e) { }
+  try { if (AUDIO.ctx) on ? AUDIO.ctx.resume() : AUDIO.ctx.suspend(); } catch (e) { }
+}
+loadSoundSetting();
+// Settings: pause on gate exit (default on) shows what happened in the gate before the world moves on.
+const GATEPAUSE = { on: true };
+try { GATEPAUSE.on = localStorage.getItem('lightlag.gatepause') !== '0'; } catch (e) { }
 function initAudio() { if (AUDIO.ctx) return; try { AUDIO.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
 const SFX = {
   zap: [900, 260, 0.07, 'square', 0.025], ezap: [520, 180, 0.08, 'sawtooth', 0.012], thud: [140, 40, 0.14, 'triangle', 0.08],
@@ -93,7 +102,8 @@ addEventListener('keydown', e => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (!G) return;
-  if (F.transit) { INPUT.k = {}; return; } // nothing to steer inside a gate; it takes two seconds
+  if (F.transit) { INPUT.k = {}; return; } // nothing to steer inside a gate; the animation lasts about five seconds (TRANSIT)
+  if (UI.open === 'transit' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { if (!e.repeat) UI.close(); return; }
   if (e.code === 'Escape') {
     if (UI.open === 'dock') return ACT.undock();
     if (UI.open === 'land') return ACT.leave();
@@ -173,7 +183,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   try {
     if (G && U) {
-      const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro' || UI.open === 'gate';
+      const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro' || UI.open === 'gate' || UI.open === 'transit';
       if (G.mode === 'fly' && !paused) updateFlight(dt);
       if (G.mode === 'map') drawMap();
       else { drawWorld(); if (G.mode === 'fly') { drawHUD(); drawTransit(); } }

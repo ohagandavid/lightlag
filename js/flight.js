@@ -46,8 +46,10 @@ function msg(text, col = '#cfe8ff', log = false) {
   if (G && G.mode === 'dock' && typeof UI !== 'undefined' && UI.loc) UI.notes.push(text);
   F.msgs.push({ text, col, t: F.t });
   if (F.msgs.length > 7) F.msgs.shift();
-  if (log) { G.log.unshift({ d: G.day, text }); if (G.log.length > 80) G.log.pop(); }
+  if (log) logAdd({ d: G.day, text });
 }
+// The captain's log (console, Log tab): newest first, capped so saves stay small.
+function logAdd(e) { G.log.unshift(e); if (G.log.length > 80) G.log.pop(); }
 function msgFrom(e, text) { msg(`${e.name} (${e.fac === 'raider' || e.fac === 'fauna' ? orgName(e.org) : SP[e.fac].name}): ${text}`, e.fac === 'raider' ? SP.raider.color : SP[e.fac].color); }
 
 function syncP() {
@@ -326,9 +328,10 @@ function interact() {
 // The animation runs in three beats: the ship dives into the gate (IN), the throat of the gate
 // with the days ticking by (TUN), then it opens onto the new system (OUT). The simulation
 // jumps forward at the end of IN, hidden behind the tunnel.
+// Slow enough to read the readout in the tunnel: about five and a half seconds in all.
+const TRANSIT = { IN: 0.8, TUN: 3.6, OUT: 1.1 };
 // A link's condition matters: worn links shake the hull, failing ones can tear a ship apart.
 // A transit ward (one use) turns a total loss into heavy damage.
-const TRANSIT = { IN: 0.45, TUN: 1.25, OUT: 0.5 };
 function jump(g, to) {
   if (!g || g.type !== 'gate' || F.transit || F.dead) return;
   if (to == null) {
@@ -353,7 +356,7 @@ function jump(g, to) {
 }
 // Advances the world through the crossing and arrives at the far gate.
 function crossGate(tr) {
-  const p = G.p, c0 = p.credits, f0 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), m0 = p.morale;
+  const p = G.p, c0 = p.credits, f0 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), m0 = p.morale, k0 = { ...G.known };
   F.quiet = true;
   const end = tr.d0 + tr.days;
   while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (next === Math.floor(next)) dailyTick(); }
@@ -364,9 +367,15 @@ function crossGate(tr) {
     msg(`The link to ${dest.name} failed mid-transit. The ship came apart in the throat of the gate.`, '#ff6a5a', true);
     playerDie(null); F.transit = null; return;
   }
+  const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits, ate = f0 - f1;
+  const route = `${SYS(tr.from).name} → ${dest.name}`;
+  const dd = `${tr.days} day${tr.days === 1 ? '' : 's'}`, costs = `${paid > 0 ? ` Wages ${fmt(paid)} cr.` : ''}${ate > 0 ? ` Rations eaten: ${ate}.` : ''}`;
+  const text = `Gate transit ${route}: ${dd} in the gate, day ${tr.d0.toFixed(1)} to day ${G.day.toFixed(1)}.${costs}${Math.round(p.morale) !== Math.round(m0) ? ` Morale ${Math.round(m0)} → ${Math.round(p.morale)}.` : ''}`;
+  // short form on the HUD, stamped for the end of the animation so it doesn't fade while hidden
+  msg(`${route}: ${dd} in the gate, arrived day ${G.day.toFixed(1)}.${costs}`, '#c9b6ff');
+  F.msgs[F.msgs.length - 1].t += Math.max(0, TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT - tr.t);
+  logAdd({ d: G.day, text, kind: 'transit', from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, wages: paid, food: ate, morale: [Math.round(m0), Math.round(p.morale)] });
   enterSystem(tr.to, tr.from);
-  const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits;
-  msg(`Gate transit from ${SYS(tr.from).name}: ${tr.days} days in the throat of the gate. ${paid > 0 ? `Wages ${fmt(paid)} cr. ` : ''}${f0 - f1 > 0 ? `Rations eaten: ${f0 - f1}.` : ''}`, '#c9b6ff', true);
   if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
   if (tr.fail) {
     p.wards--; P.shield = 0; P.armor = Math.max(1, P.st.maxArmor * R.range(0.12, 0.35)); F.shake = 12;
@@ -376,6 +385,15 @@ function crossGate(tr) {
     P.shield = Math.max(0, P.shield - d); P.armor = Math.max(1, P.armor - d * 0.6); F.shake = 8;
     msg(`Rough transit: the ${condLabel(tr.c)} link shook the hull (−${Math.round(d * 0.6)} hull).`, '#ffcf7a');
   }
+  // What happened in the gate, for the gate-exit panel (and anything else that reports on it).
+  const last = G.route.length ? G.route[G.route.length - 1] : null;
+  tr.sum = F.lastTransit = {
+    from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, day: G.day, paid: Math.max(0, paid), eaten: Math.max(0, f0 - f1), food: f1,
+    morale0: m0, morale: p.morale, credits: p.credits,
+    news: G.events.filter(e => G.known[e.id] && !k0[e.id]).map(e => e.text),
+    route: last == null ? null : { dest: last, jumps: G.route.length, days: routeDays() }
+  };
+  return tr.sum;
 }
 function transitTick(dt) {
   const tr = F.transit; tr.t += dt;
@@ -387,9 +405,12 @@ function transitTick(dt) {
     if (R.chance(0.6)) F.parts.push({ x: P.x, y: P.y, vx: R.range(-30, 30), vy: R.range(-30, 30), life: 0.5, max: 0.5, col: '#9fe0ff', s: 3 });
     if (k >= 1) { crossGate(tr); if (F.dead) { P.thr = false; P.burn = false; return; } }
   }
-  if (tr.t >= TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT) { F.transit = null; P.thr = false; P.burn = false; F.flash = 0.35; }
+  if (tr.t >= TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT) {
+    F.transit = null; P.thr = false; P.burn = false; F.flash = 0.35;
+    if (GATEPAUSE.on && tr.sum && !UI.open) UI.gatePause(tr.sum); // the main loop holds the world while it is open
+  }
 }
-// Completes any transit at once (tests, and anything that must not wait for the animation).
+// Completes any transit at once (tests, and anything that must not wait for the animation). Never pauses.
 function finishTransit() { const tr = F.transit; if (!tr) return; if (!tr.crossed) crossGate(tr); F.transit = null; P.thr = false; P.burn = false; }
 function hail() {
   if (F.hailCD > 0) return; F.hailCD = 1.5;

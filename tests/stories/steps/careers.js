@@ -16,6 +16,26 @@ Then('{captain} is/are in the same system on the same day', async function (c) {
   assert.deepEqual(await this.play(() => ({ sys: G.sys, day: G.day })), this.saved);
 });
 
+// ---------- the captain's log ----------
+When('{captain} loses/lose everything, the captain\'s log included', function (c) {
+  return this.play(() => { G.p.credits = 0; G.p.cargo = {}; G.log = []; });
+});
+Then('the entry for the crossing is back in the captain\'s log, exactly as it was', async function () {
+  assert.deepEqual(await this.play(() => G.log.filter(x => x.kind === 'transit')), [this.logEntry]);
+});
+// Opens the console (I) at its Log tab, reads what it shows, and closes it again.
+const readLog = world => world.play(() => {
+  STORY.press('KeyI'); STORY.click('stab', 'log');
+  const r = { html: document.querySelector('#panel .body').innerHTML, text: STORY.panelText(), slips: STORY.slips(), n: G.log.length };
+  STORY.press('Escape'); if (UI.open) throw new Error(`Escape left the ${UI.open} panel open`);
+  return r;
+});
+Then('the console\'s Log tab shows it, marked as a crossing', async function () {
+  const r = await readLog(this), to = await this.play(to => SYS(to).name, this.logEntry.to);
+  assert.ok(r.html.includes('class="transit"') && r.text.includes(to), 'the crossing is not shown as one');
+  assert.deepEqual(r.slips, []);
+});
+
 // ---------- exporting and importing ----------
 When('{captain} exports/export the career from the menu', async function (c) {
   this.exported = await this.play(() => {
@@ -47,6 +67,30 @@ When('{captain} imports/import a save from the first version of the game', async
 });
 Then('nothing has changed', async function () {
   assert.deepEqual(await this.play(snapshot), this.before);
+});
+// This career as the menu exports it, with its captain's log taken out (log null) or replaced.
+const exportWithLog = (world, log) => world.play(log => {
+  STORY.press('Escape'); STORY.click('export');
+  const save = JSON.parse(decodeURIComponent(escape(atob(document.querySelector('#panel textarea').value))));
+  STORY.press('Escape');
+  if (log == null) delete save.log; else save.log = log;
+  return btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+}, log);
+When('{captain} imports/import their career as an older version of the game saved it, with no captain\'s log', async function (c) {
+  await importText(this, await exportWithLog(this, null));
+});
+When('{captain} imports/import their career with a log of one plain entry, {string} on day {int}', async function (c, text, d) {
+  await importText(this, await exportWithLog(this, [{ d, text }]));
+});
+Then('the career loads, and the console\'s Log tab opens cleanly', async function () {
+  assert.equal(await this.play(() => Array.isArray(G.log) && UI.open), null, 'the save did not load');
+  const r = await readLog(this);
+  assert.deepEqual(r.slips, []);
+});
+Then('the console\'s Log tab shows {string}, and nothing else', async function (text) {
+  const r = await readLog(this);
+  assert.ok(r.text.includes(text), `the Log tab shows: ${r.text.slice(0, 200)}`);
+  assert.equal(r.n, 1); assert.deepEqual(r.slips, []);
 });
 
 // ---------- Advanced World Generation ----------
