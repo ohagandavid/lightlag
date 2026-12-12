@@ -586,7 +586,7 @@ function priceOf(l, g, delta = 0) {
   const p = GOOD[g].base * econFactor(l, g) * evtFactor(l, g) * clamp(Math.pow(eq / st, 0.3), 0.6, 2.3);
   return Math.max(1, Math.round(p));
 }
-const sellPrice = (l, g, delta = 0) => Math.max(1, Math.round(priceOf(l, g, -delta) * 0.9));
+const sellPrice = (l, g, delta = 0) => Math.max(1, Math.round(priceOf(l, g, -delta) * diff().sellRatio));
 function rememberPrices(l) { const p = {}; for (const g of goodsAt(l)) p[g] = priceOf(l, g); G.seen[l.id] = { t: G.day, p }; }
 
 // ================= jobs =================

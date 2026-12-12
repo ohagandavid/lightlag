@@ -85,7 +85,7 @@ function enterSystem(sid, from) {
   if (inh) for (let i = 0; i < Math.min(9, 2 + nSet * 1.3); i++) spawnNPC(R.pick(s.govs), R.chance(0.65) ? 'trader' : 'patrol', i < 3 ? 'scatter' : 'gate');
   for (const id of s.orgs) { const o = ORG(id); if (o.kind === 'company' || o.kind === 'lone' || o.kind === 'league' || (o.kind === 'mercs' && R.chance(0.4)) || (o.kind === 'pilgrims' && R.chance(0.4))) spawnNPC(id, o.kind === 'mercs' ? 'patrol' : 'trader', o.beat ? 'beat' : 'scatter'); }
   if (!inh && R.chance(0.35)) { const nb = links(sid).map(e => polOf(e.to).owner).filter(isPolity); if (nb.length) spawnNPC(R.pick(nb), 'trader', 'gate'); }
-  const pir = s.pirate + (G.events.some(e => e.type === 'pirates' && e.sys === sid && evtActive(e)) ? 0.6 : 0);
+  const pir = (s.pirate + (G.events.some(e => e.type === 'pirates' && e.sys === sid && evtActive(e)) ? 0.6 : 0)) * diff().raiders;
   if (R.chance(pir)) for (let i = 0; i < R.int(1, s.den ? 5 : 3); i++) spawnNPC('raider', 'raider', 'scatter');
   if (R.chance(s.fauna)) for (let i = 0; i < R.int(1, 3); i++) spawnNPC('fauna', 'fauna', 'belt');
   if (isPolity(s.owner) && !s.capital) {
@@ -248,6 +248,7 @@ function fire(src, wid, tgt, slot = 0, nslots = 1) {
 
 function damage(t, dmg, W, src) {
   if (t.dead) return;
+  if (t === P) dmg *= diff().dmgTaken;
   if (t.shield > 0) { const sd = dmg * W.sm; if (t.shield >= sd) { t.shield -= sd; dmg = 0; } else { dmg = (sd - t.shield) / W.sm; t.shield = 0; } }
   t.armor -= dmg * W.am; t.hitT = 0.12;
   if (t === P) { F.shake = Math.min(12, (F.shake || 0) + dmg * 0.3); if (F.auto) { F.auto = false; msg('Autopilot disengaged: taking fire.', '#ff9a7a'); } if (P.armor <= 0) playerDie(src); return; }
@@ -584,7 +585,7 @@ function updateFlight(dt) {
     F.spawnT = R.range(10, 22);
     const s = SYS(G.sys), civ = INHABITED.includes(s.status) ? R.pick(s.govs) : null;
     if (civ && ORG(civ).sp !== 'quiet' && F.ents.filter(e => s.govs.includes(e.org)).length < 3 + settlements(G.sys).length) spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate');
-    if (R.chance(s.pirate * 0.25) && F.ents.filter(e => e.fac === 'raider').length < 4) { spawnNPC('raider', 'raider', 'gate'); }
+    if (R.chance(s.pirate * 0.25 * diff().raiders) && F.ents.filter(e => e.fac === 'raider').length < 4) { spawnNPC('raider', 'raider', 'gate'); }
   }
   // ---- shots ----
   for (const s of F.shots) {
