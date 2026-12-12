@@ -87,3 +87,15 @@ dl.keys dt{font-weight:600;color:var(--acc)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .dh,.tabs,.notes,footer{flex:none}
 .body,#side{scrollbar-color:rgba(160,180,230,.35) transparent}
+/* advanced world generation */
+.wg{--sp:#c9b6ff}
+.wg .opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.wg .opts button{margin:0}
+.wg .opts button.on{background:rgba(201,182,255,.18);border-color:var(--sp);color:#fff}
+.wg input[type=range]{width:100%;accent-color:#c9b6ff}
+.wg #wgprev{width:100%;max-width:440px;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;display:block}
+.wg #wgstats dl{margin-top:10px}
+#side ul.links{list-style:none;padding:0;margin:0}
+#side ul.links li{padding:3px 0;border-bottom:1px solid rgba(160,180,230,.08)}
+#side ul.links small{display:block}
+dd small{display:block;opacity:.75}

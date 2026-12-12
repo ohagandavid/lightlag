@@ -1,126 +1,301 @@
 'use strict';
-// ================= Universe generation (deterministic from seed) =================
-const GATE_R = 8600;
-let U = null; // generated universe
-let G = null; // dynamic game state (saved)
+// ================= Universe: species, organisations, systems =================
+// Everything here is generated on demand from galaxy.js stubs and cached in U.
+const DAY_SEC = 20; // real seconds per in-game day while flying
 
-function genUniverse(seed) {
-  const r = RNG(seed);
-  const N = 56, sys = [];
-  let tries = 0;
-  while (sys.length < N && tries < 20000) {
-    tries++;
-    // galaxy disc-ish: denser in the middle band
-    const x = r.range(70, 1530), y = r.range(70, 930);
-    const ex = (x - 800) / 760, ey = (y - 500) / 460;
-    if (ex * ex + ey * ey > 1) continue;
-    if (sys.some(s => hyp(s.x - x, s.y - y) < 112)) continue;
-    sys.push({ id: sys.length, x, y });
-  }
-  const names = new Set();
-  for (const s of sys) {
-    let n; do { n = genName(r); } while (names.has(n)); names.add(n);
-    s.name = n; s.star = r.pick(STARS); s.owner = null; s.capital = false; s.locs = []; s.belts = [];
-    s.neb = `hsl(${r.int(180, 330)},55%,${r.int(8, 14)}%)`;
-  }
-  // ---- gate network: MST + extra short non-crossing edges ----
-  const pairs = [];
-  for (let i = 0; i < sys.length; i++) for (let j = i + 1; j < sys.length; j++) pairs.push([i, j, hyp(sys[i].x - sys[j].x, sys[i].y - sys[j].y)]);
-  pairs.sort((a, b) => a[2] - b[2]);
-  const par = sys.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
-  const edges = [];
-  const cross = (a, b) => edges.some(([c, d]) => {
-    if (c === a || c === b || d === a || d === b) return false;
-    const p = sys[a], q = sys[b], u = sys[c], v = sys[d];
-    const o = (p1, p2, p3) => Math.sign((p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x));
-    return o(p, q, u) !== o(p, q, v) && o(u, v, p) !== o(u, v, q);
-  });
-  for (const [a, b] of pairs) { if (find(a) !== find(b) && !cross(a, b)) { par[find(a)] = find(b); edges.push([a, b]); } }
-  for (const [a, b] of pairs) { if (find(a) !== find(b)) { par[find(a)] = find(b); edges.push([a, b]); } } // ensure connected
-  const deg = sys.map(() => 0); edges.forEach(([a, b]) => { deg[a]++; deg[b]++; });
-  for (const [a, b, d] of pairs) {
-    if (d > 240) break;
-    if (edges.some(([c, e]) => (c === a && e === b) || (c === b && e === a))) continue;
-    if (deg[a] >= 4 || deg[b] >= 4 || cross(a, b) || !r.chance(0.55)) continue;
-    edges.push([a, b]); deg[a]++; deg[b]++;
-  }
-  const adj = sys.map(() => []);
-  for (const [a, b] of edges) {
-    const days = Math.round(hyp(sys[a].x - sys[b].x, sys[a].y - sys[b].y) / 17) + 2;
-    adj[a].push({ to: b, days }); adj[b].push({ to: a, days });
-  }
-  // all-pairs lightlag (days) via Dijkstra, and hop counts via BFS
-  const dd = sys.map((_, s) => {
-    const d = sys.map(() => Infinity); d[s] = 0; const done = new Set();
-    while (done.size < sys.length) {
-      let u = -1, best = Infinity;
-      for (let i = 0; i < sys.length; i++) if (!done.has(i) && d[i] < best) { best = d[i]; u = i; }
-      if (u < 0) break; done.add(u);
-      for (const e of adj[u]) if (d[u] + e.days < d[e.to]) d[e.to] = d[u] + e.days;
-    }
-    return d;
-  });
-  const hops = sys.map((_, s) => { const h = sys.map(() => Infinity); h[s] = 0; const q = [s]; while (q.length) { const u = q.shift(); for (const e of adj[u]) if (h[e.to] === Infinity) { h[e.to] = h[u] + 1; q.push(e.to); } } return h; });
-
-  // ---- empires: homes by farthest-point sampling, claims limited by lightlag reach ----
-  const homes = {};
-  const order = r.shuffle(EMPIRES.slice());
-  let first = r.int(0, sys.length - 1);
-  // put humans somewhere central-ish for a friendlier start
-  if (order[0] !== 'human') { order.splice(order.indexOf('human'), 1); order.unshift('human'); }
-  first = sys.reduce((b, s) => hyp(s.x - 800, s.y - 500) + r.range(0, 160) < hyp(sys[b].x - 800, sys[b].y - 500) ? s.id : b, first);
-  homes.human = first;
-  for (const sp of order.slice(1)) {
-    const cands = sys.map(s => ({ id: s.id, m: Math.min(...Object.values(homes).map(h => dd[h][s.id])) })).sort((a, b) => b.m - a.m);
-    homes[sp] = r.pick(cands.slice(0, 4)).id;
-  }
-  for (const s of sys) {
-    let best = null, bv = Infinity;
-    for (const sp of EMPIRES) { const d = dd[homes[sp]][s.id]; if (d <= SP[sp].reach && d / SP[sp].reach < bv) { bv = d / SP[sp].reach; best = sp; } }
-    s.owner = best;
-  }
-  for (const sp of EMPIRES) { sys[homes[sp]].owner = sp; sys[homes[sp]].capital = true; }
-  // freeports: unclaimed systems next to empires
-  const unc = r.shuffle(sys.filter(s => !s.owner && adj[s.id].some(e => sys[e.to].owner && sys[e.to].owner !== 'quiet')));
-  unc.slice(0, 4).forEach(s => s.owner = 'free');
-  // danger
-  for (const s of sys) {
-    s.pirate = !s.owner ? r.range(0.25, 0.75) : s.owner === 'free' ? r.range(0.3, 0.5) : s.owner === 'quiet' ? 0.05 : s.capital ? 0.05 : r.range(0.08, 0.25);
-    s.fauna = !s.owner ? r.range(0.2, 0.9) : r.range(0, 0.2);
-  }
-  const dens = r.shuffle(sys.filter(s => !s.owner)).slice(0, 3); dens.forEach(s => { s.pirate = 1; s.den = true; });
-  // news delay (days): news rides ordinary ships, so at every system it waits for the next departure.
-  // A captain who leaves at once crosses in the same time but skips those waits.
-  const wait = sys.map(s => newsWait(s));
-  const nd = sys.map((_, s) => {
-    const d = sys.map(() => Infinity); d[s] = 0; const done = new Set();
-    while (done.size < sys.length) {
-      let u = -1, best = Infinity;
-      for (let i = 0; i < sys.length; i++) if (!done.has(i) && d[i] < best) { best = d[i]; u = i; }
-      if (u < 0) break; done.add(u);
-      for (const e of adj[u]) if (d[u] + wait[u] + e.days < d[e.to]) d[e.to] = d[u] + wait[u] + e.days;
-    }
-    return d;
-  });
-  for (const s of sys) { genBodies(s, r); populate(s, r, adj); }
-  // gates
-  for (const s of sys) for (const e of adj[s.id]) {
-    const t = sys[e.to], a = Math.atan2(t.y - s.y, t.x - s.x);
-    s.locs.push({ type: 'gate', name: `${t.name} gate`, gateTo: e.to, fixed: { x: Math.cos(a) * GATE_R, y: Math.sin(a) * GATE_R }, radius: 110 });
-  }
-  for (const s of sys) s.locs.forEach((l, i) => { l.id = s.id + ':' + i; l.sys = s.id; l.idx = i; });
-  return { seed, sys, edges, adj, dd, nd, hops, homes };
+function genUniverse(cfgOrSeed) {
+  const cfg = Object.assign({}, GEN_DEFAULT, typeof cfgOrSeed === 'object' ? cfgOrSeed : { seed: cfgOrSeed });
+  cfg.stars = clamp(Math.round(+cfg.stars || GEN_DEFAULT.stars), 1e4, 1e12);
+  const opt = k => GENOPT[k][1][cfg[k]] ? GENOPT[k][1][cfg[k]][1] : GENOPT[k][1].normal[1];
+  U = {
+    cfg, seed: cfg.seed >>> 0, cells: new Map(), neb: new Map(), sys: new Map(), emp: new Map(), ally: new Map(), rgn: new Map(), bfsC: new Map(), lagC: new Map(),
+    orgs: {}, pinned: [], homes: {}, gateFrac: 0.9, rogueFrac: 0.012,
+    civP: opt('civ'), empP: opt('empires'), decay: opt('upkeep'), lawless: opt('lawless')
+  };
+  U.gal = makeGalaxy(cfg);
+  const r = RNG(hash32(U.seed, 'universe'));
+  makeSpecies(r);
+  U.start = findStart(r).id;
+  pinEmpires(r);
+  placeSpeciesOrigins(r);
+  return U;
 }
 
-// Days news sits in a system before a ship carries it on: short in busy empire space, long where few ships go.
-function newsWait(s) { return !s.owner ? 4 : s.owner === 'quiet' ? 3 : s.owner === 'free' ? 2 : s.capital ? 0.5 : 1.5; }
+// ---------- species ----------
+function makeSpecies(r) {
+  for (const k of Object.keys(SP)) if (SP[k].gen) delete SP[k];
+  const n = Math.round(10 + 2.2 * Math.log10(U.cfg.stars)), arches = r.shuffle(Object.keys(ARCH));
+  const used = new Set(Object.values(SP).map(s => s.name));
+  for (let i = 0; i < n; i++) {
+    const arch = arches[i % arches.length], A = ARCH[arch];
+    let name; do { name = genName(r).slice(0, 7) + r.pick(SPECNAMES); } while (used.has(name)); used.add(name);
+    const N = s => s.replace(/%N/g, name), etiq = r.pick(['speed', 'weapons', 'scan', 'hail', 'proximity', null, null]);
+    SP['x' + i] = {
+      gen: true, arch, name, polity: name, color: hslHex(r.int(0, 359), r.int(45, 80), r.int(58, 72)), reach: 0, home: A.home.slice(), hab: A.hab, reef: !!A.reef,
+      hazText: r.pick(A.haz), etiq, temper: r.range(0.2, 0.7), etiqText: etiq ? N(ETIQGEN[etiq][0]) : null, desc: N(A.desc) + ` (${A.label})`,
+      greet: A.greet, offend: etiq ? ETIQGEN[etiq][1] : ['Hostile act logged!'], forgive: ['We will assume that was an accident. Once.'], calm: ['Very well. We stand down.', 'Misunderstanding noted.'],
+      names: Array.from({ length: 6 }, () => `${r.pick(ADJ)} ${genName(r)}`), crewNames: Array.from({ length: 6 }, () => genName(r) + ' ' + genName(r)),
+      food: A.food, drink: A.drink, likes: A.likes, corps: ['halvorsen', 'guild'], hulls: A.hulls, origins: []
+    };
+  }
+}
+// Natives evolve near their species' origin points; generated species get a few
+// origins near the start so a new captain meets more than the hand-written five.
+function placeSpeciesOrigins(r) {
+  for (const k of EMPIRES) SP[k].origins = U.homes[k] ? [stub(U.homes[k])] : [];
+  const s0 = stub(U.start), pts = sampleGalaxy(U.gal, 200, r);
+  Object.keys(SP).filter(k => SP[k].gen).forEach((k, i) => {
+    const o = [];
+    if (i < 7) { const a = r.range(0, TAU), d = r.range(18, 70); o.push({ x: s0.x + Math.cos(a) * d, y: s0.y + Math.sin(a) * d, z: s0.z + r.range(-8, 8) }); }
+    for (let j = r.int(1, 2); j > 0; j--) o.push(r.pick(pts));
+    SP[k].origins = o;
+  });
+}
+const pickable = () => Object.keys(SP).filter(k => !SP[k].nopick);
+// Picks a species weighted by closeness to its origins; fit() can require a home world type.
+function pickSpecies(a, r, fit = null) {
+  const w = {};
+  for (const k of pickable()) {
+    if (fit && !fit(k)) continue;
+    let near = 0; for (const o of SP[k].origins || []) near = Math.max(near, 1 / (1 + (dist3(a, o) / 35) ** 2));
+    w[k] = 0.004 + near;
+  }
+  return Object.keys(w).length ? r.wpick(w) : 'human';
+}
 
+// ---------- organisations ----------
+function regOrg(o) { if (!U.orgs[o.id]) U.orgs[o.id] = o; return U.orgs[o.id]; }
+// Resolves any organisation id, regenerating whatever created it if needed.
+function ORG(id) {
+  if (U.orgs[id]) return U.orgs[id];
+  try {
+    if (id.startsWith('g:')) politics(stub(id.slice(2).split(':')[0]));
+    else if (id.startsWith('l:')) SYS(id.split(':')[1]);
+    else if (id[0] === 'E') { const [x, y, z] = id.slice(1).split(',').map(Number); empCell(x, y, z); }
+    else if (id[0] === 'A') { const [x, y, z] = id.slice(1).split(',').map(Number); allyCell(x, y, z); }
+    else if (id[0] === 'R') { const [x, y, z] = id.slice(1).split(':')[0].split(',').map(Number); rgnCell(x, y, z); }
+  } catch (e) { }
+  return U.orgs[id] || { id, name: 'Unknown', kind: 'company', sp: 'free', law: 'N', moral: 'N', size: 'local', color: '#9aa3b5' };
+}
+const orgName = id => ORG(id).name, orgColor = id => ORG(id).color;
+const isPolity = id => !!id && ['empire', 'govt'].includes(ORG(id).kind);
+function rollAlign(r, lawMul = 1, evilMul = 1) {
+  const L = U.lawless;
+  return { law: r.wpick({ L: 1.2 / L * lawMul, N: 1, C: 0.6 * L / lawMul }), moral: r.wpick({ G: 1, N: 1.3, E: 0.42 * L * evilMul }) };
+}
+function repDefault(id) {
+  if (AUTH[id]) return AUTH[id].rep;
+  const o = ORG(id);
+  if (o.kind === 'clan' || o.kind === 'pirate') return -100;
+  return o.moral === 'G' ? 5 : o.moral === 'E' ? -12 : 0;
+}
+const rep = id => G.rep[id] != null ? G.rep[id] : repDefault(id);
+function addRep(id, d) { if (!id || id === 'fauna') return; G.rep[id] = clamp(rep(id) + d, -100, 100); }
+const orgColorFor = (r, sp) => sp && !SP[sp].gen && SP[sp].color ? SP[sp].color : hslHex(r.int(0, 359), r.int(40, 75), r.int(55, 70));
+
+function makeEmpire(id, cap, reach, sp, r, auth) {
+  const al = auth ? { law: auth.law, moral: auth.moral } : rollAlign(r);
+  const name = auth ? SP[sp].polity : r.pick(EMPNAMES[al.moral]).replace('%N', SP[sp].name);
+  return regOrg({
+    id, kind: 'empire', name, sp, ...al, reach, x: cap.x, y: cap.y, z: cap.z, cap: cap.id, age: auth ? 0.7 : clamp(U.gal.A.civAge + r.range(-0.2, 0.3), 0, 1),
+    color: auth ? SP[sp].color : orgColorFor(r, null), size: 'empire', pinned: !!auth, desc: auth ? SP[sp].desc : `An interstellar ${alignName(al).toLowerCase()} power of the ${SP[sp].name}.`
+  });
+}
+function empCell(ix, iy, iz) {
+  const key = ix + ',' + iy + ',' + iz; if (U.emp.has(key)) return U.emp.get(key);
+  U.emp.set(key, null);
+  const r = RNG(hash32(U.seed, 'e', key)), x = (ix + r.f()) * EMPC, y = (iy + r.f()) * EMPC, z = (iz + r.f()) * EMPC;
+  const rg = gatedDensity(posInfo(x, y, z).rho); let E = null;
+  if (rg > 3e-5 && r.chance(U.empP)) {
+    const count = Math.round(Math.exp(r.range(Math.log(15), Math.log(500)))), reach = Math.min(EMPC, Math.cbrt(3 * count / (4 * Math.PI * rg)));
+    const cap = nearestNode(x, y, z, 2, n => !n.rogue);
+    if (cap && reach > 6 && !U.pinned.some(P => dist3(P, cap) < P.reach + 4)) E = makeEmpire('E' + key, cap, reach, pickSpecies(cap, r), r);
+  }
+  U.emp.set(key, E); return E;
+}
+// Which empire claims a system, if any: the nearest relative to each empire's reach.
+function claimOf(a) {
+  let best = null, bv = 1;
+  const consider = E => { if (!E) return; const d = dist3(a, E), v = E.cap === a.id ? -1 : d / E.reach * (E.pinned ? 0.85 : 1); if ((d < E.reach || v < 0) && v < bv) { bv = v; best = E; } };
+  U.pinned.forEach(consider);
+  const ix = Math.floor(a.x / EMPC), iy = Math.floor(a.y / EMPC), iz = Math.floor(a.z / EMPC);
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) consider(empCell(ix + dx, iy + dy, iz + dz));
+  return best;
+}
+// Small alliances of a few neighbouring independent systems.
+function allyCell(ix, iy, iz) {
+  const key = ix + ',' + iy + ',' + iz; if (U.ally.has(key)) return U.ally.get(key);
+  const r = RNG(hash32(U.seed, 'a', key)), x = (ix + r.f()) * ALC, y = (iy + r.f()) * ALC, z = (iz + r.f()) * ALC;
+  const rg = gatedDensity(posInfo(x, y, z).rho); let A = null;
+  if (rg > 3e-5 && r.chance(0.55)) {
+    const reach = Math.min(ALC * 0.9, Math.cbrt(3 * r.int(2, 5) / (4 * Math.PI * rg))), hub = nearestNode(x, y, z, 1, n => !n.rogue);
+    if (hub) A = regOrg({ id: 'A' + key, kind: 'alliance', name: r.pick(['%S Accord', '%S Mutual Pact', 'Cooperative of %S', '%S Concordance']).replace('%S', sysName(hub)), x: hub.x, y: hub.y, z: hub.z, reach, sp: null, ...rollAlign(r, 1.3, 0.5), color: hslHex(r.int(0, 359), 50, 65), size: 'cluster', desc: 'Neighbouring system governments that share patrols, tariffs and news.' });
+  }
+  U.ally.set(key, A); return A;
+}
+function allianceOf(a) {
+  let best = null, bd = Infinity;
+  const ix = Math.floor(a.x / ALC), iy = Math.floor(a.y / ALC), iz = Math.floor(a.z / ALC);
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const A = allyCell(ix + dx, iy + dy, iz + dz); if (A) { const d = dist3(a, A); if (d < A.reach && d < bd) { bd = d; best = A; } } }
+  return best;
+}
+// Organisations spanning a handful of systems: raider clans, trade leagues, mercenaries...
+const RGKIND = {
+  clan: { w: 1, names: ['the %A Wake', '%A Lantern Clan', 'Sons of %N', '%N Reavers', 'the %A Fang'], al: [['C', 'E'], ['N', 'E'], ['C', 'E']] },
+  smugglers: { w: 0.5, names: ['the %A Hand', '%N Runners', 'the Quiet %N Trade'], al: [['C', 'N'], ['N', 'E']] },
+  league: { w: 0.7, names: ['%N Trade League', '%N Mercantile', 'Guild of %N Haulers'], al: [['L', 'N'], ['N', 'N'], ['N', 'G']] },
+  mercs: { w: 0.4, names: ['%N Free Company', 'the %A Blades', '%N Lances'], al: [['N', 'N'], ['L', 'N'], ['N', 'E']] },
+  pilgrims: { w: 0.3, names: ['Pilgrims of the %A Gate', 'Order of %N', 'the %A Procession'], al: [['L', 'G'], ['N', 'G'], ['C', 'G']] },
+  guild: { w: 0.3, names: ['%N Wayfinders', '%A Cartographers', 'Society of %N Surveyors'], al: [['N', 'G'], ['C', 'G']] }
+};
+function rgnCell(ix, iy, iz) {
+  const key = ix + ',' + iy + ',' + iz; if (U.rgn.has(key)) return U.rgn.get(key);
+  U.rgn.set(key, []);
+  const r = RNG(hash32(U.seed, 'r', key)), out = [], L = U.lawless;
+  const w = Object.fromEntries(Object.entries(RGKIND).map(([k, v]) => [k, v.w * (k === 'clan' || k === 'smugglers' ? L : 1)]));
+  for (let i = r.chance(0.55) ? r.int(1, 2) : 0; i > 0; i--) {
+    const x = (ix + r.f()) * RGC, y = (iy + r.f()) * RGC, z = (iz + r.f()) * RGC, rg = gatedDensity(posInfo(x, y, z).rho);
+    if (rg < 3e-5) continue;
+    const kind = r.wpick(w), K = RGKIND[kind], [law, moral] = r.pick(K.al), home = nearestNode(x, y, z, 2);
+    if (!home) continue;
+    const reach = Math.min(RGC, Math.cbrt(3 * r.int(3, 12) / (4 * Math.PI * rg)));
+    out.push(regOrg({ id: `R${key}:${out.length}`, kind, name: r.pick(K.names).replace('%A', r.pick(ADJ)).replace('%N', genName(r)), law, moral, sp: pickSpecies(home, r), x: home.x, y: home.y, z: home.z, reach, home: home.id, size: 'regional', color: kind === 'clan' ? '#ff5b4f' : hslHex(r.int(0, 359), 45, 65), desc: `${ORGKIND[kind]} working ${reach > 20 ? 'a dozen or so' : 'a few'} systems around ${sysName(home)}.` }));
+  }
+  U.rgn.set(key, out); return out;
+}
+function orgsAt(a) {
+  const out = [], ix = Math.floor(a.x / RGC), iy = Math.floor(a.y / RGC), iz = Math.floor(a.z / RGC);
+  for (const P of U.pinned) if (P.kind !== 'empire' && dist3(a, P) < P.reach) out.push(P);
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (const o of rgnCell(ix + dx, iy + dy, iz + dz)) if (dist3(a, o) < o.reach) out.push(o);
+  return out;
+}
+
+// ---------- start and the hand-written empires ----------
+function findStart(r) {
+  const g = U.gal, R = g.R, ok = n => !n.rogue && ['F', 'G', 'K', 'M'].includes(starOf(n).cls);
+  const pts = sampleGalaxy(g, 60, r);
+  let best = null, bestN = -1;
+  for (let t = 0; t < 30; t++) {
+    let p;
+    if (t < 20 && g.cfg.type !== 'elliptical' && g.cfg.type !== 'irregular') { const a = r.range(0, TAU), rad = R * r.range(0.3, 0.55); p = [Math.cos(a) * rad, Math.sin(a) * rad, 0]; }
+    else if (t < 20 && g.cfg.type === 'elliptical') { const a = r.range(0, TAU), rad = R * r.range(0.12, 0.3); p = [Math.cos(a) * rad, Math.sin(a) * rad, r.range(-0.1, 0.1) * R]; }
+    else { const q = r.pick(pts); p = [q.x, q.y, q.z]; }
+    const n = nearestNode(p[0], p[1], p[2], 4, ok); if (!n) continue;
+    const reach = bfs(n.id, 5).size;
+    if (reach > bestN) { bestN = reach; best = n; }
+    if (reach >= 40) break;
+  }
+  for (let t = 0; !best && t < 200; t++) { const q = r.pick(pts); best = nearestNode(q.x, q.y, q.z, 6, n => !n.rogue); }
+  if (!best) throw new Error('galaxy too sparse to start in');
+  return best;
+}
+function pinEmpires(r) {
+  const s0 = stub(U.start), rg0 = Math.max(gatedDensity(info(s0).rho), 2e-4), reachFor = n => Math.min(EMPC, Math.cbrt(3 * n / (4 * Math.PI * rg0)));
+  const flat = U.gal.cfg.type !== 'elliptical', taken = new Set([s0.id]), near = bfs(U.start, 9, 1200);
+  const pin = (sp, cap) => { const E = makeEmpire(sp, cap, reachFor(AUTH[sp].n), sp, r, AUTH[sp]); U.pinned.push(E); U.homes[sp] = cap.id; taken.add(cap.id); };
+  pin('human', s0);
+  const hr = reachFor(AUTH.human.n), others = EMPIRES.filter(k => k !== 'human');
+  let ang = r.range(0, TAU);
+  for (const sp of others) {
+    ang += TAU / others.length * r.range(0.75, 1.25);
+    const d = hr * 0.8 + reachFor(AUTH[sp].n) * 0.85 + r.range(1, 6), z = (flat ? r.range(-0.12, 0.12) : r.range(-0.5, 0.5)) * d;
+    const x = s0.x + Math.cos(ang) * d, y = s0.y + Math.sin(ang) * d;
+    const cap = nearestNode(x, y, s0.z + z, 3, n => !n.rogue && !taken.has(n.id) && near.has(n.id)) || nearestNode(x, y, s0.z + z, 5, n => !n.rogue && !taken.has(n.id));
+    if (cap) pin(sp, cap);
+  }
+  // the Ashen Wake: a raider clan that works the space just outside human territory
+  const a = r.range(0, TAU), d = hr * 1.1, den = nearestNode(s0.x + Math.cos(a) * d, s0.y + Math.sin(a) * d, s0.z, 3, n => !taken.has(n.id) && !n.rogue);
+  if (den) U.pinned.push(regOrg({ id: 'wake', kind: 'clan', name: 'the Ashen Wake', law: 'C', moral: 'E', sp: 'human', x: den.x, y: den.y, z: den.z, reach: hr * 0.9, home: den.id, size: 'regional', color: '#ff5b4f', desc: SP.raider.desc }));
+  else regOrg({ id: 'wake', kind: 'clan', name: 'the Ashen Wake', law: 'C', moral: 'E', sp: 'human', x: 0, y: 0, z: 0, reach: 0, size: 'regional', color: '#ff5b4f', desc: SP.raider.desc });
+  regOrg({ id: 'fauna', kind: 'fauna', name: 'Void fauna', law: 'N', moral: 'N', sp: 'fauna', color: SP.fauna.color, size: 'lone', desc: SP.fauna.desc });
+}
+
+// ---------- system politics (cheap: no planets needed) ----------
+// status: core (empire capital), settled, colony (newly settled), claimed (held but
+// uninhabited), abandoned, primitive (pre-spaceflight natives), outpost (rogue planet
+// hideaway) or wild (nobody).
+function politics(a) {
+  if (a.pol) return a.pol;
+  const r = RNG(hash32(a.seed, 'pol')), st = starOf(a), feh = fehOf(a);
+  const civP = U.civP * (st ? STARHAB[st.cls] : 0.4) * (feh < -0.8 ? 0.65 : feh < -0.4 ? 0.85 : 1);
+  const pol = { status: 'wild', owner: null, govs: [], ally: null, civAge: clamp(U.gal.A.civAge + r.range(-0.3, 0.3), 0, 1) };
+  const E = claimOf(a);
+  if (E) {
+    if (E.cap === a.id) pol.status = 'core';
+    else if (a.rogue) pol.status = r.chance(0.25) ? 'claimed' : 'wild';
+    else pol.status = r.wpick({ settled: 62 * civP, colony: 8 + 16 * (1 - E.age), claimed: 12, abandoned: 3 + 12 * E.age * U.gal.A.oldMul });
+    if (pol.status !== 'wild') { pol.owner = E.id; pol.govs = [E.id]; }
+    pol.civAge = E.age;
+  } else if (a.rogue) pol.status = r.chance(0.05 + 0.12 * U.lawless) ? 'outpost' : 'wild';
+  else if (r.chance(civP)) {
+    pol.status = 'settled';
+    const n = r.chance(0.08 + 0.5 * (1 - pol.civAge)) ? +r.wpick({ 2: 5, 3: 2, 4: 1 }) : 1, al = allianceOf(a), base = pickSpecies(a, r), names = new Set();
+    for (let i = 0; i < n; i++) {
+      const sp = i === 0 || r.chance(0.45) ? base : pickSpecies(a, r), ag = rollAlign(r);
+      let name = r.pick(GOVNAMES[ag.law + ag.moral]).replace('%S', sysName(a)); if (names.has(name)) name = `${SP[sp].name} ${name}`; names.add(name);
+      pol.govs.push(regOrg({ id: 'g:' + a.id + (i ? ':' + i : ''), kind: 'govt', name, sp, ...ag, home: a.id, ally: al ? al.id : null, size: 'local', color: orgColorFor(r, n === 1 ? sp : null), desc: n > 1 ? `One of ${n} rival governments sharing the ${sysName(a)} system.` : `The government of the ${sysName(a)} system.` }).id);
+    }
+    pol.owner = pol.govs[0]; pol.ally = al ? al.id : null;
+  } else pol.status = r.wpick({ wild: 4, abandoned: 2 + 3 * U.gal.A.oldMul, primitive: 3 });
+  return (a.pol = pol);
+}
+const polOf = id => politics(stub(id));
+// Systems within maxH jumps of the captain (or the start), nearest first.
+const nearSystems = (maxH = 8, capN = 300, from = G ? G.sys : U.start) => region(from, maxH, capN).map(SYS);
+const INHABITED = ['core', 'settled', 'colony'];
+
+// ---------- full systems ----------
+function SYS(id) {
+  let s = U.sys.get(id); if (s) return s;
+  s = genSystem(stub(id));
+  if (U.sys.size > 4000) { for (const k of U.sys.keys()) { if (k !== G?.sys) { U.sys.delete(k); break; } } }
+  U.sys.set(id, s); return s;
+}
+function genSystem(a) {
+  const r = RNG(a.seed), inf = info(a), pol = politics(a);
+  const s = {
+    id: a.id, x: a.x, y: a.y, z: a.z, rogue: a.rogue, cls: a.cls, rho: inf.rho, name: sysName(a), star: starOf(a), feh: fehOf(a),
+    locs: [], belts: [], status: pol.status, owner: pol.owner, govs: pol.govs.slice(), ally: pol.ally, civAge: pol.civAge, capital: pol.status === 'core', peoples: [], orgs: []
+  };
+  s.nebName = inf.neb ? inf.neb.n.n : null;
+  s.neb = inf.neb ? hslHex(inf.neb.n.hue, 60, 12 + 8 * inf.neb.f01) : hslHex(r.int(180, 330), 55, r.int(8, 14));
+  genBodies(s, r);
+  computePeoples(s, r);
+  s.orgs = orgsAt(a).map(o => o.id);
+  s.clan = s.orgs.find(id => ORG(id).kind === 'clan') || null;
+  makeLocals(s, r);
+  const own = s.owner ? ORG(s.owner) : null;
+  let pir = { wild: r.range(0.3, 0.7), abandoned: r.range(0.35, 0.7), primitive: r.range(0.2, 0.5), claimed: r.range(0.2, 0.45), colony: r.range(0.12, 0.3), settled: r.range(0.06, 0.25), core: 0.05, outpost: r.range(0.3, 0.6) }[s.status];
+  if (own) pir *= own.law === 'L' ? 0.6 : own.law === 'C' ? 1.5 : 1;
+  if (s.clan) pir += 0.2;
+  s.pirate = own && own.sp === 'quiet' ? 0.05 : clamp(pir * U.lawless, 0, 0.95);
+  s.den = !!(s.clan && ORG(s.clan).home === s.id); if (s.den) s.pirate = 1;
+  s.fauna = INHABITED.includes(s.status) ? r.range(0, 0.2) : r.range(0.2, 0.9);
+  populate(s, r);
+  placeGates(s);
+  s.locs.forEach((l, i) => { l.id = s.id + ':' + i; l.sys = s.id; l.idx = i; });
+  return s;
+}
+
+// Planets: zones scale with the star's luminosity; metallicity sets how many form.
 function genBodies(s, r) {
-  let orbit = 1300 + r.range(0, 500) + s.star.r;
-  const np = r.int(2, 7);
-  for (let i = 0; i < np && orbit < 7600; i++) {
-    const zone = orbit < 2700 ? 0 : orbit < 5000 ? 1 : 2;
-    const kind = r.pick([['volcanic', 'barren', 'toxic', 'desert', 'barren'], ['temperate', 'ocean', 'desert', 'toxic', 'barren', 'temperate', 'ocean'], ['gas', 'icegiant', 'frozen', 'barren', 'gas', 'frozen']][zone]);
+  if (s.rogue) {
+    const kind = r.pick(['frozen', 'frozen', 'barren', 'icegiant']), giant = kind === 'icegiant';
+    const p = { type: 'planet', kind, rogue: true, name: s.name, radius: giant ? r.range(150, 210) : r.range(60, 110), fixed: { x: 0, y: 0 }, ring: giant && r.chance(0.4), hazard: PK[kind].hz, seed: r.int(1, 1e9), tilt: r.range(0, TAU) };
+    s.locs.push(p);
+    for (let j = 0; j < (giant ? r.int(1, 3) : r.int(0, 1)); j++) { const mk = r.pick(['barren', 'frozen']); s.locs.push({ type: 'planet', moon: true, kind: mk, name: `${s.name}-${'abc'[j]}`, radius: r.range(16, 30), orbit: { p: 0, r: p.radius + 120 + j * 90, a0: r.range(0, TAU), w: r.range(0.6, 1.2) }, hazard: PK[mk].hz, seed: r.int(1, 1e9) }); }
+    if (r.chance(0.3)) s.belts.push({ r: 2600, a0: r.range(0, TAU), n: r.int(1, 3), rich: r.range(0, 1) });
+    return;
+  }
+  const st = s.star, hzc = clamp(2.2 + 1.2 * Math.log10(Math.max(st.L, 1e-4)), 1.2, 6.5) * AU, metal = clamp(1 + s.feh * 1.4, 0.2, 1.6);
+  const dead = st.cls === 'WD' || st.cls === 'NS', cold = st.cls === 'BD';
+  let orbit = st.r + 1100 + r.range(0, 500) + (st.cls === 'RG' ? 900 : 0);
+  const np = clamp(r.int(st.pl[0], st.pl[1]) + Math.round(s.feh * 2.5), 0, 9);
+  for (let i = 0; i < np && orbit < 9800; i++) {
+    const t = orbit / hzc, zone = cold ? 2 : t < 0.65 ? 0 : t < 1.6 ? 1 : 2;
+    const pool = dead ? ['barren', 'barren', 'frozen', 'toxic'] : [['volcanic', 'barren', 'toxic', 'desert', 'barren'], ['temperate', 'ocean', 'desert', 'toxic', 'barren', 'temperate', 'ocean'], ['gas', 'icegiant', 'frozen', 'barren', 'gas', 'frozen']][zone];
+    let kind = r.pick(pool);
+    if ((kind === 'gas' || kind === 'icegiant') && !r.chance(clamp(metal, 0.15, 1))) kind = 'frozen';
     const giant = kind === 'gas' || kind === 'icegiant';
     const p = {
       type: 'planet', kind, name: `${s.name} ${ROMAN[i]}`, radius: giant ? r.range(150, 240) : r.range(50, 105),
@@ -133,10 +308,49 @@ function genBodies(s, r) {
       const mk = r.pick(['barren', 'barren', 'frozen', 'volcanic', 'toxic']);
       s.locs.push({ type: 'planet', moon: true, kind: mk, name: `${p.name}-${'abc'[j]}`, radius: r.range(16, 30), orbit: { p: pi, r: p.radius + 110 + j * 85, a0: r.range(0, TAU), w: r.range(0.6, 1.2) * (r.chance(0.5) ? 1 : -1) }, hazard: PK[mk].hz, seed: r.int(1, 1e9) });
     }
-    if (r.chance(0.3) && s.belts.length < 2) { s.belts.push({ r: orbit + 600, a0: r.range(0, TAU), n: r.int(2, 4), rich: r.range(0, 1) }); orbit += 600; }
+    if (r.chance(0.3 * metal) && s.belts.length < 2) { s.belts.push({ r: orbit + 600, a0: r.range(0, TAU), n: r.int(2, 4), rich: clamp(r.range(0, 1) * metal, 0, 1) }); orbit += 600; }
     orbit += r.range(800, 1300);
   }
-  if (!s.belts.length && r.chance(0.75)) s.belts.push({ r: Math.min(orbit, 7200), a0: r.range(0, TAU), n: r.int(2, 4), rich: r.range(0, 1) });
+  if (!s.belts.length && r.chance(0.75 * Math.min(1, metal))) s.belts.push({ r: Math.min(orbit, 7200), a0: r.range(0, TAU), n: r.int(2, 4), rich: clamp(r.range(0, 1) * metal, 0, 1) });
+}
+
+// Who lives here: natives that evolved on these worlds, the government's people,
+// settlers, conquerors and peaceful migrants.
+const ORIGIN = { natives: 'evolved here', settlers: 'settled here', migrants: 'migrated here peacefully', conquerors: 'arrived as conquerors', subjugated: 'natives, under conquest', refugees: 'arrived as refugees', citizens: 'natives, joined peacefully' };
+function computePeoples(s, r) {
+  if (!INHABITED.includes(s.status)) return;
+  const kinds = new Set(s.locs.filter(l => l.type === 'planet').map(l => l.kind)), gov = ORG(s.owner), D = gov.sp, a = stub(s.id);
+  const nativeFit = k => SP[k].home.some(h => kinds.has(h));
+  const native = kinds.size && r.chance(0.75) ? pickSpecies(a, r, nativeFit) : null, out = [];
+  if (D === 'quiet') { s.peoples = [{ sp: 'quiet', share: 1, origin: 'settlers' }]; return; }
+  if (native && native !== D && nativeFit(native)) {
+    const conquered = gov.kind === 'empire' && (gov.moral === 'E' || (gov.law === 'L' && r.chance(0.3)));
+    out.push({ sp: D, share: r.range(0.3, 0.7), origin: conquered ? 'conquerors' : gov.kind === 'empire' ? 'settlers' : 'migrants' });
+    out.push({ sp: native, share: r.range(0.2, 0.6), origin: conquered ? 'subjugated' : gov.kind === 'empire' ? 'citizens' : 'natives' });
+  } else out.push({ sp: D, share: 1, origin: native === D || (nativeFit(D) && gov.kind === 'govt' && r.chance(0.7)) ? 'natives' : 'settlers' });
+  for (const g of s.govs.slice(1)) { const sp = ORG(g).sp; if (!out.some(p => p.sp === sp)) out.push({ sp, share: r.range(0.2, 0.5), origin: r.pick(['migrants', 'settlers', 'conquerors']) }); }
+  for (let i = r.int(0, 2) + (s.capital ? 1 : 0); i > 0; i--) { const sp = pickSpecies(a, r); if (!out.some(p => p.sp === sp) && sp !== 'quiet') out.push({ sp, share: r.range(0.03, 0.15), origin: r.pick(['migrants', 'migrants', 'refugees']) }); }
+  const t = out.reduce((x, p) => x + p.share, 0); out.forEach(p => p.share /= t);
+  s.peoples = out.sort((p, q) => q.share - p.share);
+}
+// A world's own mix: can have two co-dominant species.
+function planetPops(res, r) {
+  const out = res.map(p => ({ sp: p.sp, origin: p.origin, share: p.share * r.range(0.5, 1.5) }));
+  if (out.length >= 2 && r.chance(0.4)) { out[0].share = r.range(0.42, 0.5); out[1].share = r.range(0.36, 0.48); }
+  const t = out.reduce((x, p) => x + p.share, 0); out.forEach(p => p.share /= t);
+  return out.sort((p, q) => q.share - p.share);
+}
+function makeLocals(s, r) {
+  const mk = (kind, size, name, law, moral, sp, beat) => { const id = `l:${s.id}:${s.orgs.length}`; regOrg({ id, kind, size, name, law, moral, sp, home: s.id, beat, color: kind === 'pirate' ? '#ff7a5c' : hslHex(r.int(0, 359), 35, 70), desc: `${ORGKIND[kind]}: ${ORGSIZE[size].toLowerCase()} (${s.name}).` }); s.orgs.push(id); return id; };
+  const sp = () => s.peoples.length ? r.pick(s.peoples).sp : pickSpecies(stub(s.id), r);
+  const beat = () => { const ps = s.locs.filter(l => l.type === 'planet' && !l.moon); return ps.length && r.chance(0.6) ? r.pick(ps).name : s.belts.length ? 'the belt' : 'the outer system'; };
+  const inh = INHABITED.includes(s.status);
+  if (inh && s.peoples[0].sp === 'quiet') return;
+  if (inh) {
+    const n = r.int(0, 2); for (let i = 0; i < n; i++) { const k = r.pick(['Mining Co-op', 'Haulage', 'Salvage', 'Shipping', 'Couriers']); mk('company', 'local', `${genName(r)} ${k}`, r.pick(['L', 'N', 'N', 'C']), r.pick(['G', 'N', 'N', 'E']), sp()); }
+    if (r.chance(0.6)) { const who = sp(), b = beat(); mk('lone', 'lone', `${SP[who].crewNames.length ? r.pick(SP[who].crewNames) : 'Captain ' + genName(r)}, trading around ${b}`, r.pick(['N', 'C']), r.pick(['G', 'N', 'N']), who, b); }
+  } else if (r.chance(0.4)) { const b = beat(); mk('lone', 'lone', `Prospector ${genName(r)} of ${b}`, 'C', r.pick(['G', 'N']), 'free', b); }
+  if (!s.clan && r.chance(0.3 * U.lawless)) { const b = beat(); mk('pirate', 'lone', `the ${r.pick(ADJ)} ${r.pick(['Kite', 'Jackal', 'Knife', 'Debt', 'Moth'])}`, 'C', r.pick(['E', 'E', 'N']), sp(), b); }
 }
 
 function stationName(sp, r, base) {
@@ -150,94 +364,154 @@ function stationName(sp, r, base) {
     free: [`Freeport ${n}`, `${n}'s Rest`, `Rusty ${n}`, `${n} Freehold`],
     quiet: [`Node ${r.int(10, 999)}`]
   };
-  return r.pick(T[sp] || T.free);
+  return r.pick(T[sp] || [`${n} Station`, `${n} Hold`, `${n} Haven`, `${n} Spire`, `${n} Exchange`, `${n} Roost`]);
 }
-
-function mkSettle(loc, sp, r, type, econ, opt = {}) {
-  loc.settle = true; loc.stype = type; loc.owner = sp;
+function mkSettle(loc, org, sp, r, type, econ, opt = {}) {
+  loc.settle = true; loc.stype = type; loc.owner = org; loc.sp = sp;
   loc.sname = opt.name || stationName(sp, r);
   loc.pop = opt.pop || Math.round(r.range(0.02, 4) * (type === 'oneill' ? 8 : type === 'city' ? 20 : 1) * 1e5);
   loc.econ = econ;
   loc.hazard = opt.hazard != null ? opt.hazard : SP[sp].hab;
   loc.yard = !!opt.yard; loc.outfit = !!opt.outfit;
-  loc.dock = sp !== 'quiet';
+  loc.dock = !SP[sp].nodock;
+  if (opt.pops) loc.pops = opt.pops;
 }
-
-function populate(s, r, adj) {
-  const sp = s.owner;
-  const planets = s.locs.filter(l => l.type === 'planet');
-  const addStation = (sp, type, econ, opt = {}) => {
+const govFor = (s, sp, r) => { const g = s.govs.filter(id => ORG(id).sp === sp); return g.length ? r.pick(g) : s.govs.length ? r.pick(s.govs) : s.owner; };
+const pickPeople = (s, r) => s.peoples.length ? r.wpick(Object.fromEntries(s.peoples.filter(p => !SP[p.sp].nodock).map(p => [p.sp, p.share]).concat([[s.peoples[0].sp, 0.001]]))) : 'free';
+function populate(s, r) {
+  const st = s.status, planets = s.locs.filter(l => l.type === 'planet');
+  const add = (org, sp, type, econ, opt = {}) => {
     const host = opt.host != null ? opt.host : (planets.length ? s.locs.indexOf(r.pick(planets)) : -1);
     const hr = host >= 0 ? s.locs[host].radius : 0;
     const l = {
       type, radius: type === 'oneill' ? 70 : type === 'carrier' ? 90 : type === 'outpost' ? 40 : 34, seed: r.int(1, 1e9),
       orbit: host >= 0 && type !== 'carrier' ? { p: host, r: hr + r.range(140, 240), a0: r.range(0, TAU), w: r.range(0.5, 0.9) * (r.chance(0.5) ? 1 : -1) } : { p: -1, r: opt.orbitR || r.range(2200, 6500), a0: r.range(0, TAU), w: type === 'carrier' ? 0.12 : 0.05 }
     };
-    mkSettle(l, sp, r, type, econ, opt); l.name = l.sname; s.locs.push(l); return l;
+    mkSettle(l, org, sp, r, type, econ, opt); l.name = l.sname; s.locs.push(l); return l;
   };
-  if (sp && sp !== 'quiet' && sp !== 'free') {
-    let n = 0;
-    for (const p of planets) {
-      if (SP[sp].home.includes(p.kind) && (p.moon ? r.chance(0.3) : r.chance(0.85))) {
-        const econ = { temperate: 'agri', ocean: 'agri', desert: r.pick(['industrial', 'mining']), frozen: r.pick(['mining', 'research']), volcanic: r.pick(['industrial', 'refinery']), gas: r.pick(['luxury', 'refinery', 'agri']), icegiant: 'research' }[p.kind] || 'frontier';
-        mkSettle(p, sp, r, p.moon ? 'colony' : sp === 'oru' ? 'reef' : 'city', econ, { name: stationName(sp, r, p.name.split(' ')[0]), outfit: s.capital && n === 0, yard: s.capital && n === 0 });
-        n++;
-      } else if (p.moon && (sp === 'human' || sp === 'kesh') && r.chance(0.35)) {
-        mkSettle(p, sp, r, 'colony', r.pick(['mining', 'research', 'refinery']), { name: stationName(sp, r), hazard: SP[sp].hab });
-        n++;
+  const mix = () => s.peoples.slice(0, 3);
+  if (INHABITED.includes(st)) {
+    const colony = st === 'colony', D = s.peoples[0].sp;
+    if (D === 'quiet') { for (let i = 0; i < r.int(1, 3); i++) add(s.owner, 'quiet', 'node', 'hightech', { name: `Node ${r.int(10, 999)}` }); }
+    else {
+      let n = 0;
+      for (const p of planets) {
+        const res = s.peoples.filter(q => SP[q.sp].home.includes(p.kind));
+        if (res.length && (p.moon ? r.chance(0.3) : r.chance(colony ? 0.4 : 0.85))) {
+          const pops = planetPops(res, r), sp = pops[0].sp;
+          const econ = { temperate: 'agri', ocean: 'agri', desert: r.pick(['industrial', 'mining']), frozen: r.pick(['mining', 'research']), volcanic: r.pick(['industrial', 'refinery']), gas: r.pick(['luxury', 'refinery', 'agri']), icegiant: 'research', toxic: r.pick(['research', 'refinery']), barren: 'mining' }[p.kind] || 'frontier';
+          mkSettle(p, govFor(s, sp, r), sp, r, p.moon ? 'colony' : SP[sp].reef ? 'reef' : 'city', econ, { name: stationName(sp, r, p.name.split(' ')[0]), outfit: s.capital && n === 0, yard: s.capital && n === 0, pop: colony ? r.int(800, 60000) : null, pops });
+          n++;
+        } else if (p.moon && !colony && ['human', 'kesh'].concat(SP[D].gen && ['synthetic', 'mammal', 'saurian'].includes(SP[D].arch) ? [D] : []).includes(D) && r.chance(0.35)) {
+          mkSettle(p, govFor(s, D, r), D, r, 'colony', r.pick(['mining', 'research', 'refinery']), { name: stationName(D, r) });
+          n++;
+        }
       }
+      const ns = colony ? r.int(0, 1) : r.int(1, 2) + (s.capital ? 1 : 0);
+      for (let i = 0; i < ns; i++) { const sp = pickPeople(s, r); add(govFor(s, sp, r), sp, 'station', r.pick(['industrial', 'hightech', 'research', 'refinery', 'luxury']), { outfit: r.chance(0.6) || s.capital, yard: s.capital || r.chance(0.25), pops: mix() }); }
+      if (s.capital) {
+        const o = s.owner;
+        if (D === 'human') add(o, D, 'oneill', 'luxury', { yard: true, outfit: true, name: `${genName(r)} Cylinder`, host: -1, orbitR: r.range(3000, 5000), pop: 9e6 });
+        else if (D === 'thalm') add(o, D, 'oneill', 'hightech', { yard: true, outfit: true, name: `Great Choir-Cylinder ${s.name}`, host: -1, orbitR: 4200, pop: 6e6 });
+        else if (D === 'kesh') add(o, D, 'carrier', 'industrial', { yard: true, outfit: true, name: `Brood-Carrier ${genName(r)}`, orbitR: 5200 });
+        else if (D === 'oru') add(o, D, 'carrier', 'luxury', { yard: true, outfit: true, name: `The Great Drift`, orbitR: 4600 });
+        else if (D !== 'vashti') add(o, D, r.chance(0.5) ? 'oneill' : 'carrier', r.pick(['luxury', 'hightech']), { yard: true, outfit: true, name: `${genName(r)} ${r.pick(['Ark', 'Cylinder', 'Throne-Ship'])}`, host: -1, orbitR: r.range(3000, 5200), pop: 4e6 });
+      } else if (!colony && r.chance(0.3) && D !== 'vashti') {
+        const sp = pickPeople(s, r); add(govFor(s, sp, r), sp, 'carrier', r.pick(['luxury', 'industrial', 'frontier']), { name: `${r.pick(['Gen-ship', 'Wanderer', 'Ark'])} ${genName(r)}`, orbitR: r.range(3000, 6500), outfit: true });
+      }
+      if (SP[D].hab > 0 && !colony && (s.capital || r.chance(0.4))) add(s.owner, D, 'concourse', s.capital ? 'hightech' : 'frontier', { hazard: 0, outfit: true, yard: s.capital, name: `${s.name} ${s.capital ? 'Visitor' : 'Trade'} Concourse` });
+      for (const b of s.belts) if (r.chance(colony ? 0.3 : 0.55)) { const sp = pickPeople(s, r); addOutpost(s, r, b, govFor(s, sp, r), sp); }
+      if (!s.locs.some(l => l.settle && l.dock)) add(s.owner, D, 'station', 'frontier', { outfit: true, name: `${s.name} ${colony ? 'Colony Hub' : 'Station'}`, pops: mix() });
     }
-    const ns = r.int(1, 2) + (s.capital ? 1 : 0);
-    for (let i = 0; i < ns; i++) addStation(sp, 'station', r.pick(['industrial', 'hightech', 'research', 'refinery', 'luxury']), { outfit: r.chance(0.6) || s.capital, yard: s.capital || r.chance(0.25) });
-    if (s.capital) {
-      if (sp === 'human') addStation(sp, 'oneill', 'luxury', { yard: true, outfit: true, name: `${genName(r)} Cylinder`, host: -1, orbitR: r.range(3000, 5000), pop: 9e6 });
-      if (sp === 'thalm') addStation(sp, 'oneill', 'hightech', { yard: true, outfit: true, name: `Great Choir-Cylinder ${s.name}`, host: -1, orbitR: 4200, pop: 6e6 });
-      if (sp === 'kesh') addStation(sp, 'carrier', 'industrial', { yard: true, outfit: true, name: `Brood-Carrier ${genName(r)}`, orbitR: 5200 });
-      if (sp === 'oru') addStation(sp, 'carrier', 'luxury', { yard: true, outfit: true, name: `The Great Drift`, orbitR: 4600 });
-      if (sp !== 'human') addStation(sp, 'concourse', 'hightech', { hazard: 0, outfit: true, yard: true, name: `${s.name} Visitor Concourse` });
-    } else if (r.chance(0.3) && sp !== 'vashti') {
-      addStation(sp, 'carrier', r.pick(['luxury', 'industrial', 'frontier']), { name: `${r.pick(['Gen-ship', 'Wanderer', 'Ark'])} ${genName(r)}`, orbitR: r.range(3000, 6500), outfit: true });
-    }
-    if (sp !== 'human' && !s.capital && r.chance(0.35)) addStation(sp, 'concourse', 'frontier', { hazard: 0, name: `${s.name} Trade Concourse` });
-    for (const b of s.belts) if (r.chance(0.55)) addOutpost(s, r, b, sp);
-  } else if (sp === 'quiet') {
-    for (let i = 0; i < r.int(1, 3); i++) addStation('quiet', 'node', 'hightech', { name: `Node ${r.int(10, 999)}` });
-  } else if (sp === 'free') {
-    addStation('free', 'station', r.pick(['luxury', 'frontier']), { yard: true, outfit: true, name: `Freeport ${s.name}` });
-    if (s.belts.length) addOutpost(s, r, s.belts[0], 'free');
-    if (r.chance(0.5)) addStation('free', 'carrier', 'frontier', { name: `${genName(r)}'s Floating Market`, outfit: true, orbitR: r.range(3000, 6000) });
-  } else {
-    if (s.belts.length && r.chance(0.3)) addOutpost(s, r, s.belts[0], 'free');
+  } else if (st === 'claimed') {
+    const sp = ORG(s.owner).sp;
+    if (s.belts.length && sp !== 'quiet') addOutpost(s, r, s.belts[0], s.owner, sp, { name: `${s.name} Claim Station`, pop: r.int(20, 400) });
+    else if (sp !== 'quiet') add(s.owner, sp, 'outpost', 'frontier', { name: `${s.name} Claim Beacon`, pop: r.int(10, 200) });
+  } else if (st === 'abandoned') {
+    const was = pickSpecies(stub(s.id), r); s.formerly = was;
+    for (let i = r.int(1, 3); i > 0; i--) s.locs.push({ type: 'derelict', ruin: true, name: `Ruins of ${stationName(was, r)}`, fixed: polar(r.range(2200, 7000), r.range(0, TAU)), radius: 44, seed: r.int(1, 1e9), tier: r.int(2, 3) });
+  } else if (st === 'primitive') {
+    const cands = planets.filter(p => !p.moon && pickable().some(k => SP[k].home.includes(p.kind)));
+    if (cands.length) { const p = r.pick(cands), sp = pickSpecies(stub(s.id), r, k => SP[k].home.includes(p.kind)); p.primitive = { sp, era: r.pick(['stone-age', 'bronze-age', 'iron-age', 'early industrial', 'atomic-age']) }; s.primitive = sp; }
+    else s.status = 'wild';
+  } else if (st === 'outpost' || (st === 'wild' && r.chance(0.3 * U.lawless))) {
+    const o = s.orgs.find(id => ORG(id).kind === 'pirate') || s.orgs.find(id => ORG(id).kind === 'lone') || s.clan;
+    if (o) { const b = s.belts[0]; if (b) addOutpost(s, r, b, o, 'free'); else add(o, 'free', 'outpost', r.pick(['frontier', 'research']), { host: planets.length ? 0 : -1, name: `${genName(r)} ${r.pick(['Hideaway', 'Hermitage', 'Listening Post'])}`, outfit: r.chance(0.5), pop: r.int(20, 900) }); }
   }
-  // derelicts and anomalies, mostly in the empty places
-  if (r.chance(sp ? 0.15 : 0.5)) s.locs.push({ type: 'derelict', name: `Derelict ${r.pick(['hauler', 'gen-ship', 'warship', 'probe', 'liner', 'brood-pod'])}`, fixed: polar(r.range(2500, 7500), r.range(0, TAU)), radius: 40, seed: r.int(1, 1e9), tier: r.int(1, 3) });
-  if (r.chance(sp ? 0.1 : 0.4)) s.locs.push({ type: 'anomaly', name: r.pick(['Gravitic lens', 'Singing void', 'Frozen light', 'Chronal eddy', 'Ghost signal', 'Dark filament']), fixed: polar(r.range(2000, 7800), r.range(0, TAU)), radius: 60, seed: r.int(1, 1e9) });
+  const empty = !INHABITED.includes(s.status);
+  if (r.chance(empty ? 0.45 : 0.15)) s.locs.push({ type: 'derelict', name: `Derelict ${r.pick(['hauler', 'gen-ship', 'warship', 'probe', 'liner', 'brood-pod'])}`, fixed: polar(r.range(2500, 7500), r.range(0, TAU)), radius: 40, seed: r.int(1, 1e9), tier: r.int(1, 3) });
+  if (r.chance(empty ? 0.4 : 0.1) || (s.nebName && r.chance(0.3))) s.locs.push({ type: 'anomaly', name: r.pick(['Gravitic lens', 'Singing void', 'Frozen light', 'Chronal eddy', 'Ghost signal', 'Dark filament']), fixed: polar(r.range(2000, 7800), r.range(0, TAU)), radius: 60, seed: r.int(1, 1e9) });
 }
 function polar(rad, a) { return { x: Math.cos(a) * rad, y: Math.sin(a) * rad }; }
-function addOutpost(s, r, b, sp) {
+function addOutpost(s, r, b, org, sp, opt = {}) {
   const a = b.a0 + r.range(-0.3, 0.3);
   const l = { type: 'outpost', radius: 40, fixed: polar(b.r, a), seed: r.int(1, 1e9) };
-  mkSettle(l, sp, r, 'outpost', r.pick(['mining', 'frontier', 'refinery']), { name: `${genName(r)} ${r.pick(['Rock', 'Dig', 'Claim', 'Hollow'])}`, hazard: Math.min(SP[sp].hab, 1), outfit: r.chance(0.3), pop: r.int(200, 9000) });
+  mkSettle(l, org, sp, r, 'outpost', r.pick(['mining', 'frontier', 'refinery']), { name: opt.name || `${genName(r)} ${r.pick(['Rock', 'Dig', 'Claim', 'Hollow'])}`, hazard: Math.min(SP[sp].hab, 1), outfit: r.chance(0.3), pop: opt.pop || r.int(200, 9000) });
   l.name = l.sname; s.locs.push(l);
 }
+
+// Gates sit a couple of AU or more clear of every gravity well (the star, and the
+// orbits of its planets). In crowded regions links share bigger rings sited farther out.
+function placeGates(s) {
+  const a = stub(s.id), L = nodeLinks(a);
+  const well = s.rogue ? 1.6 * AU : Math.min(11 * AU, 2 * AU * Math.max(1, Math.sqrt(s.star.m)) * (s.cls === 3 ? 1.8 : s.cls === 2 ? 1.3 : 1) + s.star.r);
+  const orbs = s.locs.filter(l => l.type === 'planet' && l.orbit && l.orbit.p < 0).map(l => [l.orbit.r, l.radius > 140 ? 1.1 * AU : 0.55 * AU]);
+  let R0 = well; while (R0 < 16 * AU && !orbs.every(([o, c]) => Math.abs(R0 - o) >= c)) R0 += 100;
+  s.gateR = R0;
+  const items = L.map(e => { const t = stub(e.to); return { e, ang: Math.atan2(t.y - a.y, t.x - a.x) }; }).sort((p, q) => p.ang - q.ang);
+  let groups = [];
+  if (s.cls === 3) groups = items.length ? [items] : [];
+  else if (s.cls === 2) for (let i = 0; i < items.length; i += 3) groups.push(items.slice(i, i + 3));
+  else groups = items.map(x => [x]);
+  const placed = [];
+  groups.forEach((g, gi) => {
+    let ang = Math.atan2(g.reduce((t, x) => t + Math.sin(x.ang), 0), g.reduce((t, x) => t + Math.cos(x.ang), 0)), guard = 0;
+    while (placed.some(p => Math.abs(angNorm(p - ang)) < 0.3) && guard++ < 20) ang += 0.31;
+    placed.push(ang);
+    const name = g.length === 1 && s.cls < 3 ? `${sysName(stub(g[0].e.to))} gate` : s.cls === 3 ? `${s.name} Great Gate` : `${s.name} gate cluster ${'ABCDEFGH'[gi]}`;
+    s.locs.push({ type: 'gate', name, links: g.map(x => x.e.to), fixed: polar(R0, ang), radius: GATECLS[s.cls].size, cls: s.cls });
+  });
+  s.extent = Math.max(R0, ...s.locs.filter(l => l.orbit && l.orbit.p < 0).map(l => l.orbit.r), ...s.belts.map(b => b.r)) + 1400;
+}
+const gateFor = (s, to) => s.locs.find(l => l.type === 'gate' && l.links.includes(to));
+
+// ---------- gate link condition ----------
+// Links are kept safe by the civilisations at either end. Unmaintained links start
+// worse and keep degrading; great gates need the most upkeep.
+function upkeepOf(id) { const p = polOf(id); return { core: 1, settled: 0.95, colony: 0.6, claimed: 0.35, outpost: 0.15 }[p.status] || 0; }
+function linkInfo(key) {
+  const c = U.linkC || (U.linkC = new Map()); let L = c.get(key); if (L) return L;
+  const [a, b] = key.split('|'), e = linkBetween(a, b), r = RNG(hash32(U.seed, 'link', key));
+  let ma = upkeepOf(a), mb = upkeepOf(b); if (e.cls === 3) { ma *= polOf(a).status === 'core' ? 1 : 0.75; mb *= polOf(b).status === 'core' ? 1 : 0.75; }
+  const m = Math.max(ma, mb) * 0.7 + Math.min(ma, mb) * 0.3, up = U.decay;
+  L = { a, b, cls: e.cls, m, base: clamp(0.22 + 0.78 * m + r.range(-0.08, 0.08) - (up - 1) * 0.12, 0.05, 1), decay: m >= 0.9 ? 0 : (1 - m) * 0.0025 * up * (e.cls === 3 ? 1.8 : e.cls === 2 ? 1.3 : 1) };
+  c.set(key, L); return L;
+}
+function linkCond(key, day = G ? G.day : 0) {
+  const L = linkInfo(key), wear = G && G.wear ? G.wear[key] || 0 : 0;
+  return clamp(L.base - L.decay * Math.max(0, day) - wear, 0, 1);
+}
+const condLabel = c => c <= 0.02 ? 'collapsed' : c < 0.3 ? 'failing' : c < 0.55 ? 'unstable' : c < 0.8 ? 'worn' : 'sound';
 
 // ================= positions =================
 function locPos(l, day) {
   if (l.fixed) return l.fixed;
   let cx = 0, cy = 0;
-  if (l.orbit.p >= 0) { const p = locPos(U.sys[l.sys].locs[l.orbit.p], day); cx = p.x; cy = p.y; }
+  if (l.orbit.p >= 0) { const p = locPos(SYS(l.sys).locs[l.orbit.p], day); cx = p.x; cy = p.y; }
   const a = l.orbit.a0 + l.orbit.w * day;
   return { x: cx + Math.cos(a) * l.orbit.r, y: cy + Math.sin(a) * l.orbit.r };
 }
 function locVel(l, day) { const a = locPos(l, day), b = locPos(l, day + 0.01); return { x: (b.x - a.x) / (0.01 * DAY_SEC), y: (b.y - a.y) / (0.01 * DAY_SEC) }; }
-const DAY_SEC = 20; // real seconds per in-game day while flying
 const locName = l => l.settle ? l.sname : l.name;
-const locType = l => l.settle ? LOCT[l.stype] : l.type === 'planet' ? (l.moon ? 'Moon' : PK[l.kind].n) : LOCT[l.type];
-const locById = id => { const [s, i] = id.split(':').map(Number); return U.sys[s].locs[i]; };
-const settlements = sid => U.sys[sid].locs.filter(l => l.settle && l.dock);
+const locType = l => l.settle ? LOCT[l.stype] : l.type === 'planet' ? (l.moon ? 'Moon' : l.rogue ? 'Rogue planet' : PK[l.kind].n) : l.ruin ? LOCT.ruin : l.type === 'gate' ? GATECLS[l.cls].n : LOCT[l.type];
+const locById = id => { const i = id.lastIndexOf(':'); return SYS(id.slice(0, i)).locs[+id.slice(i + 1)]; };
+const settlements = sid => SYS(sid).locs.filter(l => l.settle && l.dock);
+const STATUSN = { core: 'Capital', settled: 'Inhabited', colony: 'New colony', claimed: 'Claimed, uninhabited', abandoned: 'Abandoned', primitive: 'Pre-spaceflight world', outpost: 'Hideaway', wild: 'Unclaimed' };
 
 // ================= news & lightlag =================
-function knows(e, sid) { return G.day >= e.t + U.nd[e.sys][sid] || !!(G.told[sid] && G.told[sid][e.id] != null); }
+// Days news sits in a system before a ship carries it on: short in busy, settled space, long where few ships go.
+function newsWait(sid) { const p = polOf(sid); return p.owner === 'quiet' ? 3 : p.status === 'core' ? 0.5 : p.status === 'settled' ? 1.5 : p.status === 'colony' || p.status === 'outpost' ? 2.5 : 4; }
+function knows(e, sid) { return G.day >= e.t + newsLag(e.sys, sid) || !!(G.told[sid] && G.told[sid][e.id] != null); }
 function learnNews(sid) {
   let n = 0;
   for (const e of G.events) if (!G.known[e.id] && knows(e, sid)) { G.known[e.id] = G.day; n++; }
@@ -251,38 +525,50 @@ function warState(a, b, sid) { // what system sid believes about a vs b
   return st;
 }
 function trueWar(a, b) { let st = false, t = -Infinity; for (const e of G.events) if ((e.type === 'war' || e.type === 'peace') && ((e.a === a && e.b === b) || (e.a === b && e.b === a)) && e.t > t) { t = e.t; st = e.type === 'war'; } return st; }
-
+// News happens in the neighbourhood the captain can reach; the galaxy beyond is too far to matter.
+const NEWS_HOPS = 6;
+function borders(sids) {
+  const out = [];
+  for (const a of sids) {
+    const oa = polOf(a).owner; if (!isPolity(oa)) continue;
+    for (const e of links(a)) { const ob = polOf(e.to).owner; if (isPolity(ob) && ob !== oa && (ORG(oa).sp !== 'quiet' && ORG(ob).sp !== 'quiet' || R.chance(0.2))) out.push([a, e.to, oa, ob]); }
+  }
+  return out;
+}
 function makeEvent(t) {
-  const inhabited = U.sys.filter(s => s.owner && s.owner !== 'quiet' && settlements(s.id).length);
+  const near = region(G.sys, NEWS_HOPS), inhabited = near.filter(id => INHABITED.includes(polOf(id).status) && ORG(polOf(id).owner).sp !== 'quiet' && settlements(id).length);
   let type = R.wpick(Object.fromEntries(Object.entries(EVT).map(([k, v]) => [k, v.w])));
   const e = { id: 'e' + (G.evSeq++), type, t };
   if (type === 'war') {
-    // find two empires sharing a border
-    const borders = [];
-    for (const [a, b] of U.edges) { const oa = U.sys[a].owner, ob = U.sys[b].owner; if (oa && ob && oa !== ob && EMPIRES.includes(oa) && EMPIRES.includes(ob)) borders.push([a, b]); }
-    if (!borders.length) return null;
-    const [a, b] = R.pick(borders);
-    e.a = U.sys[a].owner; e.b = U.sys[b].owner; e.sys = a;
-    if (trueWar(e.a, e.b)) { e.type = 'peace'; e.text = `Treaty signed at ${U.sys[a].name}: the ${SP[e.a].polity} and the ${SP[e.b].polity} have ended their war.`; }
-    else e.text = `Border incident at ${U.sys[a].name}. The ${SP[e.a].polity} and the ${SP[e.b].polity} are at war.`;
+    const bs = borders(near).filter(([, , a, b]) => { const A = ORG(a), B = ORG(b); return R.chance(0.35 + (A.moral === 'E' || B.moral === 'E' ? 0.4 : 0) + (A.law === 'C' || B.law === 'C' ? 0.15 : 0)); });
+    if (!bs.length) return null;
+    const [a, , A, B] = R.pick(bs);
+    e.a = A; e.b = B; e.sys = a;
+    if (trueWar(A, B)) { e.type = 'peace'; e.text = `Treaty signed at ${sysName(stub(a))}: the ${orgName(A)} and the ${orgName(B)} have ended their war.`; }
+    else e.text = `Border incident at ${sysName(stub(a))}. The ${orgName(A)} and the ${orgName(B)} are at war.`;
     return e;
   }
-  const s = R.pick(inhabited); e.sys = s.id;
-  const L = R.pick(settlements(s.id)) || null;
+  if (!inhabited.length) return null;
+  let sid = R.pick(inhabited);
+  if (type === 'gatewear') { const c = near.filter(id => polOf(id).status !== 'core' && links(id).length); if (!c.length) return null; sid = R.pick(c); }
+  const s = SYS(sid); e.sys = sid;
+  const L = R.pick(settlements(sid)) || null;
   Object.assign(e, { dur: EVT[type].dur, goods: EVT[type].goods || null });
-  e.text = EVT[type].t.replace('%L', L ? L.sname : s.name).replace('%S', s.name);
+  e.text = EVT[type].t.replace('%L', L ? L.sname : s.name).replace('%S', s.name).replace('%C', cap(orgName(s.clan || 'wake')));
+  if (type === 'gatewear') for (const l of links(sid)) G.wear[l.key] = Math.min(0.6, (G.wear[l.key] || 0) + R.range(0.08, 0.2));
   return e;
 }
 function pushEvent(t) { const e = makeEvent(t); if (e) G.events.push(e); return e; }
 
 // ================= markets =================
 function goodsAt(l) {
-  return GOODS.filter(g => !g.illegal || ['free', 'kesh'].includes(l.owner) || l.stype === 'outpost').map(g => g.id);
+  const o = ORG(l.owner), lax = o.law === 'C' || o.moral === 'E' || l.stype === 'outpost';
+  return GOODS.filter(g => !g.illegal || lax).map(g => g.id);
 }
 function econFactor(l, g) {
   const E = ECON[l.econ]; let f = 1;
   if (E.prod.includes(g)) f *= 0.62; else if (E.cons.includes(g)) f *= 1.45;
-  if ((SP[l.owner].likes || []).includes(g)) f *= 1.25;
+  if ((SP[l.sp].likes || []).includes(g)) f *= 1.25;
   if (g === 'artifact' && l.econ !== 'research') f *= 0.85;
   return f;
 }
@@ -308,35 +594,35 @@ function boardJobs(l) {
   const bucket = Math.floor(G.day / 5);
   const r = RNG(hashStr(l.id + '/' + bucket + '/' + U.seed));
   const jobs = [];
-  const n = r.int(3, 5);
-  const near = (min, max, pred) => U.sys.filter(s => U.hops[l.sys][s.id] >= min && U.hops[l.sys][s.id] <= max && pred(s));
+  const n = r.int(3, 5), reach = bfs(l.sys, 6, 400);
+  const near = (min, max, pred) => [...reach].filter(([id, h]) => h >= min && h <= max && pred(SYS(id))).map(([id]) => SYS(id));
   for (let i = 0; i < n; i++) {
     const id = `${l.id}/${bucket}/${i}`;
     if (G.taken[id]) continue;
     const type = r.wpick({ deliver: 3, courier: 2.2, bounty: 1.4, mining: l.econ === 'industrial' || l.econ === 'refinery' || l.econ === 'hightech' ? 1.5 : 0.4, survey: 1, passenger: 1.2 });
     const j = { id, type, from: l.id, owner: l.owner };
     if (type === 'deliver' || type === 'courier' || type === 'passenger') {
-      const cands = near(type === 'courier' ? 2 : 1, type === 'courier' ? 6 : 4, s => settlements(s.id).some(x => x.owner !== 'quiet'));
+      const cands = near(type === 'courier' ? 2 : 1, type === 'courier' ? 6 : 4, s => settlements(s.id).some(x => x.sp !== 'quiet'));
       if (!cands.length) continue;
-      const ts = r.pick(cands), tl = r.pick(settlements(ts.id)), h = U.hops[l.sys][ts.id];
-      j.to = tl.id; j.hops = h; j.lag = U.nd[l.sys][ts.id]; j.days = U.dd[l.sys][ts.id];
+      const ts = r.pick(cands), tl = r.pick(settlements(ts.id)), h = hops(l.sys, ts.id);
+      j.to = tl.id; j.hops = h; j.lag = newsLag(l.sys, ts.id); j.days = lag(l.sys, ts.id);
       if (type === 'deliver') { j.good = r.pick(['mach', 'food', 'meds', 'textile', 'elec', 'metal', 'data']); j.qty = r.int(4, 25); j.pay = 140 * h + j.qty * GOOD[j.good].base * 0.25 + 150; j.deadline = G.day + j.days + h * 2.5 + 4; j.desc = `Haul ${j.qty} crates of sealed ${GOOD[j.good].name.toLowerCase()} to ${tl.sname} (${ts.name}).`; }
-      if (type === 'courier') { j.pay = 300 + 170 * h + j.lag * 12; j.deadline = G.day + j.days + h * 1.8 + 3; j.desc = `Carry a sealed message to ${tl.sname} (${ts.name}). Waiting for the mail runs it would take ${Math.round(j.lag)} days; leave now and it gets there about ${Math.round(j.lag - j.days)} days sooner.`; }
+      if (type === 'courier') { j.pay = 300 + 170 * h + j.lag * 12; j.deadline = G.day + j.days + h * 1.8 + 3; j.desc = `Carry a sealed message to ${tl.sname} (${ts.name}). Waiting for the mail runs it would take ${Math.round(j.lag)} days; leave now and it gets there about ${Math.max(1, Math.round(j.lag - j.days))} days sooner.`; }
       if (type === 'passenger') { j.pax = r.int(1, 4); j.pay = 260 * j.pax * h + 200; j.deadline = G.day + j.days + h * 2.5 + 4; const who = r.pick(['pilgrims', 'refugees', 'surveyors', 'a touring choir', 'brood-auditors', 'honeymooners', 'a very quiet diplomat']); j.desc = `Transport ${j.pax} passenger${j.pax > 1 ? 's' : ''} (${who}) to ${tl.sname} (${ts.name}). Needs ${j.pax} free berth${j.pax > 1 ? 's' : ''}.`; }
     } else if (type === 'bounty') {
-      const cands = near(0, 3, s => s.pirate > 0.2 && s.owner !== 'quiet');
+      const cands = near(0, 3, s => s.pirate > 0.2 && !(s.owner && ORG(s.owner).sp === 'quiet'));
       if (!cands.length) continue;
-      const ts = r.pick(cands); j.sys = ts.id; j.count = r.int(2, 5); j.pay = 1200 + 650 * j.count; j.deadline = G.day + U.dd[l.sys][ts.id] + 12;
-      j.desc = `Destroy an Ashen Wake pack of ${j.count} operating in ${ts.name}. They\'ll find you when you arrive.`;
+      const ts = r.pick(cands); j.sys = ts.id; j.count = r.int(2, 5); j.pay = 1200 + 650 * j.count; j.deadline = G.day + lag(l.sys, ts.id) + 12; j.target = raiderOrg(ts);
+      j.desc = `Destroy a pack of ${j.count} raiders from ${orgName(j.target)} operating in ${ts.name}. They'll find you when you arrive.`;
     } else if (type === 'mining') {
       j.good = r.pick(['ore', 'ore', 'water', 'crystal', 'iso']); j.qty = j.good === 'iso' || j.good === 'crystal' ? r.int(3, 8) : r.int(10, 30);
       j.pay = Math.round(j.qty * GOOD[j.good].base * 1.9); j.deadline = G.day + 15; j.to = l.id;
       j.desc = `Deliver ${j.qty} units of ${GOOD[j.good].name.toLowerCase()} here. Mining it yourself is encouraged.`;
     } else if (type === 'survey') {
-      const cands = near(1, 4, s => s.owner !== 'quiet' && s.locs.filter(p => p.type === 'planet' && !G.surveyed[p.id]).length >= 2);
+      const cands = near(1, 4, s => !(s.owner && ORG(s.owner).sp === 'quiet') && s.locs.filter(p => p.type === 'planet' && !G.surveyed[p.id]).length >= 2);
       if (!cands.length) continue;
       const ts = r.pick(cands); j.sys = ts.id; j.need = Math.min(3, ts.locs.filter(p => p.type === 'planet' && !G.surveyed[p.id]).length);
-      j.pay = 700 + 420 * j.need + (ts.owner ? 0 : 500); j.deadline = G.day + U.dd[l.sys][ts.id] + 16; j.done = 0;
+      j.pay = 700 + 420 * j.need + (ts.owner ? 0 : 500); j.deadline = G.day + lag(l.sys, ts.id) + 16; j.done = 0;
       j.desc = `Survey ${j.need} unscanned worlds in ${ts.name}${ts.owner ? '' : ' (unclaimed space)'}. Scan with C.`;
     }
     j.pay = Math.round(j.pay / 10) * 10;
@@ -344,23 +630,25 @@ function boardJobs(l) {
   }
   return jobs;
 }
+// The raiders that work a system: its clan, a local pirate crew, or the Ashen Wake.
+const raiderOrg = s => s.clan || s.orgs.find(id => ORG(id).kind === 'pirate') || 'wake';
 
 // ================= new game state =================
-function newGame(seed) {
-  U = genUniverse(seed);
+function newGame(cfgOrSeed) {
+  genUniverse(cfgOrSeed);
   const home = U.homes.human;
   G = {
-    v: 1, seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, mode: 'fly',
-    jobs: [], route: [], rep: { human: 10, vashti: 0, kesh: 0, oru: 0, thalm: 0, quiet: -10, free: 0, raider: -100 },
+    v: 2, gen: U.cfg, seed: U.cfg.seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, wear: {}, mode: 'fly',
+    jobs: [], route: [], rep: {}, grav: true,
     codex: { human: 1 }, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
-      credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [],
+      credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
       cargo: { food: 12 }, crew: [], hands: 1, morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
     }
   };
   // history of news already in flight across the network
   for (let t = -70; t < 0; t += R.range(1.5, 3.5)) pushEvent(t);
-  const st = U.sys[home].locs.find(l => l.settle && l.stype === 'station') || settlements(home)[0];
+  const st = SYS(home).locs.find(l => l.settle && l.stype === 'station') || settlements(home)[0];
   G.p.lastDock = st.id;
   learnNews(home);
   G.visited[home] = 0; G.stats.systems = 1;

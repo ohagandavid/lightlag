@@ -3,7 +3,7 @@
 // so game logic, simulation and UI rendering can be tested without a browser.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const FILES = ['data', 'universe', 'flight', 'render', 'ui', 'main'];
+const FILES = ['data', 'galaxy', 'universe', 'flight', 'render', 'ui', 'main'];
 
 // Canvas 2D context stub: accepts any call/property, never throws.
 function anyFn() {

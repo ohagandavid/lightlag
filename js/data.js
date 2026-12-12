@@ -69,7 +69,7 @@ const SP = {
     likes: ['delic', 'spirits', 'textile'], corps: ['brood']
   },
   oru: {
-    name: 'Oru', polity: 'Oru Drift', color: '#8fe8d0', reach: 13, home: ['gas', 'icegiant'], hab: 4, hazText: 'Cloud-reef at 40 atmospheres',
+    name: 'Oru', polity: 'Oru Drift', color: '#8fe8d0', reach: 13, reef: true, home: ['gas', 'icegiant'], hab: 4, hazText: 'Cloud-reef at 40 atmospheres',
     etiq: 'scan', temper: 0.25,
     etiqText: 'The Oru experience an active sensor sweep as a violation of the body. Never scan their ships.',
     desc: 'Drifting gasbag colonies that float in the upper decks of gas giants. Gentle, communal, and many-voiced.',
@@ -99,7 +99,7 @@ const SP = {
     likes: ['meds', 'elec', 'mach'], corps: ['tide']
   },
   quiet: {
-    name: 'The Quiet', polity: 'The Quiet', color: '#e4e4ea', reach: 11, home: ['barren', 'toxic'], hab: 9, hazText: 'Unknown. No docking.',
+    name: 'The Quiet', polity: 'The Quiet', color: '#e4e4ea', reach: 11, nodock: true, nopick: true, home: ['barren', 'toxic'], hab: 9, hazText: 'Unknown. No docking.',
     etiq: 'proximity', temper: 0.8,
     etiqText: 'The Quiet keep a strict perimeter around their vessels. Do not come within 320.',
     desc: 'Machine minds of unknown origin. They hold their systems, keep strict perimeters, and almost never reply.',
@@ -111,7 +111,7 @@ const SP = {
     crewNames: [], food: [], drink: [], likes: [], corps: []
   },
   free: {
-    name: 'Freeholders', polity: 'Freeholds', color: '#d9b37c', reach: 0, home: [], hab: 0, hazText: 'Patched, mostly breathable',
+    name: 'Freeholders', polity: 'Freeholds', color: '#d9b37c', reach: 0, nopick: true, home: [], hab: 0, hazText: 'Patched, mostly breathable',
     etiq: null, temper: 0.35,
     desc: 'Misfits, smugglers and pioneers of every species, living outside any empire\'s reach.',
     greet: ['Freeport traffic. Pay your docking fee and keep your nose clean.', 'What do you want? We\'re busy.', 'Got anything interesting? We buy interesting.'],
@@ -123,14 +123,19 @@ const SP = {
     likes: ['narc', 'spirits', 'mach', 'meds'], corps: ['guild', 'wake']
   },
   raider: {
-    name: 'Ashen Wake', polity: 'Ashen Wake raiders', color: '#ff5b4f', desc: 'Raiders who prey on the slow traffic between gates.',
+    name: 'Raiders', polity: 'Ashen Wake raiders', color: '#ff5b4f', nopick: true, desc: 'Raiders who prey on the slow traffic between gates.',
     greet: ['Cut your engines and open your holds.', 'Nice ship. Be a shame if it were ours.', 'Heh. Fresh meat.'],
     names: ['Cinder Debt', 'Ashen Ghast', 'Grudge', 'Bad Weather', 'No Refunds', 'Widowmaker', 'Smokeskull'], etiq: null
   },
-  fauna: { name: 'Void fauna', color: '#c6f06a', desc: 'Space-adapted life: void-rays graze on starlight; lithovores chew through asteroid belts.', etiq: null, greet: ['(a low, vibrating moan)'] }
+  fauna: { nopick: true, name: 'Void fauna', color: '#c6f06a', desc: 'Space-adapted life: void-rays graze on starlight; lithovores chew through asteroid belts.', etiq: null, greet: ['(a low, vibrating moan)'] }
 };
-const CIVIL = ['human', 'vashti', 'kesh', 'oru', 'thalm', 'quiet', 'free'];
+// The hand-written polities. Each is an empire whose id is also its species key.
 const EMPIRES = ['human', 'kesh', 'vashti', 'thalm', 'oru', 'quiet'];
+// Their alignment, size (target systems) and distance from the human capital, in light-years.
+const AUTH = {
+  human: { law: 'L', moral: 'G', n: 45, d: 0, rep: 10 }, kesh: { law: 'N', moral: 'N', n: 60, d: 34, rep: 0 }, vashti: { law: 'L', moral: 'N', n: 20, d: 36, rep: 0 },
+  thalm: { law: 'N', moral: 'G', n: 30, d: 30, rep: 0 }, oru: { law: 'C', moral: 'G', n: 15, d: 42, rep: 0 }, quiet: { law: 'N', moral: 'N', n: 12, d: 50, rep: -10 }
+};
 
 // ---------- goods ----------
 const GOODS = [
@@ -240,11 +245,86 @@ const ROLES = {
 };
 
 // ---------- worlds ----------
-const STARS = [
-  { c: '#ffd27a', n: 'Yellow dwarf', r: 260 }, { c: '#ff8a5c', n: 'Red dwarf', r: 170 }, { c: '#ff8a5c', n: 'Red dwarf', r: 160 },
-  { c: '#bcd6ff', n: 'Blue-white star', r: 340 }, { c: '#fff4e0', n: 'White star', r: 230 }, { c: '#ff5a3c', n: 'Red giant', r: 520 },
-  { c: '#ffe9b0', n: 'Orange dwarf', r: 220 }
-];
+// Star classes. w: weight in an old population, wy: in a young (star-forming) one.
+// m: mass (sets the gravity well), L: luminosity (sets the habitable zone), pl: planet count range.
+const STARCLASS = {
+  O: { n: 'Blue giant', c: '#9db4ff', r: 430, m: 16, L: 2e4, w: 0, wy: 1.2, pl: [0, 2] },
+  A: { n: 'White star', c: '#cad7ff', r: 300, m: 2, L: 20, w: 0.05, wy: 6, pl: [1, 5] },
+  F: { n: 'Yellow-white star', c: '#fff4e0', r: 260, m: 1.3, L: 3, w: 1.2, wy: 9, pl: [2, 7] },
+  G: { n: 'Yellow dwarf', c: '#ffd27a', r: 240, m: 1, L: 1, w: 7, wy: 10, pl: [2, 8] },
+  K: { n: 'Orange dwarf', c: '#ffb067', r: 210, m: 0.75, L: 0.35, w: 12, wy: 12, pl: [2, 7] },
+  M: { n: 'Red dwarf', c: '#ff8a5c', r: 165, m: 0.3, L: 0.03, w: 60, wy: 50, pl: [1, 5] },
+  RG: { n: 'Red giant', c: '#ff5a3c', r: 560, m: 1.2, L: 300, w: 3, wy: 0.4, pl: [1, 4] },
+  WD: { n: 'White dwarf', c: '#e8f0ff', r: 80, m: 0.6, L: 0.003, w: 10, wy: 0.8, pl: [0, 3] },
+  NS: { n: 'Neutron star', c: '#b8f0ff', r: 45, m: 1.4, L: 0, w: 0.6, wy: 0.3, pl: [0, 2] },
+  BD: { n: 'Brown dwarf', c: '#b0583a', r: 130, m: 0.05, L: 0.0001, w: 5, wy: 4, pl: [0, 3] }
+};
+// How welcoming each star class is to civilisations (multiplies the chance a gated system is inhabited).
+const STARHAB = { O: 0.35, A: 0.75, F: 0.97, G: 1, K: 1, M: 0.96, RG: 0.65, WD: 0.6, NS: 0.3, BD: 0.65 };
+
+// ---------- galaxy generation options ----------
+const GALTYPE = {
+  spiral: { n: 'Spiral', size: 1, neb: 1, sf: 1, desc: 'A thin, star-forming disc wound into two to four arms around a modest bulge. Young blue stars and nebulae trace the arms; the core is old and crowded.' },
+  barred: { n: 'Barred spiral', size: 1, neb: 0.9, sf: 0.9, desc: 'Two arms trailing from a long central bar of old stars. The bar and core are packed with gravity wells, so gates there are great hubs.' },
+  elliptical: { n: 'Elliptical', size: 0.8, neb: 0.06, sf: 0.04, desc: 'A smooth, three-dimensional swarm of old red and orange stars with almost no gas. Few nebulae and few blue stars; metal-rich near the core.' },
+  lenticular: { n: 'Lenticular', size: 0.9, neb: 0.25, sf: 0.2, desc: 'A thick disc without arms around a large bulge: a galaxy that has mostly stopped forming stars.' },
+  irregular: { n: 'Irregular', size: 0.6, neb: 1.7, sf: 1.7, desc: 'A lumpy cloud of star-forming knots and bright nebulae, with no clear shape. Hot young stars everywhere.' }
+};
+const GALAGE = {
+  young: { n: 'Young', yrs: '≈2 billion years', feh: -0.55, young: 0.4, oldMul: 0.4, civAge: 0.2, desc: 'Few generations of stars have lived and died, so metals are scarce: fewer rocky worlds and gas giants, poorer asteroid belts. Many hot blue stars. Civilisations are new, often several to a system.' },
+  mature: { n: 'Mature', yrs: '≈8 billion years', feh: -0.05, young: 0.12, oldMul: 1, civAge: 0.55, desc: 'A balanced mix of stars and plenty of planets. Civilisations of every age, from new colonies to old empires.' },
+  ancient: { n: 'Ancient', yrs: '≈13 billion years', feh: 0.15, young: 0.03, oldMul: 1.6, civAge: 0.85, desc: 'Metal-rich, with many red giants, white dwarfs and neutron stars, and few young stars. Old civilisations, wide empires and many abandoned systems.' }
+};
+// Advanced generation settings: key -> [label, { value: [label, number] }]
+const GENOPT = {
+  civ: ['Civilisations', { sparse: ['Sparse', 0.8], normal: ['Normal', 0.94], teeming: ['Teeming', 0.99] }],
+  empires: ['Empires', { rare: ['Rare', 0.12], normal: ['Normal', 0.28], common: ['Common', 0.5] }],
+  upkeep: ['Gate upkeep', { kept: ['Well kept', 0.4], normal: ['Normal', 1], crumbling: ['Crumbling', 2.2] }],
+  lawless: ['Lawlessness', { low: ['Low', 0.55], normal: ['Normal', 1], high: ['High', 1.7] }]
+};
+const GEN_DEFAULT = { type: 'spiral', age: 'mature', stars: 2e11, civ: 'normal', empires: 'normal', upkeep: 'normal', lawless: 'normal' };
+const GATECLS = {
+  1: { n: 'Standard gate', size: 110, desc: 'One ring, one destination.' },
+  2: { n: 'Heavy gate cluster', size: 165, desc: 'Crowded gravity wells: larger rings sharing several destinations, sited farther out.' },
+  3: { n: 'Great gate', size: 250, desc: 'Dense core or nebula: one huge ring serving every destination, far from the star, hungry for power and upkeep.' }
+};
+
+// ---------- organisations ----------
+const LAW = { L: 'Lawful', N: 'Neutral', C: 'Chaotic' }, MORAL = { G: 'Good', N: 'Neutral', E: 'Evil' };
+const alignName = o => o.law === 'N' && o.moral === 'N' ? 'True Neutral' : `${LAW[o.law]} ${MORAL[o.moral]}`;
+const ORGSIZE = { lone: 'A single ship working part of one system', local: 'One system', cluster: 'A few neighbouring systems', regional: 'A dozen or so systems', empire: 'Dozens to hundreds of systems' };
+const ORGKIND = { empire: 'Empire', govt: 'System government', alliance: 'Alliance', clan: 'Raider clan', league: 'Trade league', mercs: 'Mercenary company', smugglers: 'Smuggling ring', pilgrims: 'Pilgrim order', guild: 'Explorers\' guild', company: 'Company', lone: 'Independent captain', pirate: 'Pirate crew' };
+const GOVNAMES = {
+  LG: ['Republic of %S', 'Commonwealth of %S', '%S Concord'], LN: ['%S Directorate', '%S Authority', 'Syndics of %S'], LE: ['%S Dominion', 'Hegemony of %S', '%S Iron Synod'],
+  NG: ['%S Assembly', 'Free Communes of %S', '%S Stewardship'], NN: ['%S Compact', '%S Council', 'Federated %S'], NE: ['%S Cartel', 'Oligarchy of %S', '%S Combine'],
+  CG: ['%S Free Fellowship', 'Commune of %S', '%S Open Moot'], CN: ['Freeholds of %S', '%S Free Port', '%S Anarchate'], CE: ['Warlords of %S', '%S Reaver Throne', 'Tyranny of %S']
+};
+const EMPNAMES = { G: ['%N Federation', 'Grand %N Republic', '%N Star Union'], N: ['%N Collective', '%N Ascendancy', '%N Concordat'], E: ['%N Dominion', '%N Imperium', '%N Hegemony'] };
+const SPECNAMES = ['ari', 'eth', 'oni', 'ul', 'ar', 'yn', 'esh', 'or', 'ith'];
+const ADJ = ['Red', 'Hollow', 'Iron', 'Silent', 'Ember', 'Bright', 'Grey', 'Seventh', 'Broken', 'Pale', 'Gilded', 'Black', 'Long', 'Drowned', 'Burning', 'Last'];
+
+// ---------- generated species ----------
+// Templates for species the generator invents; %N is the species name.
+const ARCH = {
+  hive: { label: 'hive arthropods', home: ['desert', 'volcanic'], hab: 1, haz: ['Hot, humid brood-tunnels', 'Pheromone-thick warrens'], desc: '%N are chitinous hive-builders; each colony thinks a little like a single creature.', greet: ['The colony hears you.', 'Many legs, one welcome.', 'Your scent is logged, stranger.'], food: [['Honeyed grub-cakes', 30, 5, 1]], drink: [['Fermented royal jelly', 28, 6]], likes: ['delic', 'textile', 'food'], hulls: ['sclerite'] },
+  aquatic: { label: 'aquatic', home: ['ocean'], hab: 2, haz: ['Flooded halls, warm brine', 'Pressurised kelp-gardens'], desc: '%N are ocean-born swimmers who build in water and treat air as a hostile vacuum.', greet: ['Current carries you to us.', 'Swim easy, dry one.', 'The deep says hello.'], food: [['Raw reef platter', 40, 7, 1]], drink: [['Kelp spirit', 30, 6]], likes: ['meds', 'elec', 'mach'], hulls: ['tidecaller'] },
+  avian: { label: 'avian', home: ['temperate', 'desert'], hab: 0, haz: ['High, airy roost-towers'], desc: '%N are hollow-boned flyers. Their cities are vertical and their manners are loud.', greet: ['Wings up, traveller!', 'You fly well, for a wingless.', 'High winds to you.'], food: [['Seed-and-beetle roast', 25, 5]], drink: [['Nectar wine', 30, 6]], likes: ['textile', 'delic', 'spirits'], hulls: ['kestrel', 'skiff', 'pelican'] },
+  cryo: { label: 'cryophilic', home: ['frozen'], hab: 2, haz: ['-150°C ice vaults', 'Nitrogen-snow galleries'], desc: '%N are slow, cold-blooded thinkers from frozen worlds, at home in liquid nitrogen.', greet: ['Cold greetings.', 'You burn so brightly. Welcome.', 'Slow down. Listen.'], food: [['Frozen methane sorbet', 45, 5, 1]], drink: [['Cryo-tea', 20, 3]], likes: ['crystal', 'iso'], hulls: ['lancer'] },
+  floater: { reef: true, label: 'gas-floaters', home: ['gas', 'icegiant'], hab: 4, haz: ['Cloud-decks at 30 atmospheres'], desc: '%N drift in the clouds of giant planets, enormous and gentle.', greet: ['We drift near you.', 'Be buoyant, little one.', 'The winds told us you would come.'], food: [['Aerial plankton mist', 40, 8, 1]], drink: [['Sweet gas', 25, 5]], likes: ['water', 'data', 'meds'], hulls: ['drifter'] },
+  fungal: { label: 'fungal collective', home: ['toxic', 'temperate'], hab: 3, haz: ['Spore-thick acid gardens'], desc: '%N are mycelial networks that grow minds the way forests grow roots.', greet: ['The network acknowledges you.', 'Spores to you, friend.', 'We remember everyone. Hello again, or for the first time.'], food: [['Living mushroom broth', 35, 6, 1]], drink: [['Spore beer', 25, 6]], likes: ['water', 'ore', 'meds'], hulls: ['pelican', 'atlas'] },
+  saurian: { label: 'saurian', home: ['desert', 'temperate', 'volcanic'], hab: 1, haz: ['Sun-baked stone halls, 50°C'], desc: '%N are warm-blooded reptiles with long memories and longer grudges.', greet: ['Sun on your scales.', 'State your clan, warm one.', 'Hssst. Welcome.'], food: [['Spit-roasted lizard-eel', 35, 7]], drink: [['Cactus mead', 25, 5]], likes: ['metal', 'spirits', 'mach'], hulls: ['corsair', 'kestrel', 'pelican'] },
+  synthetic: { label: 'synthetic', home: ['barren', 'toxic', 'frozen'], hab: 1, haz: ['Unheated server vaults'], desc: '%N are machine minds built by someone who is no longer around. They are polite and very busy.', greet: ['GREETING PROTOCOL ENGAGED.', 'Hello, organic.', 'Your ship is noted. Your ship is appreciated.'], food: [], drink: [['Lubricant flight (for guests: tea)', 15, 2]], likes: ['elec', 'data', 'metal'], hulls: ['atlas', 'kestrel'] },
+  mammal: { label: 'mammalian', home: ['temperate', 'ocean'], hab: 0, haz: ['Warm, humid burrow-cities'], desc: '%N are furred, social omnivores, surprisingly similar to humans and offended by the comparison.', greet: ['Good orbit to you.', 'Welcome, cousin.', 'Mind the fur on the seats.'], food: [['Root stew with flatbread', 25, 6]], drink: [['Fermented milk', 18, 4]], likes: ['delic', 'meds', 'spirits'], hulls: ['pelican', 'skiff', 'pathfinder'] },
+  lithic: { label: 'silicon-based', home: ['volcanic', 'barren'], hab: 4, haz: ['Molten-rock caverns, 400°C'], desc: '%N are slow silicon lifeforms who drink heat and eat stone.', greet: ['Rumble. Welcome.', 'You are soft. We will be careful.', 'Warm yourself by us.'], food: [['Basalt crumble (do not eat)', 20, 2, 1]], drink: [['Molten glass shot (look only)', 15, 3, 1]], likes: ['ore', 'iso', 'crystal'], hulls: ['sclerite', 'atlas'] }
+};
+const ETIQGEN = {
+  speed: ['%N read velocity as aggression. Keep under 170 near their ships.', ['YOU CHARGE AT US.', 'Such speed means war!']],
+  weapons: ['Firing any weapon near a %N ship is a formal challenge. Hold fire within 800 of them.', ['A challenge! Accepted!', 'You bare weapons at us?']],
+  scan: ['%N feel an active sensor sweep as an assault. Never scan their ships.', ['Your eyes are knives!', 'Stop LOOKING at us!']],
+  hail: ['%N treat a silent approach as predation. Always hail (H) before you come within 380.', ['A silent hunter! Close ranks!', 'You come without a word. You come as teeth.']],
+  proximity: ['%N keep a strict perimeter around their vessels. Do not come within 320.', ['Perimeter breached!', 'Too close. Too close!']]
+};
+
 const PK = {
   temperate: { n: 'Temperate world', c: ['#5aa36f', '#3e7fb8'], hz: 0, ht: 'Breathable air, mild' },
   ocean: { n: 'Ocean world', c: ['#2a6fb8', '#5ab4e0'], hz: 1, ht: 'Planet-wide ocean and storm belts' },
@@ -257,7 +337,7 @@ const PK = {
   icegiant: { n: 'Ice giant', c: ['#8cc4e0', '#5a8fc0'], hz: 5, ht: 'Methane winds, no surface' }
 };
 const HAZ = ['Safe', 'Suit needed', 'Hostile', 'Severe', 'Extreme', 'Lethal'];
-const LOCT = { city: 'Surface city', colony: 'Lunar colony', station: 'Orbital station', oneill: 'O\'Neill cylinder', carrier: 'Carrier-ship', outpost: 'Asteroid outpost', derelict: 'Derelict', anomaly: 'Anomaly', node: 'Quiet node', gate: 'Gate', concourse: 'Visitor concourse', reef: 'Cloud-reef' };
+const LOCT = { ruin: 'Ruin', city: 'Surface city', colony: 'Lunar colony', station: 'Orbital station', oneill: 'O\'Neill cylinder', carrier: 'Carrier-ship', outpost: 'Asteroid outpost', derelict: 'Derelict', anomaly: 'Anomaly', node: 'Quiet node', gate: 'Gate', concourse: 'Visitor concourse', reef: 'Cloud-reef' };
 
 // ---------- events / news ----------
 const EVT = {
@@ -269,7 +349,8 @@ const EVT = {
   drought: { w: 2, goods: { water: 2.6, food: 1.3 }, dur: 36, t: 'Ice-hauler fleet lost; %L is rationing water.' },
   breakthrough: { w: 2, goods: { data: 0.6, artifact: 2.0, crystal: 1.5 }, dur: 38, t: 'Research breakthrough at %L. Labs paying a premium for artifacts and crystal.' },
   glut: { w: 2, goods: { elec: 0.55, mach: 0.7 }, dur: 30, t: 'Overproduction at %L. Electronics being dumped cheap.' },
-  pirates: { w: 2, dur: 30, pirates: true, t: 'Ashen Wake raiders striking traffic around %S.' },
+  pirates: { w: 2, dur: 30, pirates: true, t: '%C raiders striking traffic around %S.' },
+  gatewear: { w: 1.1, dur: 60, t: 'Gate upkeep lapsed at %S. Its links are degrading; transits there are getting rough.' },
   war: { w: 1.2 }, peace: { w: 0 }
 };
 

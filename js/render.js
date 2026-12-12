@@ -44,6 +44,7 @@ function planetTex(l) {
 }
 
 function drawPlanet(l, p, star) {
+  if (!star) return drawRogue(l, p);
   const s = w2s(p.x, p.y), rr = l.radius * CAM.z;
   if (s.x < -rr * 2 || s.y < -rr * 2 || s.x > VW + rr * 2 || s.y > VH + rr * 2) return;
   if (l.ring) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(l.tilt); ctx.strokeStyle = 'rgba(220,200,170,0.35)'; ctx.lineWidth = rr * 0.18; ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.75, rr * 0.5, 0, Math.PI, TAU); ctx.stroke(); ctx.restore(); }
@@ -56,10 +57,20 @@ function drawPlanet(l, p, star) {
   if (l.kind !== 'barren' && l.kind !== 'volcanic') { ctx.strokeStyle = 'rgba(160,200,255,0.25)'; ctx.lineWidth = Math.max(1, rr * 0.06); ctx.beginPath(); ctx.arc(s.x, s.y, rr + ctx.lineWidth / 2, la - 1.3, la + 1.3); ctx.stroke(); }
   if (l.ring) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(l.tilt); ctx.strokeStyle = 'rgba(220,200,170,0.45)'; ctx.lineWidth = rr * 0.18; ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.75, rr * 0.5, 0, 0, Math.PI); ctx.stroke(); ctx.restore(); }
   if (l.settle) { // city lights on the night side
-    const r = RNG(l.seed + 3); ctx.fillStyle = l.owner ? SP[l.owner].color : '#ffd'; ctx.globalAlpha = 0.85;
+    const r = RNG(l.seed + 3); ctx.fillStyle = l.owner ? orgColor(l.owner) : '#ffd'; ctx.globalAlpha = 0.85;
     for (let i = 0; i < 26; i++) { const a = la + Math.PI + r.range(-1.1, 1.1), d = r.range(0.2, 0.9) * rr; ctx.fillRect(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d, 1.5, 1.5); }
     ctx.globalAlpha = 1;
   }
+}
+
+// A starless world: lit only by faint starlight and its own internal heat.
+function drawRogue(l, p) {
+  const s = w2s(p.x, p.y), rr = l.radius * CAM.z;
+  if (s.x < -rr * 2 || s.y < -rr * 2 || s.x > VW + rr * 2 || s.y > VH + rr * 2) return;
+  ctx.drawImage(planetTex(l), s.x - rr, s.y - rr, rr * 2, rr * 2);
+  ctx.fillStyle = 'rgba(2,3,10,0.82)'; ctx.beginPath(); ctx.arc(s.x, s.y, rr + 0.5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,150,255,0.25)'; ctx.lineWidth = Math.max(1, rr * 0.05); ctx.beginPath(); ctx.arc(s.x, s.y, rr, 0, TAU); ctx.stroke();
+  if (l.settle) { const r = RNG(l.seed + 3); ctx.fillStyle = orgColor(l.owner); for (let i = 0; i < 20; i++) { const a = r.range(0, TAU), d = r.range(0.1, 0.9) * rr; ctx.fillRect(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d, 1.5, 1.5); } }
 }
 
 function poly(pts, x, y, a, sc, sx = 1) { ctx.beginPath(); const c = Math.cos(a), s = Math.sin(a); pts.forEach(([px, py], i) => { px *= sc; py *= sc * sx; const X = x + px * c - py * s, Y = y + px * s + py * c; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); }
@@ -67,7 +78,7 @@ function poly(pts, x, y, a, sc, sx = 1) { ctx.beginPath(); const c = Math.cos(a)
 function drawStructure(l, p) {
   const s = w2s(p.x, p.y), z = CAM.z, R0 = l.radius * z, t = F.t;
   if (s.x < -300 || s.y < -300 || s.x > VW + 300 || s.y > VH + 300) return;
-  const col = l.owner ? SP[l.owner].color : '#aab';
+  const col = l.owner ? orgColor(l.owner) : '#aab';
   ctx.save(); ctx.translate(s.x, s.y);
   switch (l.type) {
     case 'station': case 'concourse': {
@@ -121,13 +132,20 @@ function drawStructure(l, p) {
       break;
     }
     case 'gate': {
-      const to = U.sys[l.gateTo], gc = to.owner ? SP[to.owner].color : '#8899aa';
-      ctx.rotate(t * 0.25);
-      for (let i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.fillStyle = '#7d8696'; ctx.fillRect(R0 * 0.85, -R0 * 0.1, R0 * 0.3, R0 * 0.2); }
-      ctx.rotate(-t * 0.6);
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R0 * 0.85); g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(0.5, gc + '55'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.85, 0, TAU); ctx.fill();
-      ctx.strokeStyle = gc; ctx.lineWidth = Math.max(1, 3 * z); ctx.beginPath(); ctx.arc(0, 0, R0 * 0.85, 0, TAU); ctx.stroke();
+      // Gates are dark rings, nearly invisible to the eye: a faint lensing shimmer.
+      // The gravitic-assist HUD (G) picks them out.
+      const cond = Math.min(...l.links.map(to => linkCond(linkBetween(G.sys, to).key)));
+      ctx.rotate(t * 0.25 / l.cls);
+      ctx.globalAlpha = 0.16;
+      for (let i = 0; i < 12 + l.cls * 6; i++) { ctx.rotate(TAU / (12 + l.cls * 6)); ctx.fillStyle = '#4a5060'; ctx.fillRect(R0 * 0.85, -R0 * 0.06, R0 * 0.22, R0 * 0.12); }
+      ctx.globalAlpha = 0.1 + 0.05 * Math.sin(t * 2); ctx.strokeStyle = '#8c9ab8'; ctx.lineWidth = Math.max(1, 2 * z); ctx.beginPath(); ctx.arc(0, 0, R0 * 0.8, 0, TAU); ctx.stroke();
+      if (G.grav) {
+        ctx.globalAlpha = 0.85; ctx.rotate(-t * 0.25 / l.cls);
+        const gc = cond <= 0.02 ? '#555a66' : cond < 0.3 ? '#ff6a5a' : cond < 0.55 ? '#ffb35a' : '#c9b6ff';
+        ctx.strokeStyle = gc; ctx.lineWidth = 1.5; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(0, 0, R0 * 1.05, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, x = Math.cos(a) * R0 * 1.25, y = Math.sin(a) * R0 * 1.25; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 10, y); ctx.lineTo(x, y); ctx.lineTo(x, y - Math.sin(a) * 10); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
       break;
     }
   }
@@ -150,19 +168,22 @@ function drawShip(e) {
 
 // ---------- world ----------
 function drawWorld() {
-  const s = U.sys[G.sys];
+  const s = SYS(G.sys);
   CAM.x = P.x + (F.shake ? R.range(-F.shake, F.shake) : 0); CAM.y = P.y + (F.shake ? R.range(-F.shake, F.shake) : 0);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH);
   const ng = ctx.createRadialGradient(VW * 0.3, VH * 0.4, 0, VW * 0.3, VH * 0.4, Math.max(VW, VH));
-  ng.addColorStop(0, s.neb); ng.addColorStop(1, '#04050b'); ctx.globalAlpha = 0.7; ctx.fillStyle = ng; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1;
+  ng.addColorStop(0, s.neb); ng.addColorStop(1, '#04050b'); ctx.globalAlpha = s.nebName ? 0.95 : s.rogue ? 0.35 : 0.7; ctx.fillStyle = ng; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1;
   drawStars();
-  // star
-  const ss = w2s(0, 0), sr = s.star.r * CAM.z;
-  const sg = ctx.createRadialGradient(ss.x, ss.y, sr * 0.3, ss.x, ss.y, sr * 4);
-  sg.addColorStop(0, s.star.c); sg.addColorStop(0.25, s.star.c + '66'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr * 4, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr, 0, TAU); ctx.fill();
+  // star (rogue planets have none)
+  const ss = w2s(0, 0);
+  if (s.star) {
+    const sr = s.star.r * CAM.z, sg = ctx.createRadialGradient(ss.x, ss.y, sr * 0.3, ss.x, ss.y, sr * (s.star.cls === 'NS' ? 9 : 4));
+    sg.addColorStop(0, s.star.c); sg.addColorStop(0.25, s.star.c + '66'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr * (s.star.cls === 'NS' ? 9 : 4), 0, TAU); ctx.fill();
+    ctx.fillStyle = s.star.cls === 'BD' ? s.star.c : '#fffaf0'; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr, 0, TAU); ctx.fill();
+    if (s.star.cls === 'NS') { ctx.save(); ctx.translate(ss.x, ss.y); ctx.rotate(F.t * 4); ctx.strokeStyle = 'rgba(180,240,255,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-sr * 30, 0); ctx.lineTo(sr * 30, 0); ctx.stroke(); ctx.restore(); }
+  }
   // orbits & belts
   ctx.lineWidth = 1;
   for (const l of s.locs) if (l.orbit && l.type === 'planet') {
@@ -201,10 +222,12 @@ function drawWorld() {
   ctx.font = '600 12px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center';
   s.locs.forEach((l, i) => {
     if (l.moon && !l.settle) return;
+    if (l.type === 'gate' && !G.grav) return;
     const p = w2s(pos[i].x, pos[i].y); if (p.x < -50 || p.y < -50 || p.x > VW + 50 || p.y > VH + 50) return;
-    const off = (l.radius || 30) * CAM.z * (l.type === 'oneill' ? 1.4 : 1) + 16;
-    ctx.fillStyle = l.settle ? SP[l.owner].color : l.type === 'gate' ? '#c9b6ff' : 'rgba(210,220,240,0.6)';
+    const off = (l.radius || 30) * CAM.z * (l.type === 'oneill' ? 1.4 : 1) + (l.type === 'gate' ? 34 : 16);
+    ctx.fillStyle = l.settle ? orgColor(l.owner) : l.type === 'gate' ? '#c9b6ff' : 'rgba(210,220,240,0.6)';
     ctx.fillText(locName(l), p.x, p.y + off);
+    if (l.type === 'gate') { ctx.fillStyle = 'rgba(201,182,255,0.7)'; ctx.fillText(l.links.length > 1 ? `${l.links.length} destinations` : gateLine(l.links[0]), p.x, p.y + off + 14); }
     if (l.settle && l.type === 'planet') { ctx.fillStyle = 'rgba(210,220,240,0.5)'; ctx.fillText(l.name, p.x, p.y + off + 14); }
   });
   if (F.flash) { ctx.fillStyle = `rgba(200,180,255,${F.flash})`; ctx.fillRect(0, 0, VW, VH); }
@@ -228,7 +251,7 @@ function edgeArrow(wx, wy, col, label) {
   return true;
 }
 function drawHUD() {
-  const st = P.st, s = U.sys[G.sys];
+  const st = P.st, s = SYS(G.sys);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // target bracket
   if (F.target && !F.target.dead) {
@@ -249,10 +272,10 @@ function drawHUD() {
   // top-left: system
   ctx.textAlign = 'left'; ctx.fillStyle = '#eef3ff'; ctx.font = '700 22px "Chakra Petch", system-ui, sans-serif';
   ctx.fillText(s.name, 18, 34);
-  ctx.font = '600 13px Barlow, system-ui, sans-serif'; ctx.fillStyle = s.owner ? SP[s.owner].color : '#9aa3b5';
-  ctx.fillText(`${s.owner ? SP[s.owner].polity : 'Unclaimed'}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${s.star.n}`, 18, 54);
-  ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}`, 18, 72);
-  if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${G.route.length} jump${G.route.length > 1 ? 's' : ''}, ${routeDays()} days to ${U.sys[G.route[G.route.length - 1]].name}`, 18, 90); }
+  ctx.font = '600 13px Barlow, system-ui, sans-serif'; ctx.fillStyle = s.owner ? orgColor(s.owner) : '#9aa3b5';
+  ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${s.star ? s.star.n : 'Rogue planet, no star'}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
+  ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}`, 18, 72);
+  if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${G.route.length} jump${G.route.length > 1 ? 's' : ''}, ${routeDays()} days to ${SYS(G.route[G.route.length - 1]).name}`, 18, 90); }
   // messages
   ctx.font = '500 14px Barlow, system-ui, sans-serif';
   let y = 124;
@@ -270,7 +293,7 @@ function drawHUD() {
   const it = nearestInteract();
   if (it && !F.dead) {
     let t;
-    if (it.type === 'gate') t = `[J] Jump to ${U.sys[it.gateTo].name}`;
+    if (it.type === 'gate') t = it.links.length > 1 ? `[J] ${it.name}: choose a destination` : `[J] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
     else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
     else t = `[E] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
     ctx.font = '700 16px "Chakra Petch", system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -278,15 +301,16 @@ function drawHUD() {
     ctx.fillStyle = '#ffe28a'; ctx.fillText(t, VW / 2, VH - 68);
   }
   // minimap
-  const ms = Math.min(210, VW * 0.26), mx = VW - ms - 14, my = 14, sc = ms / (GATE_R * 2.3);
+  const ms = Math.min(210, VW * 0.26), mx = VW - ms - 14, my = 14, sc = ms / (s.extent * 2.1);
   ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(mx, my, ms, ms); ctx.strokeStyle = 'rgba(150,170,210,0.3)'; ctx.strokeRect(mx, my, ms, ms);
   const mc = (x, y) => [mx + ms / 2 + x * sc, my + ms / 2 + y * sc];
   ctx.save(); ctx.beginPath(); ctx.rect(mx, my, ms, ms); ctx.clip();
-  ctx.fillStyle = s.star.c; let [a, b] = mc(0, 0); ctx.beginPath(); ctx.arc(a, b, 3, 0, TAU); ctx.fill();
+  ctx.fillStyle = s.star ? s.star.c : '#556'; let [a, b] = mc(0, 0); ctx.beginPath(); ctx.arc(a, b, 3, 0, TAU); ctx.fill();
   ctx.strokeStyle = 'rgba(150,170,210,0.25)'; ctx.beginPath(); ctx.arc(a, b, st.radar * sc, 0, TAU); [a, b] = mc(P.x, P.y); ctx.moveTo(a + st.radar * sc, b); ctx.arc(a, b, st.radar * sc, 0, TAU); ctx.stroke();
   for (const l of s.locs) {
+    if (l.type === 'gate' && !G.grav) continue;
     const p = locPos(l, G.day);[a, b] = mc(p.x, p.y);
-    ctx.fillStyle = l.type === 'gate' ? '#c9b6ff' : l.settle ? SP[l.owner].color : l.type === 'derelict' ? '#888' : l.type === 'anomaly' ? '#f6f' : l.type === 'planet' ? (G.surveyed[l.id] ? '#8a9' : '#567') : '#aaa';
+    ctx.fillStyle = l.type === 'gate' ? '#c9b6ff' : l.settle ? orgColor(l.owner) : l.type === 'derelict' ? '#888' : l.type === 'anomaly' ? '#f6f' : l.type === 'planet' ? (G.surveyed[l.id] ? '#8a9' : '#567') : '#aaa';
     const r = l.type === 'gate' ? 3 : l.type === 'planet' && !l.moon ? 2.5 : 1.8;
     if (l.type === 'gate') ctx.fillRect(a - r, b - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(a, b, r, 0, TAU); ctx.fill(); }
     if (l === F.nav) { ctx.strokeStyle = '#9cf'; ctx.beginPath(); ctx.arc(a, b, 6, 0, TAU); ctx.stroke(); }
@@ -301,57 +325,121 @@ function drawHUD() {
     ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(tx, ty, ms, 74);
     ctx.textAlign = 'left'; ctx.fillStyle = SP[t.fac].color; ctx.font = '700 13px "Chakra Petch", system-ui, sans-serif'; ctx.fillText(t.name.slice(0, 28), tx + 8, ty + 18);
     ctx.font = '500 12px Barlow, system-ui, sans-serif'; ctx.fillStyle = '#b9c3d8';
-    ctx.fillText(`${SP[t.fac].name} · ${t.role}${hostileTo(t, P) ? ' · HOSTILE' : ''} · ${fmt(hyp(t.x - P.x, t.y - P.y))}`, tx + 8, ty + 34);
+    ctx.fillText(`${orgName(t.org).slice(0, 26)} · ${t.role}${hostileTo(t, P) ? ' · HOSTILE' : ''} · ${fmt(hyp(t.x - P.x, t.y - P.y))}`, tx + 8, ty + 34);
     ctx.fillStyle = '#3d8fd6'; ctx.fillRect(tx + 8, ty + 44, (ms - 16) * clamp(t.shield / (t.maxShield || 1), 0, 1), 6);
     ctx.fillStyle = '#d6763d'; ctx.fillRect(tx + 8, ty + 56, (ms - 16) * clamp(t.armor / t.maxArmor, 0, 1), 6);
   }
   ctx.textAlign = 'right'; ctx.font = '500 12px Barlow, system-ui, sans-serif'; ctx.fillStyle = 'rgba(200,210,230,0.55)';
-  ctx.fillText('M map · I ship · N nav · Z autopilot · H hail · C scan · Tab target · Esc menu', VW - 14, VH - 14);
+  ctx.fillText('M map · I ship · N nav · Z autopilot · H hail · C scan · G gravitic HUD · Tab target · Esc menu', VW - 14, VH - 14);
+  // gravitic assist: gates are invisible to the eye, so mark them off-screen too
+  if (G.grav) for (const l of s.locs) if (l.type === 'gate' && l !== F.nav) { const p = locPos(l, G.day); if (hyp(p.x - P.x, p.y - P.y) < st.radar * 2.2) edgeArrow(p.x, p.y, 'rgba(201,182,255,0.55)', ''); }
 }
+function gateLine(to) { const l = linkBetween(G.sys, to), c = linkCond(l.key); return `${condLabel(c)} ${Math.round(c * 100)}%`; }
 function wrapClip(t, x, y, w) { if (ctx.measureText(t).width <= w) { ctx.fillText(t, x, y); return; } let s = t; while (s.length > 4 && ctx.measureText(s + '…').width > w) s = s.slice(0, -4); ctx.fillText(s + '…', x, y); }
 
 // ---------- galaxy map ----------
-const MAP = { sel: null, hover: null };
-function mapXf() {
-  const pad = 40, side = VW > 900 ? 360 : 0, w = VW - side - pad * 2, h = VH - pad * 2, k = Math.min(w / 1600, h / 1000);
-  return { k, ox: pad + (w - 1600 * k) / 2, oy: pad + (h - 1000 * k) / 2 };
+// Two views of the 3D galaxy: the local gate network around you (drag to rotate,
+// wheel to zoom; drop-lines show height above or below your plane), and the whole
+// galaxy drawn from its density model.
+const MAP = { sel: null, hover: null, view: 'local', yaw: -0.5, pitch: 0.75, zoom: 1, drag: null, proj: [], cache: null };
+const MAP_HOPS = 7;
+function mapData() {
+  const c = MAP.cache;
+  if (c && c.sys === G.sys && c.u === U) return c;
+  const nodes = region(G.sys, MAP_HOPS, 450), o = stub(G.sys);
+  let maxD = 8; for (const id of nodes) maxD = Math.max(maxD, dist3(stub(id), o));
+  const near = new Set(Object.keys(G.visited)); for (const v of Object.keys(G.visited)) for (const e of links(v)) near.add(e.to);
+  // background stars without gates, from the same density model
+  const field = [], R0 = Math.min(60, maxD * 1.1), n = Math.ceil(R0 / CELL);
+  const ox = Math.floor(o.x / CELL), oy = Math.floor(o.y / CELL), oz = Math.floor(o.z / CELL);
+  for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) for (let dz = -n; dz <= n; dz++) {
+    const cx = ox + dx, cy = oy + dy, cz = oz + dz, r = RNG(hash32(U.seed, 'f', cx, cy, cz)), rho = posInfo((cx + 0.5) * CELL, (cy + 0.5) * CELL, (cz + 0.5) * CELL).rho;
+    for (let k = Math.min(3, poisson(r, rho * CELL ** 3 * 0.02)); k > 0; k--) field.push({ x: (cx + r.f()) * CELL, y: (cy + r.f()) * CELL, z: (cz + r.f()) * CELL, b: r.range(0.15, 0.5) });
+  }
+  if (!U.galPts) U.galPts = sampleGalaxy(U.gal, 9000, RNG(hash32(U.seed, 'pts')));
+  return (MAP.cache = { sys: G.sys, u: U, nodes, set: new Set(nodes), maxD, near, field });
 }
-function mapPos(s) { const t = mapXf(); return { x: t.ox + s.x * t.k, y: t.oy + s.y * t.k }; }
+const isNear = sid => mapData().near.has(sid) || sid === G.sys;
+function mapXf() {
+  const side = VW > 900 ? 360 : 0, w = VW - side, h = VH;
+  return { cx: w / 2, cy: h / 2 + 20, s: Math.min(w, h) * 0.42 };
+}
+function proj3(dx, dy, dz, k, cx, cy) {
+  const cy_ = Math.cos(MAP.yaw), sy = Math.sin(MAP.yaw), cp = Math.cos(MAP.pitch), sp = Math.sin(MAP.pitch);
+  const x1 = dx * cy_ - dy * sy, y1 = dx * sy + dy * cy_;
+  return { x: cx + x1 * k, y: cy + (y1 * cp - dz * sp) * k, d: y1 * sp + dz * cp };
+}
 function drawMap() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#05060d'; ctx.fillRect(0, 0, VW, VH);
-  CAM.x += 0.3; drawStars();
-  const t = mapXf();
-  // territory
-  for (const s of U.sys) if (s.owner && (G.visited[s.id] != null || isNear(s.id))) { const p = mapPos(s); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 70 * t.k); g.addColorStop(0, SP[s.owner].color + '40'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 70 * t.k, 0, TAU); ctx.fill(); }
-  // gates
-  for (const [a, b] of U.edges) { const p = mapPos(U.sys[a]), q = mapPos(U.sys[b]); ctx.strokeStyle = 'rgba(150,160,200,0.22)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
-  // route
-  if (G.route.length) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 3; ctx.beginPath(); let p = mapPos(U.sys[G.sys]); ctx.moveTo(p.x, p.y); for (const id of G.route) { p = mapPos(U.sys[id]); ctx.lineTo(p.x, p.y); } ctx.stroke(); }
-  // lightlag ripple from selected
-  const jobSys = new Set(G.jobs.map(j => j.sys != null ? j.sys : j.to ? locById(j.to).sys : null));
-  const evSys = new Set(G.events.filter(e => G.known[e.id] && (evtActive(e) || e.type === 'war')).map(e => e.sys));
-  ctx.textAlign = 'center';
-  for (const s of U.sys) {
-    const p = mapPos(s), vis = G.visited[s.id] != null, near = isNear(s.id);
-    const col = s.owner && (vis || near) ? SP[s.owner].color : '#8d95a8';
-    ctx.fillStyle = vis ? col : '#05060d'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(p.x, p.y, s.capital && (vis || near) ? 6 : 4.5, 0, TAU); ctx.fill(); ctx.stroke();
-    if (evSys.has(s.id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '700 12px Barlow, sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
-    if (jobSys.has(s.id)) { ctx.strokeStyle = '#ffe28a'; ctx.beginPath(); poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 10); ctx.stroke(); }
-    if (s.locs.some(l => G.hints[l.id] && !G.looted[l.id])) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
-    if (s.id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
-    if (MAP.sel === s.id || MAP.hover === s.id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
-    ctx.font = (vis ? '600 ' : '400 ') + '11px Barlow, sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)';
-    ctx.fillText(s.name, p.x, p.y + 18);
+  ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH);
+  const D = mapData(), t = mapXf();
+  MAP.proj = [];
+  if (MAP.view === 'galaxy') return drawGalaxyView(D, t);
+  const o = stub(G.sys), k = t.s / D.maxD * MAP.zoom;
+  const P3 = p => proj3(p.x - o.x, p.y - o.y, p.z - o.z, k, t.cx, t.cy);
+  for (const f of D.field) { const p = P3(f); ctx.globalAlpha = f.b; ctx.fillStyle = '#c8d2ee'; ctx.fillRect(p.x, p.y, 1.2, 1.2); }
+  ctx.globalAlpha = 1;
+  // reference rings in your system's galactic plane, every 10 ly
+  ctx.strokeStyle = 'rgba(120,140,190,0.16)'; ctx.lineWidth = 1;
+  for (let rr = 10; rr <= D.maxD * 1.05; rr += 10) { ctx.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * TAU, p = proj3(Math.cos(a) * rr, Math.sin(a) * rr, 0, k, t.cx, t.cy); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke(); }
+  // toward the galactic core
+  { const a = Math.atan2(-o.y, -o.x), p = proj3(Math.cos(a) * D.maxD, Math.sin(a) * D.maxD, 0, k, t.cx, t.cy); ctx.fillStyle = 'rgba(255,210,150,0.5)'; ctx.font = '500 11px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('→ galactic core', p.x, p.y); }
+  const pts = new Map(); for (const id of D.nodes) { const s = stub(id), p = P3(s); p.id = id; p.s = s; pts.set(id, p); }
+  // gate links, coloured by condition
+  for (const id of D.nodes) for (const e of links(id)) {
+    if (e.to < id || !D.set.has(e.to)) continue;
+    const a = pts.get(id), b = pts.get(e.to), known = D.near.has(id) || D.near.has(e.to), c = known ? linkCond(e.key) : 1;
+    ctx.strokeStyle = c <= 0.02 ? 'rgba(90,90,100,0.25)' : c < 0.3 ? 'rgba(255,106,90,0.55)' : c < 0.55 ? 'rgba(255,179,90,0.45)' : `rgba(150,160,200,${e.cls === 3 ? 0.4 : 0.22})`;
+    ctx.lineWidth = e.cls === 3 ? 2 : 1; if (c < 0.3) ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
   }
-  ctx.textAlign = 'left'; ctx.font = '700 22px "Chakra Petch", sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText('Gate network', 20, 34);
-  ctx.font = '500 13px Barlow, sans-serif'; ctx.fillStyle = '#9aa3b5';
-  ctx.fillText('Click a system for what you know about it. Filled = visited, ! = known news, ◇ = contract. M or Esc to close.', 20, 54);
+  if (G.route.length) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 3; ctx.beginPath(); let p = pts.get(G.sys); ctx.moveTo(p.x, p.y); for (const id of G.route) { const q = pts.get(id); if (!q) break; ctx.lineTo(q.x, q.y); } ctx.stroke(); }
+  const jobSys = new Set(G.jobs.map(j => j.sys != null ? j.sys : j.to ? j.to.slice(0, j.to.lastIndexOf(':')) : null));
+  const evSys = new Set(G.events.filter(e => G.known[e.id] && (evtActive(e) || e.type === 'war')).map(e => e.sys));
+  const order = [...pts.values()].sort((a, b) => a.d - b.d), depthK = 1 / (D.maxD * 2);
+  ctx.textAlign = 'center';
+  for (const p of order) {
+    const id = p.id, vis = G.visited[id] != null, near = D.near.has(id), pol = polOf(id), f = clamp(0.75 + p.d * depthK, 0.4, 1.2);
+    // drop-line to your plane shows height above or below it
+    const base = proj3(p.s.x - o.x, p.s.y - o.y, 0, k, t.cx, t.cy);
+    ctx.strokeStyle = 'rgba(120,140,190,0.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(base.x, base.y); ctx.stroke();
+    const col = pol.owner && (vis || near) ? orgColor(pol.owner) : '#8d95a8';
+    if (pol.owner && (vis || near)) { const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16 * f); g.addColorStop(0, col + '40'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 16 * f, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = clamp(f, 0.35, 1); ctx.fillStyle = vis ? col : '#05060d'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+    const r0 = (pol.status === 'core' && (vis || near) ? 6 : 4.2) * f;
+    if (p.s.rogue) { poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, r0); ctx.fill(); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, r0, 0, TAU); ctx.fill(); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    if (evSys.has(id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '700 12px Barlow, sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
+    if (jobSys.has(id)) { ctx.strokeStyle = '#ffe28a'; poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 10); ctx.stroke(); }
+    if (vis && SYS(id).locs.some(l => G.hints[l.id] && !G.looted[l.id])) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
+    if (id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
+    if (MAP.sel === id || MAP.hover === id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
+    if (vis || near || MAP.hover === id || MAP.sel === id) { ctx.font = (vis ? '600 ' : '400 ') + '11px Barlow, sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(sysName(p.s), p.x, p.y + 18); }
+    MAP.proj.push(p);
+  }
+  mapTitle('Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to rotate, wheel to zoom, click a system. Lines drop to your plane. Tab: whole galaxy. M or Esc closes.`);
 }
-const isNear = sid => U.adj[G.sys].some(e => e.to === sid) || sid === G.sys || Object.keys(G.visited).some(v => U.adj[v].some(e => e.to === sid));
-function mapPick(mx, my) { let b = null, bd = 18; for (const s of U.sys) { const p = mapPos(s), d = hyp(p.x - mx, p.y - my); if (d < bd) { bd = d; b = s.id; } } return b; }
-
+function drawGalaxyView(D, t) {
+  const g = U.gal, k = t.s / (g.R * 1.15) * MAP.zoom, o = stub(G.sys);
+  for (const p of U.galPts) { const q = proj3(p.x, p.y, p.z, k, t.cx, t.cy); ctx.globalAlpha = p.b * 0.55; ctx.fillStyle = p.c; ctx.fillRect(q.x, q.y, 1.3, 1.3); }
+  ctx.globalAlpha = 1;
+  ctx.font = '600 12px Barlow, sans-serif'; ctx.textAlign = 'left';
+  for (const sp of EMPIRES) if (U.homes[sp] && G.codex[sp]) { const h = stub(U.homes[sp]), q = proj3(h.x, h.y, h.z, k, t.cx, t.cy); ctx.fillStyle = SP[sp].color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
+  for (const v of Object.keys(G.visited)) { const s = stub(v), q = proj3(s.x, s.y, s.z, k, t.cx, t.cy); ctx.fillStyle = '#7ff6ff'; ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
+  const q = proj3(o.x, o.y, o.z, k, t.cx, t.cy), pulse = 10 + 4 * Math.sin(performance.now() / 300);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, pulse, 0, TAU); ctx.moveTo(q.x - 22, q.y); ctx.lineTo(q.x - 6, q.y); ctx.moveTo(q.x + 6, q.y); ctx.lineTo(q.x + 22, q.y); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillText(`You: ${sysName(o)}`, q.x + 16, q.y - 12);
+  // scale bar
+  const ly = Math.pow(10, Math.floor(Math.log10(g.R * 0.5))), w = ly * k;
+  ctx.strokeStyle = '#9aa3b5'; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke(); ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
+  mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `${GALAGE[g.cfg.age].n}, ${GALAGE[g.cfg.age].yrs}. About ${fmt(g.R * 2)} light-years across. Cyan: systems you have visited. Drag to rotate, wheel to zoom. Tab: local gate network.`);
+}
+function mapTitle(a, b) {
+  ctx.textAlign = 'left'; ctx.font = '700 22px "Chakra Petch", sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText(a, 20, 34);
+  ctx.font = '500 13px Barlow, sans-serif'; ctx.fillStyle = '#9aa3b5'; wrapClip(b, 20, 54, VW - (VW > 900 ? 400 : 40));
+}
+function mapPick(mx, my) { let b = null, bd = 18; for (const p of MAP.proj) { const d = hyp(p.x - mx, p.y - my); if (d < bd) { bd = d; b = p.id; } } return b; }
 // ---------- gate transit ----------
 // Drawn over the world while F.transit runs: a flash as the ship enters the ring, the throat of
 // the gate (rings rushing past, the day counter climbing through the crossing), then a fade
@@ -396,7 +484,7 @@ function drawTransit() {
     ctx.textAlign = 'center'; ctx.fillStyle = '#f2eeff';
     ctx.font = '700 46px "Chakra Petch", system-ui, sans-serif'; ctx.fillText(`Day ${Math.floor(day)}`, cx, cy - 70);
     ctx.font = '600 15px Barlow, system-ui, sans-serif'; ctx.fillStyle = '#c9b6ff';
-    ctx.fillText(`${U.sys[tr.from].name}  →  ${U.sys[tr.to].name}`, cx, cy - 40);
+    ctx.fillText(`${SYS(tr.from).name}  →  ${SYS(tr.to).name}`, cx, cy - 40);
     ctx.fillStyle = 'rgba(220,214,245,0.75)'; ctx.fillText(`In the throat of the gate · day ${Math.max(1, inside)} of ${tr.days}`, cx, cy - 18);
     ctx.restore();
   }

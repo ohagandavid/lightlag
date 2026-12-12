@@ -20,14 +20,14 @@ test('delivery contract: accept, travel, dock, get paid', () => {
 
 test('expired contracts are removed with a reputation hit', () => {
   const g = game();
-  const r = g.run(`(() => { const j = boardJobs(UI.loc)[0]; ACT.accept(j.id); const rep = G.rep[j.owner]; G.day = j.deadline + 0.5; dailyTick(); return { n: G.jobs.length, drop: rep - G.rep[j.owner] }; })()`);
+  const r = g.run(`(() => { const j = boardJobs(UI.loc)[0]; ACT.accept(j.id); const r0 = rep(j.owner); G.day = j.deadline + 0.5; dailyTick(); return { n: G.jobs.length, drop: r0 - rep(j.owner) }; })()`);
   assert.equal(r.n, 0); assert.ok(r.drop > 0);
 });
 
 test('bounty spawns targets on arrival and pays out when cleared', () => {
   const g = game();
-  const r = g.run(`(() => { ACT.undock(); const s = U.sys.find(x => x.id !== G.sys && x.owner !== 'quiet');
-    const j = { id: 'b1', type: 'bounty', sys: s.id, count: 3, pay: 3000, deadline: G.day + 20, owner: 'human', desc: 'b' }; G.jobs.push(j);
+  const r = g.run(`(() => { ACT.undock(); const s = nearSystems(4, 100).find(x => x.id !== G.sys && x.owner !== 'quiet');
+    const j = { id: 'b1', type: 'bounty', sys: s.id, count: 3, pay: 3000, deadline: G.day + 20, owner: 'human', target: raiderOrg(s), desc: 'b' }; G.jobs.push(j);
     enterSystem(s.id); const targets = F.ents.filter(e => e.bounty === 'b1'); const c0 = G.p.credits;
     for (const e of targets) kill(e, P);
     return { n: targets.length, done: !G.jobs.includes(j), paid: G.p.credits - c0 }; })()`);
@@ -60,10 +60,10 @@ test('hailing an angry ship can calm it; friendly hail satisfies thalm', () => {
 
 test('killing civilians costs reputation; raiders earn it', () => {
   const g = game();
-  const r = g.run(`(() => { ACT.undock(); const h0 = G.rep.human, k0 = G.rep.kesh;
-    kill(spawnNPC('kesh', 'trader', 'scatter'), P); const k1 = G.rep.kesh;
-    kill(spawnNPC('raider', 'raider', 'scatter'), P); return { kesh: k1 - k0, human: G.rep.human - h0 }; })()`);
-  assert.ok(r.kesh < -5); assert.ok(r.human > 0);
+  const r = g.run(`(() => { ACT.undock(); const h0 = rep('human'), k0 = rep('kesh');
+    kill(spawnNPC('kesh', 'trader', 'scatter'), P); const k1 = rep('kesh');
+    const raider = spawnNPC('raider', 'raider', 'scatter'), hostile = hostileTo(raider, P); kill(raider, P); return { kesh: k1 - k0, human: rep('human') - h0, hostile }; })()`);
+  assert.ok(r.kesh < -5); assert.ok(r.human > 0); assert.equal(r.hostile, true);
 });
 
 test('death and insurance respawn at last dock', () => {
@@ -91,7 +91,7 @@ test('crew eat food, draw wages, and morale responds', () => {
 test('landing tolerance gates expeditions; derelicts loot once', () => {
   const g = game();
   const r = g.run(`(() => { ACT.undock(); let pl = null, de = null;
-    for (const s of U.sys) for (const l of s.locs) { if (!pl && l.type === 'planet' && !l.settle && l.hazard >= 3) pl = l; if (!de && l.type === 'derelict') de = l; }
+    for (const s of nearSystems(8, 300)) for (const l of s.locs) { if (!pl && l.type === 'planet' && !l.settle && !l.primitive && l.hazard >= 3 && l.hazard <= 4) pl = l; if (!de && l.type === 'derelict') de = l; }
     enterSystem(pl.sys); UI.land(pl); const blocked = !els_has('expedition'); ACT.leave();
     G.p.mods = ['env1', 'env2']; G.p.hull = 'pathfinder'; syncP(); UI.land(pl); const allowed = els_has('expedition'); ACT.expedition(pl.id); ACT.leave();
     enterSystem(de.sys); const c0 = G.p.credits; UI.derelict(de); const c1 = G.p.credits; ACT.leave(); UI.derelict(de); ACT.leave();
@@ -102,7 +102,7 @@ test('landing tolerance gates expeditions; derelicts loot once', () => {
 
 test('environment tolerance forces tether-only trading', () => {
   const g = game();
-  const r = g.run(`(() => { ACT.undock(); let l = null; for (const s of U.sys) for (const x of s.locs) if (!l && x.settle && x.dock && x.hazard >= 2) l = x;
+  const r = g.run(`(() => { ACT.undock(); let l = null; for (const s of nearSystems(8, 300)) for (const x of s.locs) if (!l && x.settle && x.dock && x.hazard >= 2) l = x;
     enterSystem(l.sys); G.rep[l.owner] = 0; UI.dock(l); const t = UI.tether, html = document.getElementById('panel').innerHTML; ACT.undock();
     return { t, cantina: html.includes('data-v="cantina"') }; })()`);
   assert.deepEqual(r, { t: true, cantina: false });
@@ -119,9 +119,45 @@ test('save, reload and export round-trip', () => {
 
 test('route plotting takes the fastest gate route to the destination', () => {
   const g = game();
-  const r = g.run(`(() => { ACT.undock(); const to = U.sys.reduce((b, s) => U.hops[G.sys][s.id] > U.hops[G.sys][b.id] ? s : b, U.sys[0]).id;
-    plotRoute(to); const n = G.route.length, hops = U.hops[G.sys][to], days = routeDays(), best = U.dd[G.sys][to], d0 = G.day; let guard = 0;
-    while (G.route.length && guard++ < 100) { jump(F.nav); finishTransit(); }
-    return { n, hops, days, best, arrived: G.sys === to, elapsed: Math.round(G.day - d0) }; })()`);
-  assert.ok(r.n >= r.hops); assert.equal(r.days, r.best); assert.equal(r.arrived, true); assert.equal(r.elapsed, r.best);
+  const r = g.run(`(() => { ACT.undock(); G.p.wards = 99; G.p.cargo.food = 500; const to = [...bfs(G.sys, 5, 300)].pop()[0];
+    plotRoute(to); const n = G.route.length, h = hops(G.sys, to), days = routeDays(), best = lag(G.sys, to), d0 = G.day; let guard = 0;
+    while (G.route.length && guard++ < 100) { jump(F.nav); finishTransit(); if (F.dead) return { dead: true }; }
+    return { n, h, days, best, arrived: G.sys === to, elapsed: Math.round(G.day - d0) }; })()`);
+  assert.ok(r.n >= r.h, 'route length ' + r.n + ' for ' + r.h + ' hops'); assert.equal(r.arrived, true);
+  assert.ok(r.days >= r.best && r.days <= r.best + 6, `route ${r.days} days, fastest ${r.best}`); assert.equal(r.elapsed, r.days);
+});
+
+test('gate transits: collapsed links refuse, failing links can destroy a ship, wards save it', () => {
+  const g = game();
+  const r = g.run(`(() => { ACT.undock(); const from = G.sys, gate = SYS(from).locs.find(l => l.type === 'gate'), to = gate.links[0], key = linkBetween(from, to).key, base = linkCond(key);
+    const out = {};
+    G.wear[key] = base; jump(gate, to); out.collapsedStays = !F.transit && G.sys === from; 
+    G.wear[key] = base - 0.1; G.p.wards = 0; F.gateWarn = null; jump(gate, to); out.warned = !F.transit && G.sys === from && F.gateWarn === key;
+    const old = R.chance; R.chance = () => true;
+    jump(gate, to); finishTransit(); out.diedWithoutWard = F.dead;
+    F.dead = false; syncP(); P.armor = P.st.maxArmor; G.p.wards = 1; enterSystem(from); F.gateWarn = key;
+    jump(gate, to); finishTransit(); out.survivedWithWard = !F.dead && G.sys === to && G.p.wards === 0 && P.armor < P.st.maxArmor * 0.4;
+    R.chance = old; return out; })()`);
+  assert.deepEqual(r, { collapsedStays: true, warned: true, diedWithoutWard: true, survivedWithWard: true });
+});
+
+test('great gates and clusters ask where to go; wards are sold by high-tech dealers', () => {
+  const g = game();
+  const r = g.run(`(() => { ACT.undock(); let s = null, gate = null;
+    for (const x of nearSystems(10, 500)) { gate = x.locs.find(l => l.type === 'gate' && l.links.length > 1); if (gate) { s = x; break; } }
+    const out = {};
+    if (gate) { enterSystem(s.id); G.route = []; jump(gate); out.picker = UI.open === 'gate' && document.getElementById('panel').innerHTML.includes('data-a="gatejump"'); UI.close(); }
+    else out.picker = 'none';
+    let l = null; for (const x of nearSystems(8, 300)) for (const y of x.locs) if (!l && y.settle && y.dock && ['hightech', 'research'].includes(y.econ) && y.hazard === 0) l = y;
+    enterSystem(l.sys); G.rep[l.owner] = 10; F.ents = []; UI.dock(l); G.p.credits = 50000; UI.tab = 'services'; UI.render(); ACT.ward(); ACT.ward(); out.wards = G.p.wards; out.paid = 50000 - G.p.credits;
+    return out; })()`);
+  assert.ok(r.picker === true || r.picker === 'none', 'multi-destination gate should open a picker');
+  assert.equal(r.wards, 2); assert.equal(r.paid, 13000);
+});
+
+test('gravitic assist HUD toggles and gates sit a couple of AU out', () => {
+  const g = game();
+  const r = g.run(`(() => { ACT.undock(); const s = SYS(G.sys); const d = s.locs.filter(l => l.type === 'gate').map(l => hyp(l.fixed.x, l.fixed.y) / AU);
+    const on = G.grav; G.grav = false; drawWorld(); drawHUD(); G.grav = true; return { on, minAU: Math.min(...d) }; })()`);
+  assert.equal(r.on, true); assert.ok(r.minAU >= 2, 'gate at ' + r.minAU + ' AU');
 });

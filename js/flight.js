@@ -48,7 +48,7 @@ function msg(text, col = '#cfe8ff', log = false) {
   if (F.msgs.length > 7) F.msgs.shift();
   if (log) { G.log.unshift({ d: G.day, text }); if (G.log.length > 80) G.log.pop(); }
 }
-function msgFrom(e, text) { msg(`${e.name} (${SP[e.fac].name}): ${text}`, SP[e.fac].color); }
+function msgFrom(e, text) { msg(`${e.name} (${e.fac === 'raider' || e.fac === 'fauna' ? orgName(e.org) : SP[e.fac].name}): ${text}`, e.fac === 'raider' ? SP.raider.color : SP[e.fac].color); }
 
 function syncP() {
   const st = pstats();
@@ -61,42 +61,41 @@ function syncP() {
 
 // ================= systems =================
 function enterSystem(sid, from) {
-  G.sys = sid; const s = U.sys[sid];
-  F.ents = []; F.shots = []; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null;
+  G.sys = sid; const s = SYS(sid);
+  F.ents = []; F.shots = []; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null;
   syncP();
   if (from != null) {
-    const g = s.locs.find(l => l.gateTo === from), gp = locPos(g, G.day), d = hyp(gp.x, gp.y);
+    const g = gateFor(s, from), gp = g ? locPos(g, G.day) : polar(s.gateR, 0), d = hyp(gp.x, gp.y) || 1;
     P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = -gp.x / d * 120; P.vy = -gp.y / d * 120; P.a = Math.atan2(-gp.y, -gp.x);
   }
   genRoids(s);
   if (G.visited[sid] == null) {
     G.visited[sid] = G.day; G.stats.systems++;
-    const v = Math.round((s.owner ? 200 : 600) * (hasFac('lab') ? 1.5 : 1));
+    const v = Math.round((INHABITED.includes(s.status) ? 200 : s.rogue ? 900 : 600) * (hasFac('lab') ? 1.5 : 1));
     G.p.data = (G.p.data || 0) + v;
-    msg(`New system charted: ${s.name}. Exploration data +${v} cr.`, '#ffe28a', true);
+    msg(`New system charted: ${s.name}${s.rogue ? ' (rogue planet)' : ''}. Exploration data +${v} cr.`, '#ffe28a', true);
   }
-  if (s.owner && !G.codex[s.owner] && s.owner !== 'free') { G.codex[s.owner] = 1; msg(`First contact logged: ${SP[s.owner].polity}. See the codex (I).`, SP[s.owner].color, true); }
+  if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the codex (I).`, orgColor(s.owner), true); }
+  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; if (SP[p.sp].gen) msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
   if (G.route.length && G.route[0] === sid) G.route.shift();
-  if (G.route.length) { const g = s.locs.find(l => l.gateTo === G.route[0]); if (g) F.nav = g; } else G.route = [];
-  // traffic
-  const civ = s.owner && s.owner !== 'free' ? s.owner : null;
-  const nSet = settlements(sid).length;
-  if (civ) for (let i = 0; i < Math.min(9, 2 + nSet * 1.3); i++) spawnNPC(civ, R.chance(0.65) ? 'trader' : 'patrol', i < 3 ? 'scatter' : 'gate');
-  if (s.owner === 'free') for (let i = 0; i < 3; i++) spawnNPC('free', 'trader', 'scatter');
-  if (s.owner === 'quiet') for (let i = 0; i < 3; i++) spawnNPC('quiet', 'patrol', 'scatter');
-  if (!civ && s.owner !== 'free' && R.chance(0.35)) spawnNPC(R.pick(['human', 'kesh', 'free']), 'trader', 'gate');
+  if (G.route.length) { const g = gateFor(s, G.route[0]); if (g) F.nav = g; } else G.route = [];
+  // traffic: governments, local companies and lone captains, raiders, fauna
+  const inh = INHABITED.includes(s.status), nSet = settlements(sid).length;
+  if (inh) for (let i = 0; i < Math.min(9, 2 + nSet * 1.3); i++) spawnNPC(R.pick(s.govs), R.chance(0.65) ? 'trader' : 'patrol', i < 3 ? 'scatter' : 'gate');
+  for (const id of s.orgs) { const o = ORG(id); if (o.kind === 'company' || o.kind === 'lone' || o.kind === 'league' || (o.kind === 'mercs' && R.chance(0.4)) || (o.kind === 'pilgrims' && R.chance(0.4))) spawnNPC(id, o.kind === 'mercs' ? 'patrol' : 'trader', o.beat ? 'beat' : 'scatter'); }
+  if (!inh && R.chance(0.35)) { const nb = links(sid).map(e => polOf(e.to).owner).filter(isPolity); if (nb.length) spawnNPC(R.pick(nb), 'trader', 'gate'); }
   const pir = s.pirate + (G.events.some(e => e.type === 'pirates' && e.sys === sid && evtActive(e)) ? 0.6 : 0);
   if (R.chance(pir)) for (let i = 0; i < R.int(1, s.den ? 5 : 3); i++) spawnNPC('raider', 'raider', 'scatter');
   if (R.chance(s.fauna)) for (let i = 0; i < R.int(1, 3); i++) spawnNPC('fauna', 'fauna', 'belt');
-  if (civ && EMPIRES.includes(civ) && !s.capital) for (const sp of EMPIRES) if (sp !== civ && warState(civ, sp, sid)) {
-    for (let i = 0; i < R.int(1, 3); i++) spawnNPC(sp, 'patrol', 'gate');
-    msg(`Warning: ${SP[sp].polity} warships active. This system is at war with them.`, '#ff9a7a');
+  if (isPolity(s.owner) && !s.capital) {
+    const foes = new Set(); for (const e of links(sid)) { const o = polOf(e.to).owner; if (isPolity(o) && o !== s.owner && warState(s.owner, o, sid)) foes.add(o); }
+    for (const o of foes) { for (let i = 0; i < R.int(1, 3); i++) spawnNPC(o, 'patrol', 'gate'); msg(`Warning: ${orgName(o)} warships active. This system is at war with them.`, '#ff9a7a'); }
   }
   for (const j of G.jobs) if (j.type === 'bounty' && j.sys === sid && !j.spawned) {
     j.spawned = true; j.left = j.count;
     const a = R.range(0, TAU), rr = R.range(2500, 5000);
-    for (let i = 0; i < j.count; i++) { const e = spawnNPC('raider', 'raider', { x: Math.cos(a) * rr + R.range(-300, 300), y: Math.sin(a) * rr + R.range(-300, 300) }); e.bounty = j.id; e.name = `${e.name} [bounty]`; }
+    for (let i = 0; i < j.count; i++) { const e = spawnNPC(j.target || 'raider', 'raider', { x: Math.cos(a) * rr + R.range(-300, 300), y: Math.sin(a) * rr + R.range(-300, 300) }); e.bounty = j.id; e.name = `${e.name} [bounty]`; }
     msg(`Bounty target located in ${s.name}. Marked red on radar.`, '#ff9a7a');
   }
   autosave();
@@ -128,14 +127,18 @@ function npcHull(fac, role) {
     human: role === 'trader' ? ['skiff', 'pelican', 'pelican', 'atlas'] : ['kestrel', 'kestrel', 'pelican'],
     kesh: ['sclerite'], vashti: ['lancer'], thalm: ['tidecaller'], oru: ['drifter'],
     free: ['skiff', 'pelican', 'corsair', 'pathfinder'], raider: ['corsair', 'corsair', 'kestrel', 'skiff']
-  }[fac];
+  }[fac] || SP[fac].hulls || ['skiff', 'pelican'];
   return HULL[R.pick(pool)];
 }
-function spawnNPC(fac, role, where) {
-  const s = U.sys[G.sys], h = npcHull(fac, role);
+// org: an organisation id, or 'raider' (the local raiders) or 'fauna'.
+function spawnNPC(org, role, where) {
+  const s = SYS(G.sys);
+  if (org === 'raider') org = raiderOrg(s);
+  if (org === 'fauna') role = 'fauna';
+  const o = ORG(org), fac = role === 'raider' ? 'raider' : role === 'fauna' ? 'fauna' : o.sp && SP[o.sp] ? o.sp : 'free', h = npcHull(fac, role);
   const mult = role === 'patrol' ? 1.3 : role === 'raider' ? 0.9 + Math.min(0.8, G.stats.kills * 0.01) : 1;
   const e = {
-    kind: 'npc', fac, role, h, name: R.pick(SP[fac].names || ['Unknown']), size: h.size,
+    kind: 'npc', fac, org, role, h, name: R.pick(SP[fac].names || ['Unknown']), size: h.size,
     x: 0, y: 0, vx: 0, vy: 0, a: R.range(0, TAU), maxArmor: h.armor * mult, maxShield: h.shield * mult,
     acc: h.acc * 0.9, turn: h.turn * 0.9, vmax: h.vmax * (role === 'trader' ? 0.7 : 0.9), cd: R.range(0, 1), think: 0, offT: 0,
     weapon: fac === 'fauna' ? 'spit' : fac === 'quiet' ? 'ion' : role === 'trader' ? 'pulse' : R.pick(role === 'raider' ? ['pulse', 'driver', 'ion', 'pulse', 'seeker'] : ['driver', 'plasma', 'pulse']),
@@ -147,6 +150,7 @@ function spawnNPC(fac, role, where) {
   if (where && where.x != null) pos = where;
   else if (where === 'gate') { const g = R.pick(s.locs.filter(l => l.type === 'gate')); pos = g ? locPos(g, G.day) : polar(6000, R.range(0, TAU)); }
   else if (where === 'belt' && s.belts.length) { const b = R.pick(s.belts); pos = polar(b.r, b.a0 + R.range(0, TAU)); }
+  else if (where === 'beat' && o.beat) { const l = s.locs.find(x => x.name === o.beat) || (s.belts.length ? null : null); pos = l ? locPos(l, G.day) : s.belts.length ? polar(s.belts[0].r, s.belts[0].a0 + R.range(0, TAU)) : polar(R.range(1800, 7000), R.range(0, TAU)); e.beat = l || null; }
   else pos = polar(R.range(1800, 7000), R.range(0, TAU));
   e.x = pos.x + R.range(-200, 200); e.y = pos.y + R.range(-200, 200);
   // keep fresh spawns away from the player
@@ -156,8 +160,8 @@ function spawnNPC(fac, role, where) {
   return e;
 }
 function pickGoal(e) {
-  const s = U.sys[G.sys];
-  if (e.role === 'trader') { const opts = s.locs.filter(l => (l.settle && l.dock) || l.type === 'gate'); e.dest = R.pick(opts); e.wp = null; }
+  const s = SYS(G.sys);
+  if (e.role === 'trader') { const near = e.beat && R.chance(0.7) ? s.locs.filter(l => l.settle && l.dock && l.orbit && s.locs[l.orbit.p] === e.beat) : []; const opts = near.length ? near : s.locs.filter(l => (l.settle && l.dock) || l.type === 'gate'); e.dest = R.pick(opts); e.wp = null; if (!e.dest) { e.role = 'patrol'; pickGoal(e); } }
   else if (e.role === 'fauna') e.wp = { x: e.x + R.range(-1500, 1500), y: e.y + R.range(-1500, 1500) };
   else { const l = R.pick(s.locs); const p = locPos(l, G.day); e.wp = { x: p.x + R.range(-600, 600), y: p.y + R.range(-600, 600) }; e.dest = null; }
 }
@@ -167,14 +171,13 @@ function hostileTo(e, t) {
   if (t === P) {
     if (e.hostP || e.fac === 'raider') return true;
     if (e.fac === 'fauna') return e.angry > 0;
-    if (G.rep[e.fac] != null && G.rep[e.fac] < -30) return true;
-    return false;
+    return e.fac !== 'fauna' && rep(e.org) < -30;
   }
-  if (t.dead || t.fac === e.fac) return false;
+  if (t.dead || t.org === e.org) return false;
   if (e.grudge === t) return true;
   if (e.fac === 'fauna' || t.fac === 'fauna') return false;
-  if (e.fac === 'raider' || t.fac === 'raider') return true;
-  if (EMPIRES.includes(e.fac) && EMPIRES.includes(t.fac)) return warState(e.fac, t.fac, G.sys);
+  if (e.fac === 'raider' || t.fac === 'raider') return e.org !== t.org;
+  if (e.org !== t.org && isPolity(e.org) && isPolity(t.org)) return warState(e.org, t.org, G.sys);
   return false;
 }
 function pickEnemy(e) {
@@ -257,10 +260,10 @@ function provoke(e) {
   if (e.fac === 'raider' || e.hostP) return;
   const st = P.st;
   // a stray shot at someone you weren't targeting may be read as an accident
-  if (F.target !== e && !e.warned && R.f() < st.xlat * 0.6) { e.warned = true; msgFrom(e, '(translated) Watch your fire, captain. Once is an accident.'); G.rep[e.fac] -= 1; return; }
-  e.hostP = true; G.rep[e.fac] -= 4;
+  if (F.target !== e && !e.warned && R.f() < st.xlat * 0.6) { e.warned = true; msgFrom(e, '(translated) Watch your fire, captain. Once is an accident.'); addRep(e.org, -1); return; }
+  e.hostP = true; addRep(e.org, -4);
   msgFrom(e, e.fac === 'human' || e.fac === 'free' ? 'You fired on us! Weapons free!' : R.pick(SP[e.fac].offend || ['!']));
-  for (const o of F.ents) if (o.fac === e.fac && o !== e && hyp(o.x - e.x, o.y - e.y) < 2200) o.hostP = true;
+  for (const o of F.ents) if (o.org === e.org && o !== e && hyp(o.x - e.x, o.y - e.y) < 2200) o.hostP = true;
 }
 function kill(e, src) {
   e.dead = true; e.gone = true;
@@ -273,18 +276,18 @@ function kill(e, src) {
   }
   if (src !== P) return;
   G.stats.kills++;
-  const s = U.sys[G.sys];
+  const s = SYS(G.sys);
   if (e.fac === 'raider') {
-    for (const k of EMPIRES) G.rep[k] = Math.min(100, G.rep[k] + 0.6);
-    G.rep.free = Math.min(100, G.rep.free + 0.5);
-    if (s.owner && s.owner !== 'quiet') { const b = R.int(120, 380); G.p.credits += b; G.stats.earned += b; msg(`Raider destroyed. ${SP[s.owner].polity} bounty: ${b} cr.`, '#ffe28a'); }
+    addRep(e.org, -5);
+    for (const k of new Set([...s.govs, s.ally, ...s.orgs.filter(id => ORG(id).moral !== 'E')])) if (k && k !== e.org) addRep(k, 0.6);
+    if (isPolity(s.owner) && ORG(s.owner).sp !== 'quiet' && ORG(s.owner).moral !== 'E') { const b = R.int(120, 380); G.p.credits += b; G.stats.earned += b; msg(`Raider destroyed. ${orgName(s.owner)} bounty: ${b} cr.`, '#ffe28a'); }
     else msg('Raider destroyed.', '#ffe28a');
     if (e.bounty) { const j = G.jobs.find(j => j.id === e.bounty); if (j) { j.left--; if (j.left <= 0) completeJob(j, `Bounty complete in ${s.name}.`); } }
   } else if (e.fac === 'fauna') { msg(`${e.name} killed.`, '#c6f06a'); }
   else {
-    G.rep[e.fac] -= 12;
-    for (const k of EMPIRES) if (k !== e.fac && trueWar(k, e.fac)) G.rep[k] = Math.min(100, G.rep[k] + 3);
-    msg(`You destroyed a ${SP[e.fac].polity} vessel. They will remember.`, '#ff9a7a', true);
+    addRep(e.org, -12);
+    for (const k of Object.keys(U.orgs)) if (k !== e.org && isPolity(k) && trueWar(k, e.org)) addRep(k, 3);
+    msg(`You destroyed a vessel of ${orgName(e.org)}. They will remember.`, '#ff9a7a', true);
   }
 }
 function playerDie(src) {
@@ -301,7 +304,7 @@ function explode(x, y, size, col) { burst(x, y, col, 30 + size, 220, 1.1); burst
 
 // ================= player actions =================
 function nearestInteract() {
-  const s = U.sys[G.sys]; let best = null, bd = Infinity;
+  const s = SYS(G.sys); let best = null, bd = Infinity;
   for (const l of s.locs) {
     if (l.type === 'anomaly' || (l.type === 'planet' && PK[l.kind].hz >= 5 && !l.settle)) continue;
     if (l.type === 'node') continue;
@@ -322,12 +325,26 @@ function interact() {
 // The animation runs in three beats: the ship dives into the gate (IN), the throat of the gate
 // with the days ticking by (TUN), then it opens onto the new system (OUT). The simulation
 // jumps forward at the end of IN, hidden behind the tunnel.
+// A link's condition matters: worn links shake the hull, failing ones can tear a ship apart.
+// A transit ward (one use) turns a total loss into heavy damage.
 const TRANSIT = { IN: 0.45, TUN: 1.25, OUT: 0.5 };
-function jump(g) {
+function jump(g, to) {
   if (!g || g.type !== 'gate' || F.transit || F.dead) return;
-  const from = G.sys, to = g.gateTo, days = U.adj[from].find(e => e.to === to).days;
+  if (to == null) {
+    if (g.links.length === 1) to = g.links[0];
+    else if (G.route.length && g.links.includes(G.route[0])) to = G.route[0];
+    else return UI.gatePick(g);
+  }
+  const from = G.sys, link = linkBetween(from, to); if (!link) return;
+  const c = linkCond(link.key), dest = SYS(to), days = link.days;
+  if (c <= 0.02) { msg(`The link to ${dest.name} has collapsed. The ring is dark.`, '#ff9a7a'); return; }
+  if (c < 0.55 && !G.p.wards && F.gateWarn !== link.key) { F.gateWarn = link.key; msg(`Link to ${dest.name} is ${condLabel(c)} (${Math.round(c * 100)}%). A transit could destroy the ship; transit wards are sold at high-tech stations. Jump again to risk it.`, '#ffcf7a'); return; }
+  F.gateWarn = null;
+  // the outcome is fixed on entry and lands on arrival
+  const pDmg = clamp(0.03 + (1 - c) * 0.7 + (link.cls - 1) * 0.06, 0, 0.97), pLoss = c < 0.55 ? (0.55 - c) * 0.9 * (1 + (link.cls - 1) * 0.3) : 0;
+  const fail = R.chance(pLoss), rough = !fail && R.chance(pDmg);
   const gp = locPos(g, G.day);
-  F.transit = { t: 0, from, to, days, d0: G.day, gx: gp.x, gy: gp.y, sx: P.x, sy: P.y, crossed: false, col: U.sys[to].owner ? SP[U.sys[to].owner].color : '#8899aa' };
+  F.transit = { t: 0, from, to, days, d0: G.day, gx: gp.x, gy: gp.y, sx: P.x, sy: P.y, crossed: false, col: dest.owner ? orgColor(dest.owner) : '#8899aa', c, cls: link.cls, fail, rough };
   F.auto = false; INPUT.k = {}; INPUT.mdown = false;
   sfx('jump');
   const need = Math.ceil((crewCount() + paxCount()) / 4 * (hasFac('galley') ? 0.5 : 1)) * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
@@ -341,10 +358,23 @@ function crossGate(tr) {
   while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (next === Math.floor(next)) dailyTick(); }
   F.quiet = false;
   tr.crossed = true;
+  const dest = SYS(tr.to);
+  if (tr.fail && !(p.wards > 0)) {
+    msg(`The link to ${dest.name} failed mid-transit. The ship came apart in the throat of the gate.`, '#ff6a5a', true);
+    playerDie(null); F.transit = null; return;
+  }
   enterSystem(tr.to, tr.from);
   const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits;
-  msg(`Gate transit from ${U.sys[tr.from].name}: ${tr.days} days in the throat of the gate. ${paid > 0 ? `Wages ${fmt(paid)} cr. ` : ''}${f0 - f1 > 0 ? `Rations eaten: ${f0 - f1}.` : ''}`, '#c9b6ff', true);
+  msg(`Gate transit from ${SYS(tr.from).name}: ${tr.days} days in the throat of the gate. ${paid > 0 ? `Wages ${fmt(paid)} cr. ` : ''}${f0 - f1 > 0 ? `Rations eaten: ${f0 - f1}.` : ''}`, '#c9b6ff', true);
   if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
+  if (tr.fail) {
+    p.wards--; P.shield = 0; P.armor = Math.max(1, P.st.maxArmor * R.range(0.12, 0.35)); F.shake = 12;
+    msg(`The link to ${dest.name} failed mid-transit. Your transit ward burned out holding the ship together. Hull critical.`, '#ff6a5a', true);
+  } else if (tr.rough) {
+    const d = P.st.maxArmor * clamp(0.04 + (1 - tr.c) * 0.45, 0.04, 0.6) * R.range(0.5, 1.2) * (1 + (tr.cls - 1) * 0.2);
+    P.shield = Math.max(0, P.shield - d); P.armor = Math.max(1, P.armor - d * 0.6); F.shake = 8;
+    msg(`Rough transit: the ${condLabel(tr.c)} link shook the hull (−${Math.round(d * 0.6)} hull).`, '#ffcf7a');
+  }
 }
 function transitTick(dt) {
   const tr = F.transit; tr.t += dt;
@@ -354,7 +384,7 @@ function transitTick(dt) {
     P.x = tr.sx + (tr.gx - tr.sx) * e; P.y = tr.sy + (tr.gy - tr.sy) * e;
     P.a = Math.atan2(tr.gy - tr.sy, tr.gx - tr.sx); P.thr = true; P.burn = true;
     if (R.chance(0.6)) F.parts.push({ x: P.x, y: P.y, vx: R.range(-30, 30), vy: R.range(-30, 30), life: 0.5, max: 0.5, col: '#9fe0ff', s: 3 });
-    if (k >= 1) crossGate(tr);
+    if (k >= 1) { crossGate(tr); if (F.dead) { P.thr = false; P.burn = false; return; } }
   }
   if (tr.t >= TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT) { F.transit = null; P.thr = false; P.burn = false; F.flash = 0.35; }
 }
@@ -367,19 +397,19 @@ function hail() {
   if (!e) { msg('No one in hailing range.', '#889'); return; }
   sfx('hail');
   const sp = SP[e.fac];
-  if (EMPIRES.includes(e.fac) && !G.codex[e.fac]) { G.codex[e.fac] = 1; msg(`First contact logged: ${sp.polity}.`, sp.color, true); }
-  if (e.fac === 'raider') { msgFrom(e, R.pick(sp.greet)); if (cargoUsed() === 0 && R.chance(0.2)) { e.role = 'trader'; e.dest = R.pick(U.sys[G.sys].locs.filter(l => l.type === 'gate')); msgFrom(e, 'Empty hold? Not worth the ammo.'); } return; }
+  if (isPolity(e.org) && !G.codex[e.org]) { G.codex[e.org] = 1; G.codex[e.fac] = 1; msg(`First contact logged: ${orgName(e.org)}.`, sp.color, true); }
+  if (e.fac === 'raider') { msgFrom(e, R.pick(sp.greet)); if (cargoUsed() === 0 && R.chance(0.2)) { e.role = 'trader'; e.dest = R.pick(SYS(G.sys).locs.filter(l => l.type === 'gate')); msgFrom(e, 'Empty hold? Not worth the ammo.'); } return; }
   if (e.fac === 'fauna') { msg(`${e.name}: ${R.pick(sp.greet)}`, sp.color); return; }
   e.hailed = true;
   if (e.hostP) {
-    const ch = clamp(0.25 + P.st.xlat * 0.6 + G.rep[e.fac] / 200 - (e.hailFails || 0) * 0.1, 0.05, 0.92);
-    if (R.f() < ch) { e.hostP = false; e.enemy = null; e.offT = 12; e.warned = true; msgFrom(e, R.pick(sp.calm)); for (const o of F.ents) if (o.fac === e.fac && hyp(o.x - e.x, o.y - e.y) < 2200) { o.hostP = false; o.enemy = null; o.offT = 12; } }
+    const ch = clamp(0.25 + P.st.xlat * 0.6 + rep(e.org) / 200 - (e.hailFails || 0) * 0.1, 0.05, 0.92);
+    if (R.f() < ch) { e.hostP = false; e.enemy = null; e.offT = 12; e.warned = true; msgFrom(e, R.pick(sp.calm)); for (const o of F.ents) if (o.org === e.org && hyp(o.x - e.x, o.y - e.y) < 2200) { o.hostP = false; o.enemy = null; o.offT = 12; } }
     else { e.hailFails = (e.hailFails || 0) + 1; msg(R.pick(['Your apology translated as an insult to their grandmother.', 'The translator produced only static.', 'They heard "surrender your young". Hail failed.', 'Translation garbled. They are not listening.']), '#ff9a7a'); }
     return;
   }
   msgFrom(e, R.pick(sp.greet));
   // ships carry news from where they've been
-  const unknown = G.events.filter(ev => !G.known[ev.id] && knows(ev, G.sys) === false && G.day > ev.t + U.nd[ev.sys][G.sys] * 0.6);
+  const unknown = G.events.filter(ev => !G.known[ev.id] && knows(ev, G.sys) === false && G.day > ev.t + newsLag(ev.sys, G.sys) * 0.6);
   if (unknown.length && R.chance(0.5)) { const ev = R.pick(unknown); G.known[ev.id] = G.day; msg(`They pass on news: ${ev.text}`, '#9fd'); }
 }
 function scanStart() {
@@ -388,7 +418,7 @@ function scanStart() {
   if (F.target && !F.target.dead && hyp(F.target.x - P.x, F.target.y - P.y) < st.scan * 3) tgt = F.target;
   if (!tgt) {
     let bd = Infinity;
-    for (const l of U.sys[G.sys].locs) {
+    for (const l of SYS(G.sys).locs) {
       if (l.type !== 'planet' && l.type !== 'anomaly' && l.type !== 'derelict') continue;
       const p = locPos(l, G.day), d = hyp(p.x - P.x, p.y - P.y) - l.radius;
       if (d < st.scan && d < bd) { bd = d; tgt = l; }
@@ -409,11 +439,13 @@ function scanTick(dt) {
   const lab = hasFac('lab') ? 1.5 : 1;
   if (t.kind === 'npc') { msg(`Scan: ${t.name}, ${SP[t.fac].name} ${t.h.name || 'organism'}. Hull ${Math.round(t.armor)}/${Math.round(t.maxArmor)}, shields ${Math.round(t.shield)}. Armed: ${wpn(t.weapon).name}.`, '#bde'); return; }
   if (t.type === 'planet') {
-    if (G.surveyed[t.id]) { msg(`${t.name}: already surveyed. ${PK[t.kind].n}, hazard ${t.hazard} (${PK[t.kind].ht}).`, '#bde'); return; }
+    const prim = t.primitive ? ` Life signs: a ${t.primitive.era} civilisation of ${SP[t.primitive.sp].name}. Non-interference applies.` : '';
+    if (prim && !G.codex[t.primitive.sp]) G.codex[t.primitive.sp] = 1;
+    if (G.surveyed[t.id]) { msg(`${t.name}: already surveyed. ${locType(t)}, hazard ${t.hazard} (${PK[t.kind].ht}).${prim}`, '#bde'); return; }
     G.surveyed[t.id] = G.day; G.stats.surveys++;
-    const v = Math.round((140 + t.hazard * 90 + (U.sys[G.sys].owner ? 0 : 120)) * lab);
+    const v = Math.round((140 + t.hazard * 90 + (SYS(G.sys).owner ? 0 : 120) + (t.primitive ? 600 : 0) + (t.rogue ? 400 : 0)) * lab);
     G.p.data = (G.p.data || 0) + v;
-    msg(`Survey complete: ${t.name}. ${PK[t.kind].n}, hazard ${t.hazard}: ${PK[t.kind].ht}. Data +${v} cr.`, '#ffe28a');
+    msg(`Survey complete: ${t.name}. ${locType(t)}, hazard ${t.hazard}: ${PK[t.kind].ht}.${prim} Data +${v} cr.`, '#ffe28a', !!prim);
     for (const j of G.jobs) if (j.type === 'survey' && j.sys === G.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled; data transmitted.'); }
   } else if (t.type === 'anomaly') {
     if (G.scanned[t.id]) { msg(`${t.name}: already studied. It hums at you, reproachfully.`, '#bde'); return; }
@@ -423,7 +455,7 @@ function scanTick(dt) {
     let extra = '';
     if (fx === 0) { G.day += 2; extra = 'Your chronometers disagree with each other. Two days have passed.'; }
     else if (fx === 1) { G.p.morale = Math.min(100, G.p.morale + 15); extra = 'The crew stood at the viewports for an hour. Morale +15.'; }
-    else if (fx === 2) { const d = U.sys.filter(s => s.locs.some(l => l.type === 'derelict' && !G.looted[l.id])); if (d.length) { const s = R.pick(d); const l = s.locs.find(l => l.type === 'derelict'); G.hints[l.id] = 1; extra = `In the static: a distress beacon from ${s.name}. Marked on your map.`; } }
+    else if (fx === 2) { const d = region(G.sys, 5, 200).map(SYS).filter(s => s.locs.some(l => l.type === 'derelict' && !G.looted[l.id])); if (d.length) { const s = R.pick(d); const l = s.locs.find(l => l.type === 'derelict' && !G.looted[l.id]); G.hints[l.id] = 1; extra = `In the static: a distress beacon from ${s.name}. Marked on your map.`; } }
     else { P.shield = 0; extra = 'A surge drains your shields.'; }
     msg(`Anomaly studied: ${t.name}. Data +${v} cr. ${extra}`, '#ffe28a', true);
   } else if (t.type === 'derelict') {
@@ -436,10 +468,10 @@ function offend(e, byScan = false) {
   e.offT = 8;
   const sp = SP[e.fac];
   const ch = P.st.xlat * (e.warned ? 0.35 : 1);
-  if (R.f() < ch) { e.warned = true; msgFrom(e, '(translated) ' + R.pick(sp.forgive)); G.rep[e.fac] -= 1; }
+  if (R.f() < ch) { e.warned = true; msgFrom(e, '(translated) ' + R.pick(sp.forgive)); addRep(e.org, -1); }
   else {
-    e.hostP = true; G.rep[e.fac] -= 3; msgFrom(e, R.pick(sp.offend)); sfx('alarm');
-    for (const o of F.ents) if (o.fac === e.fac && o !== e && hyp(o.x - e.x, o.y - e.y) < 1400 && R.chance(0.6)) o.hostP = true;
+    e.hostP = true; addRep(e.org, -3); msgFrom(e, R.pick(sp.offend)); sfx('alarm');
+    for (const o of F.ents) if (o.org === e.org && o !== e && hyp(o.x - e.x, o.y - e.y) < 1400 && R.chance(0.6)) o.hostP = true;
   }
   if (!G.etiqKnown[e.fac]) { G.etiqKnown[e.fac] = 1; msg(`Codex: ${sp.etiqText}`, '#ffe28a', true); }
 }
@@ -462,7 +494,7 @@ function cycleTarget(hostileOnly) {
   const i = list.indexOf(F.target); F.target = hostileOnly ? list[0] : list[(i + 1) % list.length];
 }
 function cycleNav() {
-  const s = U.sys[G.sys];
+  const s = SYS(G.sys);
   const list = s.locs.filter(l => l.settle || l.type === 'gate' || l.type === 'derelict' || l.type === 'anomaly' || (l.type === 'planet' && !l.moon)).sort((a, b) => { const pa = locPos(a, G.day), pb = locPos(b, G.day); return hyp(pa.x - P.x, pa.y - P.y) - hyp(pb.x - P.x, pb.y - P.y); });
   const i = list.indexOf(F.nav); F.nav = list[(i + 1) % list.length];
   msg(`Nav: ${locName(F.nav)} (${locType(F.nav)})`, '#9cf');
@@ -527,8 +559,8 @@ function updateFlight(dt) {
     if (F.t - (P.lastHit || -9) > 1.5) P.shield = Math.min(st.maxShield, P.shield + st.shieldRegen * dt);
     if (P.hull === 'sclerite') P.armor = Math.min(st.maxArmor, P.armor + 0.8 * dt);
     // star heat
-    const sr = U.sys[G.sys].star.r, ds = hyp(P.x, P.y);
-    if (ds < sr * 1.7) { P.shield = Math.max(0, P.shield - 30 * dt); if (P.shield <= 0) P.armor -= 12 * dt; if (F.t % 1 < dt) msg('Hull temperature critical!', '#ff6a5a'); if (P.armor <= 0) playerDie(null); }
+    const star = SYS(G.sys).star, sr = star ? star.r : 0, ds = hyp(P.x, P.y);
+    if (star && ds < sr * 1.7) { P.shield = Math.max(0, P.shield - 30 * dt); if (P.shield <= 0) P.armor -= 12 * dt; if (F.t % 1 < dt) msg('Hull temperature critical!', '#ff6a5a'); if (P.armor <= 0) playerDie(null); }
     scanTick(dt);
     F.etiqT -= dt; if (F.etiqT <= 0) { F.etiqT = 0.2; etiquette(); }
   } else {
@@ -550,8 +582,8 @@ function updateFlight(dt) {
   F.spawnT -= dt;
   if (F.spawnT <= 0) {
     F.spawnT = R.range(10, 22);
-    const s = U.sys[G.sys], civ = s.owner;
-    if (civ && civ !== 'quiet' && F.ents.filter(e => e.fac === civ).length < 3 + settlements(G.sys).length) spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate');
+    const s = SYS(G.sys), civ = INHABITED.includes(s.status) ? R.pick(s.govs) : null;
+    if (civ && ORG(civ).sp !== 'quiet' && F.ents.filter(e => s.govs.includes(e.org)).length < 3 + settlements(G.sys).length) spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate');
     if (R.chance(s.pirate * 0.25) && F.ents.filter(e => e.fac === 'raider').length < 4) { spawnNPC('raider', 'raider', 'gate'); }
   }
   // ---- shots ----
@@ -640,13 +672,13 @@ function dailyTick() {
   p.morale = clamp(p.morale, 0, 100);
   if (hasFac('refinery') && (p.cargo.ore || 0) >= 2) { const n = Math.min(Math.floor(p.cargo.ore / 2), 6); p.cargo.ore -= n * 2; p.cargo.metal = (p.cargo.metal || 0) + n; if (!p.cargo.ore) delete p.cargo.ore; }
   // job deadlines
-  for (const j of G.jobs.slice()) if (G.day > j.deadline) { G.jobs.splice(G.jobs.indexOf(j), 1); if (j.owner && G.rep[j.owner] != null) G.rep[j.owner] -= 4; msg(`Contract expired: ${j.desc}`, '#ff9a7a', true); }
+  for (const j of G.jobs.slice()) if (G.day > j.deadline) { G.jobs.splice(G.jobs.indexOf(j), 1); addRep(j.owner, -4); msg(`Contract expired: ${j.desc}`, '#ff9a7a', true); }
 }
 function completeJob(j, text) {
   const i = G.jobs.indexOf(j); if (i < 0) return;
   G.jobs.splice(i, 1);
   let pay = j.pay;
   G.p.credits += pay; G.stats.jobs++; G.stats.earned += pay;
-  if (j.owner && G.rep[j.owner] != null) G.rep[j.owner] = Math.min(100, G.rep[j.owner] + 4);
+  addRep(j.owner, 4);
   msg(`${text} +${fmt(pay)} cr.`, '#ffe28a', true); sfx('cash');
 }

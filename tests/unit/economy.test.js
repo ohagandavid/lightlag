@@ -39,7 +39,7 @@ test('stock recovers toward equilibrium over time', () => {
 
 test('events move prices only while active, only in their system', () => {
   const g = docked();
-  const r = g.run(`(() => { const l = UI.loc, other = U.sys.find(s => s.id !== l.sys && settlements(s.id).length);
+  const r = g.run(`(() => { const l = UI.loc, other = nearSystems(4, 100).find(s => s.id !== l.sys && settlements(s.id).length);
     const ol = settlements(other.id)[0], b = priceOf(l, 'meds'), ob = priceOf(ol, 'meds');
     G.events.push({ id: 'tx', type: 'plague', sys: l.sys, t: G.day, dur: 10, goods: { meds: 2.6 }, text: 't' });
     const during = priceOf(l, 'meds'), od = priceOf(ol, 'meds'); G.day += 11; market(l).t = G.day; const after = priceOf(l, 'meds');
