@@ -532,7 +532,7 @@ function drawGenPreview() {
   const x = cv2.getContext('2d'), W = cv2.width, H = cv2.height, top = H * 0.72, k = W * 0.42 / (g.R * 1.1);
   x.fillStyle = '#03040a'; x.fillRect(0, 0, W, H);
   for (const p of pts) { x.globalAlpha = p.b * 0.7; x.fillStyle = p.c; x.fillRect(W / 2 + p.x * k, top / 2 + p.y * k, 1.4, 1.4); x.fillRect(W / 2 + p.x * k, top + (H - top) / 2 - p.z * k, 1.2, 1.2); }
-  x.globalAlpha = 1; x.fillStyle = '#9aa3b5'; x.font = '500 12px Barlow, sans-serif'; x.fillText('Face-on', 8, 16); x.fillText('Edge-on', 8, top + 14);
+  x.globalAlpha = 1; x.fillStyle = '#9aa3b5'; x.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; x.fillText('Face-on', 8, 16); x.fillText('Edge-on', 8, top + 14);
   x.strokeStyle = 'rgba(150,170,210,0.25)'; x.beginPath(); x.moveTo(0, top); x.lineTo(W, top); x.stroke();
   // expected star mix and metallicity over the sampled points
   const w = {}; let feh = 0, n = 0;

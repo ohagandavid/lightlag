@@ -219,7 +219,7 @@ function drawWorld() {
   }
   ctx.globalAlpha = 1;
   // labels
-  ctx.font = '600 12px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
   s.locs.forEach((l, i) => {
     if (l.moon && !l.settle) return;
     if (l.type === 'gate' && !G.grav) return;
@@ -237,7 +237,7 @@ function drawWorld() {
 function bar(x, y, w, h, v, max, col, label) {
   ctx.fillStyle = 'rgba(10,14,28,0.7)'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(v / max, 0, 1), h);
-  ctx.fillStyle = '#e8eefc'; ctx.font = '600 12px Barlow, system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#e8eefc'; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left';
   ctx.fillText(`${label}  ${Math.round(v)}/${Math.round(max)}`, x + 6, y + h - 4);
 }
 function edgeArrow(wx, wy, col, label) {
@@ -247,7 +247,7 @@ function edgeArrow(wx, wy, col, label) {
   const k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
   const x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k;
   ctx.fillStyle = col; poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], x, y, a, 10); ctx.fill();
-  if (label) { ctx.font = '600 12px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x - Math.cos(a) * 30, y - Math.sin(a) * 24); }
+  if (label) { ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x - Math.cos(a) * 30, y - Math.sin(a) * 24); }
   return true;
 }
 function drawHUD() {
@@ -270,14 +270,14 @@ function drawHUD() {
   // scan ring
   if (F.scan) { const p = w2s(P.x, P.y); ctx.strokeStyle = '#7ff6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * F.scan.t / F.scan.need); ctx.stroke(); }
   // top-left: system
-  ctx.textAlign = 'left'; ctx.fillStyle = '#eef3ff'; ctx.font = '700 22px "Chakra Petch", system-ui, sans-serif';
+  ctx.textAlign = 'left'; ctx.fillStyle = '#eef3ff'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(s.name, 18, 34);
-  ctx.font = '600 13px Barlow, system-ui, sans-serif'; ctx.fillStyle = s.owner ? orgColor(s.owner) : '#9aa3b5';
+  ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = s.owner ? orgColor(s.owner) : '#9aa3b5';
   ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${s.star ? s.star.n : 'Rogue planet, no star'}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
   ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}`, 18, 72);
   if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${G.route.length} jump${G.route.length > 1 ? 's' : ''}, ${routeDays()} days to ${SYS(G.route[G.route.length - 1]).name}`, 18, 90); }
   // messages
-  ctx.font = '500 14px Barlow, system-ui, sans-serif';
+  ctx.font = '700 14px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   let y = 124;
   for (const m of F.msgs) { const age = F.t - m.t; if (age > 14) continue; ctx.globalAlpha = clamp(1.6 - age / 10, 0, 1); ctx.fillStyle = 'rgba(4,6,14,0.55)'; const w = Math.min(ctx.measureText(m.text).width, VW * 0.55); ctx.fillRect(14, y - 15, w + 10, 20); ctx.fillStyle = m.col; wrapClip(m.text, 19, y, VW * 0.55); y += 22; }
   ctx.globalAlpha = 1;
@@ -286,7 +286,7 @@ function drawHUD() {
   bar(bx, by, bw, 18, P.shield, st.maxShield, '#3d8fd6', 'Shields');
   bar(bx, by + 22, bw, 18, P.armor, st.maxArmor, '#d6763d', 'Hull');
   bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', 'Power');
-  ctx.fillStyle = '#dfe6f5'; ctx.font = '600 13px Barlow, system-ui, sans-serif';
+  ctx.fillStyle = '#dfe6f5'; ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
   ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? '   ·   AUTOPILOT' : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}`, bx, by + 98);
   // prompt
@@ -296,7 +296,7 @@ function drawHUD() {
     if (it.type === 'gate') t = it.links.length > 1 ? `[J] ${it.name}: choose a destination` : `[J] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
     else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
     else t = `[E] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
-    ctx.font = '700 16px "Chakra Petch", system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.font = '800 16px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
     const w = ctx.measureText(t).width + 30; ctx.fillStyle = 'rgba(8,12,26,0.8)'; ctx.fillRect(VW / 2 - w / 2, VH - 90, w, 32);
     ctx.fillStyle = '#ffe28a'; ctx.fillText(t, VW / 2, VH - 68);
   }
@@ -323,13 +323,13 @@ function drawHUD() {
   if (F.target && !F.target.dead) {
     const t = F.target, tx = VW - ms - 14, ty = my + ms + 10;
     ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(tx, ty, ms, 74);
-    ctx.textAlign = 'left'; ctx.fillStyle = SP[t.fac].color; ctx.font = '700 13px "Chakra Petch", system-ui, sans-serif'; ctx.fillText(t.name.slice(0, 28), tx + 8, ty + 18);
-    ctx.font = '500 12px Barlow, system-ui, sans-serif'; ctx.fillStyle = '#b9c3d8';
+    ctx.textAlign = 'left'; ctx.fillStyle = SP[t.fac].color; ctx.font = '800 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText(t.name.slice(0, 28), tx + 8, ty + 18);
+    ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#b9c3d8';
     ctx.fillText(`${orgName(t.org).slice(0, 26)} · ${t.role}${hostileTo(t, P) ? ' · HOSTILE' : ''} · ${fmt(hyp(t.x - P.x, t.y - P.y))}`, tx + 8, ty + 34);
     ctx.fillStyle = '#3d8fd6'; ctx.fillRect(tx + 8, ty + 44, (ms - 16) * clamp(t.shield / (t.maxShield || 1), 0, 1), 6);
     ctx.fillStyle = '#d6763d'; ctx.fillRect(tx + 8, ty + 56, (ms - 16) * clamp(t.armor / t.maxArmor, 0, 1), 6);
   }
-  ctx.textAlign = 'right'; ctx.font = '500 12px Barlow, system-ui, sans-serif'; ctx.fillStyle = 'rgba(200,210,230,0.55)';
+  ctx.textAlign = 'right'; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,230,0.55)';
   ctx.fillText('M map · I ship · N nav · Z autopilot · H hail · C scan · G gravitic HUD · Tab target · Esc menu', VW - 14, VH - 14);
   // gravitic assist: gates are invisible to the eye, so mark them off-screen too
   if (G.grav) for (const l of s.locs) if (l.type === 'gate' && l !== F.nav) { const p = locPos(l, G.day); if (hyp(p.x - P.x, p.y - P.y) < st.radar * 2.2) edgeArrow(p.x, p.y, 'rgba(201,182,255,0.55)', ''); }
@@ -383,7 +383,7 @@ function drawMap() {
   ctx.strokeStyle = 'rgba(120,140,190,0.16)'; ctx.lineWidth = 1;
   for (let rr = 10; rr <= D.maxD * 1.05; rr += 10) { ctx.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * TAU, p = proj3(Math.cos(a) * rr, Math.sin(a) * rr, 0, k, t.cx, t.cy); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke(); }
   // toward the galactic core
-  { const a = Math.atan2(-o.y, -o.x), p = proj3(Math.cos(a) * D.maxD, Math.sin(a) * D.maxD, 0, k, t.cx, t.cy); ctx.fillStyle = 'rgba(255,210,150,0.5)'; ctx.font = '500 11px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('→ galactic core', p.x, p.y); }
+  { const a = Math.atan2(-o.y, -o.x), p = proj3(Math.cos(a) * D.maxD, Math.sin(a) * D.maxD, 0, k, t.cx, t.cy); ctx.fillStyle = 'rgba(255,210,150,0.5)'; ctx.font = '700 11px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('→ galactic core', p.x, p.y); }
   const pts = new Map(); for (const id of D.nodes) { const s = stub(id), p = P3(s); p.id = id; p.s = s; pts.set(id, p); }
   // gate links, coloured by condition
   for (const id of D.nodes) for (const e of links(id)) {
@@ -410,12 +410,12 @@ function drawMap() {
     if (p.s.rogue) { poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, r0); ctx.fill(); ctx.stroke(); }
     else { ctx.beginPath(); ctx.arc(p.x, p.y, r0, 0, TAU); ctx.fill(); ctx.stroke(); }
     ctx.globalAlpha = 1;
-    if (evSys.has(id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '700 12px Barlow, sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
+    if (evSys.has(id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '800 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
     if (jobSys.has(id)) { ctx.strokeStyle = '#ffe28a'; poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 10); ctx.stroke(); }
     if (vis && SYS(id).locs.some(l => G.hints[l.id] && !G.looted[l.id])) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
     if (id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
     if (MAP.sel === id || MAP.hover === id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
-    if (vis || near || MAP.hover === id || MAP.sel === id) { ctx.font = (vis ? '600 ' : '400 ') + '11px Barlow, sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(sysName(p.s), p.x, p.y + 18); }
+    if (vis || near || MAP.hover === id || MAP.sel === id) { ctx.font = (vis ? '700 ' : '500 ') + '11px "LL Figures", "Alegreya Sans", sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(sysName(p.s), p.x, p.y + 18); }
     MAP.proj.push(p);
   }
   mapTitle('Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to rotate, wheel to zoom, click a system. Lines drop to your plane. Tab: whole galaxy. M or Esc closes.`);
@@ -424,7 +424,7 @@ function drawGalaxyView(D, t) {
   const g = U.gal, k = t.s / (g.R * 1.15) * MAP.zoom, o = stub(G.sys);
   for (const p of U.galPts) { const q = proj3(p.x, p.y, p.z, k, t.cx, t.cy); ctx.globalAlpha = p.b * 0.55; ctx.fillStyle = p.c; ctx.fillRect(q.x, q.y, 1.3, 1.3); }
   ctx.globalAlpha = 1;
-  ctx.font = '600 12px Barlow, sans-serif'; ctx.textAlign = 'left';
+  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left';
   for (const sp of EMPIRES) if (U.homes[sp] && G.codex[sp]) { const h = stub(U.homes[sp]), q = proj3(h.x, h.y, h.z, k, t.cx, t.cy); ctx.fillStyle = SP[sp].color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
   for (const v of Object.keys(G.visited)) { const s = stub(v), q = proj3(s.x, s.y, s.z, k, t.cx, t.cy); ctx.fillStyle = '#7ff6ff'; ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
   const q = proj3(o.x, o.y, o.z, k, t.cx, t.cy), pulse = 10 + 4 * Math.sin(performance.now() / 300);
@@ -436,8 +436,8 @@ function drawGalaxyView(D, t) {
   mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `${GALAGE[g.cfg.age].n}, ${GALAGE[g.cfg.age].yrs}. About ${fmt(g.R * 2)} light-years across. Cyan: systems you have visited. Drag to rotate, wheel to zoom. Tab: local gate network.`);
 }
 function mapTitle(a, b) {
-  ctx.textAlign = 'left'; ctx.font = '700 22px "Chakra Petch", sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText(a, 20, 34);
-  ctx.font = '500 13px Barlow, sans-serif'; ctx.fillStyle = '#9aa3b5'; wrapClip(b, 20, 54, VW - (VW > 900 ? 400 : 40));
+  ctx.textAlign = 'left'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText(a, 20, 34);
+  ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#9aa3b5'; wrapClip(b, 20, 54, VW - (VW > 900 ? 400 : 40));
 }
 function mapPick(mx, my) { let b = null, bd = 18; for (const p of MAP.proj) { const d = hyp(p.x - mx, p.y - my); if (d < bd) { bd = d; b = p.id; } } return b; }
 // ---------- gate transit ----------
@@ -482,8 +482,8 @@ function drawTransit() {
     const back = ctx.createRadialGradient(cx, cy - 50, 0, cx, cy - 50, 230); back.addColorStop(0, 'rgba(4,3,12,0.7)'); back.addColorStop(1, 'rgba(4,3,12,0)');
     ctx.fillStyle = back; ctx.fillRect(cx - 240, cy - 160, 480, 220);
     ctx.textAlign = 'center'; ctx.fillStyle = '#f2eeff';
-    ctx.font = '700 46px "Chakra Petch", system-ui, sans-serif'; ctx.fillText(`Day ${Math.floor(day)}`, cx, cy - 70);
-    ctx.font = '600 15px Barlow, system-ui, sans-serif'; ctx.fillStyle = '#c9b6ff';
+    ctx.font = '800 46px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText(`Day ${Math.floor(day)}`, cx, cy - 70);
+    ctx.font = '700 15px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#c9b6ff';
     ctx.fillText(`${SYS(tr.from).name}  →  ${SYS(tr.to).name}`, cx, cy - 40);
     ctx.fillStyle = 'rgba(220,214,245,0.75)'; ctx.fillText(`In the throat of the gate · day ${Math.max(1, inside)} of ${tr.days}`, cx, cy - 18);
     ctx.restore();
