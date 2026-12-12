@@ -48,3 +48,10 @@ Feature: The shape of the galaxy
     When she opens the map and glides out to the whole galaxy
     Then the galaxy holds over a thousand gated systems for every one she has visited
     And counting them again from scratch gives the same number
+
+  Scenario: The galactic core stays marked however the map is turned
+    Given Noor Haddad, a new captain in galaxy 5
+    And she has cast off from the capital
+    When she opens the map and turns it right round, close in and then far out
+    Then the galactic core keeps its orange crosshair all the way round, close in and far out
+    And on each turn the core passes both in front of her own system and behind it

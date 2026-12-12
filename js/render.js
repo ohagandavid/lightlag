@@ -427,19 +427,9 @@ function drawMap() {
     for (const sp of EMPIRES) if (U.homes[sp] && G.codex[sp]) { const q = P3(stub(U.homes[sp])); ctx.globalAlpha = cloudA; ctx.fillStyle = SP[sp].color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
     ctx.globalAlpha = 1;
   }
+  // the core's glow, under everything else; its crosshair is drawn last, further down
   const C = P3({ x: 0, y: 0, z: 0 }), coreLy = dist3(o, { x: 0, y: 0, z: 0 }), gl = Math.max(6, U.gal.R * 0.07 * k);
-  // The core is hidden while it lies between you and the viewer (depth above your own).
-  // Behind you, an orange crosshair marks it: on its true spot when on screen, otherwise on the map's edge in its direction.
-  const front = C.d > 0;
-  if (!front) {
-    if (cloudA > 0.01) { const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, gl * 2.2); g.addColorStop(0, `rgba(255,220,170,${0.5 * cloudA})`); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, gl * 2.2, 0, TAU); ctx.fill(); }
-    const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, pa = 0.75 + 0.2 * Math.sin(performance.now() / 400), mk = `rgba(255,150,50,${pa})`;
-    ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
-    if (!mapEdge(C.x, C.y, mk, coreTxt, true)) {
-      mapCross(C.x, C.y, mk);
-      ctx.fillStyle = 'rgba(255,190,120,0.95)'; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + 28);
-    }
-  }
+  if (cloudA > 0.01) { const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, gl * 2.2); g.addColorStop(0, `rgba(255,220,170,${0.5 * cloudA})`); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, gl * 2.2, 0, TAU); ctx.fill(); }
   // visited systems: always visible, so the explored patch shows against the whole galaxy
   ctx.globalAlpha = 1; ctx.fillStyle = '#7ff6ff';
   for (const v of Object.keys(G.visited)) { const q = P3(stub(v)); ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
@@ -486,6 +476,15 @@ function drawMap() {
   }
   // you, at the centre, while the galaxy is in view
   if (netA < 0.6) { const pulse = 10 + 4 * Math.sin(performance.now() / 300); ctx.globalAlpha = 1 - netA; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.cx, t.cy, pulse, 0, TAU); ctx.moveTo(t.cx - 22, t.cy); ctx.lineTo(t.cx - 6, t.cy); ctx.moveTo(t.cx + 6, t.cy); ctx.lineTo(t.cx + 22, t.cy); ctx.stroke(); ctx.globalAlpha = 1; }
+  // The galactic core, marked in both views, in front of your own system or behind it: an orange
+  // crosshair on its true spot when on screen, otherwise on the map's edge in its direction.
+  // Drawn after the gate network, so no system or link covers it.
+  const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, pa = 0.75 + 0.2 * Math.sin(performance.now() / 400), mk = `rgba(255,150,50,${pa})`;
+  ctx.globalAlpha = 1; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
+  if (!mapEdge(C.x, C.y, mk, coreTxt, true)) {
+    mapCross(C.x, C.y, mk);
+    ctx.fillStyle = 'rgba(255,190,120,0.95)'; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + 28);
+  }
   // scale bar, about 110 px long
   const ly = niceLy(110 / k), w = ly * k;
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
