@@ -392,7 +392,7 @@ function crossGate(tr) {
   tr.sum = F.lastTransit = {
     from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, day: G.day, paid: Math.max(0, paid), eaten: Math.max(0, f0 - f1), food: f1,
     morale0: m0, morale: p.morale, credits: p.credits,
-    news: G.events.filter(e => G.known[e.id] && !k0[e.id]).map(e => e.text),
+    news: G.events.filter(e => G.known[e.id] != null && k0[e.id] == null).map(e => e.text),
     route: last == null ? null : { dest: last, jumps: G.route.length, days: routeDays() }
   };
   return tr.sum;
@@ -433,7 +433,7 @@ function hail() {
   }
   msgFrom(e, R.pick(sp.greet));
   // ships carry news from where they've been
-  const unknown = G.events.filter(ev => !G.known[ev.id] && knows(ev, G.sys) === false && G.day > ev.t + newsLag(ev.sys, G.sys) * 0.6);
+  const unknown = G.events.filter(ev => G.known[ev.id] == null && knows(ev, G.sys) === false && G.day > ev.t + newsLag(ev.sys, G.sys) * 0.6);
   if (unknown.length && R.chance(0.5)) { const ev = R.pick(unknown); G.known[ev.id] = G.day; msg(`They pass on news: ${ev.text}`, '#9fd'); }
 }
 function scanStart() {
@@ -465,25 +465,25 @@ function scanTick(dt) {
   if (t.type === 'planet') {
     const prim = t.primitive ? ` Life signs: a ${t.primitive.era} civilisation of ${SP[t.primitive.sp].name}. Non-interference applies.` : '';
     if (prim && !G.codex[t.primitive.sp]) G.codex[t.primitive.sp] = 1;
-    if (G.surveyed[t.id]) { msg(`${t.name}: already surveyed. ${locType(t)}, hazard ${t.hazard} (${PK[t.kind].ht}).${prim}`, '#bde'); return; }
+    if (G.surveyed[t.id] != null) { msg(`${t.name}: already surveyed. ${locType(t)}, hazard ${t.hazard} (${PK[t.kind].ht}).${prim}`, '#bde'); return; }
     G.surveyed[t.id] = G.day; G.stats.surveys++;
     const v = Math.round((140 + t.hazard * 90 + (SYS(G.sys).owner ? 0 : 120) + (t.primitive ? 600 : 0) + (t.rogue ? 400 : 0)) * lab);
     G.p.data = (G.p.data || 0) + v;
     msg(`Survey complete: ${t.name}. ${locType(t)}, hazard ${t.hazard}: ${PK[t.kind].ht}.${prim} Data +${v} cr.`, '#ffe28a', !!prim);
     for (const j of G.jobs) if (j.type === 'survey' && j.sys === G.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled; data transmitted.'); }
   } else if (t.type === 'anomaly') {
-    if (G.scanned[t.id]) { msg(`${t.name}: already studied. It hums at you, reproachfully.`, '#bde'); return; }
+    if (G.scanned[t.id] != null) { msg(`${t.name}: already studied. It hums at you, reproachfully.`, '#bde'); return; }
     G.scanned[t.id] = G.day;
     const v = Math.round(R.range(1100, 2600) * lab); G.p.data = (G.p.data || 0) + v;
     const fx = R.int(0, 3);
     let extra = '';
     if (fx === 0) { G.day += 2; extra = 'Your chronometers disagree with each other. Two days have passed.'; }
     else if (fx === 1) { G.p.morale = Math.min(100, G.p.morale + 15); extra = 'The crew stood at the viewports for an hour. Morale +15.'; }
-    else if (fx === 2) { const d = region(G.sys, 5, 200).map(SYS).filter(s => s.locs.some(l => l.type === 'derelict' && !G.looted[l.id])); if (d.length) { const s = R.pick(d); const l = s.locs.find(l => l.type === 'derelict' && !G.looted[l.id]); G.hints[l.id] = 1; extra = `In the static: a distress beacon from ${s.name}. Marked on your map.`; } }
+    else if (fx === 2) { const d = region(G.sys, 5, 200).map(SYS).filter(s => s.locs.some(l => l.type === 'derelict' && G.looted[l.id] == null)); if (d.length) { const s = R.pick(d); const l = s.locs.find(l => l.type === 'derelict' && G.looted[l.id] == null); G.hints[l.id] = 1; extra = `In the static: a distress beacon from ${s.name}. Marked on your map.`; } }
     else { P.shield = 0; extra = 'A surge drains your shields.'; }
     msg(`Anomaly studied: ${t.name}. Data +${v} cr. ${extra}`, '#ffe28a', true);
   } else if (t.type === 'derelict') {
-    msg(`${t.name}: ${G.looted[t.id] ? 'already stripped.' : 'life support dead, cargo bay sealed. Board with E.'}`, '#bde');
+    msg(`${t.name}: ${G.looted[t.id] != null ? 'already stripped.' : 'life support dead, cargo bay sealed. Board with E.'}`, '#bde');
     G.hints[t.id] = 1;
   }
 }
@@ -681,7 +681,7 @@ function dailyTick() {
   const p = G.p, st = pstats();
   // news arrives by lightlag even while you sit still
   // (nothing reaches a ship inside a gate: news waiting here is picked up on arrival)
-  if (!F.quiet) for (const e of G.events) if (!G.known[e.id] && knows(e, G.sys)) { G.known[e.id] = G.day; if (G.mode === 'fly') msg(`News arrives (${Math.round(G.day - e.t)} days old): ${e.text}`, '#9fd'); }
+  if (!F.quiet) for (const e of G.events) if (G.known[e.id] == null && knows(e, G.sys)) { G.known[e.id] = G.day; if (G.mode === 'fly') msg(`News arrives (${Math.round(G.day - e.t)} days old): ${e.text}`, '#9fd'); }
   while (G.day >= G.nextEvt) { pushEvent(G.nextEvt); G.nextEvt += R.range(1.2, 3); }
   G.events = G.events.filter(e => e.type === 'war' || e.type === 'peace' || G.day < e.t + (e.dur || 0) + 140);
   if (Math.floor(G.day) % 10 === 0) { const ids = new Set(G.events.map(e => e.id)); for (const k in G.known) if (!ids.has(k)) delete G.known[k]; }
