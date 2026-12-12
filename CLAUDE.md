@@ -5,11 +5,11 @@ this workflow so they never collide.
 
 ## 1. One task = one git worktree + branch
 
-- Start each task in its own worktree on a new branch from `main`:
-  `git worktree add ../lightlag-<task> -b <task> main` (or the EnterWorktree tool /
-  `claude --worktree`), then work only inside that folder.
-- Never edit files in another worktree or in `~/lightlag` itself unless the user asks:
-  another session may own it. `git worktree list` shows what exists.
+- The main checkout is `/mnt/dump/lightlag`. Start each task in its own worktree beside it,
+  on a new branch from `main`: `git worktree add ../lightlag-<task> -b <task> main` (or the
+  EnterWorktree tool / `claude --worktree`), then work only inside that folder.
+- Never edit files in another worktree or in `/mnt/dump/lightlag` itself unless the user
+  asks: another session may own it. `git worktree list` shows what exists.
 - Never use bare `git stash` / `git stash pop`: the stash is shared between worktrees.
   Set work aside with a WIP commit instead.
 
