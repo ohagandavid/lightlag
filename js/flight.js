@@ -335,7 +335,7 @@ function jump(g) {
 }
 // Advances the world through the crossing and arrives at the far gate.
 function crossGate(tr) {
-  const p = G.p, c0 = p.credits, f0 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), m0 = p.morale;
+  const p = G.p, c0 = p.credits, f0 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), m0 = p.morale, k0 = { ...G.known };
   F.quiet = true;
   const end = tr.d0 + tr.days;
   while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (next === Math.floor(next)) dailyTick(); }
@@ -345,6 +345,15 @@ function crossGate(tr) {
   const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits;
   msg(`Gate transit from ${U.sys[tr.from].name}: ${tr.days} days in the throat of the gate. ${paid > 0 ? `Wages ${fmt(paid)} cr. ` : ''}${f0 - f1 > 0 ? `Rations eaten: ${f0 - f1}.` : ''}`, '#c9b6ff', true);
   if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
+  // What happened in the gate, for the gate-exit panel (and anything else that reports on it).
+  const last = G.route.length ? G.route[G.route.length - 1] : null;
+  tr.sum = F.lastTransit = {
+    from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, day: G.day, paid: Math.max(0, paid), eaten: Math.max(0, f0 - f1), food: f1,
+    morale0: m0, morale: p.morale, credits: p.credits,
+    news: G.events.filter(e => G.known[e.id] && !k0[e.id]).map(e => e.text),
+    route: last == null ? null : { dest: last, jumps: G.route.length, days: routeDays() }
+  };
+  return tr.sum;
 }
 function transitTick(dt) {
   const tr = F.transit; tr.t += dt;
@@ -356,9 +365,12 @@ function transitTick(dt) {
     if (R.chance(0.6)) F.parts.push({ x: P.x, y: P.y, vx: R.range(-30, 30), vy: R.range(-30, 30), life: 0.5, max: 0.5, col: '#9fe0ff', s: 3 });
     if (k >= 1) crossGate(tr);
   }
-  if (tr.t >= TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT) { F.transit = null; P.thr = false; P.burn = false; F.flash = 0.35; }
+  if (tr.t >= TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT) {
+    F.transit = null; P.thr = false; P.burn = false; F.flash = 0.35;
+    if (GATEPAUSE.on && tr.sum && !UI.open) UI.gatePause(tr.sum); // the main loop holds the world while it is open
+  }
 }
-// Completes any transit at once (tests, and anything that must not wait for the animation).
+// Completes any transit at once (tests, and anything that must not wait for the animation). Never pauses.
 function finishTransit() { const tr = F.transit; if (!tr) return; if (!tr.crossed) crossGate(tr); F.transit = null; P.thr = false; P.burn = false; }
 function hail() {
   if (F.hailCD > 0) return; F.hailCD = 1.5;
