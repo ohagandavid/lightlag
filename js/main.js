@@ -86,11 +86,11 @@ addEventListener('keydown', e => {
   if (UI.open === 'dock' && /^Digit[1-7]$/.test(e.code)) { const b = $panel.querySelectorAll('.tabs button')[+e.code.slice(5) - 1]; if (b) b.click(); return; }
   if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
   if (G.mode === 'map' && !UI.open) {
-    if (e.code === 'Tab') { MAP.view = MAP.view === 'local' ? 'galaxy' : 'local'; MAP.zoom = 1; UI.mapSide(); }
+    if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
     const rot = { ArrowLeft: [-0.12, 0], KeyA: [-0.12, 0], ArrowRight: [0.12, 0], KeyD: [0.12, 0], ArrowUp: [0, -0.08], KeyW: [0, -0.08], ArrowDown: [0, 0.08], KeyS: [0, 0.08] }[e.code];
     if (rot) { MAP.yaw += rot[0]; MAP.pitch = clamp(MAP.pitch + rot[1], 0, Math.PI / 2); }
-    if (e.code === 'Equal' || e.code === 'NumpadAdd') MAP.zoom = clamp(MAP.zoom * 1.2, 0.3, 12);
-    if (e.code === 'Minus' || e.code === 'NumpadSubtract') MAP.zoom = clamp(MAP.zoom / 1.2, 0.3, 12);
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') { MAP.goal = null; MAP.u = clamp(MAP.u + 0.08, 0, 1); }
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') { MAP.goal = null; MAP.u = clamp(MAP.u - 0.08, 0, 1); }
     return;
   }
   if (e.code === 'KeyI' && (G.mode === 'fly' || UI.open === 'ship')) { UI.open === 'ship' ? UI.close() : UI.ship('ship'); return; }
@@ -130,12 +130,12 @@ cv.addEventListener('mousedown', e => {
 });
 addEventListener('mouseup', e => {
   INPUT.mdown = false;
-  if (G && G.mode === 'map' && MAP.drag) { const d = MAP.drag; MAP.drag = null; if (!d.moved && MAP.view === 'local') { const s = mapPick(e.clientX, e.clientY); if (s != null) { MAP.sel = s; UI.mapSide(); } } }
+  if (G && G.mode === 'map' && MAP.drag) { const d = MAP.drag; MAP.drag = null; if (!d.moved && MAP.u > 0.5) { const s = mapPick(e.clientX, e.clientY); if (s != null) { MAP.sel = s; UI.mapSide(); } } }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => {
   if (G && G.mode === 'fly') { CAM.z = clamp(CAM.z * (e.deltaY > 0 ? 0.9 : 1.1), 0.2, 1.6); e.preventDefault(); }
-  else if (G && G.mode === 'map') { MAP.zoom = clamp(MAP.zoom * (e.deltaY > 0 ? 0.88 : 1.14), 0.3, 12); e.preventDefault(); }
+  else if (G && G.mode === 'map') { MAP.goal = null; MAP.u = clamp(MAP.u + (e.deltaY > 0 ? -0.05 : 0.05), 0, 1); e.preventDefault(); }
 }, { passive: false });
 
 // ================= loop =================

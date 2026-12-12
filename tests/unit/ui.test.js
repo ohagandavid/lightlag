@@ -26,7 +26,7 @@ test('console, codex, map, menu, help and intro render cleanly', () => {
   const problems = [];
   const views = { worldgen: "UI.gen = null; UI.worldgen(); ACT.wgset('type:elliptical'); ACT.wgset('age:young'); ACT.wgstars('12'); ACT.wgseed('hello')", ship: "UI.ship('ship')", cargo: "G.p.cargo={ore:3};UI.ship('cargo')", crew: "UI.ship('crew')", jobs: "UI.ship('jobs')", news: "UI.ship('news')", codex: "UI.ship('codex')", log: "UI.ship('log')", menu: 'UI.menu()', help: 'UI.help()', intro: 'UI.intro(true)' };
   for (const [k, code] of Object.entries(views)) { try { g.run(code); const b = badText(panelHTML(g)); if (b) problems.push(`${k}: "${b}"`); } catch (e) { problems.push(`${k}: ${e.message}`); } }
-  const side = g.run(`(() => { UI.mapOpen(); const out = []; for (const s of nearSystems(7, 200)) { MAP.sel = s.id; UI.mapSide(); drawMap(); out.push(document.getElementById('side').innerHTML); } MAP.view = 'galaxy'; drawMap(); MAP.view = 'local'; UI.mapClose(); return out; })()`);
+  const side = g.run(`(() => { UI.mapOpen(); const out = []; for (const s of nearSystems(7, 200)) { MAP.sel = s.id; UI.mapSide(); drawMap(); out.push(document.getElementById('side').innerHTML); } MAP.u = 0; drawMap(); MAP.u = 0.5; drawMap(); MAP.u = 1; UI.mapClose(); return out; })()`);
   side.forEach((h, i) => { const b = badText(h); if (b) problems.push(`map side ${i}: "${b}"`); });
   assert.deepEqual(problems, []);
 });
@@ -52,4 +52,12 @@ test('saves keep the galaxy settings; old-format saves are refused', () => {
     const saved = localStorage.getItem(SAVE_KEY); startNew(5); localStorage.setItem(SAVE_KEY, saved); const ok = loadGame(); const back = { ok, same: G.sys === id && U.gal.R === R0 && U.cfg.type === 'irregular' };
     let refused = false; try { applySave({ seed: 3, p: {} }); } catch (e) { refused = true; } return Object.assign(back, { refused }); })()`);
   assert.deepEqual(r, { ok: true, same: true, refused: true });
+});
+
+test('the whole galaxy holds far more gated systems than you have visited, and the map scales between', () => {
+  const g = load(); g.run('startNew(5); ACT.undock(); UI.mapOpen();');
+  const r = g.run(`(() => { const total = gatedTotal(), seen = Object.keys(G.visited).length; MAP.u = 0; drawMap(); MAP.u = 0.5; drawMap(); MAP.u = 1; drawMap(); return { total, seen, again: gatedTotal() }; })()`);
+  console.log('gatedTotal', r);
+  assert.ok(Number.isFinite(r.total) && r.total > 1000 * r.seen, `estimate ${r.total} vs visited ${r.seen}`);
+  assert.equal(r.again, r.total);
 });
