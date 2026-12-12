@@ -22,6 +22,7 @@ Given('{captain} flies/fly a(n) {capital} with {int} raw ore and {int} refined m
 When('{captain} looks/look over the capital ships at the capital\'s shipyard', async function (c) {
   this.caps = await this.play(() => {
     STORY.dockAt(STORY.cylinder()); STORY.click('tab', 'yard');
+    const cs = document.querySelector('#panel .capships'); if (cs && cs.previousElementSibling && cs.previousElementSibling.scrollIntoView) cs.previousElementSibling.scrollIntoView();
     const listed = [...document.querySelectorAll('#panel .capships article')].map(a => ({ name: a.querySelector('h3').textContent, stats: [...a.querySelectorAll('.stats li')].map(li => li.textContent) }));
     return { listed, hulls: HULLS.filter(h => h.cap).map(h => ({ id: h.id, name: h.name, cap: h.cap, mass: h.mass, cargo: h.cargo, ws: h.ws, power: h.power, hangar: h.hangar, works: h.works, gates: h.gates })), kits: GATEKIT };
   });
@@ -466,3 +467,7 @@ Then('the spool-up carries on and she/he/they jumps/jump after {int} seconds', a
   assert.equal(r.spool, true); assert.equal(r.still, true); assert.equal(r.open, null); assert.equal(r.transit, true);
   assert.ok(Math.abs(r.secs - s) < 0.1, `${r.secs} s`);
 });
+
+// ---------- screens ----------
+When('{captain} presses/press J and the spool is a second in', function (c) { return this.play(() => { STORY.press('KeyJ'); STORY.frames(60); }); });
+When('{captain} zooms/zoom out a little', function (c) { return this.play(() => { CAM.z = 0.45; STORY.frames(2); }); });

@@ -298,3 +298,29 @@ Feature: Screens
     And she has cast off from the capital
     When she presses Escape
     Then the screen reads cleanly
+
+  @capitalyard
+  Scenario: Capital ships at the capital's shipyard
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she flies a Concord Fleet Carrier
+    When she looks over the capital ships at the capital's shipyard
+    Then the screen reads cleanly
+
+  @spool
+  Scenario: A fleet carrier spooling its hyperdrive under fire
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she carries plenty of food
+    And she has cast off from the capital
+    And she flies a Concord Fleet Carrier
+    And her hyperdrive is set on a system that lies directly behind her
+    And three raiders sit between her and the jump, firing on her
+    When she presses J and the spool is a second in
+    Then the screen reads cleanly
+
+  @deep
+  Scenario: The giant cylinder in the dark, and its unfinished gate
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat codes "hull worldship" and "goto cylinder"
+    And she zooms out a little
+    Then the screen reads cleanly
