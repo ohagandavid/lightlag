@@ -5,13 +5,14 @@
 // or a jump straight to an ice-hold. A career that uses one is marked in its log for good.
 const CHEATS = {
   credits: ['credits N', 'Set your money to N credits.'],
-  hull: ['hull NAME', 'Swap to another hull (atlas, lancer, pathfinder...), keeping fittings that fit.'],
+  hull: ['hull NAME', 'Swap to another hull (atlas, lancer, pathfinder, or the capital ships ironside, concord, worldship), keeping fittings that fit.'],
+  gate: ['gate small | gate half', 'Load a small gate, or half of a medium gate, into a capital ship\'s gate cradle, tied to the system you are in.'],
   weapon: ['weapon NAME', 'Fit a weapon (pulse, mining, driver, ion, seeker, plasma) in a free hardpoint, or in place of the first.'],
   standing: ['standing FACTION N', 'Set your standing (-100 to 100) with an empire: humans, kesh, vashti, thalm, oru, quiet.'],
   invincible: ['invincible [off]', 'Nothing can damage your ship.'],
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
   spawn: ['spawn raider | spawn SPECIES | spawn asteroids', 'A hostile ship, or a field of asteroids, appears close by.'],
-  goto: ['goto ice-hold', 'Dock at the nearest ice-hold on a rogue planet, with no days passing.']
+  goto: ['goto ice-hold | goto cylinder', 'Dock at the nearest ice-hold on a rogue planet, or appear beside the giant O\'Neill cylinder in the dark, with no days passing.']
 };
 const cheat = () => G.cheat || (G.cheat = { god: false, ghost: false });
 const findIn = (list, word, name) => list.find(x => x.id === word) || list.find(x => name(x).toLowerCase().split(/\s+/).includes(word)) || list.find(x => name(x).toLowerCase().includes(word));
@@ -26,7 +27,7 @@ function runCheat(code) {
     const h = findIn(HULLS, a, x => x.name); if (!h) return fail();
     while (p.weapons.length > h.ws) p.weapons.pop();
     while (p.mods.length > h.bays) p.mods.pop();
-    p.hull = h.id; p.pods = 0; p.quarters = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = [];
+    p.hull = h.id; p.pods = 0; p.quarters = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = []; fitHull(h.id);
     syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly a ${h.name} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
   } else if (k === 'weapon' && a) {
     const ws = Object.entries(WEAPONS).map(([id, w]) => ({ id, name: w.name })), w = findIn(ws, a, x => x.name); if (!w) return fail();
@@ -50,6 +51,18 @@ function runCheat(code) {
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.enemy = null; e.think = 0;
       text = `${e.name} (${sp ? SP[sp].name : orgName(e.org)}) drops out of nowhere, 650 m away, guns hot.`;
     }
+  } else if (k === 'gate' && GATEKIT[a]) {
+    const h = HULL[p.hull], K = GATEKIT[a];
+    if (!h.gates || gateUnits(p.gatekits) + K.units > h.gates) return { ok: false, text: `Your ${h.name} has no room in a gate cradle for ${K.name.toLowerCase()}.` };
+    p.gatekits = p.gatekits || []; p.gatekits.push({ kit: a, from: G.sys, d: G.day });
+    text = `${K.name} loaded into your gate cradle, tied to ${SYS(G.sys).name}.`;
+  } else if (k === 'goto' && a === 'cylinder') {
+    const d = deepNode(); if (!d) return { ok: false, text: 'This galaxy has no cylinder in the dark.' };
+    if (UI.open) UI.close(); G.mode = 'fly'; UI.loc = null;
+    if (G.sys !== d.id) enterSystem(d.id);
+    const l = SYS(d.id).locs.find(x => x.giant), pos = locPos(l, G.day);
+    P.x = pos.x + l.radius + 260; P.y = pos.y; P.vx = 0; P.vy = 0;
+    text = `You are beside ${l.sname}, in the dark at ${SYS(d.id).name}.`;
   } else if (k === 'goto' && a === 'ice-hold') {
     let l = null;
     for (const s of nearSystems(16, 4000)) if (s.rogue && (l = s.locs.find(x => x.cold))) break;

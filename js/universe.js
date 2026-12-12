@@ -18,6 +18,8 @@ function genUniverse(cfgOrSeed) {
   U.start = findStart(r).id;
   pinEmpires(r);
   placeSpeciesOrigins(r);
+  placeDeep(RNG(hash32(U.seed, 'deep'))); // capital.js: the giant cylinder in the dark
+  rebuildLinks([]);
   return U;
 }
 
@@ -255,7 +257,7 @@ function SYS(id) {
 function genSystem(a) {
   const r = RNG(a.seed), inf = info(a), pol = politics(a);
   const s = {
-    id: a.id, x: a.x, y: a.y, z: a.z, rogue: a.rogue, cls: a.cls, rho: inf.rho, name: sysName(a), star: starOf(a), feh: fehOf(a),
+    id: a.id, x: a.x, y: a.y, z: a.z, rogue: a.rogue, deep: !!a.deep, cls: a.cls, rho: inf.rho, name: sysName(a), star: starOf(a), feh: fehOf(a),
     locs: [], belts: [], status: pol.status, owner: pol.owner, govs: pol.govs.slice(), ally: pol.ally, civAge: pol.civAge, capital: pol.status === 'core', peoples: [], orgs: []
   };
   s.nebName = inf.neb ? inf.neb.n.n : null;
@@ -300,6 +302,7 @@ function addRimehold(s) {
 
 // Planets: zones scale with the star's luminosity; metallicity sets how many form.
 function genBodies(s, r) {
+  if (s.deep) return; // deep space: nothing but the cylinder (populate) and its gates
   if (s.rogue) {
     const kind = r.pick(['frozen', 'frozen', 'barren', 'icegiant']), giant = kind === 'icegiant';
     const p = { type: 'planet', kind, rogue: true, name: s.name, radius: giant ? r.range(150, 210) : r.range(60, 110), fixed: { x: 0, y: 0 }, ring: giant && r.chance(0.4), hazard: PK[kind].hz, seed: r.int(1, 1e9), tilt: r.range(0, TAU) };
@@ -418,6 +421,7 @@ function populate(s, r) {
     mkSettle(l, org, sp, r, type, econ, opt); l.name = l.sname; s.locs.push(l); return l;
   };
   const mix = () => s.peoples.slice(0, 3);
+  if (s.deep) { const l = add(s.owner, 'human', 'oneill', 'luxury', { yard: true, outfit: true, name: stub(s.id).cylName, host: -1, pop: 4.2e7, pops: mix() }); l.orbit = null; l.fixed = { x: 0, y: 0 }; l.radius = 230; l.giant = true; return; }
   if (INHABITED.includes(st)) {
     const colony = st === 'colony', D = s.peoples[0].sp;
     if (D === 'quiet') { for (let i = 0; i < r.int(1, 3); i++) add(s.owner, 'quiet', 'node', 'hightech', { name: `Node ${r.int(10, 999)}` }); }
@@ -482,7 +486,7 @@ function addOutpost(s, r, b, org, sp, opt = {}) {
 // orbits of its planets). In crowded regions links share bigger rings sited farther out.
 function placeGates(s) {
   const a = stub(s.id), L = nodeLinks(a);
-  const well = s.rogue ? 1.6 * AU : Math.min(11 * AU, 2 * AU * Math.max(1, Math.sqrt(s.star.m)) * (s.cls === 3 ? 1.8 : s.cls === 2 ? 1.3 : 1) + s.star.r);
+  const well = s.rogue || !s.star ? 1.6 * AU : Math.min(11 * AU, 2 * AU * Math.max(1, Math.sqrt(s.star.m)) * (s.cls === 3 ? 1.8 : s.cls === 2 ? 1.3 : 1) + s.star.r);
   const orbs = s.locs.filter(l => l.type === 'planet' && l.orbit && l.orbit.p < 0).map(l => [l.orbit.r, l.radius > 140 ? 1.1 * AU : 0.55 * AU]);
   let R0 = well; while (R0 < 16 * AU && !orbs.every(([o, c]) => Math.abs(R0 - o) >= c)) R0 += 100;
   s.gateR = R0;
@@ -499,6 +503,16 @@ function placeGates(s) {
     const name = g.length === 1 && s.cls < 3 ? `${sysName(stub(g[0].e.to))} gate` : s.cls === 3 ? `${s.name} Great Gate` : `${s.name} gate cluster ${'ABCDEFGH'[gi]}`;
     s.locs.push({ type: 'gate', name, links: g.map(x => x.e.to), fixed: polar(R0, ang), radius: GATECLS[s.cls].size, cls: s.cls });
   });
+  // gates beyond the generated network (the deep cylinder's, and gates captains set down): one
+  // ring each, of its own size, where the captain left it or spread round the well
+  for (const e of (U.xl && U.xl.get(s.id)) || []) {
+    const t = stub(e.to); let ang = Math.atan2(t.y - a.y, t.x - a.x), guard = 0;
+    while (placed.some(p => Math.abs(angNorm(p - ang)) < 0.3) && guard++ < 20) ang += 0.31;
+    placed.push(ang);
+    const at = e.at && e.at[s.id];
+    s.locs.push({ type: 'gate', name: `${sysName(t)} ${GATECLS[e.ring].sz} gate`, links: [e.to], fixed: at ? { x: at[0], y: at[1] } : polar(R0, ang), radius: GATECLS[e.ring].size, cls: e.ring, built: !!e.built });
+  }
+  if (a.deep && !deepHalfDone(a)) { const ang = a.halfAng; s.locs.push({ type: 'gatehalf', name: 'Unfinished medium gate', fixed: polar(R0 * 1.2, ang), radius: GATECLS[2].size, cls: 2 }); }
   s.extent = Math.max(R0, ...s.locs.filter(l => l.orbit && l.orbit.p < 0).map(l => l.orbit.r), ...s.belts.map(b => b.r)) + 1400;
 }
 const gateFor = (s, to) => s.locs.find(l => l.type === 'gate' && l.links.includes(to));
@@ -531,7 +545,7 @@ function locPos(l, day) {
 }
 function locVel(l, day) { const a = locPos(l, day), b = locPos(l, day + 0.01); return { x: (b.x - a.x) / (0.01 * DAY_SEC), y: (b.y - a.y) / (0.01 * DAY_SEC) }; }
 const locName = l => l.settle ? l.sname : l.name;
-const locType = l => l.settle ? LOCT[l.stype] : l.type === 'planet' ? (l.moon ? 'Moon' : l.rogue ? 'Rogue planet' : PK[l.kind].n) : l.ruin ? LOCT.ruin : l.type === 'gate' ? GATECLS[l.cls].n : LOCT[l.type];
+const locType = l => l.giant ? 'Giant O\'Neill cylinder' : l.settle ? LOCT[l.stype] : l.type === 'planet' ? (l.moon ? 'Moon' : l.rogue ? 'Rogue planet' : PK[l.kind].n) : l.ruin ? LOCT.ruin : l.type === 'gate' ? GATECLS[l.cls].n : LOCT[l.type];
 const locById = id => { const i = id.lastIndexOf(':'); return SYS(id.slice(0, i)).locs[+id.slice(i + 1)]; };
 const settlements = sid => SYS(sid).locs.filter(l => l.settle && l.dock);
 const STATUSN = { core: 'Capital', settled: 'Inhabited', colony: 'New colony', claimed: 'Claimed, uninhabited', abandoned: 'Abandoned', primitive: 'Pre-spaceflight world', outpost: 'Hideaway', wild: 'Unclaimed' };
@@ -667,13 +681,14 @@ function newGame(cfgOrSeed) {
   const home = U.homes.human;
   G = {
     v: 2, gen: U.cfg, seed: U.cfg.seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, wear: {}, mode: 'fly',
-    jobs: [], route: [], rep: {}, grav: true,
+    jobs: [], route: [], rep: {}, grav: true, gates: [], hyper: null,
     codex: { human: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
       credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
-      cargo: { food: 12 }, crew: [], hands: 1, morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
+      cargo: { food: 12 }, crew: [], hands: 1, craft: 0, gatekits: [], morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
     }
   };
+  rebuildLinks([]);
   // history of news already in flight across the network
   for (let t = -70; t < 0; t += R.range(1.5, 3.5)) pushEvent(t);
   // Start somewhere the crew can step aboard: a dockable settlement whose interior the starting

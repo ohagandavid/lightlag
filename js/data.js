@@ -193,7 +193,10 @@ const SHAPES = {
   path: [[1.1, 0], [0.4, 0.5], [-0.9, 0.5], [-1, 0], [-0.9, -0.5], [0.4, -0.5]],
   quiet: [[1, 0], [0, 0.7], [-1, 0], [0, -0.7]],
   ray: [[0.8, 0], [0.2, 0.5], [-0.3, 1.2], [-0.4, 0.4], [-1.4, 0], [-0.4, -0.4], [-0.3, -1.2], [0.2, -0.5]],
-  worm: [[1, 0.2], [0.6, 0.4], [-0.2, 0.35], [-1, 0.15], [-1.2, 0], [-1, -0.15], [-0.2, -0.35], [0.6, -0.4], [1, -0.2]]
+  worm: [[1, 0.2], [0.6, 0.4], [-0.2, 0.35], [-1, 0.15], [-1.2, 0], [-1, -0.15], [-0.2, -0.35], [0.6, -0.4], [1, -0.2]],
+  cruiser: [[1.2, 0], [0.7, 0.3], [0.2, 0.32], [-0.2, 0.55], [-1, 0.5], [-1, -0.5], [-0.2, -0.55], [0.2, -0.32], [0.7, -0.3]],
+  fleetcarrier: [[1, 0.2], [1, -0.2], [0.75, -0.45], [0.75, -0.7], [-1, -0.7], [-1, 0.7], [0.75, 0.7], [0.75, 0.45]],
+  worldship: Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU, r = i % 2 ? 0.86 : 1; return [Math.cos(a) * r * 1.1, Math.sin(a) * r * 0.62]; })
 };
 const HULLS = [
   { id: 'skiff', name: 'Wren Skiff', corp: 'halvorsen', price: 9000, armor: 60, shield: 40, cargo: 20, crew: 3, minCrew: 1, ws: 1, bays: 1, acc: 230, turn: 3.6, vmax: 380, size: 12, env: 1, shape: 'skiff', col: '#c9d3dc', desc: 'The ship everyone learns on and nobody admits to missing.' },
@@ -205,12 +208,33 @@ const HULLS = [
   { id: 'lancer', name: 'Facet Lancer', corp: 'lattice', price: 125000, armor: 140, shield: 250, cargo: 30, crew: 3, minCrew: 1, ws: 4, bays: 2, acc: 270, turn: 3.4, vmax: 450, size: 16, env: 1, shape: 'shard', col: '#c4b6ff', desc: 'Designed over three centuries. Delivered on time, by Vashti reckoning.' },
   { id: 'atlas', name: 'Atlas Freighter', corp: 'meridian', price: 140000, armor: 320, shield: 150, cargo: 220, crew: 12, minCrew: 3, ws: 2, bays: 5, acc: 115, turn: 1.6, vmax: 270, size: 30, env: 1, shape: 'freighter', col: '#b8c0c8', desc: 'Moves cities. Turns like one.' },
   { id: 'corsair', name: 'Wake Corsair', corp: 'wake', price: 76000, armor: 150, shield: 120, cargo: 35, crew: 4, minCrew: 1, ws: 3, bays: 2, acc: 310, turn: 4.0, vmax: 480, size: 15, env: 1, shape: 'corsair', col: '#a86a5a', desc: 'Fast, mean, and the transponder has been filed off.' },
-  { id: 'pathfinder', name: 'Guild Pathfinder', corp: 'guild', price: 165000, armor: 190, shield: 210, cargo: 60, crew: 8, minCrew: 2, ws: 2, bays: 6, acc: 235, turn: 3.0, vmax: 420, size: 19, env: 2, shape: 'path', col: '#e8d7a8', sensor: 2, desc: 'Long-range explorer with deep sensor wells and room for every facility.' }
+  { id: 'pathfinder', name: 'Guild Pathfinder', corp: 'guild', price: 165000, armor: 190, shield: 210, cargo: 60, crew: 8, minCrew: 2, ws: 2, bays: 6, acc: 235, turn: 3.0, vmax: 420, size: 19, env: 2, shape: 'path', col: '#e8d7a8', sensor: 2, desc: 'Long-range explorer with deep sensor wells and room for every facility.' },
+  // Capital ships (cap: 1-3): too big for small gates, and every one has a hyperdrive. mass in
+  // kilotonnes; power adds to the reactor's output; hangar: [largest craft class, craft carried];
+  // works: facilities built into the hull; gates: the gate cradle, in small-gate units (half
+  // of a medium gate fills two); city: people living aboard.
+  { id: 'ironside', name: 'Ironside Cruiser', corp: 'halvorsen', price: 650000, armor: 1300, shield: 700, cargo: 400, crew: 40, minCrew: 3, ws: 5, bays: 6, acc: 70, turn: 0.9, vmax: 210, size: 46, env: 2, shape: 'cruiser', col: '#9aa7b4', cap: 1, mass: 90, power: 20, hangar: ['light', 2], works: ['refinery', 'factory'], gates: 0, desc: 'A warship with a foundry in its belly. Fixes its own dents.' },
+  { id: 'concord', name: 'Concord Fleet Carrier', corp: 'meridian', price: 1600000, armor: 2400, shield: 1300, cargo: 900, crew: 120, minCrew: 4, ws: 7, bays: 8, acc: 50, turn: 0.65, vmax: 175, size: 62, env: 2, shape: 'fleetcarrier', col: '#b7c3cf', cap: 2, mass: 260, power: 35, hangar: ['medium', 4], works: ['refinery', 'factory', 'farm'], gates: 1, desc: 'Flight decks, factory decks and a farm deck, stacked like a city block.' },
+  { id: 'worldship', name: 'Wayfarer Worldship', corp: 'guild', price: 4200000, armor: 4600, shield: 2400, cargo: 2000, crew: 400, minCrew: 6, ws: 10, bays: 10, acc: 34, turn: 0.45, vmax: 140, size: 84, env: 3, shape: 'worldship', col: '#e2d3a6', cap: 3, mass: 900, power: 60, hangar: ['large', 6], works: ['refinery', 'factory', 'farm', 'city'], gates: 2, city: 30000, desc: 'A town of thirty thousand with an engine at one end. It only just fits a medium gate.' }
 ];
 const HULL = Object.fromEntries(HULLS.map(h => [h.id, h]));
 // Size classes, by hull length: only a large-class hull has room to chill a hall for cold-loving guests.
-const HCLASS = { light: 'Light', medium: 'Medium', large: 'Large' };
-function hullClass(h) { const z = (typeof h === 'string' ? HULL[h] : h).size; return z < 16 ? 'light' : z <= 20 ? 'medium' : 'large'; }
+const HCLASS = { light: 'Light', medium: 'Medium', large: 'Large', cruiser: 'Cruiser', carrier: 'Fleet carrier', worldship: 'Worldship' };
+const CAPCLASS = ['', 'cruiser', 'carrier', 'worldship'];
+const isCapital = h => !!(typeof h === 'string' ? HULL[h] : h).cap;
+function hullClass(h) { h = typeof h === 'string' ? HULL[h] : h; if (h.cap) return CAPCLASS[h.cap]; const z = h.size; return z < 16 ? 'light' : z <= 20 ? 'medium' : 'large'; }
+// Big enough to chill a hall for cold aliens: a large hull or any capital ship.
+const roomy = h => ['large', 'cruiser', 'carrier', 'worldship'].includes(hullClass(h));
+// Built-in works of capital hulls: what they make each day.
+const WORKS = {
+  refinery: { name: 'Ore refinery', desc: 'Turns raw ore into refined metals (2 to 1, up to 6 a day; capital ships 30).' },
+  factory: { name: 'Factory', desc: 'Turns refined metals into machinery (2 to 1, up to 10 a day).' },
+  farm: { name: 'Farms', desc: 'Grow food staples: 8 crates a day on a fleet carrier, 30 on a worldship.' },
+  city: { name: 'City', desc: 'Thirty thousand people living aboard. They pay rent: 600 cr a day.' }
+};
+// Hangar craft: escorts launched against raiders. Class order: light < medium < large.
+const CRAFT = { light: { name: 'Kestrel escort', hull: 'kestrel' }, medium: { name: 'Sclerite escort', hull: 'sclerite' }, large: { name: 'Atlas gunship', hull: 'atlas' } };
+const CRAFTORDER = ['light', 'medium', 'large'];
 
 const WEAPONS = {
   pulse: { name: 'Pulse Laser', price: 3000, dmg: 8, rate: 0.17, speed: 950, range: 750, energy: 3, col: '#7ff6ff', mine: 1, sm: 1, am: 1 },
@@ -286,10 +310,18 @@ const GENOPT = {
   lawless: ['Lawlessness', { low: ['Low', 0.55], normal: ['Normal', 1], high: ['High', 1.7] }]
 };
 const GEN_DEFAULT = { type: 'spiral', age: 'mature', stars: 2e11, civ: 'normal', empires: 'normal', upkeep: 'normal', lawless: 'normal' };
+// Gate sizes. Small gates take light, medium and large hulls; medium gates capital ships too
+// (a worldship only just scrapes through); large gates anything. Small gates can be carried
+// whole and medium gates in two halves; large gates are built where they stand.
 const GATECLS = {
-  1: { n: 'Standard gate', size: 110, desc: 'One ring, one destination.' },
-  2: { n: 'Heavy gate cluster', size: 165, desc: 'Crowded gravity wells: larger rings sharing several destinations, sited farther out.' },
-  3: { n: 'Great gate', size: 250, desc: 'Dense core or nebula: one huge ring serving every destination, far from the star, hungry for power and upkeep.' }
+  1: { n: 'Standard gate', size: 110, sz: 'small', desc: 'One ring, one destination. Too small for any capital ship.' },
+  2: { n: 'Heavy gate cluster', size: 165, sz: 'medium', desc: 'Crowded gravity wells: larger rings sharing several destinations, sited farther out. Capital ships fit; a worldship only just.' },
+  3: { n: 'Great gate', size: 250, sz: 'large', desc: 'Dense core or nebula: one huge ring serving every destination, far from the star, hungry for power and upkeep. Anything fits.' }
+};
+// Gates a capital ship can carry: units of its gate cradle (HULL.gates), and the ring it makes.
+const GATEKIT = {
+  small: { name: 'Small gate', price: 220000, units: 1, ring: 1, desc: 'A whole standard gate, folded. Set it down anywhere clear of other gates to open a small link back to the system where it was bought.' },
+  half: { name: 'Half of a medium gate', price: 520000, units: 2, ring: 2, desc: 'One half of a medium gate. Join it to a waiting half to open a medium link back to the system where it was bought. Only a worldship can carry one.' }
 };
 
 // ---------- organisations ----------
@@ -340,7 +372,7 @@ const PK = {
   icegiant: { n: 'Ice giant', c: ['#8cc4e0', '#5a8fc0'], hz: 5, ht: 'Methane winds, no surface' }
 };
 const HAZ = ['Safe', 'Suit needed', 'Hostile', 'Severe', 'Extreme', 'Lethal'];
-const LOCT = { ruin: 'Ruin', city: 'Surface city', colony: 'Lunar colony', station: 'Orbital station', oneill: 'O\'Neill cylinder', carrier: 'Carrier-ship', outpost: 'Asteroid outpost', derelict: 'Derelict', anomaly: 'Anomaly', node: 'Quiet node', gate: 'Gate', concourse: 'Visitor concourse', reef: 'Cloud-reef', rimehold: 'Ice-hold' };
+const LOCT = { ruin: 'Ruin', city: 'Surface city', colony: 'Lunar colony', station: 'Orbital station', oneill: 'O\'Neill cylinder', carrier: 'Carrier-ship', outpost: 'Asteroid outpost', derelict: 'Derelict', anomaly: 'Anomaly', node: 'Quiet node', gate: 'Gate', concourse: 'Visitor concourse', reef: 'Cloud-reef', rimehold: 'Ice-hold', gatehalf: 'Unfinished gate' };
 
 // ---------- events / news ----------
 const EVT = {

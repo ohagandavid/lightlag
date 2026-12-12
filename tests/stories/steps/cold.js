@@ -9,8 +9,8 @@ When('{captain} looks/look over the hulls at the shipyard', async function (c) {
   this.yard = await this.play(() => {
     const l = STORY.cylinder(); STORY.visit(l.sys); F.ents = []; STORY.dockAt(l); STORY.click('tab', 'yard');
     return {
-      listed: [...document.querySelectorAll('#panel .ships article')].map(a => ({ name: a.querySelector('h3').textContent, cls: (a.querySelector('.hcls') || {}).textContent || '' })),
-      classes: Object.fromEntries(HULLS.map(h => [h.name, hullClass(h)]))
+      listed: [...document.querySelectorAll('#panel .ships:not(.capships) article')].map(a => ({ name: a.querySelector('h3').textContent, cls: (a.querySelector('.hcls') || {}).textContent || '' })),
+      classes: Object.fromEntries(HULLS.filter(h => !h.cap).map(h => [h.name, hullClass(h)])) // capital ships have classes of their own
     };
   });
 });

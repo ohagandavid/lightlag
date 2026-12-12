@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX,
+const D = g.run(`({ CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
 // The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
@@ -96,7 +96,7 @@ toc.forEach(t => P(t, 'Contents_20_1'));
 H(1, '1. Summary');
 P('**Lightlag** is an open-ended space trading and combat game seen from above. The player flies a small ship between star systems linked by gates, docking at planets, orbital stations, O\'Neill cylinders, carrier-ships, lunar colonies and asteroid outposts. They trade, take contracts, mine, explore, fight, hire crew and buy better ships from the corporations of six spacefaring species.');
 P('**Authorship.** Lightlag was generated entirely by Claude (Anthropic\'s AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, automated tests and this design document. David O\'Hagan supplied the concept and direction through prompts; no code or assets were written by hand. The document itself is generated from the game\'s source data.');
-P('One rule sets it apart. Crossing a gate takes days, for the player as for everyone else, and there is no faster-than-light communication. **News moves only as fast as ordinary ships**, and at every station it waits for the next ship heading out. Every star system lives on information that is weeks old. A captain who leaves the moment they hear something arrives ahead of the news. That information gap drives trading, diplomacy and the setting\'s politics.');
+P('One rule sets it apart. Crossing a gate takes days, for the player as for everyone else, and the only faster-than-light signal, hyperlight, is far slower than a ship. **News moves mostly as fast as ordinary ships**, and at every station it waits for the next ship heading out. Every star system lives on information that is weeks old. A captain who leaves the moment they hear something arrives ahead of the news. That information gap drives trading, diplomacy and the setting\'s politics.');
 T(['Aspect', 'Choice'], [
   ['Genre', 'Top-down 2D space trading and combat, open-ended career'],
   ['Platform', 'Any modern browser on Linux or Windows; also installable as a desktop app'],
@@ -111,7 +111,7 @@ T(['Aspect', 'Choice'], [
 H(1, '2. Design pillars');
 P('Four pillars come straight from the brief. Every system in the game serves at least one of them.');
 T(['Pillar', 'What it means in play', 'Where it lives'], [
-  ['**Outrun the news**', 'Gates take days for every ship and there is no faster-than-light signal. News also waits at each station for a ship to carry it on, so a captain who leaves at once arrives first. Prices, wars and rumours reach each system on a delay, and knowing first is power.', 'Events, knowledge model, news sharing, courier contracts, war state'],
+  ['**Outrun the news**', 'Gates take days for every ship, and the one faster-than-light signal, hyperlight, crawls slower than any of them. News also waits at each station for a ship to carry it on, so a captain who leaves at once arrives first. Prices, wars and rumours reach each system on a delay, and knowing first is power.', 'Events, knowledge model, news sharing, courier contracts, war state'],
   ['**Other minds**', 'Translation lets species talk but cannot stop accidents. Each species reads some ordinary action as aggression.', 'Etiquette rules, translator odds, hailing, the codex'],
   ['**More stars than minds**', 'Slow communications keep most governments small: a single system, sometimes an alliance of neighbours. Empires exist but are the exception, and much of the galaxy is wild, abandoned or primitive.', 'System governments, alliances, rare empires, wild and abandoned systems, rogue planets, derelicts, surveys'],
   ['**Not everywhere is for you**', 'Some homes are too cold, wet, toxic or crushing for a human, even in a suit, and gear only partly closes the gap.', 'Hazard ratings, environment tolerance, cargo-tether trading, expeditions'],
@@ -182,6 +182,11 @@ T(['Location', 'Who builds it', 'Notes'], [
   ['Gate', 'Unknown', 'Waystation, cluster or great gate; visible with the gravitic HUD'],
 ], [4, 5.5, 7.5]);
 
+H(2, '5.6 Gate sizes and the cylinder in the dark');
+P(`Gates come in three sizes. **Small** gates (the ${D.GATECLS[1].n.toLowerCase()}s) take light, medium and large hulls but no capital ship. **Medium** gates (${D.GATECLS[2].n.toLowerCase()}s) take capital ships too, though a worldship only just scrapes through and loses 3% of its hull doing it. **Large** gates (${D.GATECLS[3].n.toLowerCase()}s) take anything. A link is as small as the smaller of its two rings, so a capital ship needs a medium or large ring at both ends: in practice only in the crowded core and the dense nebulae, far from a new captain. Small gates can be carried whole and medium gates in two halves (section 10.4); large gates are built where they stand.`);
+P(`Every galaxy has one **giant O'Neill cylinder in the dark**: a habitat of tens of millions, 22 to 32 ly from the start, in a pocket of empty space where no gated system lies within ${D.DEEP_GAP} ly. It has no star. Ten small gates link it to the ten nearest systems beyond the pocket, at least one of them within five jumps of the start, so no capital ship can reach it except by hyperdrive. Half of a medium gate hangs beside it, unfinished and dark, waiting for a worldship to bring the other half.`);
+IMG('deep.png', 15, 'A Wayfarer Worldship beside the giant cylinder in the dark: no star, ten small gates round it (the minimap), and the unfinished half of a medium gate.');
+
 H(1, '6. Species and etiquette');
 P('Six authored spacefaring polities, plus species generated for each galaxy, freeholders, raiders and wildlife. Each species has a home environment, a habitat hazard, preferred goods, its own ships and corporations, its own food, and above all its own **etiquette**: one ordinary action it reads as hostile.');
 T(['Polity', 'Habitat (hazard)', 'Etiquette'], D.EMPIRES.map(sp => [`**${D.SP[sp].polity}**`, `${D.SP[sp].hazText} (${D.SP[sp].hab >= 9 ? 'no access' : D.SP[sp].hab})`, D.SP[sp].etiqText || 'None beyond not shooting them.']), [3.6, 4.6, 8.8], 'Species, the habitats the player must survive to board, and what offends them.');
@@ -206,11 +211,12 @@ H(2, '7.1 Events');
 P('Every 1.2 to 3 days of game time a new event happens in a random inhabited system. New games are seeded with 70 days of history so news is already in flight when play starts. Market events change prices only in the system where they happen, while they last.');
 T(['Event', 'Weight', 'Duration', 'Price effects at origin'], Object.entries(D.EVT).filter(([k]) => k !== 'peace').map(([k, e]) => [cap(k), e.w, e.dur ? `${e.dur} days` : 'until peace', e.goods ? Object.entries(e.goods).map(([gd, f]) => `${D.GOODS.find(q => q.id === gd).name} ×${f}`).join(', ') : k === 'pirates' ? 'More raiders in that system' : 'Empires fight in border systems']), [3, 2, 3, 9], 'Event types. A war between two empires becomes a peace treaty the next time that pair is rolled.');
 H(2, '7.2 Who knows what');
+P(`**Hyperlight.** Every settled system also beams its news out at hyperlight, ${D.HYPERLIGHT} days a light-year. That is slower than any ship that leaves at once (the winding gate routes near the start run up to about 7 days a light-year), but it never stops, so news reaches every system in the end, even ones that no ship carrying the news reaches within ${D.LAG_MAX} days. A system's lightlag is the sooner of the two. Capital ships' hyperdrives travel at the same speed.`);
 P('A system knows an event once `now ≥ event time + lightlag(origin, system)`, or once the player has told it. Lightlag is the cheapest gate path where each hop costs the gate\'s days plus the time news waits for a departure from the system it is leaving: 0.5 days at a capital, 1.5 in other empire systems, 2 at freeports, 3 in Quiet space and 4 in unclaimed space. The player pays only the gate days, so news is never faster than a captain who leaves at once. That one rule drives everything below.');
 L([
   '**Player knowledge.** The player learns what a system knows on arrival and when docking, and news keeps arriving while they sit still. Friendly ships sometimes pass on news when hailed. The console\'s News tab shows each item\'s age and when the player heard it.',
   '**Gossip.** Cantina gossip lists the system\'s four most recent known events with full provenance ("happened 19 days ago in Vorfi, 1 jump away; reached here 8 days ago"), plus tips, price hints, derelict and anomaly rumours, and lore.',
-  '**Selling news.** Each cantina offers to buy anything the player knows that hasn\'t reached it yet, paying `clamp(120 + 28 × days early, 100, 1200)` credits plus a little standing.',
+  `**Selling news.** Each cantina offers to buy anything the player knows that hasn\'t reached it yet, paying \`clamp(120 + 28 × days early, 100, 1200)\` credits plus a little standing. **Old news is worthless**: the price holds for ${D.NEWS_FRESH} days after the event, then falls to nothing at ${D.NEWS_STALE} days, and the cantina will not buy it.`,
   '**Wars follow the news.** Warships appear in a border system only once that system has heard of the war, and keep fighting until the peace treaty reaches it. Delivering peace news early ends the fighting there. The flight code calls `warState()`, not the true state, so this is a real behaviour, not flavour text.',
   '**Courier contracts** pay for carrying a message now instead of waiting for the mail runs.',
 ]);
@@ -252,8 +258,8 @@ IMG('combat.png', 15, 'Combat with three raiders: target bracket and readout, ed
 H(1, '10. Ships, outfitting and crew');
 H(2, '10.1 Hulls');
 P(`${D.HULLS.length} hulls from ${Object.keys(D.CORPS).length} manufacturers. Each shipyard sells the hulls of its owner's corporations; concourses, cylinders and freeports also stock Halvorsen. The current hull trades in at 60% of its price, plus part of the cost of pods and quarters. Upgrade levels, weapons and facilities move to the new hull where they fit; anything that doesn't fit is sold at half price.`);
-P(`Hulls come in three size classes, by length: **light** (under 16 m), **medium** (16 to 20 m) and **large** (over 20 m). Only a large-class hull can host the envoys of a cold-loving people (section 6.2).`);
-T(['Hull', 'Maker', 'Class', 'Price', 'Hull', 'Shield', 'Hold', 'Crew', 'Guns', 'Bays', 'Thrust', 'Speed', 'Env'], D.HULLS.map(h => [h.name, D.CORPS[h.corp].name, D.HCLASS[D.cls[h.id]], cr(h.price), h.armor, h.shield, h.cargo, `${h.crew} (${h.minCrew})`, h.ws, h.bays, h.acc, h.vmax, h.env]), [2.6, 2.6, 1.7, 1.6, 1.1, 1.5, 1.2, 1.3, 1.2, 1.2, 1.5, 1.4, 1.0], 'Hulls. Crew is berths, with the minimum crew (including the captain) in brackets. The player starts in a Wren Skiff.');
+P(`Hulls come in three size classes, by length: **light** (under 16 m), **medium** (16 to 20 m) and **large** (over 20 m). Only a large-class hull (or a capital ship) can host the envoys of a cold-loving people (section 6.2). Capital ships have classes of their own (section 10.4).`);
+T(['Hull', 'Maker', 'Class', 'Price', 'Hull', 'Shield', 'Hold', 'Crew', 'Guns', 'Bays', 'Thrust', 'Speed', 'Env'], D.HULLS.filter(h => !h.cap).map(h => [h.name, D.CORPS[h.corp].name, D.HCLASS[D.cls[h.id]], cr(h.price), h.armor, h.shield, h.cargo, `${h.crew} (${h.minCrew})`, h.ws, h.bays, h.acc, h.vmax, h.env]), [2.6, 2.6, 1.7, 1.6, 1.1, 1.5, 1.2, 1.3, 1.2, 1.2, 1.5, 1.4, 1.0], 'Hulls. Crew is berths, with the minimum crew (including the captain) in brackets. The player starts in a Wren Skiff.');
 Note('Special traits: the Hivewright Sclerite\'s chitin slowly heals hull damage; the Guild Pathfinder has extra sensor depth; the Lumen Drifter, Tidecaller and Pathfinder are rated for environment 2.');
 H(2, '10.2 Upgrades and power');
 T(['System', 'Effect per level', 'Mk 1', 'Mk 2', 'Mk 3', 'Mk 4', 'Mk 5'], Object.entries(D.UPG).map(([k, u]) => [u.name, u.desc, ...D.upg[k].map(cr)]), [3, 6, 1.6, 1.6, 1.6, 1.6, 1.6], 'Upgrade costs: base × (level + 1)^1.7.');
@@ -263,6 +269,19 @@ IMG('outfit.png', 15, 'Outfitter: upgrade levels, power budget and efficiency, h
 H(2, '10.3 Crew');
 P('Officers are hired in cantinas from the species around them; Deckhands fill bunks. Everyone draws a daily wage, and the crew eat about one unit of Food Staples, Synth-protein or Delicacies per four people per day from the hold (half with a Galley). Fed crews settle toward morale 60 (80 with a galley); hunger costs 6 morale a day and unpaid wages cost 8. Below 25 morale the ship performs at 82%, above 80 at 105%. Fewer hands than the hull\'s minimum crew cuts performance to 70%. Treating the crew at a cantina lifts morale, but unfamiliar alien food can make them ill unless there is a Medic or Medbay aboard.');
 T(['Role', 'Effect', 'Typical fee', 'Wage/day'], Object.values(D.ROLES).map(r => [r.name, r.desc, cr(r.fee), r.wage]), [3, 8, 3, 2.5], 'Crew roles. Bonuses stack up to three or four officers of a role.');
+
+H(2, '10.4 Capital ships');
+P(`Three capital ships, sold only at empire capitals' shipyards, in three classes of their own: **cruiser**, **fleet carrier** and **worldship**. Each class is heavier, holds more, mounts more weapons and has a bigger power plant than the one below. All have a **hyperdrive**, a **hangar** of escort craft, and **works** built into the hull: an ore refinery and a factory, plus farms on the two bigger classes and a city of thirty thousand on the worldship.`);
+T(['Ship', 'Class', 'Price', 'Mass', 'Hull', 'Shield', 'Hold', 'Guns', 'Power', 'Hangar', 'Works', 'Gate cradle'], D.HULLS.filter(h => h.cap).map(h => [h.name, D.HCLASS[D.cls[h.id]], cr(h.price), `${h.mass} kt`, h.armor, h.shield, h.cargo, h.ws, `+${h.power}`, `${h.hangar[1]} ${D.CRAFT[h.hangar[0]].name.toLowerCase()}s`, h.works.map(w => D.WORKS[w].name).join(', '), h.gates ? `${h.gates} small or ${h.gates / 2 >= 1 ? 'half a medium' : 'no medium'}` : 'none']), [2.6, 1.6, 1.6, 1.1, 1, 1, 1, 0.8, 0.9, 2, 2.6, 1.8], 'Capital ships.');
+L([
+  `**Works.** ${Object.values(D.WORKS).map(w => `${w.name}: ${w.desc.charAt(0).toLowerCase() + w.desc.slice(1)}`).join(' ')}`,
+  '**Hangar.** When raiders come within 1.6 km the hangar launches its craft (Kestrels from a cruiser, Sclerites from a fleet carrier, Atlas gunships from a worldship). They fight beside the ship and land again once it has been quiet for six seconds. Lost craft are replaced at any shipyard.',
+  `**Hyperdrive.** Pick a system on the gate map and press J; away from the gates, press J again. The drive spools for ${D.SPOOL} seconds: shields drop to nothing, the helm locks (no thrust, turning, firing or menu) and the ship is swung round to face the jump, faster than its own helm could turn it. A full about-face wrenches the hull for up to ${pct(D.STRAIN)} of its strength. Escorts are called home; any still out when the drive fires are left behind. The jump then takes ${D.HYPERLIGHT} days a light-year, with the crew fed and paid as in a gate.`,
+  '**At a gate.** Pressing J at any gate lists its destinations. A capital ship crosses where the ring is medium or large; where it is small, picking a destination makes it the hyperdrive target instead.',
+  `**Carrying gates.** A gate bought at a shipyard is tied to that system: ${Object.values(D.GATEKIT).map(k => `${k.name.toLowerCase()} ${cr(k.price)} cr`).join(', ')}. Set a small gate down anywhere 1.5 km clear of other gates (ship console), or fly a half-gate to a waiting half and press E. The new link opens at once; the people there pay for it and hold a festival, and the far end celebrates when the first ship comes through.`,
+]);
+IMG('capitalyard.png', 15, 'The capital ships at an empire capital\'s shipyard, with the gates a fleet carrier can carry.');
+IMG('spool.png', 15, 'A fleet carrier spooling its hyperdrive under fire: shields at zero, the helm locked, escorts out.');
 
 H(1, '11. Activities');
 T(['Activity', 'How it works', 'Reward'], [
@@ -346,6 +365,7 @@ T(['Area', 'Current state', 'Possible next step'], [
   ['Diplomacy', 'Hailing is one roll', 'Species-specific hail choices informed by the codex'],
   ['Input', 'Keyboard and mouse only', 'Gamepad support through the Gamepad API'],
   ['Saves', 'Per browser, plus manual export', 'Optional save file download in the desktop app'],
+  ['Capital ships', 'Only the player flies them; gates near the start are all small', 'NPC capital ships and carrier battles; contracts to carry gates where governments want them'],
   ['Wars', 'Fleets spawn as encounters', 'Front lines that move system by system as news and reinforcements arrive'],
 ], [2.8, 7, 7.2], 'Known gaps.');
 

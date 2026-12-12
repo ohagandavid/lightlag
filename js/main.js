@@ -65,9 +65,9 @@ function autosave(loud) {
 }
 function applySave(g) {
   if (!g || !g.p || g.v !== 2 || !g.gen) throw new Error('bad save');
-  genUniverse(g.gen); G = g;
-  const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {} };
-  if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0;
+  genUniverse(g.gen); G = g; rebuildLinks(G.gates || []);
+  const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {}, gates: [] };
+  if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0; if (G.p.craft == null) G.p.craft = HULL[G.p.hull].hangar ? HULL[G.p.hull].hangar[1] : 0; if (!G.p.gatekits) G.p.gatekits = [];
   for (const k in d) if (G[k] == null) G[k] = d[k];
   G.mode = 'fly'; F.dead = false; F.msgs = [];
   const x = G.p.x, y = G.p.y, a = G.p.a;
@@ -102,7 +102,7 @@ addEventListener('keydown', e => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (!G) return;
-  if (F.transit) { INPUT.k = {}; return; } // nothing to steer inside a gate; the animation lasts about five seconds (TRANSIT)
+  if (F.transit || F.spool) { INPUT.k = {}; return; } // nothing to steer inside a gate or while the hyperdrive spools; no menu either
   if (UI.open === 'transit' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { if (!e.repeat) UI.close(); return; }
   if (e.code === 'Escape') {
     if (UI.open === 'dock') return ACT.undock();
@@ -122,6 +122,7 @@ addEventListener('keydown', e => {
       const g = 1 + Math.min(3, 0.15 * (MAP.holdN = (MAP.holdN || 0) + 1));
       MAP.yaw += rot[0] * g; MAP.pitch = clamp(MAP.pitch + rot[1] * g, 0, Math.PI / 2);
     }
+    if (e.code === 'KeyJ' && MAP.sel && MAP.sel !== G.sys) { hyperTarget(MAP.sel); UI.mapSide(); }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') { MAP.goal = null; MAP.u = clamp(MAP.u + 0.08, 0, 1); }
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') { MAP.goal = null; MAP.u = clamp(MAP.u - 0.08, 0, 1); }
     return;
@@ -132,7 +133,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   switch (e.code) {
     case 'KeyE': interact(); break;
-    case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else msg('No gate in range.', '#889'); break; }
+    case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else if (G.hyper) startHyper(); else msg(capOf() ? 'No gate in range. Pick a hyperdrive target on the gate map (M, then J).' : 'No gate in range.', '#889'); break; }
     case 'KeyH': hail(); break;
     case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist on: gates marked.' : 'Gravitic assist off. Good luck finding the gates.', '#9cf'); break;
     case 'KeyC': scanStart(); break;

@@ -99,17 +99,17 @@ TAB.overview = (l, st) => {
 const COLD_PAY = 2500, COLD_REP = 15;
 function coldGreeting(l) {
   const sp = SP[l.sp], r = RNG(l.seed + Math.floor(G.day));
-  return `${l.sname}: "${sp.greet.length ? r.pick(sp.greet) : 'Cold greetings.'}"${G.met[l.id] ? '' : hullClass(G.p.hull) === 'large' ? ' Their envoys would come aboard, if you chill a hold for them.' : ' They will not come aboard a ship this small.'}`;
+  return `${l.sname}: "${sp.greet.length ? r.pick(sp.greet) : 'Cold greetings.'}"${G.met[l.id] ? '' : roomy(G.p.hull) ? ' Their envoys would come aboard, if you chill a hold for them.' : ' They will not come aboard a ship this small.'}`;
 }
 function coldCompany(l) {
   const sp = SP[l.sp], who = esc(sp.name);
   if (G.met[l.id]) return `<h3>Cold company</h3><p class="tip">You hosted the envoys of the ${who} here on day ${G.met[l.id].toFixed(1)}. They remember you.</p>`;
-  if (hullClass(G.p.hull) !== 'large') return `<h3>Cold company</h3><p class="hint">The ${who} decline to meet you: your ${HULL[G.p.hull].name} is too small to host them. Only a large-class hull has a hold big enough to chill into a hall for their envoys.</p>`;
+  if (!roomy(G.p.hull)) return `<h3>Cold company</h3><p class="hint">The ${who} decline to meet you: your ${HULL[G.p.hull].name} is too small to host them. Only a large-class hull has a hold big enough to chill into a hall for their envoys.</p>`;
   return `<h3>Cold company</h3><p>The ${who} will send envoys aboard your ${HULL[G.p.hull].name}, if you chill a hold for them.</p>${btn('hostcold', l.id, 'Host them in a chilled hold')}`;
 }
 ACT.hostcold = id => {
   const l = locById(id);
-  if (!l || !l.cold || G.met[id] || hullClass(G.p.hull) !== 'large') return;
+  if (!l || !l.cold || G.met[id] || !roomy(G.p.hull)) return;
   const pay = Math.round(COLD_PAY * (hasFac('lab') ? 1.5 : 1));
   G.met[id] = G.day; G.codex[l.sp] = 1; G.codex[l.owner] = 1;
   addRep(l.owner, COLD_REP); if (EMPIRES.includes(l.sp)) addRep(l.sp, Math.round(COLD_REP / 3));
@@ -188,7 +188,7 @@ function crewCands(l) {
 TAB.cantina = (l, st) => {
   const n = Math.max(1, crewCount());
   const menu = cuisine(l).map((f, i) => `<li><span>${esc(f[0])}${f[3] ? ' <i class="t il">unfamiliar</i>' : ''}</span><span class="n">${fmt(f[1] * n)} cr</span>${btn('eat', i, `Treat the crew (+${f[2]} morale)`, G.p.credits < f[1] * n)}</li>`).join('');
-  const share = G.events.filter(e => G.known[e.id] != null && !knows(e, l.sys) && (e.type === 'war' || e.type === 'peace' || G.day < e.t + e.dur));
+  const share = G.events.filter(e => G.known[e.id] != null && !knows(e, l.sys) && (e.type === 'war' || e.type === 'peace' || G.day < e.t + Math.max(e.dur || 0, NEWS_STALE + 30)));
   const cands = crewCands(l), free = st.berths - crewCount() - paxCount();
   return `<div class="cols"><div>
     <h3>Kitchen &amp; bar</h3><ul class="menu">${menu || '<li>Nothing your crew can eat.</li>'}</ul>
@@ -197,7 +197,7 @@ TAB.cantina = (l, st) => {
   </div><div>
     <h3>Share your news</h3>
     <p class="hint">News waits at every station for the next ship out. You didn't wait, so you got here first. Locals pay for word that hasn't reached them yet, and it changes what they believe: peace news can end a border war here.</p>
-    ${share.length ? `<ul class="gossip">${share.map(e => `<li>${esc(e.text)}<small>${Math.max(1, Math.round(e.t + newsLag(e.sys, l.sys) - G.day))} days before it would arrive by lightlag</small>${btn('share', e.id, 'Tell them')}</li>`).join('')}</ul>` : '<p class="muted">You know nothing they don\'t.</p>'}
+    ${share.length ? `<ul class="gossip">${share.map(e => `<li>${esc(e.text)}<small>${Math.max(1, Math.round(e.t + newsLag(e.sys, l.sys) - G.day))} days before it would arrive by lightlag${newsPay(e, l.sys) ? '' : ` · ${Math.round(G.day - e.t)} days old: too stale to be worth anything`}</small>${newsPay(e, l.sys) ? btn('share', e.id, 'Tell them') : ''}</li>`).join('')}</ul>` : '<p class="muted">You know nothing they don\'t.</p>'}
     <h3>Hire crew</h3><p class="hint">Free berths: ${free}. Wages are paid daily.</p>
     <ul class="crew">${cands.map(c => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc}. Fee ${fmt(c.fee)} cr, ${c.wage} cr/day.</small>${btn('hire', c.id, 'Hire', free < 1 || G.p.credits < c.fee)}</li>`).join('')}
     <li><b>Deckhand</b><small>Fills a bunk, pulls a shift. Fee 120 cr, 5 cr/day.</small>${btn('hand', '', 'Hire', free < 1 || G.p.credits < 120)}</li></ul>
@@ -211,11 +211,19 @@ ACT.eat = i => {
   sfx('cash'); UI.render();
 };
 ACT.drink = () => { if (G.p.credits < 20) return; G.p.credits -= 20; const r = makeRumors(UI.loc, 1).slice(-1); UI.rumors.push(...r); UI.render(); };
+// What a cantina pays for news it hasn't heard: more the further ahead of the lightlag it is,
+// full price while it is under NEWS_FRESH days old, falling to nothing at NEWS_STALE days.
+const NEWS_FRESH = 30, NEWS_STALE = 90;
+function newsPay(e, sid) {
+  const age = G.day - e.t, ahead = e.t + newsLag(e.sys, sid) - G.day;
+  if (age >= NEWS_STALE) return 0;
+  const k = age <= NEWS_FRESH ? 1 : 1 - (age - NEWS_FRESH) / (NEWS_STALE - NEWS_FRESH);
+  return Math.max(10, Math.round(clamp(120 + ahead * 28, 100, 1200) * k / 10) * 10);
+}
 ACT.share = id => {
   const e = G.events.find(x => x.id === id), l = UI.loc; if (!e) return;
-  const ahead = e.t + newsLag(e.sys, l.sys) - G.day;
+  const pay = newsPay(e, l.sys); if (!pay) return;
   (G.told[l.sys] = G.told[l.sys] || {})[e.id] = G.day;
-  const pay = Math.round(clamp(120 + ahead * 28, 100, 1200) / 10) * 10;
   G.p.credits += pay; G.stats.news++; G.stats.earned += pay; addRep(l.owner, 1.5);
   note(`They pay ${fmt(pay)} cr for the news${e.type === 'peace' ? ' and immediately signal the border fleets to stand down' : e.type === 'war' ? ' and put their fleets on alert' : ''}.`);
   sfx('cash'); UI.render();
@@ -268,13 +276,37 @@ TAB.yard = (l, st) => {
   const corps = (SP[l.sp].corps || []).slice();
   if (l.stype === 'concourse' || l.stype === 'oneill') corps.push('halvorsen');
   if (l.sp === 'free' || ORG(l.owner).law === 'C') corps.push('halvorsen', 'wake');
-  const list = HULLS.filter(h => corps.includes(h.corp) && h.id !== G.p.hull);
+  const list = HULLS.filter(h => corps.includes(h.corp) && h.id !== G.p.hull && !h.cap);
   const trade = tradeIn();
   return `<p class="hint">Your ${HULL[G.p.hull].name} is worth ${fmt(trade)} cr in trade (hull plus fittings that don't transfer). Upgrade levels, weapons and facilities move to the new hull if they fit.</p>
   <div class="ships">${[...new Set(list)].map(h => `<article><canvas class="shipc" data-hull="${h.id}" width="120" height="80"></canvas><div><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name}: ${esc(CORPS[h.corp].blurb)}</p><p>${esc(h.desc)}</p>
     <ul class="stats"><li class="hcls">${HCLASS[hullClass(h)]} class</li><li>Hull ${h.armor}</li><li>Shields ${h.shield}</li><li>Cargo ${h.cargo}</li><li>Berths ${h.crew} (min ${h.minCrew})</li><li>Hardpoints ${h.ws}</li><li>Facility bays ${h.bays}</li><li>Thrust ${h.acc}</li><li>Top speed ${h.vmax}</li><li>Env rating ${h.env}</li></ul>
-    <p class="n">${fmt(h.price)} cr · after trade-in ${fmt(Math.max(0, h.price - trade))} cr</p>${btn('buyship', h.id, 'Buy', G.p.credits < h.price - trade)}</div></article>`).join('') || '<p class="muted">No hulls on offer here.</p>'}</div>`;
+    <p class="n">${fmt(h.price)} cr · after trade-in ${fmt(Math.max(0, h.price - trade))} cr</p>${btn('buyship', h.id, 'Buy', G.p.credits < h.price - trade)}</div></article>`).join('') || '<p class="muted">No hulls on offer here.</p>'}</div>${capitalYard(l, trade)}`;
 };
+// Capital ships are built only at an empire capital's yards; gates and escort craft are sold
+// wherever there is a shipyard, to captains of ships that can carry them.
+function capitalYard(l, trade) {
+  const p = G.p, here = HULL[p.hull], out = [];
+  if (SYS(l.sys).capital) out.push(`<h3>Capital ships</h3><p class="hint">Too big for small gates: they cross open space by hyperdrive, at hyperlight (${HYPERLIGHT} days a light-year), or squeeze through medium and large gates.</p><div class="ships capships">${HULLS.filter(h => h.cap && h.id !== p.hull).map(h => `<article><canvas class="shipc" data-hull="${h.id}" width="120" height="80"></canvas><div><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name}: ${esc(CORPS[h.corp].blurb)}</p><p>${esc(h.desc)}</p>
+    <ul class="stats"><li class="hcls">${HCLASS[hullClass(h)]} class</li><li>Mass ${fmt(h.mass)} kt</li><li>Hull ${h.armor}</li><li>Shields ${h.shield}</li><li>Cargo ${h.cargo}</li><li>Berths ${h.crew}</li><li>Hardpoints ${h.ws}</li><li>Power plant +${h.power}</li><li>Hyperdrive</li><li>Hangar: ${h.hangar[1]} ${h.hangar[0] === 'light' ? 'light' : h.hangar[0] === 'medium' ? 'light or medium' : 'any size of'} craft</li><li>${h.works.map(w => WORKS[w].name).join(', ')}</li><li>${h.gates ? `Gate cradle: ${h.gates === 1 ? 'one small gate' : 'two small gates or half of a medium gate'}` : 'No gate cradle'}</li></ul>
+    <p class="n">${fmt(h.price)} cr · after trade-in ${fmt(Math.max(0, h.price - trade))} cr</p>${btn('buyship', h.id, 'Buy', p.credits < h.price - trade)}</div></article>`).join('')}</div>`);
+  if (here.gates) {
+    const used = gateUnits(p.gatekits);
+    out.push(`<h3>Gates (cradle ${used}/${here.gates})</h3><p class="hint">A gate bought here stays tied to ${esc(SYS(l.sys).name)}: wherever you set it down, it opens a link back here.</p><ul class="shop">${Object.entries(GATEKIT).map(([k, K]) => `<li><b>${K.name}</b><small>${esc(K.desc)}</small>${btn('buygate', k, `${fmt(K.price)} cr`, used + K.units > here.gates || p.credits < K.price)}</li>`).join('')}</ul>`);
+  }
+  if (here.hangar) { const short = here.hangar[1] - (p.craft || 0), C = CRAFT[here.hangar[0]], pr = HULL[C.hull].price; out.push(`<h3>Hangar (${p.craft || 0}/${here.hangar[1]} ${C.name.toLowerCase()}s)</h3><ul class="shop"><li><b>${C.name}</b><small>Launches against raiders and flies with you. Lost if it isn't back aboard when you jump.</small>${btn('buycraft', '', `${fmt(pr)} cr`, short <= 0 || p.credits < pr)}</li></ul>`); }
+  return out.join('');
+}
+function capitalPanel(p, h) {
+  const kits = p.gatekits || [], half = SYS(G.sys).locs.find(l => l.type === 'gatehalf');
+  return `<h3>Capital works</h3><ul class="shop">${h.works.map(w => `<li><b>${WORKS[w].name}</b><small>${WORKS[w].desc}</small></li>`).join('')}</ul>
+    <h3>Hangar</h3><p>${p.craft || 0} of ${h.hangar[1]} ${CRAFT[h.hangar[0]].name.toLowerCase()}s aboard.</p>
+    <h3>Hyperdrive</h3><p>${G.hyper ? `Target: ${esc(SYS(G.hyper).name)}, ${hyperDays(G.sys, G.hyper)} days. Press J away from the gates.` : 'No target. Pick one on the gate map (M) with J.'}</p>
+    ${h.gates ? `<h3>Gate cradle (${gateUnits(kits)}/${h.gates})</h3>${kits.length ? `<ul class="shop">${kits.map((k, i) => `<li><b>${GATEKIT[k.kit].name}</b><small>Tied to ${esc(SYS(k.from).name)}</small>${GATEKIT[k.kit].ring === 1 ? btn('setgate', i, 'Set it down here', G.mode !== 'fly' || k.from === G.sys) : `<em>${half ? 'Fly up to the unfinished gate and press E' : 'Needs a waiting half'}</em>`}</li>`).join('')}</ul>` : '<p class="muted">Empty.</p>'}` : ''}`;
+}
+ACT.setgate = i => { const e = setDownGate(+i, null); if (e) UI.toast(e); UI.close(); };
+ACT.buygate = k => { const e = buyGateKit(k, UI.loc); note(e || `${GATEKIT[k].name} loaded into your gate cradle, tied to ${SYS(UI.loc.sys).name}.`); if (!e) sfx('cash'); UI.render(); };
+ACT.buycraft = () => { const h = HULL[G.p.hull]; if (!h.hangar || (G.p.craft || 0) >= h.hangar[1]) return; if (spend(HULL[CRAFT[h.hangar[0]].hull].price)) G.p.craft = (G.p.craft || 0) + 1; UI.render(); };
 function tradeIn() { const p = G.p; return Math.round(HULL[p.hull].price * 0.6 + p.pods * 450 + p.quarters * 600); }
 ACT.buyship = id => {
   const h = HULL[id], p = G.p, cost = h.price - tradeIn();
@@ -288,6 +320,7 @@ ACT.buyship = id => {
   while (p.mods.length > h.bays) refund += FAC[p.mods.pop()].price * 0.5;
   p.credits += Math.round(refund);
   p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.cd = [];
+  fitHull(id); if (h.cap) p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length);
   syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield;
   note(`You take the helm of your new ${h.name}.${refund ? ` Fittings that didn't fit were sold for ${fmt(refund)} cr.` : ''}`);
   G.log.unshift({ d: G.day, text: `Bought a ${h.name}.` }); sfx('cash'); UI.render();
@@ -418,9 +451,9 @@ UI.mapSide = function () {
   const jobs = G.jobs.filter(j => j.sys === s.id || (j.to && locById(j.to).sys === s.id));
   const owner = s.owner && (vis || near) ? `<span style="color:${orgColor(s.owner)}">${esc(orgName(s.owner))}${s.capital ? ' (capital)' : ''}</span>` : s.owner ? 'Unknown' : (vis ? STATUSN[s.status] : 'Unknown');
   const gl = vis || near ? links(s.id).map(e => { const c = linkCond(e.key); return `<li>${esc(SYS(e.to).name)} <small>${e.ly.toFixed(1)} ly · ${e.days} days · <span class="${c < 0.55 ? 'bad' : ''}">${condLabel(c)} ${Math.round(c * 100)}%</span>${e.cls > 1 ? ' · ' + GATECLS[e.cls].n.toLowerCase() : ''}</small></li>`; }).join('') : '';
-  $side.innerHTML = `<h2>${esc(s.name)}</h2><p>${owner} · ${vis ? (s.star ? s.star.n : 'Rogue planet') : 'uncharted'}${vis && s.nebName ? ' · ' + esc(s.nebName) : ''}${s.owner && (vis || near) ? `<small>${alignName(ORG(s.owner))}</small>` : ''}</p>
+  $side.innerHTML = `<h2>${esc(s.name)}</h2><p>${owner} · ${vis ? (s.star ? s.star.n : s.deep ? 'Deep space, no star' : 'Rogue planet') : 'uncharted'}${vis && s.nebName ? ' · ' + esc(s.nebName) : ''}${s.owner && (vis || near) ? `<small>${alignName(ORG(s.owner))}</small>` : ''}</p>
     <p>${sbtn('mapview', '', (MAP.goal != null ? MAP.goal : MAP.u > 0.5 ? 1 : 0) === 1 ? 'Whole galaxy (Tab)' : 'Gate network (Tab)')}</p>
-    <dl><dt>Jumps from here</dt><dd>${hp}</dd><dt>Distance</dt><dd>${ly.toFixed(1)} ly, ${Math.abs(dz) < 0.5 ? 'level with you' : `${Math.abs(dz).toFixed(1)} ly ${dz > 0 ? 'above' : 'below'} your plane`}</dd><dt>Transit</dt><dd>${Math.round(trip)} days in gates by the fastest route</dd><dt>Lightlag</dt><dd>${Math.round(lg)} days for news to travel here from ${esc(SYS(G.sys).name)}</dd>
+    <dl><dt>Jumps from here</dt><dd>${hp}</dd><dt>Distance</dt><dd>${ly.toFixed(1)} ly, ${Math.abs(dz) < 0.5 ? 'level with you' : `${Math.abs(dz).toFixed(1)} ly ${dz > 0 ? 'above' : 'below'} your plane`}</dd><dt>Transit</dt><dd>${Math.round(trip)} days in gates by the fastest route</dd><dt>Lightlag</dt><dd>${Math.round(lg)} days for news to travel here from ${esc(SYS(G.sys).name)}</dd>${s.id !== G.sys ? `<dt>Hyperdrive</dt><dd>${hyperDays(G.sys, s.id)} days at hyperlight${G.hyper === s.id ? ' · <b>target</b>' : ' · J to target'}${capOf() ? '' : ' (capital ships only)'}</dd>` : ''}${s.deep && (vis || near) ? '<dt>Deep space</dt><dd>A giant O\'Neill cylinder, far from any star</dd>' : ''}
     ${vis || near ? `<dt>Status</dt><dd>${STATUSN[s.status]}${s.govs.length > 1 ? `, ${s.govs.length} governments` : ''}</dd>` : ''}
     ${vis ? `<dt>Visited</dt><dd>day ${Math.floor(G.visited[s.id])}</dd>` : ''}${s.den && vis ? '<dt>Danger</dt><dd class="bad">Raider den</dd>' : ''}${s.ally && (vis || near) ? `<dt>Alliance</dt><dd>${esc(orgName(s.ally))}</dd>` : ''}</dl>
     ${G.route.length && G.route[G.route.length - 1] === s.id ? sbtn('clearroute', '', 'Clear route') : s.id !== G.sys ? sbtn('route', s.id, 'Plot route here') : ''}
@@ -434,7 +467,7 @@ const sbtn = (a, v, l) => `<button data-a="${a}" data-v="${v}">${l}</button>`;
 $side.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'route') { plotRoute(b.dataset.v); } if (b.dataset.a === 'clearroute') G.route = []; if (b.dataset.a === 'mapview') mapToggle(); UI.mapSide(); });
 // Great gates and gate clusters lead to several systems: pick one.
 UI.gatePick = function (g) {
-  const rows = g.links.map(to => { const L = linkBetween(G.sys, to), c = linkCond(L.key), t = SYS(to), vis = G.visited[to] != null; return `<li><b>${esc(t.name)}</b> <small>${L.ly.toFixed(1)} ly · ${vis ? (t.owner ? esc(orgName(t.owner)) : STATUSN[t.status]) : 'uncharted'} · link <span class="${c < 0.55 ? 'bad' : ''}">${condLabel(c)} ${Math.round(c * 100)}%</span></small>${btn('gatejump', to, 'Jump', c <= 0.02)}</li>`; }).join('');
+  const rows = g.links.map(to => { const L = linkBetween(G.sys, to), c = linkCond(L.key), t = SYS(to), vis = G.visited[to] != null, fit = fitsRing(linkRing(L)); return `<li><b>${esc(t.name)}</b> <small>${L.ly.toFixed(1)} ly · ${vis ? (t.owner ? esc(orgName(t.owner)) : STATUSN[t.status]) : 'uncharted'} · ${GATECLS[linkRing(L)].sz} gate · link <span class="${c < 0.55 ? 'bad' : ''}">${condLabel(c)} ${Math.round(c * 100)}%</span>${fit ? '' : ` · too small for your ship: ${hyperDays(G.sys, to)} days by hyperdrive`}</small>${btn('gatejump', to, fit ? 'Jump' : 'Hyperdrive target', fit && c <= 0.02)}</li>`; }).join('');
   UI.gateLoc = g;
   UI.show(`<div class="dock small" style="--sp:#c9b6ff"><header class="dh"><div><h2>${esc(g.name)}</h2><p>${GATECLS[g.cls].n} · ${g.links.length} destinations</p></div></header><section class="body"><p class="hint">${esc(GATECLS[g.cls].desc)} Your transit wards: ${G.p.wards}.</p><ul class="shop">${rows}</ul></section><footer>${btn('closeany', '', 'Cancel (Esc)', false, 'big')}</footer></div>`, 'gate');
 };
@@ -447,7 +480,7 @@ UI.ship = function (sub = 'ship') {
   const tabs = { ship: 'Ship', cargo: 'Cargo', crew: 'Crew', jobs: 'Contracts', news: 'News', codex: 'Codex', log: 'Log' };
   let body = '';
   if (sub === 'ship') body = `<div class="cols"><div><canvas class="shipc" data-hull="${p.hull}" width="160" height="110"></canvas><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name} · ${HCLASS[hullClass(h)]} class</p><p>${esc(h.desc)}</p>
-    <h3>Weapons</h3><p>${p.weapons.map(w => WEAPONS[w].name).join(', ') || 'None'}</p><h3>Facilities</h3><p>${p.mods.map(f => FAC[f].name).join(', ') || 'None'}</p></div>
+    <h3>Weapons</h3><p>${p.weapons.map(w => WEAPONS[w].name).join(', ') || 'None'}</p><h3>Facilities</h3><p>${p.mods.map(f => FAC[f].name).join(', ') || 'None'}</p>${h.cap ? capitalPanel(p, h) : ''}</div>
     <dl><dt>Hull</dt><dd>${Math.round(P.armor)}/${Math.round(st.maxArmor)}</dd><dt>Shields</dt><dd>${Math.round(st.maxShield)} (+${st.shieldRegen.toFixed(1)}/s)</dd><dt>Power</dt><dd>${pw.out.toFixed(0)} out / ${pw.draw.toFixed(1)} draw (${Math.round(pw.eff * 100)}%)</dd>
     <dt>Thrust / top speed</dt><dd>${Math.round(st.acc)} / ${Math.round(st.vmax)}</dd><dt>Radar / scan</dt><dd>${Math.round(st.radar)} / ${Math.round(st.scan)}</dd><dt>Cargo</dt><dd>${cargoUsed()}/${st.cargo}</dd><dt>Berths</dt><dd>${crewCount()} crew + ${paxCount()} passengers / ${st.berths}</dd>
     <dt>Environment tolerance</dt><dd>${st.env}</dd><dt>Translation</dt><dd>${Math.round(st.xlat * 100)}%</dd><dt>Exploration data</dt><dd>${fmt(p.data || 0)} cr</dd>
@@ -455,7 +488,7 @@ UI.ship = function (sub = 'ship') {
   if (sub === 'cargo') { const ks = Object.keys(p.cargo); body = ks.length ? `<ul class="shop">${ks.map(g => `<li><b>${GOOD[g].name}</b> <span class="n">${p.cargo[g]}</span>${btn('jet', g, 'Jettison all')}</li>`).join('')}</ul>` : '<p class="muted">Hold empty.</p>'; body += `<p class="hint">Food staples, synth-protein and delicacies in the hold feed your crew: about one unit per four people a day.</p>`; }
   if (sub === 'crew') body = `<p>Morale ${Math.round(p.morale)}. Low morale weakens everything; feed them, pay them, treat them at cantinas.</p><ul class="crew">${p.crew.map((c, i) => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc} · ${ROLES[c.role].wage} cr/day</small>${btn('dismiss', i, 'Dismiss')}</li>`).join('')}<li><b>${p.hands} deckhand${p.hands === 1 ? '' : 's'}</b><small>5 cr/day each. Minimum crew for this hull: ${h.minCrew}, counting you.</small>${btn('dismisshand', '', 'Dismiss one', !p.hands)}</li></ul>`;
   if (sub === 'jobs') body = activeJobs(true);
-  if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id] != null).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived at the speed of ships, or with you. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${esc(e.text)}<small>${SYS(e.sys).name} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
+  if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id] != null).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived with ships, with you, or (from far off) by the slow hyperlight signal. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${esc(e.text)}<small>${SYS(e.sys).name} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
   if (sub === 'codex') {
     const met = Object.keys(SP).filter(k => G.codex[k] || k === 'raider' || k === 'fauna'), unmet = EMPIRES.filter(k => !G.codex[k]).length;
     const orgs = Object.keys(G.codex).filter(k => !SP[k]).map(ORG).filter(o => o.name !== 'Unknown').sort((a, b) => a.name.localeCompare(b.name));
@@ -527,7 +560,7 @@ UI.help = function () {
   const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn'], ['S / ↓', 'Brake'], ['Shift', 'Afterburner (drains power)'], ['Space / left click', 'Fire all weapons'], ['V', 'Toggle mouse aim'], ['E', 'Dock, land or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['M', 'Gate map (Tab: whole galaxy and back, drag to turn)'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates'], ['Esc', 'Menu / close']];
   UI.show(`<div class="dock"><header class="dh"><div><h2>How to play</h2><p>Lightlag</p></div></header><section class="body"><div class="cols"><div>
     <h3>Controls</h3><dl class="keys">${keys.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div><div>
-    <h3>The lightlag</h3><p>Every ship, yours included, spends days in the throat of a gate. There is no faster signal: news rides in the holds of ordinary ships, and at every station it waits for the next one heading out. So each system lives in its own out-of-date world, and famines, festivals, wars and treaties ripple across the network over weeks.</p>
+    <h3>The lightlag</h3><p>Every ship, yours included, spends days in the throat of a gate. News rides in the holds of ordinary ships, and at every station it waits for the next one heading out. The only faster-than-light signal, hyperlight, crawls at 10 days a light-year: slower than any ship that leaves at once, but it reaches places ships never go. Old news is worth nothing. So each system lives in its own out-of-date world, and famines, festivals, wars and treaties ripple across the network over weeks.</p>
     <p>A captain who leaves at once beats the news. Hear about a famine, sail that hour with food. Carry word of a peace treaty to a border still fighting. Sell fresh news in cantinas. Take courier contracts. Time spent in gates is paid for: the crew eat and draw wages every day of a crossing.</p>
     <h3>Gates</h3><p>Gates are dark rings a couple of AU or more from any gravity well. You can barely see them; your gravitic-assist HUD (G) marks them. In the crowded core and in dense nebulae they become great gates: bigger, farther out, serving many systems, and hungry for upkeep. Links that nobody maintains degrade. Crossing takes the same days for you as for anyone. A failing link can shake your hull apart; a transit ward from a high-tech dealer saves the ship, though not its paint.</p>
     <h3>Getting by</h3><p>Trade goods between economies, mine asteroids (shoot them, fly over the pieces), haul contracts, hunt raiders, and survey unclaimed systems for the cartographers. Feed your crew: they eat food from your hold.</p>
