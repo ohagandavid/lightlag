@@ -1,13 +1,19 @@
 Feature: Capital ships
-  Capital ships are too big for most gates. Only the great gates of the galactic core and
-  the dense nebulae can swallow their bulk. Instead, every capital ship has a hyperdrive. It
-  crosses open space at hyperlight, the speed of the faster-than-light news signal, which is
-  slower than a gate but goes anywhere. Capital ships come in three size classes, each
-  heavier, better armed, with bigger hangars and more of a town on board than the last.
-  The two largest can carry a gate ring and open a new link wherever they set it down.
+  Gates come in three sizes. Small gates, the standard single rings, take light, medium
+  and large hulls but no capital ship. Medium gates, the heavy clusters of crowded
+  systems, take capital ships too, though a worldship only just scrapes through. Large
+  gates, the great gates of the galactic core and the dense nebulae, take anything. Small
+  gates can be carried and set down whole, and medium gates in two halves, but large gates
+  are too big to move: they are built where they stand.
+
+  Every capital ship has a hyperdrive. It crosses open space at hyperlight, the speed of
+  the faster-than-light news signal, which is slower than a gate but goes anywhere. Capital
+  ships come in three size classes, each heavier, better armed, with bigger hangars and
+  more of a town on board than the last. The two largest can carry gates.
 
   Far out in the dark between the stars, with no sun anywhere near it, hangs a giant
-  O'Neill cylinder. Ten gates already serve it, but none is big enough for a capital ship.
+  O'Neill cylinder. Ten small gates already serve it, too small for any capital ship, and
+  half of a medium gate hangs beside it, waiting for its other half.
 
   Background:
     Given Teodora Vance, a new captain in galaxy 21
@@ -21,7 +27,8 @@ Feature: Capital ships
     And each has a hyperdrive, a hangar, an ore refinery and a factory
     And the cruiser's hangar takes light craft, the fleet carrier's light and medium, and the worldship's any size
     And the fleet carrier and the worldship have farms, and only the worldship has a city
-    And the fleet carrier can carry one gate ring and the worldship two, but the cruiser none
+    And the fleet carrier can carry one small gate, and the worldship two small gates or half of a medium gate
+    And the cruiser carries no gates, and no ship can carry a large gate
 
   Scenario: Life aboard a capital ship
     Given she flies a Concord Fleet Carrier with 40 raw ore and 20 refined metals in the hold
@@ -36,19 +43,21 @@ Feature: Capital ships
     Then her hangar launches escort craft that fly with her
     And the escorts fire on the raiders
 
-  Scenario: Too big for an ordinary gate
+  Scenario: Too big for a small gate
     Given she flies a Concord Fleet Carrier
-    When she flies up to a gate that is not a great gate and presses J
+    When she flies up to a small gate and presses J
     Then the gate lists its destinations
     When she picks one
     Then she does not enter the gate, because her ship is too big for it
     And the destination is set as her hyperdrive target
 
-  Scenario: A great gate takes a capital ship
+  Scenario: Medium and large gates take a capital ship
     Given she flies a Concord Fleet Carrier
-    And she is beside a great gate
+    And she is beside a medium gate
     When she presses J and picks a destination
     Then she crosses through the gate like any other ship
+    When she flies up to a great gate, presses J and picks a destination
+    Then she crosses through that gate too
 
   Scenario: Jumping by hyperdrive
     Given she flies a Concord Fleet Carrier
@@ -71,24 +80,28 @@ Feature: Capital ships
     When the giant O'Neill cylinder is found on the gate map
     Then it lies more than ten light-years from the nearest star system
     And it has no star
-    And it is served by ten gates, none of them a great gate
+    And it is served by ten small gates
+    And half of a medium gate hangs beside it, unfinished and dark
     And its people welcome ships at its docks
 
-  Scenario: Delivering a gate to the cylinder
-    Given she flies a Concord Fleet Carrier
-    When she buys a gate ring at the capital's shipyard
-    Then the gate ring is aboard, tied to the capital
+  Scenario: A worldship brings the cylinder its missing half-gate
+    Given she flies a Wayfarer Worldship
+    When she buys the second half of a medium gate at the capital's shipyard
+    Then the half-gate fills her gate cradle, tied to the capital
+    And she has no room for any other gate
     When she targets the giant O'Neill cylinder on the gate map and jumps there by hyperdrive
     Then she arrives at the cylinder after the hyperlight days have passed
-    When she sets the gate ring down clear of the cylinder's other gates
-    Then the cylinder has eleven gates, and the new one is a great gate to the capital
-    And the cylinder's people pay her for the new link
-    When she jumps through the new great gate
-    Then she is back at the capital, sooner than the hyperdrive took to get there
+    When she joins her half-gate to the half that hangs beside the cylinder
+    Then the cylinder has eleven gates, and the new one is a medium gate to the capital
+    And the cylinder's people pay her for the new link and hold a festival
+    When she jumps through the new medium gate
+    Then her worldship only just scrapes through
+    And she is back at the capital, far sooner than the hyperdrive took to get there
+    And the capital is celebrating the new link too
 
   Scenario: Cheats to try a capital ship at once
-    When she enters the cheat codes "hull worldship" and "gatering"
-    Then she flies a Wayfarer Worldship with a gate ring aboard
+    When she enters the cheat codes "hull worldship" and "gate half"
+    Then she flies a Wayfarer Worldship with half of a medium gate aboard, tied to the capital
     When she enters the cheat code "goto cylinder"
     Then she is beside the giant O'Neill cylinder
     And no days have passed
