@@ -89,6 +89,19 @@ function genUniverse(seed) {
     s.fauna = !s.owner ? r.range(0.2, 0.9) : r.range(0, 0.2);
   }
   const dens = r.shuffle(sys.filter(s => !s.owner)).slice(0, 3); dens.forEach(s => { s.pirate = 1; s.den = true; });
+  // news delay (days): news rides ordinary ships, so at every system it waits for the next departure.
+  // A captain who leaves at once crosses in the same time but skips those waits.
+  const wait = sys.map(s => newsWait(s));
+  const nd = sys.map((_, s) => {
+    const d = sys.map(() => Infinity); d[s] = 0; const done = new Set();
+    while (done.size < sys.length) {
+      let u = -1, best = Infinity;
+      for (let i = 0; i < sys.length; i++) if (!done.has(i) && d[i] < best) { best = d[i]; u = i; }
+      if (u < 0) break; done.add(u);
+      for (const e of adj[u]) if (d[u] + wait[u] + e.days < d[e.to]) d[e.to] = d[u] + wait[u] + e.days;
+    }
+    return d;
+  });
   for (const s of sys) { genBodies(s, r); populate(s, r, adj); }
   // gates
   for (const s of sys) for (const e of adj[s.id]) {
@@ -96,8 +109,11 @@ function genUniverse(seed) {
     s.locs.push({ type: 'gate', name: `${t.name} gate`, gateTo: e.to, fixed: { x: Math.cos(a) * GATE_R, y: Math.sin(a) * GATE_R }, radius: 110 });
   }
   for (const s of sys) s.locs.forEach((l, i) => { l.id = s.id + ':' + i; l.sys = s.id; l.idx = i; });
-  return { seed, sys, edges, adj, dd, hops, homes };
+  return { seed, sys, edges, adj, dd, nd, hops, homes };
 }
+
+// Days news sits in a system before a ship carries it on: short in busy empire space, long where few ships go.
+function newsWait(s) { return !s.owner ? 4 : s.owner === 'quiet' ? 3 : s.owner === 'free' ? 2 : s.capital ? 0.5 : 1.5; }
 
 function genBodies(s, r) {
   let orbit = 1300 + r.range(0, 500) + s.star.r;
@@ -221,7 +237,7 @@ const locById = id => { const [s, i] = id.split(':').map(Number); return U.sys[s
 const settlements = sid => U.sys[sid].locs.filter(l => l.settle && l.dock);
 
 // ================= news & lightlag =================
-function knows(e, sid) { return G.day >= e.t + U.dd[e.sys][sid] || !!(G.told[sid] && G.told[sid][e.id] != null); }
+function knows(e, sid) { return G.day >= e.t + U.nd[e.sys][sid] || !!(G.told[sid] && G.told[sid][e.id] != null); }
 function learnNews(sid) {
   let n = 0;
   for (const e of G.events) if (!G.known[e.id] && knows(e, sid)) { G.known[e.id] = G.day; n++; }
@@ -303,14 +319,14 @@ function boardJobs(l) {
       const cands = near(type === 'courier' ? 2 : 1, type === 'courier' ? 6 : 4, s => settlements(s.id).some(x => x.owner !== 'quiet'));
       if (!cands.length) continue;
       const ts = r.pick(cands), tl = r.pick(settlements(ts.id)), h = U.hops[l.sys][ts.id];
-      j.to = tl.id; j.hops = h; j.lag = U.dd[l.sys][ts.id];
-      if (type === 'deliver') { j.good = r.pick(['mach', 'food', 'meds', 'textile', 'elec', 'metal', 'data']); j.qty = r.int(4, 25); j.pay = 140 * h + j.qty * GOOD[j.good].base * 0.25 + 150; j.deadline = G.day + h * 2.5 + 4; j.desc = `Haul ${j.qty} crates of sealed ${GOOD[j.good].name.toLowerCase()} to ${tl.sname} (${ts.name}).`; }
-      if (type === 'courier') { j.pay = 300 + 170 * h + j.lag * 12; j.deadline = G.day + h * 1.8 + 3; j.desc = `Carry a sealed message to ${tl.sname} (${ts.name}). By lightlag it would take ${Math.round(j.lag)} days; they'll pay for speed.`; }
-      if (type === 'passenger') { j.pax = r.int(1, 4); j.pay = 260 * j.pax * h + 200; j.deadline = G.day + h * 2.5 + 4; const who = r.pick(['pilgrims', 'refugees', 'surveyors', 'a touring choir', 'brood-auditors', 'honeymooners', 'a very quiet diplomat']); j.desc = `Transport ${j.pax} passenger${j.pax > 1 ? 's' : ''} (${who}) to ${tl.sname} (${ts.name}). Needs ${j.pax} free berth${j.pax > 1 ? 's' : ''}.`; }
+      j.to = tl.id; j.hops = h; j.lag = U.nd[l.sys][ts.id]; j.days = U.dd[l.sys][ts.id];
+      if (type === 'deliver') { j.good = r.pick(['mach', 'food', 'meds', 'textile', 'elec', 'metal', 'data']); j.qty = r.int(4, 25); j.pay = 140 * h + j.qty * GOOD[j.good].base * 0.25 + 150; j.deadline = G.day + j.days + h * 2.5 + 4; j.desc = `Haul ${j.qty} crates of sealed ${GOOD[j.good].name.toLowerCase()} to ${tl.sname} (${ts.name}).`; }
+      if (type === 'courier') { j.pay = 300 + 170 * h + j.lag * 12; j.deadline = G.day + j.days + h * 1.8 + 3; j.desc = `Carry a sealed message to ${tl.sname} (${ts.name}). Waiting for the mail runs it would take ${Math.round(j.lag)} days; leave now and it gets there about ${Math.round(j.lag - j.days)} days sooner.`; }
+      if (type === 'passenger') { j.pax = r.int(1, 4); j.pay = 260 * j.pax * h + 200; j.deadline = G.day + j.days + h * 2.5 + 4; const who = r.pick(['pilgrims', 'refugees', 'surveyors', 'a touring choir', 'brood-auditors', 'honeymooners', 'a very quiet diplomat']); j.desc = `Transport ${j.pax} passenger${j.pax > 1 ? 's' : ''} (${who}) to ${tl.sname} (${ts.name}). Needs ${j.pax} free berth${j.pax > 1 ? 's' : ''}.`; }
     } else if (type === 'bounty') {
       const cands = near(0, 3, s => s.pirate > 0.2 && s.owner !== 'quiet');
       if (!cands.length) continue;
-      const ts = r.pick(cands); j.sys = ts.id; j.count = r.int(2, 5); j.pay = 1200 + 650 * j.count; j.deadline = G.day + 12;
+      const ts = r.pick(cands); j.sys = ts.id; j.count = r.int(2, 5); j.pay = 1200 + 650 * j.count; j.deadline = G.day + U.dd[l.sys][ts.id] + 12;
       j.desc = `Destroy an Ashen Wake pack of ${j.count} operating in ${ts.name}. They\'ll find you when you arrive.`;
     } else if (type === 'mining') {
       j.good = r.pick(['ore', 'ore', 'water', 'crystal', 'iso']); j.qty = j.good === 'iso' || j.good === 'crystal' ? r.int(3, 8) : r.int(10, 30);
@@ -320,7 +336,7 @@ function boardJobs(l) {
       const cands = near(1, 4, s => s.owner !== 'quiet' && s.locs.filter(p => p.type === 'planet' && !G.surveyed[p.id]).length >= 2);
       if (!cands.length) continue;
       const ts = r.pick(cands); j.sys = ts.id; j.need = Math.min(3, ts.locs.filter(p => p.type === 'planet' && !G.surveyed[p.id]).length);
-      j.pay = 700 + 420 * j.need + (ts.owner ? 0 : 500); j.deadline = G.day + 16; j.done = 0;
+      j.pay = 700 + 420 * j.need + (ts.owner ? 0 : 500); j.deadline = G.day + U.dd[l.sys][ts.id] + 16; j.done = 0;
       j.desc = `Survey ${j.need} unscanned worlds in ${ts.name}${ts.owner ? '' : ' (unclaimed space)'}. Scan with C.`;
     }
     j.pay = Math.round(j.pay / 10) * 10;
@@ -339,7 +355,7 @@ function newGame(seed) {
     codex: { human: 1 }, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
       credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [],
-      cargo: {}, crew: [], hands: 1, morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
+      cargo: { food: 12 }, crew: [], hands: 1, morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
     }
   };
   // history of news already in flight across the network

@@ -117,11 +117,11 @@ test('save, reload and export round-trip', () => {
   assert.deepEqual(r, [12345, 3, true, true, 12345]);
 });
 
-test('route plotting follows gates to the destination', () => {
+test('route plotting takes the fastest gate route to the destination', () => {
   const g = game();
   const r = g.run(`(() => { ACT.undock(); const to = U.sys.reduce((b, s) => U.hops[G.sys][s.id] > U.hops[G.sys][b.id] ? s : b, U.sys[0]).id;
-    plotRoute(to); const n = G.route.length, hops = U.hops[G.sys][to]; let guard = 0;
-    while (G.route.length && guard++ < 100) jump(F.nav);
-    return { n, hops, arrived: G.sys === to }; })()`);
-  assert.equal(r.n, r.hops); assert.equal(r.arrived, true);
+    plotRoute(to); const n = G.route.length, hops = U.hops[G.sys][to], days = routeDays(), best = U.dd[G.sys][to], d0 = G.day; let guard = 0;
+    while (G.route.length && guard++ < 100) { jump(F.nav); finishTransit(); }
+    return { n, hops, days, best, arrived: G.sys === to, elapsed: Math.round(G.day - d0) }; })()`);
+  assert.ok(r.n >= r.hops); assert.equal(r.days, r.best); assert.equal(r.arrived, true); assert.equal(r.elapsed, r.best);
 });

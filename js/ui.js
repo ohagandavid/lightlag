@@ -123,7 +123,7 @@ ACT.sell = v => {
 function makeRumors(l, n, extra = []) {
   const out = [];
   const here = G.events.filter(e => knows(e, l.sys)).sort((a, b) => b.t - a.t).slice(0, 4);
-  for (const e of here) out.push({ k: 'news', t: e.text, meta: `happened ${ago(G.day - e.t)} in ${U.sys[e.sys].name}, ${U.hops[l.sys][e.sys]} jump${U.hops[l.sys][e.sys] === 1 ? '' : 's'} away${e.sys === l.sys ? '' : `; reached here ${ago(G.day - (e.t + U.dd[e.sys][l.sys]))}`}` });
+  for (const e of here) out.push({ k: 'news', t: e.text, meta: `happened ${ago(G.day - e.t)} in ${U.sys[e.sys].name}, ${U.hops[l.sys][e.sys]} jump${U.hops[l.sys][e.sys] === 1 ? '' : 's'} away${e.sys === l.sys ? '' : `; reached here ${ago(G.day - (e.t + U.nd[e.sys][l.sys]))}`}` });
   const pool = [];
   for (const sp of EMPIRES) if (!G.etiqKnown[sp] && SP[sp].etiq) pool.push({ k: 'tip', sp, t: `A word of advice about the ${SP[sp].name}: ${SP[sp].etiqText}` });
   const der = U.sys.filter(s => U.hops[l.sys][s.id] <= 4).flatMap(s => s.locs.filter(x => (x.type === 'derelict' || x.type === 'anomaly') && !G.hints[x.id] && !G.looted[x.id] && !G.scanned[x.id]));
@@ -156,8 +156,8 @@ TAB.cantina = (l, st) => {
     ${btn('drink', '', 'Buy a stranger a drink for more gossip (20 cr)', G.p.credits < 20)}
   </div><div>
     <h3>Share your news</h3>
-    <p class="hint">You travel faster than news. Locals pay for word that hasn't reached them yet, and it changes what they believe: peace news can end a border war here.</p>
-    ${share.length ? `<ul class="gossip">${share.map(e => `<li>${esc(e.text)}<small>${Math.round(e.t + U.dd[e.sys][l.sys] - G.day)} days before it would arrive by lightlag</small>${btn('share', e.id, 'Tell them')}</li>`).join('')}</ul>` : '<p class="muted">You know nothing they don\'t.</p>'}
+    <p class="hint">News waits at every station for the next ship out. You didn't wait, so you got here first. Locals pay for word that hasn't reached them yet, and it changes what they believe: peace news can end a border war here.</p>
+    ${share.length ? `<ul class="gossip">${share.map(e => `<li>${esc(e.text)}<small>${Math.max(1, Math.round(e.t + U.nd[e.sys][l.sys] - G.day))} days before it would arrive by lightlag</small>${btn('share', e.id, 'Tell them')}</li>`).join('')}</ul>` : '<p class="muted">You know nothing they don\'t.</p>'}
     <h3>Hire crew</h3><p class="hint">Free berths: ${free}. Wages are paid daily.</p>
     <ul class="crew">${cands.map(c => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc}. Fee ${fmt(c.fee)} cr, ${c.wage} cr/day.</small>${btn('hire', c.id, 'Hire', free < 1 || G.p.credits < c.fee)}</li>`).join('')}
     <li><b>Deckhand</b><small>Fills a bunk, pulls a shift. Fee 120 cr, 5 cr/day.</small>${btn('hand', '', 'Hire', free < 1 || G.p.credits < 120)}</li></ul>
@@ -173,7 +173,7 @@ ACT.eat = i => {
 ACT.drink = () => { if (G.p.credits < 20) return; G.p.credits -= 20; const r = makeRumors(UI.loc, 1).slice(-1); UI.rumors.push(...r); UI.render(); };
 ACT.share = id => {
   const e = G.events.find(x => x.id === id), l = UI.loc; if (!e) return;
-  const ahead = e.t + U.dd[e.sys][l.sys] - G.day;
+  const ahead = e.t + U.nd[e.sys][l.sys] - G.day;
   (G.told[l.sys] = G.told[l.sys] || {})[e.id] = G.day;
   const pay = Math.round(clamp(120 + ahead * 28, 100, 1200) / 10) * 10;
   G.p.credits += pay; G.stats.news++; G.stats.earned += pay; G.rep[l.owner] = Math.min(100, G.rep[l.owner] + 1.5);
@@ -191,7 +191,7 @@ TAB.jobs = (l, st) => {
   return `<div class="cols"><div><h3>Contract board</h3>
     ${jobs.length ? `<ul class="jobs">${jobs.map(j => {
       const blocked = G.jobs.length >= 6 ? 'Too many contracts' : j.type === 'deliver' && free < j.qty ? `Needs ${j.qty} free hold` : j.type === 'passenger' && berths < j.pax ? `Needs ${j.pax} free berths` : '';
-      return `<li><b>${cap(j.type)}</b> <span class="n">${fmt(j.pay)} cr</span><p>${esc(j.desc)}</p><small>Deadline: day ${Math.floor(j.deadline)} (${Math.round(j.deadline - G.day)} days)${j.hops ? ` · ${j.hops} jump${j.hops > 1 ? 's' : ''}` : ''}</small>${blocked ? `<em>${blocked}</em>` : btn('accept', j.id, 'Accept')}</li>`;
+      return `<li><b>${cap(j.type)}</b> <span class="n">${fmt(j.pay)} cr</span><p>${esc(j.desc)}</p><small>Deadline: day ${Math.floor(j.deadline)} (${Math.round(j.deadline - G.day)} days)${j.hops ? ` · ${j.hops} jump${j.hops > 1 ? 's' : ''}, ${j.days} days in transit` : ''}</small>${blocked ? `<em>${blocked}</em>` : btn('accept', j.id, 'Accept')}</li>`;
     }).join('')}</ul>` : '<p class="muted">The board is empty. New postings every few days.</p>'}</div>
     <div><h3>Your contracts</h3>${activeJobs()}</div></div>`;
 };
@@ -204,10 +204,17 @@ ACT.accept = id => {
   note(`Accepted: ${j.desc}`); UI.render();
 };
 ACT.abandon = id => { const i = G.jobs.findIndex(j => j.id === id); if (i < 0) return; const j = G.jobs[i]; G.jobs.splice(i, 1); if (j.owner && G.rep[j.owner] != null) G.rep[j.owner] -= 3; UI.renderAny(); };
-ACT.route = sid => { plotRoute(+sid); if (G.mode === 'dock') { note(`Route plotted to ${U.sys[+sid].name}: ${G.route.length} jump${G.route.length === 1 ? '' : 's'}.`); } UI.renderAny(); };
+ACT.route = sid => { plotRoute(+sid); if (G.mode === 'dock') { note(`Route plotted to ${U.sys[+sid].name}: ${G.route.length} jump${G.route.length === 1 ? '' : 's'}, ${routeDays()} days in transit.`); } UI.renderAny(); };
+// Gate days along the plotted route.
+function routeDays() { let d = 0, a = G.sys; for (const b of G.route) { const e = U.adj[a].find(x => x.to === b); if (e) d += e.days; a = b; } return d; }
+// Fastest route in gate days (every crossing costs time, wages and rations).
 function plotRoute(to) {
-  const prev = {}, q = [G.sys]; prev[G.sys] = -1;
-  while (q.length) { const u = q.shift(); if (u === to) break; for (const e of U.adj[u]) if (prev[e.to] == null) { prev[e.to] = u; q.push(e.to); } }
+  const d = U.sys.map(() => Infinity), prev = {}, done = new Set(); d[G.sys] = 0; prev[G.sys] = -1;
+  while (true) {
+    let u = -1; for (let i = 0; i < d.length; i++) if (!done.has(i) && d[i] < (u < 0 ? Infinity : d[u])) u = i;
+    if (u < 0 || u === to) break; done.add(u);
+    for (const e of U.adj[u]) if (d[u] + e.days < d[e.to]) { d[e.to] = d[u] + e.days; prev[e.to] = u; }
+  }
   const path = []; let c = to; while (c !== G.sys && c != null && c !== -1) { path.unshift(c); c = prev[c]; }
   G.route = path;
   if (G.mode !== 'dock' && path.length) { const g = U.sys[G.sys].locs.find(l => l.gateTo === path[0]); if (g) F.nav = g; }
@@ -359,11 +366,11 @@ UI.mapSide = function () {
   const s = U.sys[MAP.sel], vis = G.visited[s.id] != null, near = isNear(s.id);
   const known = G.events.filter(e => G.known[e.id] && e.sys === s.id).sort((a, b) => b.t - a.t).slice(0, 5);
   const setl = vis ? s.locs.filter(l => l.settle) : [];
-  const lag = U.dd[G.sys][s.id], hops = U.hops[G.sys][s.id];
+  const lag = U.nd[G.sys][s.id], trip = U.dd[G.sys][s.id], hops = U.hops[G.sys][s.id];
   const jobs = G.jobs.filter(j => j.sys === s.id || (j.to && locById(j.to).sys === s.id));
   const owner = s.owner && (vis || near) ? `<span style="color:${SP[s.owner].color}">${SP[s.owner].polity}${s.capital ? ' (capital)' : ''}</span>` : s.owner ? 'Unknown' : (vis ? 'Unclaimed' : 'Unknown');
   $side.innerHTML = `<h2>${esc(s.name)}</h2><p>${owner} · ${vis ? s.star.n : 'uncharted'}</p>
-    <dl><dt>Jumps from here</dt><dd>${hops}</dd><dt>Lightlag</dt><dd>${Math.round(lag)} days for news to travel here from ${esc(U.sys[G.sys].name)}</dd>
+    <dl><dt>Jumps from here</dt><dd>${hops}</dd><dt>Transit</dt><dd>${Math.round(trip)} days in gates by the fastest route</dd><dt>Lightlag</dt><dd>${Math.round(lag)} days for news to travel here from ${esc(U.sys[G.sys].name)}</dd>
     ${vis ? `<dt>Visited</dt><dd>day ${Math.floor(G.visited[s.id])}</dd>` : ''}${s.den && vis ? '<dt>Danger</dt><dd class="bad">Ashen Wake den</dd>' : ''}</dl>
     ${G.route.length && G.route[G.route.length - 1] === s.id ? sbtn('clearroute', '', 'Clear route') : s.id !== G.sys ? sbtn('route', s.id, 'Plot route here') : ''}
     ${jobs.length ? `<h3>Your contracts here</h3>${jobs.map(j => `<p>${esc(j.desc)}</p>`).join('')}` : ''}
@@ -433,8 +440,8 @@ UI.help = function () {
   const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn'], ['S / ↓', 'Brake'], ['Shift', 'Afterburner (drains power)'], ['Space / left click', 'Fire all weapons'], ['V', 'Toggle mouse aim'], ['E', 'Dock, land or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly or ship'], ['M', 'Gate map'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom'], ['Esc', 'Menu / close']];
   UI.show(`<div class="dock"><header class="dh"><div><h2>How to play</h2><p>Lightlag</p></div></header><section class="body"><div class="cols"><div>
     <h3>Controls</h3><dl class="keys">${keys.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div><div>
-    <h3>The lightlag</h3><p>Every ship takes days to cross a gate. Every ship except yours. News moves only as fast as those ships, so each system lives in its own slightly out-of-date world. Famines, festivals, wars and treaties ripple out across the network over weeks.</p>
-    <p>You can outrun the news. Hear about a famine, race there with food. Carry word of a peace treaty to a border still fighting. Sell fresh news in cantinas. Take courier contracts.</p>
+    <h3>The lightlag</h3><p>Every ship, yours included, spends days in the throat of a gate. There is no faster signal: news rides in the holds of ordinary ships, and at every station it waits for the next one heading out. So each system lives in its own out-of-date world, and famines, festivals, wars and treaties ripple across the network over weeks.</p>
+    <p>A captain who leaves at once beats the news. Hear about a famine, sail that hour with food. Carry word of a peace treaty to a border still fighting. Sell fresh news in cantinas. Take courier contracts. Time spent in gates is paid for: the crew eat and draw wages every day of a crossing.</p>
     <h3>Getting by</h3><p>Trade goods between economies, mine asteroids (shoot them, fly over the pieces), haul contracts, hunt raiders, and survey unclaimed systems for the cartographers. Feed your crew: they eat food from your hold.</p>
     <h3>Other minds</h3><p>Each species has its own etiquette, and translators don't always help. Slips can turn a friendly ship hostile. Hail (H) to apologise. Learn the customs in cantinas, or the hard way. Some habitats are too cold, wet or crushing for you to board without environment gear.</p></div></div></section>
     <footer>${btn(G && G.mode ? 'closeany' : 'introback', '', 'Back', false, 'big')}</footer></div>`, 'help');
@@ -443,8 +450,8 @@ UI.help = function () {
 UI.intro = function (fromMenu = false) {
   let has = false; try { has = !!localStorage.getItem(SAVE_KEY); } catch (e) { }
   UI.show(`<div class="intro"><h1>Lightlag</h1><p class="sub">A space trading and combat game among gates, other minds, and slow news</p>
-    <p>Gates ring every star. Crossing one takes most ships days, held in the throat of the gate while the universe moves on. Your ship carries a <b>Threadwake</b>: a resonance that lets it pass instantly. Nobody knows why.</p>
-    <p>News still crawls between stars at the speed of ordinary ships. You'll often know things before anyone else does.</p>
+    <p>Gates ring every star. Crossing one takes days, held in the throat of the gate while the universe moves on.</p>
+    <p>No signal is faster than a ship, so news crawls between stars in cargo holds, waiting at every station for the next ride out. Leave the moment you hear something and you'll arrive ahead of it.</p>
     <div class="row">${has && !fromMenu ? btn('continue', '', 'Continue', false, 'big') : ''}${btn('start', '', 'New game', false, has && !fromMenu ? '' : 'big')}<label>Galaxy seed <input id="seed" inputmode="numeric" placeholder="random"></label>${btn('help', '', 'How to play')}${fromMenu ? btn('closeany', '', 'Cancel') : ''}</div>
     ${has && fromMenu ? '<p class="bad">Starting a new game overwrites your autosave when you next dock or jump.</p>' : ''}</div>`, 'intro');
 };

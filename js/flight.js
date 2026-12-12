@@ -318,13 +318,48 @@ function interact() {
   if (relSpeed(l) > 170) { msg('Too fast to dock. Match speed first (S to brake).', '#ffcf7a'); return; }
   UI.dock(l);
 }
+// ---- gate transit: the crossing takes its full days, for the player as for everyone else.
+// The animation runs in three beats: the ship dives into the gate (IN), the throat of the gate
+// with the days ticking by (TUN), then it opens onto the new system (OUT). The simulation
+// jumps forward at the end of IN, hidden behind the tunnel.
+const TRANSIT = { IN: 0.45, TUN: 1.25, OUT: 0.5 };
 function jump(g) {
-  if (!g || g.type !== 'gate') return;
-  const from = G.sys;
-  sfx('jump'); F.flash = 1;
-  msg(`Gate transit to ${U.sys[g.gateTo].name}. Elapsed: 0 seconds. (Others would need ${U.adj[from].find(e => e.to === g.gateTo).days} days.)`, '#c9b6ff');
-  enterSystem(g.gateTo, from);
+  if (!g || g.type !== 'gate' || F.transit || F.dead) return;
+  const from = G.sys, to = g.gateTo, days = U.adj[from].find(e => e.to === to).days;
+  const gp = locPos(g, G.day);
+  F.transit = { t: 0, from, to, days, d0: G.day, gx: gp.x, gy: gp.y, sx: P.x, sy: P.y, crossed: false, col: U.sys[to].owner ? SP[U.sys[to].owner].color : '#8899aa' };
+  F.auto = false; INPUT.k = {}; INPUT.mdown = false;
+  sfx('jump');
+  const need = Math.ceil((crewCount() + paxCount()) / 4 * (hasFac('galley') ? 0.5 : 1)) * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
+  if (food < need) msg(`Warning: the crossing takes ${days} days and the galley holds ${food} of the ${need} rations the crew will eat.`, '#ffcf7a');
 }
+// Advances the world through the crossing and arrives at the far gate.
+function crossGate(tr) {
+  const p = G.p, c0 = p.credits, f0 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), m0 = p.morale;
+  F.quiet = true;
+  const end = tr.d0 + tr.days;
+  while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (next === Math.floor(next)) dailyTick(); }
+  F.quiet = false;
+  tr.crossed = true;
+  enterSystem(tr.to, tr.from);
+  const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits;
+  msg(`Gate transit from ${U.sys[tr.from].name}: ${tr.days} days in the throat of the gate. ${paid > 0 ? `Wages ${fmt(paid)} cr. ` : ''}${f0 - f1 > 0 ? `Rations eaten: ${f0 - f1}.` : ''}`, '#c9b6ff', true);
+  if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
+}
+function transitTick(dt) {
+  const tr = F.transit; tr.t += dt;
+  const k = clamp(tr.t / TRANSIT.IN, 0, 1), e = k * k;
+  if (!tr.crossed) {
+    // dive toward the centre of the ring
+    P.x = tr.sx + (tr.gx - tr.sx) * e; P.y = tr.sy + (tr.gy - tr.sy) * e;
+    P.a = Math.atan2(tr.gy - tr.sy, tr.gx - tr.sx); P.thr = true; P.burn = true;
+    if (R.chance(0.6)) F.parts.push({ x: P.x, y: P.y, vx: R.range(-30, 30), vy: R.range(-30, 30), life: 0.5, max: 0.5, col: '#9fe0ff', s: 3 });
+    if (k >= 1) crossGate(tr);
+  }
+  if (tr.t >= TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT) { F.transit = null; P.thr = false; P.burn = false; F.flash = 0.35; }
+}
+// Completes any transit at once (tests, and anything that must not wait for the animation).
+function finishTransit() { const tr = F.transit; if (!tr) return; if (!tr.crossed) crossGate(tr); F.transit = null; P.thr = false; P.burn = false; }
 function hail() {
   if (F.hailCD > 0) return; F.hailCD = 1.5;
   let e = F.target && !F.target.dead && F.target.kind === 'npc' && hyp(F.target.x - P.x, F.target.y - P.y) < 1800 ? F.target : null;
@@ -344,7 +379,7 @@ function hail() {
   }
   msgFrom(e, R.pick(sp.greet));
   // ships carry news from where they've been
-  const unknown = G.events.filter(ev => !G.known[ev.id] && knows(ev, G.sys) === false && G.day > ev.t + U.dd[ev.sys][G.sys] * 0.6);
+  const unknown = G.events.filter(ev => !G.known[ev.id] && knows(ev, G.sys) === false && G.day > ev.t + U.nd[ev.sys][G.sys] * 0.6);
   if (unknown.length && R.chance(0.5)) { const ev = R.pick(unknown); G.known[ev.id] = G.day; msg(`They pass on news: ${ev.text}`, '#9fd'); }
 }
 function scanStart() {
@@ -436,6 +471,12 @@ function cycleNav() {
 // ================= main flight update =================
 function updateFlight(dt) {
   F.t += dt; F.hailCD -= dt;
+  if (F.transit) {
+    transitTick(dt);
+    for (const q of F.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; }
+    F.parts = F.parts.filter(q => q.life > 0);
+    return;
+  }
   const prevDay = Math.floor(G.day);
   G.day += dt / DAY_SEC;
   if (Math.floor(G.day) !== prevDay) dailyTick();
@@ -583,7 +624,8 @@ function breakRoid(r, byP) {
 function dailyTick() {
   const p = G.p, st = pstats();
   // news arrives by lightlag even while you sit still
-  for (const e of G.events) if (!G.known[e.id] && knows(e, G.sys)) { G.known[e.id] = G.day; if (G.mode === 'fly') msg(`News arrives (${Math.round(G.day - e.t)} days old): ${e.text}`, '#9fd'); }
+  // (nothing reaches a ship inside a gate: news waiting here is picked up on arrival)
+  if (!F.quiet) for (const e of G.events) if (!G.known[e.id] && knows(e, G.sys)) { G.known[e.id] = G.day; if (G.mode === 'fly') msg(`News arrives (${Math.round(G.day - e.t)} days old): ${e.text}`, '#9fd'); }
   while (G.day >= G.nextEvt) { pushEvent(G.nextEvt); G.nextEvt += R.range(1.2, 3); }
   G.events = G.events.filter(e => e.type === 'war' || e.type === 'peace' || G.day < e.t + (e.dur || 0) + 140);
   if (Math.floor(G.day) % 10 === 0) { const ids = new Set(G.events.map(e => e.id)); for (const k in G.known) if (!ids.has(k)) delete G.known[k]; }
@@ -591,10 +633,10 @@ function dailyTick() {
   const mouths = crewCount() + paxCount();
   let need = Math.ceil(mouths / 4 * (hasFac('galley') ? 0.5 : 1));
   for (const f of FOODS) { const take = Math.min(need, p.cargo[f] || 0); if (take) { p.cargo[f] -= take; need -= take; if (!p.cargo[f]) delete p.cargo[f]; } }
-  if (need > 0) { p.morale -= 6; if (G.mode === 'fly') msg('The galley is empty. Crew are hungry (carry food staples, protein or delicacies).', '#ffcf7a'); }
+  if (need > 0) { p.morale -= 6; if (G.mode === 'fly' && !F.quiet) msg('The galley is empty. Crew are hungry (carry food staples, protein or delicacies).', '#ffcf7a'); }
   else { const tgt = hasFac('galley') ? 80 : 60; p.morale += (tgt - p.morale) * 0.06; }
   const wages = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
-  if (p.credits >= wages) p.credits -= wages; else { p.morale -= 8; if (G.mode === 'fly') msg('Wages unpaid. Grumbling on the lower decks.', '#ffcf7a'); }
+  if (p.credits >= wages) p.credits -= wages; else { p.morale -= 8; if (G.mode === 'fly' && !F.quiet) msg('Wages unpaid. Grumbling on the lower decks.', '#ffcf7a'); }
   p.morale = clamp(p.morale, 0, 100);
   if (hasFac('refinery') && (p.cargo.ore || 0) >= 2) { const n = Math.min(Math.floor(p.cargo.ore / 2), 6); p.cargo.ore -= n * 2; p.cargo.metal = (p.cargo.metal || 0) + n; if (!p.cargo.ore) delete p.cargo.ore; }
   // job deadlines

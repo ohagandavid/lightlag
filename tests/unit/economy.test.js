@@ -18,7 +18,7 @@ test('buying raises price, selling lowers it, and no same-station arbitrage', ()
 
 test('market buy/sell keeps credits and cargo consistent', () => {
   const g = docked();
-  const r = g.run(`(() => { const c0 = G.p.credits; ACT.buy('food:5'); const c1 = G.p.credits, q = G.p.cargo.food; ACT.sell('food:999');
+  const r = g.run(`(() => { G.p.cargo = {}; const c0 = G.p.credits; ACT.buy('food:5'); const c1 = G.p.credits, q = G.p.cargo.food; ACT.sell('food:999');
     return { spent: c0 - c1, q, after: G.p.cargo.food || 0, back: G.p.credits - c1 }; })()`);
   assert.equal(r.q, 5); assert.equal(r.after, 0); assert.ok(r.spent > 0); assert.ok(r.back > 0 && r.back < r.spent);
 });

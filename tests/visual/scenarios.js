@@ -16,6 +16,8 @@
     belt() { startNew(424242); ACT.undock(); const s = U.sys.find(x => x.belts.length && x.owner === 'human') || U.sys.find(x => x.belts.length); enterSystem(s.id); const r = F.roids[0]; P.x = r.x - 300; P.y = r.y; P.a = 0; INPUT.k.Space = true; fly(50); INPUT.k = {}; },
     planet() { startNew(424242); ACT.undock(); const l = U.sys[G.sys].locs.find(x => x.type === 'planet' && !x.moon && x.radius > 140) || U.sys[G.sys].locs.find(x => x.type === 'planet'); const p = locPos(l, G.day); P.x = p.x + l.radius + 120; P.y = p.y; CAM.z = 0.6; fly(2); },
     cylinder() { startNew(424242); ACT.undock(); const l = U.sys[G.sys].locs.find(x => x.stype === 'oneill') || U.sys[G.sys].locs.find(x => x.settle); const p = locPos(l, G.day); P.x = p.x + 260; P.y = p.y + 120; fly(2); },
+    // mid-crossing, frozen in the throat of the gate so the screenshot is stable
+    transit() { startNew(424242); ACT.undock(); const g = U.sys[G.sys].locs.find(x => x.type === 'gate'); const p = locPos(g, G.day); P.x = p.x - 150; P.y = p.y; jump(g); fly(Math.ceil(TRANSIT.IN * 30) + 1); F.transit.t = TRANSIT.IN + TRANSIT.TUN * 0.6; transitTick = function () { }; },
     gate() { startNew(424242); ACT.undock(); const g = U.sys[G.sys].locs.find(x => x.type === 'gate'); const p = locPos(g, G.day); P.x = p.x - 150; P.y = p.y; fly(2); },
     market() { dockTab('market'); ACT.buy('food:6'); },
     cantina() { dockTab('cantina'); },
@@ -26,7 +28,7 @@
     overview() { dockTab('overview'); },
     alien() { alienDock(); UI.tab = 'cantina'; UI.render(); },
     tether() { startNew(424242); ACT.undock(); let l = null; for (const s of U.sys) for (const x of s.locs) if (!l && x.settle && x.dock && x.hazard >= 2) l = x; enterSystem(l.sys); G.rep[l.owner] = 0; F.ents = []; UI.dock(l); UI.tab = 'market'; UI.render(); },
-    map() { startNew(424242); ACT.undock(); for (let i = 0; i < 4; i++) jump(R.pick(U.sys[G.sys].locs.filter(x => x.type === 'gate'))); UI.mapOpen(); plotRoute(U.homes.kesh); MAP.sel = U.homes.kesh; UI.mapSide(); },
+    map() { startNew(424242); ACT.undock(); for (let i = 0; i < 4; i++) { jump(R.pick(U.sys[G.sys].locs.filter(x => x.type === 'gate'))); finishTransit(); } UI.mapOpen(); plotRoute(U.homes.kesh); MAP.sel = U.homes.kesh; UI.mapSide(); },
     console() { startNew(424242); ACT.undock(); UI.ship('ship'); },
     codex() { startNew(424242); ACT.undock(); for (const sp of EMPIRES) G.codex[sp] = 1; G.etiqKnown.vashti = G.etiqKnown.kesh = 1; UI.ship('codex'); },
     news() { startNew(424242); ACT.undock(); UI.ship('news'); },
@@ -47,7 +49,7 @@
   try {
     if (!S[name]) throw new Error('unknown scenario: ' + name);
     S[name]();
-    if (G && G.mode === 'map') drawMap(); else if (G) { drawWorld(); if (G.mode === 'fly') drawHUD(); }
+    if (G && G.mode === 'map') drawMap(); else if (G) { drawWorld(); if (G.mode === 'fly') { drawHUD(); drawTransit(); } }
     // run a few real frames too, so the live loop is exercised
     window.__frames = 0; const tick = () => { window.__frames++; if (window.__frames < 5) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
     mark(true);

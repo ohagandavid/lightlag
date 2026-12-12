@@ -71,6 +71,7 @@ addEventListener('keydown', e => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (!G) return;
+  if (F.transit) { INPUT.k = {}; return; } // nothing to steer inside a gate; it takes two seconds
   if (e.code === 'Escape') {
     if (UI.open === 'dock') return ACT.undock();
     if (UI.open === 'land') return ACT.leave();
@@ -121,7 +122,7 @@ function frame(now) {
       const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro';
       if (G.mode === 'fly' && !paused) updateFlight(dt);
       if (G.mode === 'map') drawMap();
-      else { drawWorld(); if (G.mode === 'fly') drawHUD(); }
+      else { drawWorld(); if (G.mode === 'fly') { drawHUD(); drawTransit(); } }
     } else { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH); CAM.x += 0.4; CAM.y += 0.1; drawStars(); }
   } catch (err) { console.error(err); }
   requestAnimationFrame(frame);

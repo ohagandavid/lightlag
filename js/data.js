@@ -261,22 +261,22 @@ const LOCT = { city: 'Surface city', colony: 'Lunar colony', station: 'Orbital s
 
 // ---------- events / news ----------
 const EVT = {
-  famine: { w: 3, goods: { food: 2.3, protein: 1.7, delic: 1.5 }, dur: 30, t: 'Crop blight at %L. Food prices are soaring.' },
-  plague: { w: 2, goods: { meds: 2.6 }, dur: 26, t: 'Fever outbreak at %L. Medicines desperately needed.' },
-  boom: { w: 3, goods: { ore: 0.45, iso: 0.6, crystal: 0.7 }, dur: 30, t: 'Rich lode struck near %L. Ore prices collapsing.' },
-  festival: { w: 3, goods: { spirits: 2.0, delic: 1.8, textile: 1.4 }, dur: 16, t: 'Festival season at %L. They will drink anything.' },
-  accident: { w: 2, goods: { mach: 1.9, metal: 1.5, elec: 1.4 }, dur: 22, t: 'Reactor accident at %L. Machinery and metals wanted.' },
-  drought: { w: 2, goods: { water: 2.6, food: 1.3 }, dur: 24, t: 'Ice-hauler fleet lost; %L is rationing water.' },
-  breakthrough: { w: 2, goods: { data: 0.6, artifact: 2.0, crystal: 1.5 }, dur: 25, t: 'Research breakthrough at %L. Labs paying a premium for artifacts and crystal.' },
-  glut: { w: 2, goods: { elec: 0.55, mach: 0.7 }, dur: 20, t: 'Overproduction at %L. Electronics being dumped cheap.' },
-  pirates: { w: 2, dur: 20, pirates: true, t: 'Ashen Wake raiders striking traffic around %S.' },
+  famine: { w: 3, goods: { food: 2.3, protein: 1.7, delic: 1.5 }, dur: 45, t: 'Crop blight at %L. Food prices are soaring.' },
+  plague: { w: 2, goods: { meds: 2.6 }, dur: 40, t: 'Fever outbreak at %L. Medicines desperately needed.' },
+  boom: { w: 3, goods: { ore: 0.45, iso: 0.6, crystal: 0.7 }, dur: 45, t: 'Rich lode struck near %L. Ore prices collapsing.' },
+  festival: { w: 3, goods: { spirits: 2.0, delic: 1.8, textile: 1.4 }, dur: 24, t: 'Festival season at %L. They will drink anything.' },
+  accident: { w: 2, goods: { mach: 1.9, metal: 1.5, elec: 1.4 }, dur: 33, t: 'Reactor accident at %L. Machinery and metals wanted.' },
+  drought: { w: 2, goods: { water: 2.6, food: 1.3 }, dur: 36, t: 'Ice-hauler fleet lost; %L is rationing water.' },
+  breakthrough: { w: 2, goods: { data: 0.6, artifact: 2.0, crystal: 1.5 }, dur: 38, t: 'Research breakthrough at %L. Labs paying a premium for artifacts and crystal.' },
+  glut: { w: 2, goods: { elec: 0.55, mach: 0.7 }, dur: 30, t: 'Overproduction at %L. Electronics being dumped cheap.' },
+  pirates: { w: 2, dur: 30, pirates: true, t: 'Ashen Wake raiders striking traffic around %S.' },
   war: { w: 1.2 }, peace: { w: 0 }
 };
 
 // ---------- rumours & lore ----------
 const LORE = [
   'They say the gates were here before any of us. Nobody built them, or nobody remembers building them.',
-  'A gate transit takes most ships nine days of nothing. You came through like it was a doorway. How?',
+  'A gate transit is nine days of nothing. Most crews sleep through it. The ones who stay awake come out strange.',
   'My sister sent a letter from three systems over. It arrived forty days later. She\'s probably remarried by now.',
   'By the time news of a war reaches the border, sometimes the war is already over. Nobody tells the soldiers.',
   'There are more stars than there are minds to visit them. Most gates open onto silence.',
@@ -285,5 +285,5 @@ const LORE = [
   'A Kesh once challenged my cousin to a duel for sneezing. Cousin won, though. Got a brood-share out of it.',
   'Somebody says they found a gate that opens onto nothing. Not empty space. Nothing.',
   'Translators can turn "sorry" into "your mother is a comet." Keep a linguist aboard.',
-  'Old spacers call it the Threadwake: the thing some ships have that makes the gates let them straight through. Folk say it\'s a blessing. Folk who don\'t have one say it\'s a curse.'
+  'The mail packet only leaves when its hold is full. Out on the edge, news can sit on a station for a week waiting for a ride.'
 ];

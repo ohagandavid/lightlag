@@ -72,7 +72,7 @@ toc.forEach(t => P(t, 'Contents_20_1'));
 H(1, '1. Summary');
 P('**Lightlag** is an open-ended space trading and combat game seen from above. The player flies a small ship between star systems linked by gates, docking at planets, orbital stations, O\'Neill cylinders, carrier-ships, lunar colonies and asteroid outposts. They trade, take contracts, mine, explore, fight, hire crew and buy better ships from the corporations of six spacefaring species.');
 P('**Authorship.** Lightlag was generated entirely by Claude (Anthropic\'s AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, automated tests and this design document. David O\'Hagan supplied the concept and direction through prompts; no code or assets were written by hand. The document itself is generated from the game\'s source data.');
-P('One rule sets it apart. For every ship except the player\'s, crossing a gate takes days, and there is no faster-than-light communication. **News moves only as fast as ordinary ships.** Every star system lives on information that is weeks old, and the player is the only person who can outrun it. That information gap drives trading, diplomacy and the setting\'s politics.');
+P('One rule sets it apart. Crossing a gate takes days, for the player as for everyone else, and there is no faster-than-light communication. **News moves only as fast as ordinary ships**, and at every station it waits for the next ship heading out. Every star system lives on information that is weeks old. A captain who leaves the moment they hear something arrives ahead of the news. That information gap drives trading, diplomacy and the setting\'s politics.');
 T(['Aspect', 'Choice'], [
   ['Genre', 'Top-down 2D space trading and combat, open-ended career'],
   ['Platform', 'Any modern browser on Linux or Windows; also installable as a desktop app'],
@@ -87,7 +87,7 @@ T(['Aspect', 'Choice'], [
 H(1, '2. Design pillars');
 P('Four pillars come straight from the brief. Every system in the game serves at least one of them.');
 T(['Pillar', 'What it means in play', 'Where it lives'], [
-  ['**Outrun the news**', 'Gates are instant for the player but take days for everyone else, and there is no faster-than-light signal. Prices, wars and rumours reach each system on a delay, and knowing first is power.', 'Events, knowledge model, news sharing, courier contracts, war state'],
+  ['**Outrun the news**', 'Gates take days for every ship and there is no faster-than-light signal. News also waits at each station for a ship to carry it on, so a captain who leaves at once arrives first. Prices, wars and rumours reach each system on a delay, and knowing first is power.', 'Events, knowledge model, news sharing, courier contracts, war state'],
   ['**Other minds**', 'Translation lets species talk but cannot stop accidents. Each species reads some ordinary action as aggression.', 'Etiquette rules, translator odds, hailing, the codex'],
   ['**More stars than minds**', 'Empires can only hold what their slow communications can govern. Most of the galaxy is empty, dangerous and worth exploring.', 'Lightlag-limited empire reach, unclaimed systems, derelicts, anomalies, surveys'],
   ['**Not everywhere is for you**', 'Some homes are too cold, wet, toxic or crushing for a human, even in a suit, and gear only partly closes the gap.', 'Hazard ratings, environment tolerance, cargo-tether trading, expeditions'],
@@ -95,14 +95,15 @@ T(['Pillar', 'What it means in play', 'Where it lives'], [
 
 H(1, '3. Setting');
 P('Gates ring every star. Nobody remembers building them. A ship entering a gate is held in its throat for days while the universe moves on, and arrives at the paired gate in the next system. Signals do not cross gates any faster than ships do, so every message, price list and declaration of war travels as cargo.');
-P('The player\'s ship carries a **Threadwake**, a resonance that lets it pass through gates instantly. Nobody knows why this ship has one. In-world characters notice: cantina gossip asks how the player got there so fast, and every jump message shows how many days the transit would have taken anyone else.');
+P('The player\'s ship is an ordinary ship. A crossing takes the same days for it as for anyone, and the crew eat and draw wages through every one of them. Its edge is that it leaves at once: news sits on a station until the next mail run or trader heads the right way, for half a day at a capital up to four days in empty space, so a captain who sets out the moment they hear something beats the news by those waits at each hop.');
+P('In play a crossing lasts about two seconds: the ship dives into the ring, the throat of the gate rushes past while a day counter climbs through the crossing, and the gate opens onto the next system. Afterwards the log sums up the days spent, the wages paid and the rations eaten. Contract deadlines, route plotting and the gate map all count gate days.');
 P('Because news is slow, empires are small. A polity can only hold systems within a few weeks\' lightlag of its capital; beyond that, orders arrive too late to matter. The galaxy is therefore mostly unclaimed: empty stars, raider dens, wildlife and the wreckage of ships that never arrived.');
 
 H(1, '4. Core loop');
 T(['Step', 'Player activity', 'Systems involved'], [
   ['1. Dock', 'Hear the news, read prices, check the contract board, eat and drink, hire crew, refit', 'Markets, cantina, jobs, outfitter, shipyard'],
   ['2. Decide', 'Pick an opportunity: a famine to feed, a contract, a raider bounty, an unexplored system', 'Gate map, known news with ages, remembered prices'],
-  ['3. Travel', 'Fly across the system to a gate, jump, repeat. Autopilot follows a plotted route', 'Flight, nav, autopilot, gates'],
+  ['3. Travel', 'Fly across the system to a gate, jump (days pass in the gate), repeat. Autopilot follows a plotted route, which takes the fewest gate days', 'Flight, nav, autopilot, gates'],
   ['4. Encounter', 'Traffic, patrols, raiders, wildlife, etiquette slips, asteroids, derelicts, anomalies', 'NPC AI, combat, etiquette, mining, scanning'],
   ['5. Cash in', 'Sell cargo, deliver contracts, sell exploration data, sell news nobody has yet', 'Markets, contracts, cartography office, news sharing'],
   ['6. Grow', 'Upgrade systems, buy a bigger or stranger hull, raise environment tolerance, build reputation', 'Outfitting, shipyard, reputation'],
@@ -157,13 +158,13 @@ H(2, '7.1 Events');
 P('Every 1.2 to 3 days of game time a new event happens in a random inhabited system. New games are seeded with 70 days of history so news is already in flight when play starts. Market events change prices only in the system where they happen, while they last.');
 T(['Event', 'Weight', 'Duration', 'Price effects at origin'], Object.entries(D.EVT).filter(([k]) => k !== 'peace').map(([k, e]) => [cap(k), e.w, e.dur ? `${e.dur} days` : 'until peace', e.goods ? Object.entries(e.goods).map(([gd, f]) => `${D.GOODS.find(q => q.id === gd).name} ×${f}`).join(', ') : k === 'pirates' ? 'More raiders in that system' : 'Empires fight in border systems']), [3, 2, 3, 9], 'Event types. A war between two empires becomes a peace treaty the next time that pair is rolled.');
 H(2, '7.2 Who knows what');
-P('A system knows an event once `now ≥ event time + lightlag(origin, system)`, using shortest gate paths in days, or once the player has told it. That one rule drives everything below.');
+P('A system knows an event once `now ≥ event time + lightlag(origin, system)`, or once the player has told it. Lightlag is the cheapest gate path where each hop costs the gate\'s days plus the time news waits for a departure from the system it is leaving: 0.5 days at a capital, 1.5 in other empire systems, 2 at freeports, 3 in Quiet space and 4 in unclaimed space. The player pays only the gate days, so news is never faster than a captain who leaves at once. That one rule drives everything below.');
 L([
   '**Player knowledge.** The player learns what a system knows on arrival and when docking, and news keeps arriving while they sit still. Friendly ships sometimes pass on news when hailed. The console\'s News tab shows each item\'s age and when the player heard it.',
   '**Gossip.** Cantina gossip lists the system\'s four most recent known events with full provenance ("happened 19 days ago in Vorfi, 1 jump away; reached here 8 days ago"), plus tips, price hints, derelict and anomaly rumours, and lore.',
   '**Selling news.** Each cantina offers to buy anything the player knows that hasn\'t reached it yet, paying `clamp(120 + 28 × days early, 100, 1200)` credits plus a little standing.',
   '**Wars follow the news.** Warships appear in a border system only once that system has heard of the war, and keep fighting until the peace treaty reaches it. Delivering peace news early ends the fighting there. The flight code calls `warState()`, not the true state, so this is a real behaviour, not flavour text.',
-  '**Courier contracts** pay for carrying a message faster than lightlag.',
+  '**Courier contracts** pay for carrying a message now instead of waiting for the mail runs.',
 ]);
 IMG('cantina.png', 15, 'Cantina: food and drink lift morale; gossip carries the lightlag provenance of each item; "Share your news" pays for being first.');
 
@@ -218,7 +219,7 @@ H(1, '11. Activities');
 T(['Activity', 'How it works', 'Reward'], [
   ['Trading', 'Buy where goods are produced or a glut struck, sell where they are imported or an event bit', 'Margin; better with fresh news'],
   ['Delivery', 'Sealed freight (takes hold space) to a settlement 1–4 jumps away', '`140 × jumps + 25% of cargo value + 150`'],
-  ['Courier', 'A sealed message 2–6 jumps away, faster than lightlag', '`300 + 170 × jumps + 12 × lag days`'],
+  ['Courier', 'A sealed message 2–6 jumps away, carried now instead of waiting for the mail runs', '`300 + 170 × jumps + 12 × lag days`'],
   ['Passengers', '1–4 passengers (take berths, eat food)', '`260 × passengers × jumps + 200`'],
   ['Bounty', 'A raider pack of 2–5 spawns when you enter the target system', '`1,200 + 650 × raiders`'],
   ['Mining contract', 'Bring raw ore, water, crystal or isotopes back to the issuer', '1.9 × base value'],
@@ -228,7 +229,7 @@ T(['Activity', 'How it works', 'Reward'], [
   ['Derelicts', 'Board once: credits, goods, flight recorder data, a story', 'Sometimes an ambush or a nest of wildlife'],
   ['Raider hunting', 'Destroy raiders in claimed space', 'Local bounty 120–380 cr; standing with every empire'],
 ], [3, 8, 6], 'Activities. Exploration data is sold at any cartography office, 30% more at research stations; a science lab adds 50%.');
-P('Contract boards refresh every five days and are deterministic per settlement, so the same board can be planned around. Deadlines are generous for a ship that crosses gates instantly but still has to fly across systems; a missed deadline costs standing.');
+P('Contract boards refresh every five days and are deterministic per settlement, so the same board can be planned around. Deadlines allow the gate days of the fastest route plus about two days of flying per system for delivery and passengers (1.8 for couriers); a missed deadline costs standing.');
 
 H(1, '12. Reputation, risk and failure');
 L([
@@ -244,7 +245,7 @@ H(1, '13. Interface and presentation');
 L([
   '**Flight HUD**: system and polity, day counter, route progress, message feed, shield, hull and power bars, credits, cargo, crew, speed, a system minimap with sensor range, target readout, off-screen markers for the nav target and hostiles, and a context prompt for docking or jumping.',
   '**Docked screen**: tabs for Overview, Market, Cantina, Jobs, Shipyard, Outfitter and Services (keys 1–7), tinted in the owner species\' colour.',
-  '**Gate map** (M): fog-of-war galaxy view; owners show only for visited and neighbouring systems; markers for known news, contracts and derelict rumours; side panel with lightlag days, known news and settlements; route plotting.',
+  '**Gate map** (M): fog-of-war galaxy view; owners show only for visited and neighbouring systems; markers for known news, contracts and derelict rumours; side panel with transit days, lightlag days, known news and settlements; route plotting by fewest gate days.',
   '**Captain\'s console** (I): ship stats, cargo with jettison, crew, contracts, the news archive, the species codex and the captain\'s log.',
   '**Art**: no image assets. Everything is drawn procedurally on canvas: planet textures from the seed, lit from the star with terminators, rings and city lights; rotating stations; O\'Neill cylinders with mirrors; species ship silhouettes; gates tinted toward their destination\'s owner; nebula-tinted backgrounds with parallax stars.',
   '**Audio**: synthesized sound effects (WebAudio oscillators and filtered noise), off by default until the first input, with a mute switch.',
