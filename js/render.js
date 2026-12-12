@@ -386,7 +386,10 @@ function proj3(dx, dy, dz, k, cx, cy) {
 const mapSmooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // Pixels per light-year, interpolated on a log scale from the whole galaxy (u = 0) to the gate network (u = 1).
 function mapK(t, D) { const kG = t.s / (U.gal.R * 1.15), kL = t.s / D.maxD; return kG * Math.pow(kL / kG, MAP.u); }
-function mapToggle() { MAP.goal = MAP.u > 0.5 ? 0 : 1; }
+// The view the map is in, or gliding to: 1 the Gate Network, 0 the Whole Galaxy. Tab turns
+// back from where the map is heading, so a quick second press reverses the glide.
+function mapView() { return MAP.goal != null ? MAP.goal : MAP.u > 0.5 ? 1 : 0; }
+function mapToggle() { MAP.goal = 1 - mapView(); }
 // A round length of light-years, close to the target length in ly.
 function niceLy(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 2 ? 1 : f < 5 ? 2 : 5) * p; }
 // Orange-style crosshair mark, used for the galactic core.
@@ -427,6 +430,7 @@ function mapLinkStyle(e, c) {
 function drawMap() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH);
+  UI.mapViewButton();
   if (MAP.goal != null) { MAP.u += (MAP.goal - MAP.u) * 0.12; if (Math.abs(MAP.goal - MAP.u) < 0.003) { MAP.u = MAP.goal; MAP.goal = null; } }
   const D = mapData(), t = mapXf(), o = stub(G.sys), k = mapK(t, D);
   const P3 = p => proj3(p.x - o.x, p.y - o.y, p.z - o.z, k, t.cx, t.cy);
@@ -501,7 +505,7 @@ function drawMap() {
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
   if (MAP.u > 0.5) {
-    mapTitle('Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to turn, click a system, wheel out to see the galaxy.`, 'Violet lines: great gates, where the core crowds gates into hubs. Orange and red: degraded links.');
+    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to turn, click a system, wheel out to see the galaxy.`, 'Violet lines: great gates, where the core crowds gates into hubs. Orange and red: degraded links.');
   } else {
     const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
     mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
