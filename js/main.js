@@ -1,7 +1,13 @@
 'use strict';
 // ================= audio =================
+// Sound setting (default on). Stored under 'lightlag.mute' ('1' = off) for old saves' sake.
 const AUDIO = { ctx: null, muted: false };
-try { AUDIO.muted = !!localStorage.getItem('lightlag.mute'); } catch (e) { }
+function loadSoundSetting() { AUDIO.muted = false; try { AUDIO.muted = !!localStorage.getItem('lightlag.mute'); } catch (e) { } }
+function setSound(on) {
+  AUDIO.muted = !on; try { localStorage.setItem('lightlag.mute', on ? '' : '1'); } catch (e) { }
+  try { if (AUDIO.ctx) on ? AUDIO.ctx.resume() : AUDIO.ctx.suspend(); } catch (e) { }
+}
+loadSoundSetting();
 function initAudio() { if (AUDIO.ctx) return; try { AUDIO.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
 const SFX = {
   zap: [900, 260, 0.07, 'square', 0.025], ezap: [520, 180, 0.08, 'sawtooth', 0.012], thud: [140, 40, 0.14, 'triangle', 0.08],

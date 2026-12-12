@@ -425,7 +425,8 @@ UI.menu = function () {
   let has = false; try { has = !!localStorage.getItem(SAVE_KEY); } catch (e) { }
   UI.show(`<div class="dock small"><header class="dh"><div><h2>Paused</h2><p>Day ${G.day.toFixed(1)} · ${esc(U.sys[G.sys].name)}</p></div></header><section class="body menu-b">
     ${btn('closeany', '', 'Resume', false, 'big')}${btn('help', '', 'Controls & how to play')}${btn('save', '', 'Save game')}${btn('loadgame', '', 'Load last save', !has)}
-    ${btn('export', '', 'Export save as text')}${btn('import', '', 'Import save from text')}${btn('mute', '', AUDIO.muted ? 'Sound: off' : 'Sound: on')}${btn('newgame', '', 'New game')}
+    ${btn('export', '', 'Export save as text')}${btn('import', '', 'Import save from text')}${btn('newgame', '', 'New game')}
+    <h3>Settings</h3>${btn('mute', '', AUDIO.muted ? 'Sound: off' : 'Sound: on')}
     <div id="io"></div></section></div>`, 'menu');
 };
 ACT.loadgame = () => { if (loadGame()) UI.close(); };
@@ -433,7 +434,7 @@ ACT.export = () => { const t = btoa(unescape(encodeURIComponent(JSON.stringify(G
 ACT.copy = () => { const ta = $panel.querySelector('textarea'); ta.select(); navigator.clipboard && navigator.clipboard.writeText(ta.value).then(() => UI.toast('Copied.'), () => UI.toast('Select the text and copy it manually.')); };
 ACT.import = () => { $panel.querySelector('#io').innerHTML = `<textarea rows="5" placeholder="Paste exported save text"></textarea>${btn('doimport', '', 'Load this save')}`; };
 ACT.doimport = () => { try { const t = $panel.querySelector('textarea').value.trim(); const g = JSON.parse(decodeURIComponent(escape(atob(t)))); applySave(g); UI.close(); UI.toast('Save imported.'); } catch (e) { UI.toast('That doesn\'t look like a Lightlag save.'); } };
-ACT.mute = () => { AUDIO.muted = !AUDIO.muted; try { localStorage.setItem('lightlag.mute', AUDIO.muted ? '1' : ''); } catch (e) { } UI.menu(); };
+ACT.mute = () => { setSound(AUDIO.muted); UI.menu(); };
 ACT.newgame = () => UI.intro(true);
 ACT.help = () => UI.help();
 UI.help = function () {
