@@ -185,7 +185,7 @@ function hostileTo(e, t) {
 function pickEnemy(e) {
   const range = e.fac === 'fauna' ? 900 : e.role === 'trader' ? 900 : 2000;
   let best = null, bd = range;
-  if (!F.dead && G.mode === 'fly' && hostileTo(e, P)) { const d = hyp(P.x - e.x, P.y - e.y); if (d < bd * (e.hostP || e.bounty ? 2 : 1)) { bd = d; best = P; } }
+  if (!F.dead && G.mode === 'fly' && !(G.cheat && G.cheat.ghost) && hostileTo(e, P)) { const d = hyp(P.x - e.x, P.y - e.y); if (d < bd * (e.hostP || e.bounty ? 2 : 1)) { bd = d; best = P; } }
   for (const t of F.ents) { if (t === e) continue; const d = hyp(t.x - e.x, t.y - e.y); if (d < bd && hostileTo(e, t)) { bd = d; best = t; } }
   return best;
 }
@@ -244,12 +244,14 @@ function fire(src, wid, tgt, slot = 0, nslots = 1) {
   const spread = (R.f() - 0.5) * 0.04;
   const dm = src === P ? P.st.dmg : (src.role === 'patrol' ? 1.1 : 0.8);
   F.shots.push({ x, y, vx: Math.cos(src.a + spread) * W.speed + src.vx, vy: Math.sin(src.a + spread) * W.speed + src.vy, life: W.range / W.speed, dmg: W.dmg * dm, w: W, own: src, col: W.col, hom: W.homing ? tgt : null });
+  if (src === P && G.cheat && G.cheat.ghost) { G.cheat.ghost = false; msg('Your guns give you away: invisibility off.', '#ffcf7a'); }
   if (src === P) { F.firedT = F.t; sfx(wid === 'seeker' ? 'missile' : wid === 'driver' ? 'thud' : 'zap'); }
   else if (hyp(src.x - P.x, src.y - P.y) < 1400) sfx('ezap');
 }
 
 function damage(t, dmg, W, src) {
   if (t.dead) return;
+  if (t === P && G.cheat && G.cheat.god) return;
   if (t === P) dmg *= diff().dmgTaken;
   if (t.shield > 0) { const sd = dmg * W.sm; if (t.shield >= sd) { t.shield -= sd; dmg = 0; } else { dmg = (sd - t.shield) / W.sm; t.shield = 0; } }
   t.armor -= dmg * W.am; t.hitT = 0.12;

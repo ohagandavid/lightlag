@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX,
+const D = g.run(`({ CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
 // The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
@@ -300,6 +300,9 @@ L([
   '**Audio**: synthesized sound effects (WebAudio oscillators and filtered noise), off by default until the first input, with a mute switch.',
   '**Saving**: autosave on docking, undocking and jumping, held in the browser\'s storage, plus text export and import to move a career between browsers or machines.',
 ]);
+H(2, '13.1 Cheat codes');
+P('Testing a story by hand shouldn\'t take weeks of hauling. The pause menu (Esc) has a box for cheat codes that stage conditions at once. A career that uses one is marked for good: each code is written into the captain\'s log, and the menu says the career has cheated. Invisibility ends the moment the captain opens fire.');
+T(['Code', 'Effect'], Object.values(D.CHEATS).map(([c, e]) => [c, e]), [5.5, 11.5], 'Cheat codes.');
 
 H(1, '14. Technical architecture');
 P('The game is plain JavaScript in classic script tags sharing one global scope, so it runs from a double-clicked `index.html` with no server and no build step on Linux or Windows. The UI font is Alegreya Sans, self-hosted in `fonts/` under the SIL Open Font License, so the game needs no network connection. Its figures are old-style and set slightly larger.');
@@ -310,6 +313,7 @@ T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
   'flight.js': 'Player stats; entering systems; NPC spawning and AI; hostility; weapons and damage; etiquette; hailing; scanning; mining; the daily simulation',
   'render.js': 'Canvas rendering of space, bodies, ships and effects; HUD; minimap; gate map',
   'ui.js': 'HTML overlays: docking tabs, landing, derelicts, death, map side panel, console, menu, help, intro',
+  'cheats.js': 'Cheat codes typed into the pause menu',
   'main.js': 'Audio, save and load, keyboard and mouse input, the main loop',
 }[f] || '']), [3, 1.5, 12.5], 'Source files.');
 H(2, '14.1 State');

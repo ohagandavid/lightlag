@@ -495,7 +495,9 @@ UI.menu = function () {
     <h3>Settings</h3>${btn('mute', '', AUDIO.muted ? 'Sound: off' : 'Sound: on')}
     ${btn('difficulty', '', `Difficulty: ${diff().name}`)}
     ${btn('gatepause', '', `Pause on gate exit: ${GATEPAUSE.on ? 'on' : 'off'}`)}
+    <h3>Cheat codes</h3><div class="cheat"><input id="cheat" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. credits 500000, hull atlas, weapon plasma">${btn('cheat', '', 'Enter')}</div><div id="cheatout">${G.cheated ? '<p class="hint">This career has used cheat codes.</p>' : ''}</div>
     <div id="io"></div></section></div>`, 'menu');
+  const box = $panel.querySelector('#cheat'); if (box) box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ACT.cheat(); } });
 };
 ACT.loadgame = () => { if (loadGame()) UI.close(); };
 ACT.export = () => { const t = btoa(unescape(encodeURIComponent(JSON.stringify(G)))); $panel.querySelector('#io').innerHTML = `<p class="hint">Copy this text somewhere safe. Paste it into Import on any machine.</p><textarea readonly rows="5">${t}</textarea>${btn('copy', '', 'Copy')}`; };

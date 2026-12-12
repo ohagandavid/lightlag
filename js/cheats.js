@@ -1,0 +1,72 @@
+'use strict';
+// ================= cheat codes =================
+// Typed into the box in the pause menu (Esc). They stage conditions for trying things out:
+// money, a hull, a weapon, standing, invincibility, invisibility, a hostile ship, asteroids,
+// or a jump straight to an ice-hold. A career that uses one is marked in its log for good.
+const CHEATS = {
+  credits: ['credits N', 'Set your money to N credits.'],
+  hull: ['hull NAME', 'Swap to another hull (atlas, lancer, pathfinder...), keeping fittings that fit.'],
+  weapon: ['weapon NAME', 'Fit a weapon (pulse, mining, driver, ion, seeker, plasma) in a free hardpoint, or in place of the first.'],
+  standing: ['standing FACTION N', 'Set your standing (-100 to 100) with an empire: humans, kesh, vashti, thalm, oru, quiet.'],
+  invincible: ['invincible [off]', 'Nothing can damage your ship.'],
+  invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
+  spawn: ['spawn raider | spawn SPECIES | spawn asteroids', 'A hostile ship, or a field of asteroids, appears close by.'],
+  goto: ['goto ice-hold', 'Dock at the nearest ice-hold on a rogue planet, with no days passing.']
+};
+const cheat = () => G.cheat || (G.cheat = { god: false, ghost: false });
+const findIn = (list, word, name) => list.find(x => x.id === word) || list.find(x => name(x).toLowerCase().split(/\s+/).includes(word)) || list.find(x => name(x).toLowerCase().includes(word));
+const cheatFaction = w => EMPIRES.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || (SP[k].polity || '').toLowerCase() === w);
+// Runs one code; returns { ok, text }.
+function runCheat(code) {
+  const words = String(code).trim().toLowerCase().split(/\s+/).filter(Boolean), [k, a, b] = words, p = G.p;
+  const fail = () => ({ ok: false, text: `Unknown cheat code "${String(code).trim()}". Known codes: ${Object.values(CHEATS).map(c => c[0]).join(' · ')}.` });
+  let text = null;
+  if (k === 'credits' && /^\d+$/.test(a || '')) { p.credits = +a; text = `Credits set to ${fmt(p.credits)} cr.`; }
+  else if (k === 'hull' && a) {
+    const h = findIn(HULLS, a, x => x.name); if (!h) return fail();
+    while (p.weapons.length > h.ws) p.weapons.pop();
+    while (p.mods.length > h.bays) p.mods.pop();
+    p.hull = h.id; p.pods = 0; p.quarters = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = [];
+    syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly a ${h.name} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
+  } else if (k === 'weapon' && a) {
+    const ws = Object.entries(WEAPONS).map(([id, w]) => ({ id, name: w.name })), w = findIn(ws, a, x => x.name); if (!w) return fail();
+    const h = HULL[p.hull];
+    if (p.weapons.length < h.ws) p.weapons.push(w.id); else p.weapons[0] = w.id;
+    p.cd = []; syncP(); text = `${w.name} fitted. Hardpoints: ${p.weapons.map(x => WEAPONS[x].name).join(', ')}.`;
+  } else if (k === 'standing' && a && /^-?\d+$/.test(b || '')) {
+    const f = cheatFaction(a); if (!f) return fail();
+    G.rep[f] = clamp(+b, -100, 100); text = `Standing with the ${orgName(f)} set to ${repLabel(rep(f))}.`;
+  } else if ((k === 'invincible' || k === 'invisible') && (!a || a === 'on' || a === 'off')) {
+    const key = k === 'invincible' ? 'god' : 'ghost'; cheat()[key] = a !== 'off';
+    text = k === 'invincible' ? (cheat().god ? 'Invincible: nothing can damage your ship.' : 'Invincibility off.') : (cheat().ghost ? 'Invisible: hostile ships won\'t notice you until you open fire.' : 'Invisibility off.');
+  } else if (k === 'spawn' && a) {
+    if (G.mode !== 'fly' && G.mode !== 'dock') return { ok: false, text: 'Spawn only works in a star system.' };
+    if (a === 'asteroids') {
+      for (let i = 0; i < 12; i++) { const ang = i * TAU / 12 + R.range(-0.2, 0.2), d = R.range(260, 700); F.roids.push(mkRoid(P.x + Math.cos(ang) * d, P.y + Math.sin(ang) * d, R.range(18, 42), R.wpick({ ore: 6, ice: 2, crystal: 1, rich: 0.6 }))); }
+      text = 'A field of 12 asteroids drifts in around you.';
+    } else {
+      const sp = a === 'raider' ? null : cheatFaction(a); if (a !== 'raider' && !sp) return fail();
+      const e = spawnNPC(sp || 'raider', sp ? 'trader' : 'raider', 'gate'), ang = R.range(0, TAU);
+      e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.enemy = null; e.think = 0;
+      text = `${e.name} (${sp ? SP[sp].name : orgName(e.org)}) drops out of nowhere, 650 m away, guns hot.`;
+    }
+  } else if (k === 'goto' && a === 'ice-hold') {
+    let l = null;
+    for (const s of nearSystems(16, 4000)) if (s.rogue && (l = s.locs.find(x => x.cold))) break;
+    if (!l) return { ok: false, text: 'No ice-hold within sixteen jumps.' };
+    if (UI.open) UI.close(); G.mode = 'fly'; UI.loc = null;
+    if (G.sys !== l.sys) enterSystem(l.sys);
+    F.ents = F.ents.filter(e => !hostileTo(e, P));
+    const pos = locPos(l, G.day), v = locVel(l, G.day); P.x = pos.x + (l.radius || 30) + 25; P.y = pos.y; P.vx = v.x; P.vy = v.y;
+    UI.dock(l); text = `Docked at ${l.sname}.`;
+  } else return fail();
+  G.log.unshift({ d: G.day, text: `Cheat code used: ${words.join(' ')}.` }); G.cheated = true;
+  return { ok: true, text };
+}
+ACT.cheat = () => {
+  const box = $panel.querySelector('#cheat'); if (!box) return;
+  const r = runCheat(box.value); box.value = '';
+  if (G.mode === 'dock' && UI.open === 'dock') { UI.toast(r.text); return; }
+  const out = $panel.querySelector('#cheatout'); if (out) out.innerHTML = `<p class="${r.ok ? 'tip' : 'bad'}">${esc(r.text)}</p>`;
+  if (r.ok) msg(r.text, '#ffe28a');
+};
