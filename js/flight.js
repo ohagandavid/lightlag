@@ -3,10 +3,10 @@
 function crewCount() { return G.p.crew.length + G.p.hands; }
 function paxCount() { return G.jobs.filter(j => j.type === 'passenger').reduce((a, j) => a + j.pax, 0); }
 function nRole(r) { return G.p.crew.filter(c => c.role === r).length; }
-function hasFac(f) { return G.p.mods.includes(f); }
+function hasFac(f) { return G.p.mods.includes(f) || (HULL[G.p.hull].works || []).includes(f); }
 function cargoUsed() { let n = 0; for (const k in G.p.cargo) n += G.p.cargo[k]; for (const j of G.jobs) if (j.type === 'deliver') n += j.qty; return n; }
 function powerInfo(p = G.p) {
-  const out = 10 + p.lv.reactor * 5;
+  const out = 10 + p.lv.reactor * 5 + (HULL[p.hull].power || 0);
   const draw = 4 + p.lv.shield * 1.5 + p.lv.engine * 1.2 + p.lv.sensor * 0.6 + p.weapons.reduce((a, w) => a + WEAPONS[w].energy * 0.5, 0) + p.mods.length * 0.8;
   return { out, draw, eff: Math.min(1, out / draw) };
 }
@@ -64,10 +64,12 @@ function syncP() {
 // ================= systems =================
 function enterSystem(sid, from) {
   G.sys = sid; const s = SYS(sid);
-  F.ents = []; F.shots = []; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null;
+  F.ents = []; F.shots = []; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0;
   syncP();
   if (from != null) {
-    const g = gateFor(s, from), gp = g ? locPos(g, G.day) : polar(s.gateR, 0), d = hyp(gp.x, gp.y) || 1;
+    // by gate, out of the ring; by hyperdrive, out of the dark on the side it came from
+    const g = gateFor(s, from), fa = stub(from), sa = stub(sid);
+    const gp = g ? locPos(g, G.day) : polar(s.gateR, Math.atan2(fa.y - sa.y, fa.x - sa.x)), d = hyp(gp.x, gp.y) || 1;
     P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = -gp.x / d * 120; P.vy = -gp.y / d * 120; P.a = Math.atan2(-gp.y, -gp.x);
   }
   genRoids(s);
@@ -170,6 +172,7 @@ function pickGoal(e) {
 
 // ================= hostility =================
 function hostileTo(e, t) {
+  if (e.escort) return t !== P && !t.escort && !t.dead && hostileTo(t, P);
   if (t === P) {
     if (e.hostP || e.fac === 'raider') return true;
     if (e.fac === 'fauna') return e.angry > 0;
@@ -209,7 +212,8 @@ function goTo(e, tx, ty, dt, stop = true) {
 function aiNPC(e, dt) {
   e.cd -= dt; e.think -= dt; e.offT -= dt; if (e.angry) e.angry -= dt;
   if (e.think <= 0) { e.think = 0.4 + R.f() * 0.4; e.enemy = pickEnemy(e); }
-  const t = e.enemy;
+  const t = e.recall ? null : e.enemy;
+  if (e.escort && !t) { escortFly(e, dt); return; }
   if (t && !t.dead && !(t === P && (F.dead || G.mode !== 'fly'))) {
     const dx = t.x - e.x, dy = t.y - e.y, d = hyp(dx, dy);
     const W = wpn(e.weapon);
@@ -272,6 +276,7 @@ function provoke(e) {
 }
 function kill(e, src) {
   e.dead = true; e.gone = true;
+  if (e.escort) { G.p.craft = Math.max(0, (G.p.craft || 0) - 1); msg(`${e.name} is lost.`, '#ff9a7a'); }
   explode(e.x, e.y, e.size, e.fac === 'fauna' ? '#c6f06a' : '#ffb070');
   sfx('boom');
   const drops = e.role === 'trader' ? R.int(2, 5) : e.fac === 'fauna' ? R.int(1, 3) : R.int(0, 3);
@@ -297,7 +302,7 @@ function kill(e, src) {
 }
 function playerDie(src) {
   if (F.dead) return;
-  F.dead = true; F.deadT = 0; P.armor = 0;
+  F.dead = true; F.deadT = 0; P.armor = 0; F.spool = null;
   explode(P.x, P.y, P.size * 2, '#ffd0a0'); sfx('boom');
   msg('Hull breach. Escape pods away.', '#ff6a5a', true);
 }
@@ -342,6 +347,7 @@ function jump(g, to) {
     else return UI.gatePick(g);
   }
   const from = G.sys, link = linkBetween(from, to); if (!link) return;
+  if (!fitsRing(linkRing(link))) { msg(`Your ${HULL[G.p.hull].name} is too big for this ${GATECLS[linkRing(link)].sz} gate.`, '#ffcf7a'); hyperTarget(to); return; }
   const c = linkCond(link.key), dest = SYS(to), days = link.days;
   if (c <= 0.02) { msg(`The link to ${dest.name} has collapsed. The ring is dark.`, '#ff9a7a'); return; }
   if (c < 0.55 && !G.p.wards && F.gateWarn !== link.key) { F.gateWarn = link.key; msg(`Link to ${dest.name} is ${condLabel(c)} (${Math.round(c * 100)}%). A transit could destroy the ship; transit wards are sold at high-tech stations. Jump again to risk it.`, '#ffcf7a'); return; }
@@ -350,7 +356,7 @@ function jump(g, to) {
   const pDmg = clamp(0.03 + (1 - c) * 0.7 + (link.cls - 1) * 0.06, 0, 0.97), pLoss = c < 0.55 ? (0.55 - c) * 0.9 * (1 + (link.cls - 1) * 0.3) : 0;
   const fail = R.chance(pLoss), rough = !fail && R.chance(pDmg);
   const gp = locPos(g, G.day);
-  F.transit = { t: 0, from, to, days, d0: G.day, gx: gp.x, gy: gp.y, sx: P.x, sy: P.y, crossed: false, col: dest.owner ? orgColor(dest.owner) : '#8899aa', c, cls: link.cls, fail, rough };
+  F.transit = { t: 0, from, to, days, d0: G.day, gx: gp.x, gy: gp.y, sx: P.x, sy: P.y, crossed: false, col: dest.owner ? orgColor(dest.owner) : '#8899aa', c, cls: link.cls, fail, rough, scrape: scrapes(linkRing(link)) };
   F.auto = false; INPUT.k = {}; INPUT.mdown = false;
   sfx('jump');
   const need = Math.ceil((crewCount() + paxCount()) / 4 * (hasFac('galley') ? 0.5 : 1)) * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
@@ -372,12 +378,14 @@ function crossGate(tr) {
   const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits, ate = f0 - f1;
   const route = `${SYS(tr.from).name} → ${dest.name}`;
   const dd = `${tr.days} day${tr.days === 1 ? '' : 's'}`, costs = `${paid > 0 ? ` Wages ${fmt(paid)} cr.` : ''}${ate > 0 ? ` Rations eaten: ${ate}.` : ''}`;
-  const text = `Gate transit ${route}: ${dd} in the gate, day ${tr.d0.toFixed(1)} to day ${G.day.toFixed(1)}.${costs}${Math.round(p.morale) !== Math.round(m0) ? ` Morale ${Math.round(m0)} → ${Math.round(p.morale)}.` : ''}`;
+  const how = tr.hyper ? 'Hyperdrive jump' : 'Gate transit', inside = tr.hyper ? 'in hyperspace' : 'in the gate';
+  const text = `${how} ${route}: ${dd} ${inside}, day ${tr.d0.toFixed(1)} to day ${G.day.toFixed(1)}.${costs}${Math.round(p.morale) !== Math.round(m0) ? ` Morale ${Math.round(m0)} → ${Math.round(p.morale)}.` : ''}`;
   // short form on the HUD, stamped for the end of the animation so it doesn't fade while hidden
-  msg(`${route}: ${dd} in the gate, arrived day ${G.day.toFixed(1)}.${costs}`, '#c9b6ff');
+  msg(`${route}: ${dd} ${inside}, arrived day ${G.day.toFixed(1)}.${costs}`, '#c9b6ff');
   F.msgs[F.msgs.length - 1].t += Math.max(0, TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT - tr.t);
-  logAdd({ d: G.day, text, kind: 'transit', from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, wages: paid, food: ate, morale: [Math.round(m0), Math.round(p.morale)] });
+  logAdd({ d: G.day, text, kind: 'transit', hyper: !!tr.hyper, from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, wages: paid, food: ate, morale: [Math.round(m0), Math.round(p.morale)] });
   enterSystem(tr.to, tr.from);
+  if (tr.scrape) { const d = P.st.maxArmor * 0.03; P.armor = Math.max(1, P.armor - d); F.shake = 6; msg(`Your ${HULL[p.hull].name} only just scrapes through the medium gate (−${Math.round(d)} hull).`, '#ffcf7a'); }
   if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
   if (tr.fail) {
     p.wards--; P.shield = 0; P.armor = Math.max(1, P.st.maxArmor * R.range(0.12, 0.35)); F.shake = 12;
@@ -537,8 +545,9 @@ function updateFlight(dt) {
   G.day += dt / DAY_SEC;
   if (Math.floor(G.day) !== prevDay) dailyTick();
   const st = P.st;
-  // ---- player control ----
-  if (!F.dead) {
+  // ---- player control (none while the hyperdrive spools) ----
+  if (F.spool && !F.dead) spoolTick(dt);
+  else if (!F.dead) {
     const K = INPUT.k;
     const burn = (K.ShiftLeft || K.ShiftRight) && P.energy > 5;
     const manual = K.KeyW || K.ArrowUp || K.KeyS || K.ArrowDown || K.KeyA || K.KeyD || K.ArrowLeft || K.ArrowRight;
@@ -592,6 +601,8 @@ function updateFlight(dt) {
     if (F.deadT > 2.2 && !UI.open) UI.death();
   }
   if (P.hitT) P.hitT -= dt;
+  if (F.transit) return; // the hyperdrive just fired
+  escortTick(dt);
   // ---- NPCs ----
   for (const e of F.ents) {
     aiNPC(e, dt);
@@ -619,6 +630,7 @@ function updateFlight(dt) {
     const targets = s.own === P ? F.ents : F.ents.concat(F.dead || G.mode !== 'fly' ? [] : [P]);
     for (const t of targets) {
       if (t === s.own || t.dead) continue;
+      if ((s.own === P && t.escort) || (s.own.escort && (t === P || t.escort))) continue;
       if (hyp(t.x - s.x, t.y - s.y) < t.size * 1.3 + 4) {
         s.life = 0; damage(t, s.dmg, s.w, s.own); burst(s.x, s.y, s.col, 5, 120, 0.3);
         if (t === P) { P.lastHit = F.t; sfx('hit'); }
@@ -694,7 +706,8 @@ function dailyTick() {
   const wages = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
   if (p.credits >= wages) p.credits -= wages; else { p.morale -= 8; if (G.mode === 'fly' && !F.quiet) msg('Wages unpaid. Grumbling on the lower decks.', '#ffcf7a'); }
   p.morale = clamp(p.morale, 0, 100);
-  if (hasFac('refinery') && (p.cargo.ore || 0) >= 2) { const n = Math.min(Math.floor(p.cargo.ore / 2), 6); p.cargo.ore -= n * 2; p.cargo.metal = (p.cargo.metal || 0) + n; if (!p.cargo.ore) delete p.cargo.ore; }
+  if (hasFac('refinery') && (p.cargo.ore || 0) >= 2) { const n = Math.min(Math.floor(p.cargo.ore / 2), capOf() ? 30 : 6); p.cargo.ore -= n * 2; p.cargo.metal = (p.cargo.metal || 0) + n; if (!p.cargo.ore) delete p.cargo.ore; }
+  capitalDaily(p);
   // job deadlines
   for (const j of G.jobs.slice()) if (G.day > j.deadline) { G.jobs.splice(G.jobs.indexOf(j), 1); addRep(j.owner, -4); msg(`Contract expired: ${j.desc}`, '#ff9a7a', true); }
 }

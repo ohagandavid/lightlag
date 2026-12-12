@@ -187,10 +187,12 @@ function cellNodes(cx, cy, cz) {
     c.push({ id: key + '.' + i, cell: [cx, cy, cz], x: (cx + r.f()) * CELL, y: (cy + r.f()) * CELL, z: (cz + r.f()) * CELL, rogue, rho, cls: rogue ? Math.min(cls, 2) : cls, seed: r.int(1, 2e9), cap: lcap,
       k: rogue ? (r.chance(0.07) ? r.int(4, 6) : r.int(1, 2)) : cls === 3 ? r.int(5, 6) : cls === 2 ? 4 : r.chance(0.3) ? 2 : 3 });
   }
+  if (U.void) for (const n of c) if (dist3(n, U.void) < U.void.R) n.voided = true; // the dark round the deep cylinder (capital.js)
   if (U.cells.size > 60000) U.cells.clear(); // stubs keep their own data; cells regenerate identically
   U.cells.set(key, c); return c;
 }
 function stub(id) {
+  if (id[0] === 'd') { const n = U.deep && U.deep[id]; if (!n) throw new Error('no such system ' + id); return n; }
   const p = id.split('.'), c = cellNodes(+p[0], +p[1], +p[2]), n = c[+p[3]];
   if (!n) throw new Error('no such system ' + id);
   return n;
@@ -198,7 +200,7 @@ function stub(id) {
 const SHELLS = Array.from({ length: 7 }, (_, ring) => { const o = []; for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++) for (let dz = -ring; dz <= ring; dz++) if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) === ring) o.push(dx, dy, dz); return o; });
 function forShell(cx, cy, cz, ring, fn) {
   const o = SHELLS[ring];
-  for (let i = 0; i < o.length; i += 3) { const c = cellNodes(cx + o[i], cy + o[i + 1], cz + o[i + 2]); for (let j = 0; j < c.length; j++) fn(c[j]); }
+  for (let i = 0; i < o.length; i += 3) { const c = cellNodes(cx + o[i], cy + o[i + 1], cz + o[i + 2]); for (let j = 0; j < c.length; j++) if (!c[j].voided) fn(c[j]); }
 }
 // k nearest ordinary (non-rogue) systems within this system's link reach (a.cap).
 function knn(a) {
@@ -216,6 +218,7 @@ function knn(a) {
 // so they stay leaves (or, rarely, small hubs). The rule is symmetric by design.
 function nodeLinks(a) {
   if (a.links) return a.links;
+  if (a.deep) return (a.links = []);
   const set = new Map();
   for (const b of knn(a)) if (dist3(a, b) <= b.cap) set.set(b.id, b);
   if (!a.rogue) for (let ring = 0, maxR = Math.ceil(a.cap / CELL); ring <= maxR; ring++) forShell(a.cell[0], a.cell[1], a.cell[2], ring, b => {
@@ -223,12 +226,19 @@ function nodeLinks(a) {
     const d = dist3(a, b);
     if (d <= a.cap && d <= b.cap && knn(b).some(x => x.id === a.id)) set.set(b.id, b);
   });
-  return (a.links = [...set.values()].map(b => {
-    const ly = dist3(a, b), cls = Math.max(a.cls, b.cls);
-    return { to: b.id, ly, cls, days: Math.round(2 + ly * (cls === 3 ? 1.5 : cls === 2 ? 1.25 : 1.05)), key: a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id };
-  }).sort((p, q) => p.ly - q.ly));
+  return (a.links = [...set.values()].map(b => mkLink(a, b, Math.max(a.cls, b.cls))).sort((p, q) => p.ly - q.ly));
 }
-const links = id => nodeLinks(stub(id));
+// Links the gate graph gains beyond the generated ones: the deep-space cylinder's own gates,
+// and gates captains have set down (G.gates). U.xl maps a system id to its extra links.
+function links(id) {
+  const L = nodeLinks(stub(id)), x = U.xl && U.xl.get(id);
+  return x ? L.concat(x) : L;
+}
+// ring: the size of gate a ship must pass, the smaller of the two systems' rings.
+function mkLink(a, b, cls, ring = Math.min(a.cls, b.cls)) {
+  const ly = dist3(a, b);
+  return { to: b.id, ly, cls, ring, days: Math.round(2 + ly * (cls === 3 ? 1.5 : cls === 2 ? 1.25 : 1.05)), key: a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id };
+}
 const linkBetween = (a, b) => links(a).find(e => e.to === b);
 function nearestNode(x, y, z, maxRing, pred = () => true) {
   const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL), p = { x, y, z };
