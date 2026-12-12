@@ -31,7 +31,7 @@ for (const cfg of CONFIGS) test(`galaxy ${JSON.stringify(cfg)}: network and syst
       for (const l of L) {
         if (l.to === id) e('self link ' + id);
         if (!links(l.to).some(x => x.to === id)) e('asymmetric link ' + id + ' > ' + l.to);
-        if (!(l.ly > 0 && l.ly <= LINK_MAX + 1e-9)) e('bad link length ' + l.ly);
+        if (!(l.ly > 0 && l.ly <= (l.extra ? DEEP_GAP + 26 : LINK_MAX) + 1e-9)) e('bad link length ' + l.ly); // the deep cylinder's gates reach farther
         if (stub(l.to).rogue && a.rogue) e('rogue-rogue link ' + id);
       }
       if (a.rogue && L.length > 6) e('rogue hub too big ' + id);
@@ -52,12 +52,12 @@ for (const cfg of CONFIGS) test(`galaxy ${JSON.stringify(cfg)}: network and syst
     for (const id of ids.slice(0, 160)) {
       const s = SYS(id);
       if (!s.name || !STATUSN[s.status]) e('bad system ' + id);
-      if (!s.rogue && !STARCLASS[s.star.cls]) e('bad star ' + id);
+      if (!s.rogue && !s.deep && !STARCLASS[s.star.cls]) e('bad star ' + id);
       const gates = s.locs.filter(l => l.type === 'gate'), covered = gates.flatMap(l => l.links).sort().join();
       if (covered !== links(id).map(l => l.to).sort().join()) e('gates do not match links in ' + id);
       for (const l of gates) {
         const d = hyp(l.fixed.x, l.fixed.y);
-        if (d < (s.rogue ? 1.5 : 2) * AU) e('gate too close to the star in ' + id + ': ' + Math.round(d));
+        if (d < (s.rogue || s.deep ? 1.5 : 2) * AU) e('gate too close to the star in ' + id + ': ' + Math.round(d));
         if (d < 15.9 * AU) for (const p of s.locs) if (p.type === 'planet' && p.orbit && p.orbit.p < 0 && Math.abs(p.orbit.r - d) < 0.5 * AU) e('gate inside an orbit band in ' + id);
         if (l.radius !== GATECLS[l.cls].size) e('gate size wrong ' + id);
       }

@@ -112,15 +112,21 @@ function startHyper() {
 function spoolTick(dt) {
   const sp = F.spool; sp.t += dt;
   P.shield = 0; P.thr = false; P.burn = false;
-  const left = Math.max(SPOOL - sp.t, dt), off = Math.abs(angNorm(sp.ang - P.a));
+  const left = Math.max(SPOOL * 0.9 - sp.t, dt), off = Math.abs(angNorm(sp.ang - P.a)), a0 = P.a;
   turnTo(P, sp.ang, dt, Math.max(P.st.turn, off / left * 1.02));
+  sp.turned = (sp.turned || 0) + Math.abs(angNorm(P.a - a0));
   P.x += P.vx * dt; P.y += P.vy * dt;
   if (R.chance(0.5)) F.parts.push({ x: P.x + R.range(-1, 1) * P.size, y: P.y + R.range(-1, 1) * P.size, vx: Math.cos(sp.ang) * 60, vy: Math.sin(sp.ang) * 60, life: 0.5, max: 0.5, col: '#c9b6ff', s: 3 });
   if (sp.t >= SPOOL) hyperLaunch();
 }
+// Swinging a capital ship round faster than its helm ever could wrenches the hull: up to
+// STRAIN of its hull for a full about-face.
+const STRAIN = 0.08;
 function hyperLaunch() {
   const sp = F.spool, to = sp.to, from = G.sys, days = hyperDays(from, to);
   F.spool = null;
+  const wrench = sp.turned > 0.3 && !(G.cheat && G.cheat.god) ? P.st.maxArmor * STRAIN * Math.min(1, sp.turned / Math.PI) : 0;
+  if (wrench) { P.armor -= wrench; if (P.armor <= 0) return playerDie(null); msg(`The forced turn wrenched the hull (−${Math.round(wrench)}).`, '#ffcf7a'); }
   // escorts back aboard come along; the rest are left behind
   let lost = 0;
   for (const e of F.ents) if (e.escort && !e.gone) { e.gone = true; lost++; }
@@ -154,9 +160,13 @@ function escortTick(dt) {
   else { F.calmT = (F.calmT || 0) + dt; if (F.calmT > 6) for (const e of F.ents) if (e.escort) e.recall = true; }
 }
 // Escort AI when it isn't fighting: keep station on the ship, or come home and land.
+// Recalled craft burn hard for home, and the hangar's tractors reel them in from P.size + 160.
 function escortFly(e, dt) {
-  const d = goTo(e, P.x - Math.cos(P.a) * (P.size + 30), P.y - Math.sin(P.a) * (P.size + 30), dt, !e.recall);
-  if (e.recall && hyp(e.x - P.x, e.y - P.y) < P.size + 60) { e.gone = true; burst(e.x, e.y, '#9cf', 6, 50); }
+  const acc = e.acc, vm = e.vmax;
+  if (e.recall) { e.acc = acc * 4; e.vmax = vm * 1.8; }
+  const st = e.recall ? 0 : P.size + 50, d = goTo(e, P.x - Math.cos(P.a) * st, P.y - Math.sin(P.a) * st, dt, !e.recall);
+  e.acc = acc; e.vmax = vm;
+  if (e.recall && hyp(e.x - P.x, e.y - P.y) < P.size + 160) { e.gone = true; burst(e.x, e.y, '#9cf', 6, 50); }
   return d;
 }
 
@@ -192,10 +202,20 @@ function setDownGate(kitIdx, half) {
   // the people here pay for the link, and both ends celebrate
   const pay = isPolity(s.owner) ? (K.ring === 2 ? 250000 : 60000) : 0;
   if (pay) { p.credits += pay; G.stats.earned += pay; addRep(s.owner, 10); }
-  for (const [here, there] of [[G.sys, k.from], [k.from, G.sys]]) if (INHABITED.includes(SYS(here).status))
-    G.events.push({ id: `gate-${G.evSeq++}`, type: 'festival', sys: here, t: G.day, dur: EVT.festival.dur, goods: EVT.festival.goods || null, text: `Festival at ${SYS(here).name}: a new ${GATECLS[K.ring].sz} gate links it to ${SYS(there).name}.`, gate: true });
+  if (INHABITED.includes(s.status)) gateFestival(G.sys, k.from, K.ring, `a new ${GATECLS[K.ring].sz} gate links it to ${SYS(k.from).name}`);
   learnNews(G.sys);
   msg(`${K.ring === 2 ? 'The two halves lock together' : 'The gate unfolds'}: a ${GATECLS[K.ring].sz} gate to ${SYS(k.from).name} (${e ? e.days : '?'} days) is open.${pay ? ` ${orgName(s.owner)} pay ${fmt(pay)} cr for the link and declare a festival.` : ''}`, '#ffe28a', true);
   if (pay) sfx('cash');
   return null;
+}
+
+function gateFestival(here, there, ring, why) {
+  G.events.push({ id: `gate-${G.evSeq++}`, type: 'festival', sys: here, t: G.day, dur: EVT.festival.dur, goods: EVT.festival.goods || null, text: `Festival at ${SYS(here).name}: ${why}.`, gate: true });
+}
+// The first ship through a new gate is cheered at the far end too.
+function gateArrival(from, to) {
+  const g = (G.gates || []).find(g => (g.a === from && g.b === to) || (g.a === to && g.b === from));
+  if (!g || g.through) return;
+  g.through = G.day;
+  if (INHABITED.includes(SYS(to).status)) { gateFestival(to, from, g.ring, `the first ship through the new ${GATECLS[g.ring].sz} gate from ${SYS(from).name} has arrived`); learnNews(to); msg(`${SYS(to).name} turns out to cheer the first ship through the new gate. A festival begins.`, '#ffe28a', true); }
 }

@@ -328,6 +328,11 @@ function relSpeed(l) { const v = locVel(l, G.day); return hyp(P.vx - v.x, P.vy -
 function interact() {
   const l = nearestInteract(); if (!l) return;
   if (l.type === 'gate') return jump(l);
+  if (l.type === 'gatehalf') {
+    const i = (G.p.gatekits || []).findIndex(k => GATEKIT[k.kit].ring === 2);
+    if (i < 0) return msg('Half of a medium gate, unfinished and dark. Its other half must be brought here in a worldship\'s gate cradle.', '#c9b6ff');
+    const e = setDownGate(i, l); if (e) msg(e, '#ffcf7a'); return;
+  }
   if (relSpeed(l) > 170) { msg('Too fast to dock. Match speed first (S to brake).', '#ffcf7a'); return; }
   UI.dock(l);
 }
@@ -342,6 +347,8 @@ const TRANSIT = { IN: 0.8, TUN: 3.6, OUT: 1.1 };
 function jump(g, to) {
   if (!g || g.type !== 'gate' || F.transit || F.dead) return;
   if (to == null) {
+    // a capital ship always gets the list, to pick a gate it fits or a hyperdrive target
+    if (capOf() && !(g.links.length === 1 && fitsRing(linkRing(linkBetween(G.sys, g.links[0]))))) return UI.gatePick(g);
     if (g.links.length === 1) to = g.links[0];
     else if (G.route.length && g.links.includes(G.route[0])) to = G.route[0];
     else return UI.gatePick(g);
@@ -385,6 +392,7 @@ function crossGate(tr) {
   F.msgs[F.msgs.length - 1].t += Math.max(0, TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT - tr.t);
   logAdd({ d: G.day, text, kind: 'transit', hyper: !!tr.hyper, from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, wages: paid, food: ate, morale: [Math.round(m0), Math.round(p.morale)] });
   enterSystem(tr.to, tr.from);
+  if (!tr.hyper) gateArrival(tr.from, tr.to);
   if (tr.scrape) { const d = P.st.maxArmor * 0.03; P.armor = Math.max(1, P.armor - d); F.shake = 6; msg(`Your ${HULL[p.hull].name} only just scrapes through the medium gate (−${Math.round(d)} hull).`, '#ffcf7a'); }
   if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
   if (tr.fail) {
@@ -606,7 +614,7 @@ function updateFlight(dt) {
   // ---- NPCs ----
   for (const e of F.ents) {
     aiNPC(e, dt);
-    const sp = hyp(e.vx, e.vy); if (sp > e.vmax * 1.1) { e.vx *= e.vmax * 1.1 / sp; e.vy *= e.vmax * 1.1 / sp; }
+    const sp = hyp(e.vx, e.vy), cap = e.vmax * (e.recall ? 1.8 : 1) * 1.1; if (sp > cap) { e.vx *= cap / sp; e.vy *= cap / sp; }
     e.x += e.vx * dt; e.y += e.vy * dt;
     if (e.hitT) e.hitT -= dt;
     if (e.maxShield) e.shield = Math.min(e.maxShield, e.shield + e.maxShield * 0.03 * dt);

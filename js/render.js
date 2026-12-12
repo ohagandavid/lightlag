@@ -131,6 +131,15 @@ function drawStructure(l, p) {
       ctx.fillStyle = `rgba(255,255,255,${0.4 + 0.4 * Math.sin(t * 1.3)})`; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.2, 0, TAU); ctx.fill();
       break;
     }
+    case 'gatehalf': {
+      // half a medium gate: an arc of dark segments, unlit, waiting for its other half
+      ctx.rotate(l.seed ? l.seed % 6 : 0.7);
+      ctx.globalAlpha = 0.35;
+      for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 12); ctx.fillStyle = '#4a5060'; ctx.fillRect(R0 * 0.85, -R0 * 0.06, R0 * 0.22, R0 * 0.12); }
+      ctx.globalAlpha = 0.4; ctx.strokeStyle = '#8c9ab8'; ctx.setLineDash([6, 6]); ctx.lineWidth = Math.max(1, 2 * z); ctx.beginPath(); ctx.arc(0, 0, R0 * 0.8, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      break;
+    }
     case 'gate': {
       // Gates are dark rings, nearly invisible to the eye: a faint lensing shimmer.
       // The gravitic-assist HUD (G) picks them out.
@@ -273,9 +282,11 @@ function drawHUD() {
   ctx.textAlign = 'left'; ctx.fillStyle = '#eef3ff'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(s.name, 18, 34);
   ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = s.owner ? orgColor(s.owner) : '#9aa3b5';
-  ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${s.star ? s.star.n : 'Rogue planet, no star'}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
+  ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${s.star ? s.star.n : s.deep ? 'Deep space, no star' : 'Rogue planet, no star'}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
   ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}`, 18, 72);
   if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${G.route.length} jump${G.route.length > 1 ? 's' : ''}, ${routeDays()} days to ${SYS(G.route[G.route.length - 1]).name}`, 18, 90); }
+  else if (G.hyper && G.hyper !== G.sys) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Hyperdrive: ${SYS(G.hyper).name}, ${hyperDays(G.sys, G.hyper)} days${capOf() ? ' (J away from gates)' : ' (capital ships only)'}`, 18, 90); }
+  if (F.spool) { ctx.textAlign = 'center'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#c9b6ff'; ctx.fillText(`HYPERDRIVE SPOOLING ${Math.max(0, SPOOL - F.spool.t).toFixed(1)} s · SHIELDS DOWN · HELM LOCKED`, VW / 2, VH * 0.22); ctx.textAlign = 'left'; }
   // messages
   ctx.font = '700 14px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   let y = 124;
@@ -552,7 +563,7 @@ function drawTransit() {
     const bw = 260, bx = cx - bw / 2, by = cy - 62;
     ctx.fillStyle = 'rgba(201,182,255,0.2)'; ctx.fillRect(bx, by, bw, 4); ctx.fillStyle = tr.col; ctx.fillRect(bx, by, bw * prog, 4);
     ctx.font = '700 15px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = 'rgba(220,214,245,0.85)';
-    ctx.fillText(`In the throat of the gate · day ${Math.max(1, inside)} of ${tr.days}`, cx, cy - 36);
+    ctx.fillText(`${tr.hyper ? 'In hyperspace, at hyperlight' : 'In the throat of the gate'} · day ${Math.max(1, inside)} of ${tr.days}`, cx, cy - 36);
     ctx.fillText(`Left day ${tr.d0.toFixed(1)} · arriving day ${(tr.d0 + tr.days).toFixed(1)}`, cx, cy - 16);
     ctx.restore();
   }

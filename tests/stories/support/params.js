@@ -53,6 +53,8 @@ const HULLS = {
   'Wren Skiff': 'skiff', 'Pelican Hauler': 'pelican', 'Kestrel Interceptor': 'kestrel', 'Hivewright Sclerite': 'sclerite', 'Lumen Drifter': 'drifter',
   Tidecaller: 'tidecaller', 'Facet Lancer': 'lancer', 'Atlas Freighter': 'atlas', 'Wake Corsair': 'corsair', 'Guild Pathfinder': 'pathfinder'
 };
+const CAPITALS = { 'Ironside Cruiser': 'ironside', 'Concord Fleet Carrier': 'concord', 'Wayfarer Worldship': 'worldship' };
+defineParameterType({ name: 'capital', regexp: new RegExp(Object.keys(CAPITALS).join('|')), transformer: s => CAPITALS[s] });
 defineParameterType({ name: 'hull', regexp: new RegExp(Object.keys(HULLS).join('|')), transformer: s => HULLS[s] });
 
 // Keys, as a player names them: "J", "Escape", "2".

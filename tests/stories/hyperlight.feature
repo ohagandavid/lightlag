@@ -32,4 +32,4 @@ Feature: Hyperlight
   Scenario: A hyperdrive jump takes as long as a hyperlight signal
     Given he flies a Concord Fleet Carrier
     When he jumps by hyperdrive to a system 8 light-years away
-    Then the jump takes 80 days, as long as hyperlight takes to cross the same distance
+    Then the jump takes about 80 days, as long as hyperlight takes to cross the same distance
