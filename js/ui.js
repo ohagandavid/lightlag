@@ -44,6 +44,7 @@ UI.dock = function (l) {
   }
   // rumours for this visit
   UI.rumors = makeRumors(l, 2);
+  if (l.cold) UI.notes.push(coldGreeting(l));
   if (UI.tether) UI.notes.push(`Interior conditions here (${SP[l.sp].hazText}) exceed your environment tolerance (${st.env} of ${l.hazard} needed). You can only trade through a cargo tether, at worse prices.`);
   sfx('dock'); autosave();
   UI.render();
@@ -81,15 +82,40 @@ TAB.overview = (l, st) => {
     carrier: 'A ship the size of a town, still under way. You dock on the run.',
     outpost: 'Prefab domes bolted onto a hollowed rock. Everyone here is either mining or drinking.',
     concourse: 'A shirt-sleeve visitor ring built for oxygen-breathers, with viewports looking into the native habitat.',
-    reef: 'Living gas-bladders lashed into a reef, drifting through storm decks at forty atmospheres.'
+    reef: 'Living gas-bladders lashed into a reef, drifting through storm decks at forty atmospheres.',
+    rimehold: 'Halls cut deep in the ice of a world with no sun, lit only by starlight and the slow heat of its core.'
   }[l.stype] || '';
   const items = [['Population', fmt(l.pop)], ['Peoples', peoplesHTML(l.pops || s.peoples)], ['Run by', `<span style="color:${o.color}">${esc(o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', ECON[l.econ].name], ['Exports', ECON[l.econ].prod.map(g => GOOD[g].name).join(', ')], ['Imports', ECON[l.econ].cons.map(g => GOOD[g].name).join(', ')], ['Interior', `${esc(l.stype === 'concourse' ? 'Shirt-sleeve concourse' : sp.hazText)} · ${hz(l.hazard)}`], ['Your standing', repLabel(rep(l.owner))]];
   const evs = G.events.filter(e => e.sys === l.sys && evtActive(e) && knows(e, l.sys));
   const rivals = s.govs.filter(g => g !== l.owner);
   return `<div class="ov"><div><p class="lead">${esc(flavour)}</p><p>${esc(sp.desc)}</p>
     ${rivals.length ? `<p class="hint">This system is split between ${s.govs.length} governments: ${s.govs.map(g => esc(orgName(g))).join(', ')}. Newer civilisations rarely agree on one.</p>` : ''}
-    ${evs.length ? `<h3>Local situation</h3>${evs.map(e => `<p class="ev">${esc(e.text)}</p>`).join('')}` : ''}</div>
+    ${evs.length ? `<h3>Local situation</h3>${evs.map(e => `<p class="ev">${esc(e.text)}</p>`).join('')}` : ''}${l.cold ? coldCompany(l) : ''}</div>
     <dl>${items.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
+};
+// ---------- cold company ----------
+// The cold-loving people of a rogue planet greet anyone, but meet a stranger only aboard a
+// large-class hull, where a hold can be chilled into a hall fit for their envoys.
+const COLD_PAY = 2500, COLD_REP = 15;
+function coldGreeting(l) {
+  const sp = SP[l.sp], r = RNG(l.seed + Math.floor(G.day));
+  return `${l.sname}: "${sp.greet.length ? r.pick(sp.greet) : 'Cold greetings.'}"${G.met[l.id] ? '' : hullClass(G.p.hull) === 'large' ? ' Their envoys would come aboard, if you chill a hold for them.' : ' They will not come aboard a ship this small.'}`;
+}
+function coldCompany(l) {
+  const sp = SP[l.sp], who = esc(sp.name);
+  if (G.met[l.id]) return `<h3>Cold company</h3><p class="tip">You hosted the envoys of the ${who} here on day ${G.met[l.id].toFixed(1)}. They remember you.</p>`;
+  if (hullClass(G.p.hull) !== 'large') return `<h3>Cold company</h3><p class="hint">The ${who} decline to meet you: your ${HULL[G.p.hull].name} is too small to host them. Only a large-class hull has a hold big enough to chill into a hall for their envoys.</p>`;
+  return `<h3>Cold company</h3><p>The ${who} will send envoys aboard your ${HULL[G.p.hull].name}, if you chill a hold for them.</p>${btn('hostcold', l.id, 'Host them in a chilled hold')}`;
+}
+ACT.hostcold = id => {
+  const l = locById(id);
+  if (!l || !l.cold || G.met[id] || hullClass(G.p.hull) !== 'large') return;
+  const pay = Math.round(COLD_PAY * (hasFac('lab') ? 1.5 : 1));
+  G.met[id] = G.day; G.codex[l.sp] = 1; G.codex[l.owner] = 1;
+  addRep(l.owner, COLD_REP); if (EMPIRES.includes(l.sp)) addRep(l.sp, Math.round(COLD_REP / 3));
+  G.p.credits += pay; G.stats.earned += pay;
+  note(`The ${SP[l.sp].name} envoys spend a long, slow evening in your chilled hold. They leave frost on everything and a sense that you were heard. First-contact data: +${fmt(pay)} cr.`);
+  G.log.unshift({ d: G.day, text: `Hosted the ${SP[l.sp].name} envoys of ${l.sname} aboard.` }); sfx('cash'); UI.render();
 };
 function peoplesHTML(pops) {
   if (!pops || !pops.length) return 'Unknown';
@@ -246,7 +272,7 @@ TAB.yard = (l, st) => {
   const trade = tradeIn();
   return `<p class="hint">Your ${HULL[G.p.hull].name} is worth ${fmt(trade)} cr in trade (hull plus fittings that don't transfer). Upgrade levels, weapons and facilities move to the new hull if they fit.</p>
   <div class="ships">${[...new Set(list)].map(h => `<article><canvas class="shipc" data-hull="${h.id}" width="120" height="80"></canvas><div><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name}: ${esc(CORPS[h.corp].blurb)}</p><p>${esc(h.desc)}</p>
-    <ul class="stats"><li>Hull ${h.armor}</li><li>Shields ${h.shield}</li><li>Cargo ${h.cargo}</li><li>Berths ${h.crew} (min ${h.minCrew})</li><li>Hardpoints ${h.ws}</li><li>Facility bays ${h.bays}</li><li>Thrust ${h.acc}</li><li>Top speed ${h.vmax}</li><li>Env rating ${h.env}</li></ul>
+    <ul class="stats"><li class="hcls">${HCLASS[hullClass(h)]} class</li><li>Hull ${h.armor}</li><li>Shields ${h.shield}</li><li>Cargo ${h.cargo}</li><li>Berths ${h.crew} (min ${h.minCrew})</li><li>Hardpoints ${h.ws}</li><li>Facility bays ${h.bays}</li><li>Thrust ${h.acc}</li><li>Top speed ${h.vmax}</li><li>Env rating ${h.env}</li></ul>
     <p class="n">${fmt(h.price)} cr · after trade-in ${fmt(Math.max(0, h.price - trade))} cr</p>${btn('buyship', h.id, 'Buy', G.p.credits < h.price - trade)}</div></article>`).join('') || '<p class="muted">No hulls on offer here.</p>'}</div>`;
 };
 function tradeIn() { const p = G.p; return Math.round(HULL[p.hull].price * 0.6 + p.pods * 450 + p.quarters * 600); }
@@ -420,7 +446,7 @@ UI.ship = function (sub = 'ship') {
   UI.sub = sub; const p = G.p, h = HULL[p.hull], st = pstats(), pw = powerInfo();
   const tabs = { ship: 'Ship', cargo: 'Cargo', crew: 'Crew', jobs: 'Contracts', news: 'News', codex: 'Codex', log: 'Log' };
   let body = '';
-  if (sub === 'ship') body = `<div class="cols"><div><canvas class="shipc" data-hull="${p.hull}" width="160" height="110"></canvas><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name}</p><p>${esc(h.desc)}</p>
+  if (sub === 'ship') body = `<div class="cols"><div><canvas class="shipc" data-hull="${p.hull}" width="160" height="110"></canvas><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name} · ${HCLASS[hullClass(h)]} class</p><p>${esc(h.desc)}</p>
     <h3>Weapons</h3><p>${p.weapons.map(w => WEAPONS[w].name).join(', ') || 'None'}</p><h3>Facilities</h3><p>${p.mods.map(f => FAC[f].name).join(', ') || 'None'}</p></div>
     <dl><dt>Hull</dt><dd>${Math.round(P.armor)}/${Math.round(st.maxArmor)}</dd><dt>Shields</dt><dd>${Math.round(st.maxShield)} (+${st.shieldRegen.toFixed(1)}/s)</dd><dt>Power</dt><dd>${pw.out.toFixed(0)} out / ${pw.draw.toFixed(1)} draw (${Math.round(pw.eff * 100)}%)</dd>
     <dt>Thrust / top speed</dt><dd>${Math.round(st.acc)} / ${Math.round(st.vmax)}</dd><dt>Radar / scan</dt><dd>${Math.round(st.radar)} / ${Math.round(st.scan)}</dd><dt>Cargo</dt><dd>${cargoUsed()}/${st.cargo}</dd><dt>Berths</dt><dd>${crewCount()} crew + ${paxCount()} passengers / ${st.berths}</dd>
@@ -434,6 +460,7 @@ UI.ship = function (sub = 'ship') {
     const met = Object.keys(SP).filter(k => G.codex[k] || k === 'raider' || k === 'fauna'), unmet = EMPIRES.filter(k => !G.codex[k]).length;
     const orgs = Object.keys(G.codex).filter(k => !SP[k]).map(ORG).filter(o => o.name !== 'Unknown').sort((a, b) => a.name.localeCompare(b.name));
     body = `<h3>Species</h3><ul class="codex">${met.map(k => `<li style="--sp:${SP[k].color}"><h3>${esc(SP[k].gen ? SP[k].name : SP[k].polity || SP[k].name)}</h3><p>${esc(SP[k].desc)}</p>${SP[k].hazText && !['raider', 'fauna'].includes(k) ? `<small>Habitat: ${esc(SP[k].hazText)}</small>` : ''}${SP[k].etiq ? `<p class="${G.etiqKnown[k] ? 'tip' : 'muted'}">${G.etiqKnown[k] ? esc(SP[k].etiqText) : 'Etiquette: unknown. Ask around in cantinas, or learn the hard way.'}</p>` : ''}${EMPIRES.includes(k) ? `<small>Standing: ${repLabel(rep(k))}</small>` : ''}</li>`).join('')}${unmet ? `<li class="muted"><h3>${unmet} known species not yet contacted</h3><p>And more out in the dark.</p></li>` : ''}</ul>
+      ${Object.keys(G.met).length ? `<h3>Meetings</h3><ul class="codex">${Object.entries(G.met).map(([id, d]) => { const l = locById(id); return `<li style="--sp:${SP[l.sp].color}"><h3>${esc(SP[l.sp].name)} of ${esc(l.sname)}</h3><p>Hosted aboard in a chilled hold on day ${d.toFixed(1)}.</p></li>`; }).join('')}</ul>` : ''}
       <h3>Organisations</h3><ul class="codex">${orgs.map(o => `<li style="--sp:${o.color}"><h3>${esc(cap(o.name))}</h3><p>${ORGKIND[o.kind] || ''} · ${alignName(o)} · ${esc(ORGSIZE[o.size] || '')}${o.sp && SP[o.sp] ? ` · mostly ${esc(SP[o.sp].name)}` : ''}</p><small>Standing: ${repLabel(rep(o.id))}</small></li>`).join('') || '<li class="muted">None met yet.</li>'}</ul>`;
   }
   if (sub === 'log') body = `<ul class="gossip">${G.log.map(l => `<li${l.kind ? ` class="${l.kind}"` : ''}>${esc(l.text)}<small>day ${l.d.toFixed(1)}</small></li>`).join('') || '<li class="muted">Empty.</li>'}</ul>`;

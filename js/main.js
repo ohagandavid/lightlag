@@ -66,7 +66,7 @@ function autosave(loud) {
 function applySave(g) {
   if (!g || !g.p || g.v !== 2 || !g.gen) throw new Error('bad save');
   genUniverse(g.gen); G = g;
-  const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {} };
+  const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {} };
   if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0;
   for (const k in d) if (G[k] == null) G[k] = d[k];
   G.mode = 'fly'; F.dead = false; F.msgs = [];

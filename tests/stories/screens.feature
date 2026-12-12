@@ -120,6 +120,13 @@ Feature: Screens
     When she travels to the nearest rogue planet and flies close past it
     Then the screen reads cleanly
 
+  @icehold
+  Scenario: The cold aliens of a rogue planet, docked in a large-class ship
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she travels to the nearest ice-hold on a rogue planet in an Atlas Freighter and docks
+    Then the screen reads cleanly
+
   @overview
   Scenario: Docked at the capital
     Given Kit Ashby, a new captain in galaxy 424242
