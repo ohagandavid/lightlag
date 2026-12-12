@@ -1,5 +1,7 @@
 'use strict';
-// Galaxy generation: determinism, the 3D shape, the gate network, politics and system contents.
+// Galaxy generation invariants: determinism, and the gate network and system contents of seven
+// kinds of galaxy. What whole galaxies look like (stars, politics, peoples, upkeep) is told as
+// stories in tests/stories/the-shape-of-the-galaxy.feature.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { load } = require('../harness');
 const CONFIGS = [
@@ -74,72 +76,4 @@ for (const cfg of CONFIGS) test(`galaxy ${JSON.stringify(cfg)}: network and syst
   })()`);
   assert.deepEqual(r.errs, []);
   assert.ok(r.n >= 25, `only ${r.n} systems within 6 jumps of the start`);
-});
-
-test('galaxy size, shape and age shape the stars', () => {
-  const g = load();
-  const r = g.run(`(() => {
-    const mix = cfg => { genUniverse(cfg); const q = RNG(4), c = {}; let feh = 0, n = 0;
-      const pts = sampleGalaxy(U.gal, 1500, q), med = a => a.sort((x, y) => x - y)[a.length >> 1];
-      const flat = med(pts.map(p => Math.abs(p.z))) / med(pts.map(p => Math.hypot(p.x, p.y)));
-      for (const p of sampleGalaxy(U.gal, 400, q)) { const a = nearestNode(p.x, p.y, p.z, 2); if (!a || a.rogue) continue; const s = starOf(a); c[s.cls] = (c[s.cls] || 0) + 1; feh += fehOf(a); n++; }
-      return { R: U.gal.R, z: flat, feh: feh / n, hot: ((c.O || 0) + (c.A || 0)) / n, dead: ((c.WD || 0) + (c.NS || 0) + (c.RG || 0)) / n }; };
-    return { small: mix({ seed: 3, stars: 1e4 }), big: mix({ seed: 3, stars: 1e12 }), young: mix({ seed: 3, age: 'young', type: 'irregular' }), ancient: mix({ seed: 3, age: 'ancient' }), ell: mix({ seed: 3, type: 'elliptical' }), sp: mix({ seed: 3 }) };
-  })()`);
-  assert.ok(r.big.R > r.small.R * 100, 'a trillion-star galaxy should be far wider than a 10 thousand star one');
-  assert.ok(r.ell.z > r.sp.z * 3, `ellipticals are 3D swarms, spirals thin discs (median |z| / median planar radius) (${r.ell.z.toFixed(3)} vs ${r.sp.z.toFixed(3)})`);
-  assert.ok(r.young.feh < r.ancient.feh - 0.3, `young galaxies are metal-poor (${r.young.feh.toFixed(2)} vs ${r.ancient.feh.toFixed(2)})`);
-  assert.ok(r.young.hot > r.ancient.hot * 3, 'young galaxies have more hot blue and white stars');
-  assert.ok(r.ancient.dead > r.young.dead, 'ancient galaxies have more giants, white dwarfs and neutron stars');
-});
-
-test('politics: system governments outnumber empires; rogue and empty gates are rare', () => {
-  const g = load();
-  const r = g.run(`(() => {
-    const out = {};
-    for (const age of ['young', 'ancient']) {
-      genUniverse({ seed: 21, age }); const q = RNG(5), k = { n: 0, inh: 0, emp: 0, gov: 0, multi: 0, rogue: 0, rogueDeg: 0, empty: 0, ally: 0, claimedEmpty: 0 };
-      for (const p of sampleGalaxy(U.gal, 50, q)) { const a = nearestNode(p.x, p.y, p.z, 3); if (!a) continue; for (const id of region(a.id, 3, 40)) {
-        const s = stub(id), P = politics(s); k.n++;
-        if (s.rogue) { k.rogue++; if (links(id).length <= 2) k.rogueDeg++; }
-        if (INHABITED.includes(P.status)) { k.inh++; if (ORG(P.owner).kind === 'empire') k.emp++; else k.gov++; if (P.govs.length > 1) k.multi++; if (P.ally) k.ally++; }
-        else if (P.status === 'claimed' || P.status === 'abandoned') k.claimedEmpty++;
-        if (['wild', 'primitive'].includes(P.status)) k.empty++;
-      } }
-      out[age] = k;
-    }
-    return out;
-  })()`);
-  for (const [age, k] of Object.entries(r)) {
-    assert.ok(k.gov > k.emp * 2, `${age}: system governments should be more common than empire worlds (${k.gov} vs ${k.emp})`);
-    assert.ok(k.emp > 0 && k.ally > 0, `${age}: empires and alliances should still exist`);
-    assert.ok(k.rogue / k.n < 0.05, `${age}: gated rogue planets should be rare (${k.rogue}/${k.n})`);
-    assert.ok(k.empty / k.n < 0.25, `${age}: unpopulated or primitive gate systems should be uncommon (${k.empty}/${k.n})`);
-    assert.ok(k.claimedEmpty > 0, `${age}: some claimed systems should be uninhabited or abandoned`);
-  }
-  assert.ok(r.young.multi / r.young.inh > r.ancient.multi / r.ancient.inh * 1.5, 'several governments per system should be commoner among young civilisations');
-});
-
-test('peoples: native, migrant and conquering species; some worlds share dominance', () => {
-  const g = load();
-  const r = g.run(`(() => { genUniverse({ seed: 31 }); const o = {}; let multi = 0, codom = 0, n = 0;
-    for (const s of nearSystems(8, 300, U.start)) { if (!s.peoples.length) continue; n++; if (s.peoples.length > 1) multi++; for (const p of s.peoples) o[p.origin] = (o[p.origin] || 0) + 1;
-      for (const l of s.locs) if (l.pops && l.pops.length > 1 && l.pops[1].share >= 0.35) codom++; }
-    return { o, multi, codom, n, species: Object.keys(SP).filter(k => SP[k].gen).length }; })()`);
-  assert.ok(r.multi > r.n * 0.3, 'many systems should hold more than one species');
-  for (const k of ['natives', 'migrants', 'settlers']) assert.ok(r.o[k] > 0, 'no peoples of origin ' + k);
-  assert.ok((r.o.conquerors || 0) + (r.o.subjugated || 0) + (r.o.citizens || 0) > 0, 'no annexed or conquered natives anywhere');
-  assert.ok(r.codom > 0, 'no worlds with two dominant species');
-  assert.ok(r.species >= 18, 'the generator should add species of its own');
-});
-
-test('gate links decay without upkeep; crumbling upkeep is worse', () => {
-  const g = load();
-  const r = g.run(`(() => { const avg = up => { genUniverse({ seed: 41, upkeep: up }); let t = 0, n = 0, kept = null, lost = null;
-      for (const id of region(U.start, 6, 300)) for (const l of links(id)) { const L = linkInfo(l.key); t += linkCond(l.key, 0); n++; if (L.m >= 0.9 && !kept) kept = l.key; if (L.m < 0.3 && !lost) lost = l.key; }
-      return { avg: t / n, kept: kept && [linkCond(kept, 0), linkCond(kept, 300)], lost: lost && [linkCond(lost, 0), linkCond(lost, 300)] }; };
-    return { kept: avg('kept'), crumbling: avg('crumbling') }; })()`);
-  assert.ok(r.kept.avg > r.crumbling.avg + 0.05, `well-kept galaxy ${r.kept.avg.toFixed(2)} vs crumbling ${r.crumbling.avg.toFixed(2)}`);
-  assert.equal(r.kept.kept[0], r.kept.kept[1], 'a maintained link should not decay');
-  assert.ok(r.crumbling.lost[1] < r.crumbling.lost[0], 'an unmaintained link should decay');
 });

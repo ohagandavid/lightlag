@@ -1,0 +1,72 @@
+'use strict';
+// An inspector's tour: open every screen, read what it says.
+const { Given, When, Then } = require('@cucumber/cucumber');
+const assert = require('node:assert/strict');
+
+// Problems found on the way are collected and judged at the end of the tour.
+const note = (world, found) => { world.problems = (world.problems || []).concat(found); };
+Then('every screen read cleanly', function () {
+  assert.deepEqual((this.problems || []).slice(0, 15), []);
+});
+
+When('{captain} docks/dock at every port within five jumps and opens/open every desk', { timeout: 5 * 60 * 1000 }, async function (c) {
+  const r = await this.play(() => {
+    const out = [], ports = nearSystems(5, 70).flatMap(s => s.locs.filter(l => l.settle && l.dock));
+    for (const l of ports) {
+      const name = `${locName(l)} (${SYS(l.sys).name})`;
+      STORY.visit(l.sys); G.rep[l.owner] = 10; F.ents = [];
+      try { STORY.dockAt(l); } catch (e) { out.push(`${name}: ${e.message}`); continue; }
+      if (!UI.loc || UI.loc.id !== l.id) { out.push(`${name}: E docked at ${UI.loc ? locName(UI.loc) : 'nothing'} instead`); continue; }
+      for (const t of STORY.tabs()) { STORY.click('tab', t); for (const s of STORY.slips()) out.push(`${name}, ${t}: ${s}`); }
+    }
+    STORY.undock();
+    return { ports: ports.length, problems: out };
+  });
+  assert.ok(r.ports > 5, `only ${r.ports} ports within five jumps`);
+  note(this, r.problems);
+});
+
+Given('{captain} has/have met everyone within six jumps and learnt their etiquette', function (c) {
+  return this.play(() => {
+    for (const s of nearSystems(6, 200)) { for (const p of s.peoples) G.codex[p.sp] = 1; for (const o of s.govs.concat(s.orgs)) G.codex[o] = 1; }
+    for (const sp of EMPIRES) G.codex[sp] = 1;
+    for (const k in G.codex) G.etiqKnown[k] = 1;
+  });
+});
+When('{captain} opens/open every page of the captain\'s console', async function (c) {
+  note(this, await this.play(() => {
+    const out = [];
+    STORY.press('KeyI'); if (UI.open !== 'ship') throw new Error('I did not open the console');
+    for (const page of [...document.querySelectorAll('#panel [data-a="stab"]')].map(b => b.dataset.v)) {
+      STORY.click('stab', page); for (const s of STORY.slips()) out.push(`console, ${page}: ${s}`);
+    }
+    STORY.press('Escape');
+    return out;
+  }));
+});
+When('{captain} opens/open the menu, then the help', async function (c) {
+  note(this, await this.play(() => {
+    const out = [], read = what => { for (const s of STORY.slips()) out.push(`${what}: ${s}`); };
+    STORY.press('Escape'); if (UI.open !== 'menu') throw new Error('Escape did not open the menu');
+    read('menu'); STORY.click('help'); read('help'); STORY.click('closeany');
+    return out;
+  }));
+});
+When('{captain} looks/look at every system within seven jumps on the map, then at the whole galaxy', async function (c) {
+  note(this, await this.play(() => {
+    const out = [];
+    STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('M did not open the map');
+    for (const s of nearSystems(7, 200)) { MAP.sel = s.id; UI.mapSide(); STORY.frames(1); for (const x of STORY.slips()) out.push(`map, ${s.name}: ${x}`); }
+    STORY.press('Tab'); STORY.frames(2); for (const x of STORY.slips()) out.push(`galaxy map: ${x}`);
+    STORY.press('Tab'); STORY.press('KeyM');
+    return out;
+  }));
+});
+When('{captain} starts/start a new game from the menu and designs/design a(n) {shape} of {stars} stars from the seed {string}', async function (c, shape, stars, seed) {
+  note(this, await this.play(o => {
+    const out = [];
+    STORY.press('Escape'); STORY.click('newgame'); for (const s of STORY.slips()) out.push(`title screen: ${s}`);
+    STORY.designGalaxy(o, false); for (const s of STORY.slips()) out.push(`world generation: ${s}`);
+    return out;
+  }, { ...shape, stars, seed }));
+});

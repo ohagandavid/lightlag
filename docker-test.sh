@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
-# Run ./run-tests.sh inside the Lightlag dev container (.devcontainer/Dockerfile).
-# Takes the same options:  ./docker-test.sh --quick | --soak | --shots | --only market,map
+# Run ./run-tests.sh inside the Lightlag test container (.devcontainer/Dockerfile: Debian's own
+# Node, the npm packages pinned in package-lock.json, and Playwright's Firefox).
+# Takes the same options:  ./docker-test.sh --quick | --soak | --shots | --only market,map | --story <text>
+# Or runs any other command in the container:  ./docker-test.sh node docs/make-design-doc.js
 # Each git worktree mounts only itself, so several worktrees can test at once.
 # Results land in this worktree's tests/out/, owned by you.
 set -eu
 cd "$(dirname "$0")"
-IMAGE=lightlag-test:$(sha1sum .devcontainer/Dockerfile | cut -c1-12)
+IMAGE=lightlag-test:$(cat .devcontainer/Dockerfile package.json package-lock.json | sha1sum | cut -c1-12)
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  echo "Building $IMAGE (first run only)..." >&2
-  docker build -q -t "$IMAGE" -t lightlag-test:latest .devcontainer >&2
+  echo "Building $IMAGE (first run only, a few minutes)..." >&2
+  docker build -q -t "$IMAGE" -t lightlag-test:latest -f .devcontainer/Dockerfile . >&2
 fi
 TTY=; [ -t 1 ] && TTY=-t
+# a node_modules folder from a local npm install must not shadow the image's packages
+MASK=; [ -d node_modules ] && MASK="--mount type=tmpfs,destination=/work/node_modules"
+CMD=(./run-tests.sh "$@"); [ $# -gt 0 ] && [[ $1 != -* ]] && CMD=("$@")
 set -o pipefail
-docker run --rm --init $TTY --shm-size=1g --network=none \
-  --user "$(id -u):$(id -g)" -e TEST_SEED -e SOAK_SEEDS -e SOAK_JUMPS \
-  -v "$PWD:/work" -w /work "$IMAGE" ./run-tests.sh "$@" \
+docker run --rm --init $TTY --shm-size=1g --network=none $MASK \
+  --user "$(id -u):$(id -g)" -e TEST_SEED -e SOAK_JUMPS \
+  -v "$PWD:/work" -w /work "$IMAGE" "${CMD[@]}" \
   | sed -u "s#file:///work/#file://$PWD/#"

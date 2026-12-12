@@ -22,8 +22,27 @@ const ST = g.run(`(() => { const out = []; for (let s = 1; s <= 24; s++) { genUn
     derel: locs.filter(l => l.type === 'derelict').length / ss.length, anom: locs.filter(l => l.type === 'anomaly').length / ss.length, species: Object.keys(SP).filter(k => SP[k].gen).length }); }
   genUniverse(1); return out; })()`);
 const avg = k => (ST.reduce((a, s) => a + s[k], 0) / ST.length);
-const testCount = fs.readdirSync(path.join(ROOT, 'tests/unit')).map(f => (fs.readFileSync(path.join(ROOT, 'tests/unit', f), 'utf8').match(/\btest\(/g) || []).length).reduce((a, b) => a + b, 0);
-const scenCount = (fs.readFileSync(path.join(ROOT, 'run-tests.sh'), 'utf8').match(/SCEN="([^"]*)"/)[1].split(/\s+/)).length;
+// unit tests: the count from the last run's log, else the test() calls in the source (a loop counts once)
+const unitLog = path.join(ROOT, 'tests/out/unit.log'), ran = fs.existsSync(unitLog) && fs.readFileSync(unitLog, 'utf8').match(/^ℹ tests (\d+)$/m);
+const testCount = ran ? +ran[1] : fs.readdirSync(path.join(ROOT, 'tests/unit')).map(f => (fs.readFileSync(path.join(ROOT, 'tests/unit', f), 'utf8').match(/\btest\(/g) || []).length).reduce((a, b) => a + b, 0);
+// the stories: every scenario a normal run plays (outline rows count one each; @long rows only run with --soak)
+const STORIES = path.join(ROOT, 'tests/stories'), features = fs.readdirSync(STORIES).filter(f => f.endsWith('.feature'));
+function scenarios(file) {
+  let n = 0, tags = '', rows = -1;
+  for (const line of fs.readFileSync(path.join(STORIES, file), 'utf8').split('\n')) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    if (t.startsWith('@')) { tags = t; continue; }
+    if (t.startsWith('|')) { if (rows >= 0 && rows++ > 0) n++; continue; }
+    rows = -1;
+    if (/^Scenario:/.test(t)) n++;
+    if (/^Examples:/.test(t) && !tags.includes('@long')) rows = 0;
+    tags = '';
+  }
+  return n;
+}
+const storyCount = features.filter(f => f !== 'screens.feature').reduce((a, f) => a + scenarios(f), 0);
+const scenCount = scenarios('screens.feature');
 const loc = fs.readdirSync(path.join(ROOT, 'js')).map(f => [f, fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n').length]);
 
 // ---------------- tiny ODF writer ----------------
@@ -47,9 +66,10 @@ function T(head, rows, widths, caption) {
 }
 function IMG(file, widthCm, caption) {
   const f = path.join(ROOT, 'tests/out', file);
-  if (!fs.existsSync(f)) { Note(`(Screenshot ${file} missing: run ./run-tests.sh --shots first.)`); return; }
-  try { require('child_process').execFileSync('python3', [path.join(ROOT, 'tests/visual/check_png.py'), f], { stdio: 'pipe' }); }
-  catch (e) { console.error(`refusing ${file}: ${String(e.stdout).trim()} (run ./run-tests.sh --shots)`); process.exit(1); }
+  const verdict = f.replace(/\.png$/, '.json'); // written beside each picture by the screen stories
+  if (!fs.existsSync(f) || !fs.existsSync(verdict)) { Note(`(Screenshot ${file} missing: run ./docker-test.sh --shots first.)`); return; }
+  const v = JSON.parse(fs.readFileSync(verdict, 'utf8'));
+  if (!v.ok) { console.error(`refusing ${file}: ${v.problems.join('; ') || 'its screen story failed'} (run ./docker-test.sh --shots)`); process.exit(1); }
   const buf = fs.readFileSync(f), w = buf.readUInt32BE(16), h = buf.readUInt32BE(20), hc = widthCm * h / w;
   body.push(`<text:p text:style-name="Figure"><draw:frame draw:style-name="fr1" draw:name="Figure${++fig}" text:anchor-type="as-char" svg:width="${widthCm}cm" svg:height="${hc.toFixed(2)}cm" draw:z-index="0"><draw:image><office:binary-data>${buf.toString('base64')}</office:binary-data></draw:image></draw:frame></text:p>`);
   body.push(`<text:p text:style-name="Caption">Figure ${fig}. ${inline(caption)}</text:p>`);
@@ -296,15 +316,16 @@ L([
 ]);
 
 H(1, '15. Testing');
-P(`The game has an automated test system that runs on Debian with tools already installed (Node, Firefox, Python 3) and no packages. One command, \`./run-tests.sh\`, runs everything and exits with a failure code if anything breaks; \`--quick\` skips screenshots and \`--soak\` adds long randomized sessions.`);
+P(`The tests are built from standard libraries, each doing one job: Cucumber runs stories written in Gherkin, jsdom gives the game a real DOM inside Node, Playwright drives headless Firefox for the screenshots, and Node's own test runner checks low-level invariants. \`./docker-test.sh\` runs everything in a container that has exactly those tools, and exits with a failure code if anything breaks; \`--quick\` skips the photographs, and \`--soak\` adds the long haul.`);
+P(`The high-level tests read like plot summaries: "Tomas has cast off from the capital. When a famine breaks out in his home system, the home system knows of it at once, but the system with the longest lightlag within six jumps has not heard." Each line of a story plays the real game the way a person would, pressing keys, clicking buttons and running real frames of the main loop, and a gate crossing takes its days in a story just as it does in play.`);
 T(['Layer', 'What it does', 'Size'], [
   ['Syntax', 'Every script parses; every script index.html loads exists', 'All JS files'],
-  ['Logic', 'Loads the real game files into a Node VM with a stub browser and drives them directly. Covers generation invariants across seeds, pricing, lightlag delays, wars and peace, contracts, bounties, each species\' etiquette, hailing, reputation, death, crew upkeep, landing tolerance, derelicts, save/load and routing', `${testCount} tests`],
-  ['UI sweep', 'Renders every tab at every dockable location in two galaxies, plus every console, map and menu view, and fails on visible "undefined", "NaN" or "[object Object]"', 'Hundreds of screens'],
-  ['Soak', 'Random flying, fighting, docking and jumping across 25 systems per seed, checking for exceptions, NaN state and runaway entity counts', '3 seeds (10 with --soak)'],
-  ['Screenshots', 'Headless Firefox with a throwaway profile drives the real page into named scenarios. A green marker means the scenario finished; any error paints a red banner. A stdlib-only PNG decoder checks for the marker, the banner and blank images, and the run writes a contact sheet', `${scenCount} scenarios, including phone width`],
-], [2.6, 11, 3.4], 'Test layers.');
-P('The suite was checked against deliberately planted bugs: breaking the lightlag rule failed three logic tests, and making the market screen throw failed the UI sweep and its screenshot. Building it also caught a real defect: the player\'s faction tag was overwriting their list of installed facilities.');
+  ['Unit tests (node:test)', 'Generation invariants across seven kinds of galaxy, market pricing for every good, and the test harness itself', `${testCount} tests`],
+  ['Stories (Cucumber, jsdom)', 'Lightlag and the news, gates, markets, outfitting, contracts, crew upkeep, other minds, insurance, landings and derelicts, saved careers, world generation, the shape of whole galaxies, and an inspector who opens every screen at every port within five jumps in two galaxies, failing on visible "undefined", "NaN" or "[object Object]"', `${storyCount} scenarios in ${features.length - 1} features`],
+  ['The long haul', 'A restless captain flies at random through 25 systems in each of three galaxies, thrusting, firing, hailing, scanning, docking, dying and jumping, checking for exceptions, NaN state and runaway entity counts', '3 galaxies (10 with --soak, 60 systems each)'],
+  ['Screens (Cucumber, Playwright)', 'Short stories played in headless Firefox and photographed. A picture passes when its story finished without an error, the screen shows no "undefined" or "NaN" and the picture is not blank; the run writes a contact sheet', `${scenCount} screens, including phone width`],
+], [3.4, 10.2, 3.4], 'Test layers.');
+P('The suite was checked against deliberately planted bugs: breaking the lightlag rule failed five of the news stories, and making the market screen throw failed eleven stories, among them the inspector\'s tour, the market screenshots and every long haul. Writing the stories also turned up real defects: a new career knows its starting news on day 0 and, because the day is stored as the time it heard, treats that news as never heard (it is missing from the news console and arrives a second time on day 1); a new captain in some galaxies starts docked at a habitat their crew cannot enter; and most stations that circle a moon swing inside the moon\'s planet for part of each orbit. An earlier version of the suite caught the player\'s faction tag overwriting their list of installed facilities.');
 
 H(1, '16. Known gaps and next steps');
 T(['Area', 'Current state', 'Possible next step'], [
@@ -399,4 +420,4 @@ console.log(`wrote ${out}: ${tab} tables, ${fig} figures, ${(xml.length / 1024).
 try {
   require('child_process').execFileSync('soffice', ['--headless', '--convert-to', 'odt', out, '--outdir', __dirname], { stdio: 'pipe', timeout: 120000 });
   fs.unlinkSync(out); console.log('converted to ' + out.replace(/\.fodt$/, '.odt'));
-} catch (e) { console.log('soffice not available: open the .fodt directly in LibreOffice/OpenOffice'); }
+} catch (e) { console.log(`soffice not available: open the .fodt in LibreOffice, or convert it with\n  soffice --headless --convert-to odt --outdir docs docs/${path.basename(out)}`); }

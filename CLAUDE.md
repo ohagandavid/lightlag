@@ -16,17 +16,21 @@ this workflow so they never collide.
 ## 2. Test in Docker, not on the host
 
 - Run tests only with `./docker-test.sh` (same options as `run-tests.sh`:
-  `--quick`, `--soak`, `--shots`, `--only market,map`). It builds the image from
-  `.devcontainer/Dockerfile` on first use and mounts only the current worktree, with
-  no network, so parallel worktrees can test at once.
-- `--quick` after each change; the full run (about 1 min) before every commit you
-  hand back. Exit code 0 = all passed. Open PNGs in `tests/out/` only when a check
-  fails or a visual judgment is needed.
-- New feature → add a logic test or screenshot scenario (see `tests/README.md`).
-- If a tool is missing from the container, add it to `.devcontainer/Dockerfile`
-  (the image tag follows the file's hash, so it rebuilds automatically).
-- Exception: `node docs/make-design-doc.js` needs LibreOffice (`soffice`), so run it on
-  the host, after `./docker-test.sh --shots`.
+  `--quick`, `--soak`, `--shots`, `--only market,map`, `--story <regex>`). It builds the
+  image from `.devcontainer/Dockerfile` on first use and mounts only the current
+  worktree, with no network, so parallel worktrees can test at once.
+- `--quick` after each change (`--story <regex>` while working on one story); the full
+  run (about 1.5 min) before every commit you hand back. Exit code 0 = all passed. Open
+  PNGs in `tests/out/` only when a check fails or a visual judgment is needed.
+- New feature → add a story in `tests/stories/*.feature`, or a screen in
+  `tests/stories/screens.feature` (see `tests/README.md`).
+- If a tool is missing from the container, add it to `.devcontainer/Dockerfile`, and an
+  npm package to `package.json` with `package-lock.json` (the image tag follows those
+  files' hash, so it rebuilds automatically).
+- The design document: `./docker-test.sh node docs/make-design-doc.js` builds
+  `docs/Lightlag-design.fodt` in the container from the last full run's screenshots and
+  counts; then convert it on the host, where LibreOffice is:
+  `soffice --headless --convert-to odt --outdir docs docs/Lightlag-design.fodt`.
 
 ## 3. Commit on the branch; ask before anything leaves the machine
 
