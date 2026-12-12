@@ -49,6 +49,56 @@ When('{captain} tilts/tilt the map with the down arrow', function (c) {
   });
 });
 
+// A full turn with the right arrow, once in the gate network view and once out at the whole
+// galaxy. Between presses the step watches one frame of the map: where the core's crosshair
+// was drawn, and whether the core lay in front of the captain's own system (nearer the viewer)
+// or behind it.
+When('{captain} opens/open the map and turns/turn it right round, close in and then far out', async function (c) {
+  this.coreTurns = await this.play(() => {
+    STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('the map did not open');
+    if (MAP.u !== 1) throw new Error(`the map opened ${MAP.u} of the way in, not close in on the gate network`);
+    const draw = mapCross; let marks = [];
+    mapCross = (x, y, col) => { marks.push({ x, y }); return draw(x, y, col); };
+    try {
+      const turns = [];
+      for (const view of ['close in', 'far out']) {
+        if (view === 'far out') {
+          STORY.press('Tab'); STORY.framesUntil(() => MAP.goal == null, 'the map to stop gliding', 300);
+          if (MAP.u !== 0) throw new Error(`Tab glided the map to ${MAP.u} of the way in, not out to the whole galaxy`);
+        }
+        const o = stub(G.sys), start = MAP.yaw, steps = [], W = VW - (VW > 900 ? 360 : 0);
+        while (MAP.yaw < start + TAU) {
+          for (let i = 0; i < 6; i++) STORY.press('ArrowRight');
+          marks = []; STORY.frames(1);
+          steps.push({
+            yaw: MAP.yaw - start, front: proj3(-o.x, -o.y, -o.z, 1, 0, 0).d > 0,
+            marks: marks.length, onMap: marks.every(m => m.x > 0 && m.x < W && m.y > 0 && m.y < VH)
+          });
+        }
+        turns.push({ view, steps });
+      }
+      return turns;
+    } finally { mapCross = draw; }
+  });
+});
+
+Then('the galactic core keeps its orange crosshair all the way round, close in and far out', function () {
+  for (const { view, steps } of this.coreTurns) {
+    assert.ok(steps.length >= 12, `${view}: a full turn took only ${steps.length} looks at the map`);
+    for (const s of steps) {
+      const where = `${view}, turned ${s.yaw.toFixed(2)} radians with the core ${s.front ? 'in front' : 'behind'}`;
+      assert.ok(s.marks > 0, `${where}: no crosshair marked the core`);
+      assert.ok(s.onMap, `${where}: the crosshair was drawn off the map`);
+    }
+  }
+});
+Then('on each turn the core passes both in front of her/his/their own system and behind it', function () {
+  for (const { view, steps } of this.coreTurns) {
+    const front = steps.filter(s => s.front).length;
+    assert.ok(front > 0 && front < steps.length, `${view}: the core lay in front for ${front} of ${steps.length} looks`);
+  }
+});
+
 Then('the galaxy holds over a thousand gated systems for every one {captain} has visited', async function (c) {
   const r = await this.play(() => ({ total: gatedTotal(), seen: Object.keys(G.visited).length }));
   assert.ok(Number.isFinite(r.total) && r.total > 1000 * r.seen, `about ${Math.round(r.total)} gated systems, and ${r.seen} visited`);
