@@ -274,5 +274,5 @@ function lag(a, b) {
 function newsLag(a, b) {
   if (a === b) return 0;
   const m = lagFrom(a, true); if (m.has(b)) return m.get(b);
-  return Math.max(LAG_MAX + 1, Math.round(dist3(stub(a), stub(b)) * 2.1 + 6));
+  return Math.max(LAG_MAX + 1, Math.round(lag(a, b) + 1.5 * hops(a, b))); // beyond the search: travel plus typical waits
 }

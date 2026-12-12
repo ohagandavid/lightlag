@@ -21,7 +21,7 @@ No npm packages.
 
 - **Syntax**: every script parses; every script `index.html` loads exists.
 - **Logic** (`tests/unit/`, Node's built-in test runner): the real game files run in a
-  VM with a stub DOM (`tests/harness.js`). Covers galaxy generation for several seeds,
+  VM with a stub DOM (`tests/harness.js`). Covers galaxy generation for several galaxy settings,
   markets, lightlag news delays, wars and peace, contracts, bounties, etiquette for each
   species, hailing, reputation, death and respawn, crew upkeep, landing tolerance,
   derelicts, save/load/export, routing, and a render of every screen at every dockable

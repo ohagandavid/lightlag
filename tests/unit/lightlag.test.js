@@ -94,3 +94,9 @@ test('news only happens in reach, and war is declared between neighbouring gover
     return { far, wars, bad }; })()`);
   assert.equal(r.far, 0); assert.equal(r.bad, 0); assert.ok(r.wars > 0, 'no wars in 300 events');
 });
+
+test('news is slower than the ship even beyond the exact search range', () => {
+  const g = game();
+  const r = g.run(`(() => { let bad = 0, n = 0; for (const s of nearSystems(10, 400)) { n++; if (s.id !== G.sys && newsLag(G.sys, s.id) <= lag(G.sys, s.id)) bad++; } return { bad, n }; })()`);
+  assert.ok(r.n > 50); assert.equal(r.bad, 0);
+});
