@@ -40,6 +40,7 @@ Feature: Cheat codes
     And her log does not mention cheating
 
   Scenario: Changing what a faction thinks of her
+    Given she has plenty of food
     When she enters the cheat code "standing kesh -100"
     Then the Kesh think she is hostile
     And a Kesh station refuses to let her dock

@@ -197,6 +197,7 @@ Feature: Screens
   @alien
   Scenario: Supper in a Kesh brood-market
     Given Kit Ashby, a new captain in galaxy 424242
+    And she has plenty of food
     And she flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
     When she docks at a Kesh settlement in the Kesh capital
     And she opens the cantina tab
@@ -250,6 +251,7 @@ Feature: Screens
   @primitive
   Scenario: Landing among a people who have not yet left their world
     Given Kit Ashby, a new captain in galaxy 424242
+    And she has plenty of food
     And she flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
     And she has cast off from the capital
     When she travels to the nearest world with a primitive people and lands
@@ -290,6 +292,7 @@ Feature: Screens
   @derelict
   Scenario: Boarding a derelict
     Given Kit Ashby, a new captain in galaxy 424242
+    And she has plenty of food
     And she has cast off from the capital
     And a derelict drifts within eight jumps
     When she flies there and boards

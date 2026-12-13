@@ -309,6 +309,39 @@ function playerDie(src) {
   msg('Hull breach. Escape pods away.', '#ff6a5a', true);
 }
 
+// ================= mutiny =================
+// A crew whose morale stays under MUTINY.low for MUTINY.days days running takes the ship, the
+// first moment the captain is out in open space. Morale back up to MUTINY.calm calms them.
+const MUTINY = { low: 10, calm: 25, days: 3 };
+function mutinyDaily(p) {
+  if (crewCount() === 0 || p.morale >= MUTINY.calm) { p.grumble = 0; return; }
+  if (p.morale >= MUTINY.low) return;
+  p.grumble = (p.grumble || 0) + 1;
+  if (F.quiet || p.grumble >= MUTINY.days) return;
+  if (p.grumble === 1) msg('The crew are muttering behind closed doors. Morale is at rock bottom.', '#ff9a7a', true);
+  else msg('The ringleaders have stopped hiding it. Feed the crew, pay them, or lose the ship.', '#ff6a5a', true);
+}
+// The mutineers are decent about it: the captain goes over the side in an escape pod, and they
+// fly off with the ship, its cargo and the whole crew, making for the farthest gate.
+function mutiny() {
+  const p = G.p, h = HULL[p.hull], s = SYS(G.sys);
+  F.dead = true; F.deadT = 0; F.mutiny = true; F.spool = null; F.auto = false;
+  const out = P.a + Math.PI / 2;
+  F.pod = { x: P.x, y: P.y, vx: P.vx + Math.cos(out) * 40, vy: P.vy + Math.sin(out) * 40, a: P.a };
+  const gates = s.locs.filter(l => l.type === 'gate'), far = gates.sort((a, b) => { const pa = locPos(a, G.day), pb = locPos(b, G.day); return hyp(pb.x - P.x, pb.y - P.y) - hyp(pa.x - P.x, pa.y - P.y); })[0];
+  const e = {
+    kind: 'npc', fac: 'free', org: 'mutineers', role: 'trader', h, name: `${h.name} (mutineers)`, size: h.size, mutineers: true,
+    x: P.x, y: P.y, vx: P.vx - Math.cos(out) * 60, vy: P.vy - Math.sin(out) * 60, a: P.a, maxArmor: h.armor, maxShield: h.shield,
+    acc: h.acc, turn: h.turn, vmax: h.vmax, cd: 1, think: 0, offT: 0, weapon: p.weapons[0] || 'pulse', cargo: null, dest: far || null
+  };
+  e.armor = P.armor; e.shield = P.shield;
+  if (!far) e.wp = { x: P.x + Math.cos(P.a) * 8000, y: P.y + Math.sin(P.a) * 8000 };
+  F.ents.push(e); if (F.target === e) F.target = null;
+  sfx('boom');
+  msg(`Mutiny! The crew have taken the bridge. You are sealed into an escape pod with a few days of rations and put over the side.`, '#ff6a5a', true);
+  logAdd({ d: G.day, text: `Lost the ${h.name} to mutiny in ${s.name}.`, kind: 'mutiny' });
+}
+
 // ================= pickups & effects =================
 function dropPick(x, y, g, q) { F.picks.push({ x, y, vx: R.range(-60, 60), vy: R.range(-60, 60), g, q, life: 90 }); }
 function burst(x, y, col, n, sp, life = 0.6) { for (let i = 0; i < n; i++) { const a = R.range(0, TAU), v = R.range(0.2, 1) * sp; F.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * R.range(0.5, 1.2), max: life, col, s: R.range(1, 3) }); } }
@@ -586,6 +619,7 @@ function updateFlight(dt) {
   if (Math.floor(G.day) !== prevDay) dailyTick();
   const st = P.st, sp0 = hyp(P.vx, P.vy);
   // ---- player control (none while the hyperdrive spools) ----
+  if (!F.dead && !F.spool && (G.p.grumble || 0) >= MUTINY.days && crewCount() > 0) mutiny();
   if (F.spool && !F.dead) spoolTick(dt);
   else if (!F.dead) {
     const K = INPUT.k;
@@ -661,6 +695,7 @@ function updateFlight(dt) {
     F.etiqT -= dt; if (F.etiqT <= 0) { F.etiqT = 0.2; etiquette(); }
   } else {
     F.deadT += dt;
+    if (F.pod) { F.pod.x += F.pod.vx * dt; F.pod.y += F.pod.vy * dt; F.pod.a += 0.6 * dt; P.x = F.pod.x; P.y = F.pod.y; P.vx = F.pod.vx; P.vy = F.pod.vy; }
     if (F.deadT > 2.2 && !UI.open) UI.death();
   }
   if (P.hitT) P.hitT -= dt;
@@ -769,6 +804,7 @@ function dailyTick() {
   const wages = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
   if (p.credits >= wages) p.credits -= wages; else { p.morale -= 8; if (G.mode === 'fly' && !F.quiet) msg('Wages unpaid. Grumbling on the lower decks.', '#ffcf7a'); }
   p.morale = clamp(p.morale, 0, 100);
+  mutinyDaily(p);
   if (hasFac('refinery') && (p.cargo.ore || 0) >= 2) { const n = Math.min(Math.floor(p.cargo.ore / 2), capOf() ? 30 : 6); p.cargo.ore -= n * 2; p.cargo.metal = (p.cargo.metal || 0) + n; if (!p.cargo.ore) delete p.cargo.ore; }
   capitalDaily(p);
   // job deadlines

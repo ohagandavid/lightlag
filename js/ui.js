@@ -278,7 +278,7 @@ TAB.yard = (l, st) => {
   if (l.sp === 'free' || ORG(l.owner).law === 'C') corps.push('halvorsen', 'wake');
   const list = HULLS.filter(h => corps.includes(h.corp) && h.id !== G.p.hull && !h.cap);
   const trade = tradeIn();
-  return `<p class="hint">Your ${HULL[G.p.hull].name} is worth ${fmt(trade)} cr in trade (hull plus fittings that don't transfer). Upgrade levels, weapons and facilities move to the new hull if they fit.</p>
+  return `${riderShop()}<p class="hint">Your ${HULL[G.p.hull].name} is worth ${fmt(trade)} cr in trade (hull plus fittings that don't transfer). Upgrade levels, weapons and facilities move to the new hull if they fit.</p>
   <div class="ships">${[...new Set(list)].map(h => `<article><canvas class="shipc" data-hull="${h.id}" width="120" height="80"></canvas><div><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name}: ${esc(CORPS[h.corp].blurb)}</p><p>${esc(h.desc)}</p>
     <ul class="stats"><li class="hcls">${HCLASS[hullClass(h)]} class</li><li>Hull ${h.armor}</li><li>Shields ${h.shield}</li><li>Cargo ${h.cargo}</li><li>Berths ${h.crew} (min ${h.minCrew})</li><li>Hardpoints ${h.ws}</li><li>Facility bays ${h.bays}</li><li>Thrust ${h.acc}</li>${engineStats(h)}<li>Top speed ${h.vmax}</li><li>Env rating ${h.env}</li></ul>
     <p class="n">${fmt(h.price)} cr · after trade-in ${fmt(Math.max(0, h.price - trade))} cr</p>${btn('buyship', h.id, 'Buy', G.p.credits < h.price - trade)}</div></article>`).join('') || '<p class="muted">No hulls on offer here.</p>'}</div>${capitalYard(l, trade)}`;
@@ -307,6 +307,14 @@ function capitalPanel(p, h) {
 ACT.setgate = i => { const e = setDownGate(+i, null); if (e) UI.toast(e); UI.close(); };
 ACT.buygate = k => { const e = buyGateKit(k, UI.loc); note(e || `${GATEKIT[k].name} loaded into your gate cradle, tied to ${SYS(UI.loc.sys).name}.`); if (!e) sfx('cash'); UI.render(); };
 ACT.buycraft = () => { const h = HULL[G.p.hull]; if (!h.hangar || (G.p.craft || 0) >= h.hangar[1]) return; if (spend(HULL[CRAFT[h.hangar[0]].hull].price)) G.p.craft = (G.p.craft || 0) + 1; UI.render(); };
+// Halvorsen Mutual's mutiny rider: the basic policy excludes mutiny; the rider covers one hull.
+const riderPrice = () => Math.round(HULL[G.p.hull].price * 0.05);
+const riderOn = () => G.p.rider === G.p.hull;
+function riderShop() {
+  const h = HULL[G.p.hull], pr = riderPrice();
+  return `<h3>Insurance</h3><ul class="shop"><li><b>Mutiny rider</b><small>Halvorsen Mutual's basic policy excludes mutiny. The rider covers your ${h.name} if its crew take it, for the usual deductible. It covers this hull only.</small>${riderOn() ? '<em>Covered</em>' : btn('rider', '', `${fmt(pr)} cr`, G.p.credits < pr)}</li></ul>`;
+}
+ACT.rider = () => { if (riderOn()) return; if (spend(riderPrice())) { G.p.rider = G.p.hull; note(`Halvorsen Mutual now covers your ${HULL[G.p.hull].name} against mutiny.`); G.log.unshift({ d: G.day, text: `Bought a mutiny rider for the ${HULL[G.p.hull].name}.` }); } UI.render(); };
 function tradeIn() { const p = G.p; return Math.round(HULL[p.hull].price * 0.6 + p.pods * 450 + p.quarters * 600); }
 ACT.buyship = id => {
   const h = HULL[id], p = G.p, cost = h.price - tradeIn();
@@ -439,17 +447,26 @@ UI.derelict = function (l) {
 // ================= death =================
 const deathCost = () => Math.round(HULL[G.p.hull].price * diff().deductible);
 UI.death = function () {
-  const l = locById(G.p.lastDock), cost = deathCost();
-  UI.show(`<div class="dock small" style="--sp:#ff6a5a"><header class="dh"><div><h2>Ship lost</h2><p>Day ${G.day.toFixed(1)}</p></div></header><section class="body">
-    <p class="lead">The escape pod's beacon is picked up by a passing hauler. You wake in the infirmary at ${esc(l.sname)}.</p>
-    <p>Halvorsen Mutual will replace your ${HULL[G.p.hull].name} for a ${fmt(cost)} cr deductible${G.p.credits < cost ? ', which you can\'t pay. They issue you a used Wren Skiff instead' : ''}. Your cargo and any freight or passenger contracts are gone.</p></section>
-    <footer>${btn('respawn', '', 'Accept the payout', false, 'big')}</footer></div>`, 'death');
+  const l = locById(G.p.lastDock), cost = deathCost(), h = HULL[G.p.hull], short = G.p.credits < cost;
+  const covered = !F.mutiny || riderOn(), skiff = !covered || short;
+  const lead = F.mutiny
+    ? `The mutineers were decent about it: a few days of rations, a working beacon, and a shove out of the airlock. Your ${h.name} is last seen making for the gate with your cargo and your crew. A passing hauler picks up the pod, and you wake in the infirmary at ${esc(l.sname)}.`
+    : `The escape pod's beacon is picked up by a passing hauler. You wake in the infirmary at ${esc(l.sname)}.`;
+  const terms = !covered
+    ? `Halvorsen Mutual's basic policy excludes mutiny ("barratry", in the small print), so there is no payout for the ${h.name}. Out of goodwill they lend you a used Wren Skiff. A mutiny rider, sold at any shipyard, would have covered it.`
+    : `${F.mutiny ? 'Your mutiny rider covers the loss. ' : ''}Halvorsen Mutual will replace your ${h.name} for a ${fmt(cost)} cr deductible${short ? ', which you can\'t pay. They issue you a used Wren Skiff instead' : ''}.`;
+  UI.show(`<div class="dock small" style="--sp:#ff6a5a"><header class="dh"><div><h2>${F.mutiny ? 'Ship taken by mutineers' : 'Ship lost'}</h2><p>Day ${G.day.toFixed(1)}</p></div></header><section class="body">
+    <p class="lead">${lead}</p>
+    <p>${terms} Your cargo and any freight or passenger contracts are gone.${F.mutiny ? ' So is your crew: you will need to hire a new one.' : ''}</p></section>
+    <footer>${btn('respawn', '', skiff && F.mutiny ? 'Take the skiff' : 'Accept the payout', false, 'big')}</footer></div>`, 'death');
 };
 ACT.respawn = () => {
   const l = locById(G.p.lastDock), p = G.p, cost = deathCost();
   p.cargo = {}; G.jobs = G.jobs.filter(j => j.type !== 'deliver' && j.type !== 'passenger');
-  if (p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); } }
-  p.armor = null; p.shield = null; p.morale = clamp(p.morale - 15, 0, 100); F.dead = false;
+  const mut = F.mutiny, covered = !mut || riderOn();
+  if (mut) { p.crew = []; p.hands = 0; p.grumble = 0; }
+  if (covered && p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); } }
+  p.armor = null; p.shield = null; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
   UI.close(); G.mode = 'fly';
   enterSystem(l.sys); const lp = locPos(l, G.day); P.x = lp.x + 150; P.y = lp.y; syncP();
   F.ents = F.ents.filter(e => !hostileTo(e, P) || hyp(e.x - P.x, e.y - P.y) > 2500); // the hauler drops you somewhere quiet
@@ -506,11 +523,11 @@ UI.ship = function (sub = 'ship') {
   if (sub === 'ship') body = `<div class="cols"><div><canvas class="shipc" data-hull="${p.hull}" width="160" height="110"></canvas><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name} · ${HCLASS[hullClass(h)]} class</p><p>${esc(h.desc)}</p>
     <h3>Weapons</h3><p>${p.weapons.map(w => WEAPONS[w].name).join(', ') || 'None'}</p><h3>Facilities</h3><p>${p.mods.map(f => FAC[f].name).join(', ') || 'None'}</p>${h.cap ? capitalPanel(p, h) : ''}</div>
     <dl><dt>Hull</dt><dd>${Math.round(P.armor)}/${Math.round(st.maxArmor)}</dd><dt>Shields</dt><dd>${Math.round(st.maxShield)} (+${st.shieldRegen.toFixed(1)}/s)</dd><dt>Power</dt><dd>${pw.out.toFixed(0)} out / ${pw.draw.toFixed(1)} draw (${Math.round(pw.eff * 100)}%)</dd>
-    <dt>Thrust / top speed</dt><dd>${Math.round(st.acc)} / ${Math.round(st.vmax)}</dd><dt>Strafe engines</dt><dd class="eng-side">${st.side ? `${pctOf(st.side)} of main drive` : h.strafe ? 'Not fitted' : 'No mount'}</dd><dt>Forward engine</dt><dd class="eng-retro">${st.retro ? `${pctOf(st.retro)} of main drive` : h.fwd ? 'Not fitted: S flips and burns' : 'No mount: S flips and burns'}</dd><dt>Radar / scan</dt><dd>${Math.round(st.radar)} / ${Math.round(st.scan)}</dd><dt>Cargo</dt><dd>${cargoUsed()}/${st.cargo}</dd><dt>Berths</dt><dd>${crewCount()} crew + ${paxCount()} passengers / ${st.berths}</dd>
+    <dt>Thrust / top speed</dt><dd>${Math.round(st.acc)} / ${Math.round(st.vmax)}</dd><dt>Strafe engines</dt><dd class="eng-side">${st.side ? `${pctOf(st.side)} of main drive` : h.strafe ? 'Not fitted' : 'No mount'}</dd><dt>Forward engine</dt><dd class="eng-retro">${st.retro ? `${pctOf(st.retro)} of main drive` : h.fwd ? 'Not fitted: S flips and burns' : 'No mount: S flips and burns'}</dd><dt>Insurance</dt><dd class="ins">${riderOn() ? 'Basic policy with mutiny rider' : 'Basic policy (excludes mutiny)'}</dd><dt>Radar / scan</dt><dd>${Math.round(st.radar)} / ${Math.round(st.scan)}</dd><dt>Cargo</dt><dd>${cargoUsed()}/${st.cargo}</dd><dt>Berths</dt><dd>${crewCount()} crew + ${paxCount()} passengers / ${st.berths}</dd>
     <dt>Environment tolerance</dt><dd>${st.env}</dd><dt>Translation</dt><dd>${Math.round(st.xlat * 100)}%</dd><dt>Exploration data</dt><dd>${fmt(p.data || 0)} cr</dd>
     <dt>Transit wards</dt><dd>${p.wards || 0}</dd><dt>Systems charted</dt><dd>${G.stats.systems} of ${fmtBig(U.cfg.stars)} stars</dd><dt>Kills · contracts · surveys</dt><dd>${G.stats.kills} · ${G.stats.jobs} · ${G.stats.surveys}</dd></dl></div>`;
   if (sub === 'cargo') { const ks = Object.keys(p.cargo); body = ks.length ? `<ul class="shop">${ks.map(g => `<li><b>${GOOD[g].name}</b> <span class="n">${p.cargo[g]}</span>${btn('jet', g, 'Jettison all')}</li>`).join('')}</ul>` : '<p class="muted">Hold empty.</p>'; body += `<p class="hint">Food staples, synth-protein and delicacies in the hold feed your crew: about one unit per four people a day.</p>`; }
-  if (sub === 'crew') body = `<p>Morale ${Math.round(p.morale)}. Low morale weakens everything; feed them, pay them, treat them at cantinas.</p><ul class="crew">${p.crew.map((c, i) => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc} · ${ROLES[c.role].wage} cr/day</small>${btn('dismiss', i, 'Dismiss')}</li>`).join('')}<li><b>${p.hands} deckhand${p.hands === 1 ? '' : 's'}</b><small>5 cr/day each. Minimum crew for this hull: ${h.minCrew}, counting you.</small>${btn('dismisshand', '', 'Dismiss one', !p.hands)}</li></ul>`;
+  if (sub === 'crew') body = `<p>Morale ${Math.round(p.morale)}. Low morale weakens everything; feed them, pay them, treat them at cantinas. A crew left at rock bottom for days will mutiny.${p.grumble ? ` <b class="bad">They are talking mutiny (${p.grumble} of ${MUTINY.days} days).</b>` : ''}</p><ul class="crew">${p.crew.map((c, i) => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc} · ${ROLES[c.role].wage} cr/day</small>${btn('dismiss', i, 'Dismiss')}</li>`).join('')}<li><b>${p.hands} deckhand${p.hands === 1 ? '' : 's'}</b><small>5 cr/day each. Minimum crew for this hull: ${h.minCrew}, counting you.</small>${btn('dismisshand', '', 'Dismiss one', !p.hands)}</li></ul>`;
   if (sub === 'jobs') body = activeJobs(true);
   if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id] != null).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived with ships, with you, or (from far off) by the slow hyperlight signal. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${esc(e.text)}<small>${SYS(e.sys).name} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
   if (sub === 'codex') {

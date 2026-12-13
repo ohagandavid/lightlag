@@ -14,6 +14,8 @@ When('{captain} docks/dock at every port within five jumps and opens/open every 
     const out = [], ports = nearSystems(5, 70).flatMap(s => s.locs.filter(l => l.settle && l.dock));
     for (const l of ports) {
       const name = `${locName(l)} (${SYS(l.sys).name})`;
+      // an inspector restocks the galley at every port, or the crew would mutiny on the way
+      G.p.cargo.food = Math.max(G.p.cargo.food || 0, 200); G.p.morale = Math.max(G.p.morale, 60);
       STORY.visit(l.sys); G.rep[l.owner] = 10; F.ents = [];
       try { STORY.dockAt(l); } catch (e) { out.push(`${name}: ${e.message}`); continue; }
       if (!UI.loc || UI.loc.id !== l.id) { out.push(`${name}: E docked at ${UI.loc ? locName(UI.loc) : 'nothing'} instead`); continue; }

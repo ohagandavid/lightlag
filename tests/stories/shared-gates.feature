@@ -19,6 +19,7 @@ Feature: Shared gates
 
   Scenario: Pressing J at any gate jumps straight through, with no choice to make
     Given Tomas Reyes began in a spiral galaxy of 100 thousand stars from seed 3
+    And he has plenty of food
     And he has cast off from a system in a multiple-star group
     And he is lined up at one of its gates, with no route plotted
     When he presses J and the crossing ends
@@ -32,6 +33,7 @@ Feature: Shared gates
 
   Scenario: Crawling from one star to the next below lightspeed
     Given Tomas Reyes began in a spiral galaxy of 100 thousand stars from seed 3
+    And he has plenty of food
     And he is in a system in a multiple-star group
     When he plots a route to a neighbouring star of the group
     Then the route crosses no gate
