@@ -131,20 +131,6 @@ Then('{captain} arrives/arrive with the ward burned out and her/his/their hull b
 });
 
 // ---------- great gates and wards ----------
-Given('{captain} is/are lined up at a gate that serves several systems, with no route plotted', async function (c) {
-  const found = await this.play(() => {
-    for (const s of nearSystems(10, 500)) {
-      const g = s.locs.find(l => l.type === 'gate' && l.links.length > 1);
-      if (g) { STORY.visit(s.id); G.route = []; STORY.parkBeside(g); return g.name; }
-    }
-    return null;
-  });
-  assert.ok(found, 'no gate within ten jumps serves several systems');
-});
-Then('the gate asks him/her/them to pick a destination', async function () {
-  const r = await this.play(() => ({ open: UI.open, choices: document.querySelectorAll('#panel [data-a="gatejump"]').length }));
-  assert.equal(r.open, 'gate'); assert.ok(r.choices > 1, `${r.choices} choices`);
-});
 Given('{captain} is/are docked at a friendly high-tech station with {amount} credits', async function (c, n) {
   const found = await this.play(n => {
     let l = null;

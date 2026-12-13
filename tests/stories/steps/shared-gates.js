@@ -1,107 +1,124 @@
 'use strict';
-// Shared gates: every gate pairs with exactly one far gate; crowded neighbours share gates.
+// Shared gates: every gate pairs with exactly one far gate; crowded stars are bound into
+// multiple-star groups that share one big map, with life crowding toward the gates.
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
 
-// Runs inside the page: the gate at the far end of gate g (standing in system sid).
-const FAR = `(sid, g) => { const fs = SYS(g.far); return fs.locs.find(l => l.type === 'gate' && l.pair === g.pair) || null; }`;
-
 When('the navigator surveys every gate within six jumps of the capital', async function () {
-  this.survey = await this.play(FAR => {
-    const far = eval(FAR), out = { n: 0, bad: [] }, bad = m => out.bad.length < 10 && out.bad.push(m);
+  this.survey = await this.play(() => {
+    const out = { n: 0, bad: [] }, bad = m => out.bad.length < 10 && out.bad.push(m);
     for (const s of nearSystems(6, 300)) for (const g of s.locs.filter(l => l.type === 'gate')) {
       out.n++;
-      const across = g.links.filter(t => !g.serves.includes(t)), farHubs = new Set(across.map(t => g.built || stub(s.id).deep || stub(t).deep ? t : hubOf(stub(t))));
-      if (farHubs.size !== 1 || !farHubs.has(g.far)) bad(`${g.name} in ${s.name} reaches ${farHubs.size} far gates`);
-      const f = far(s.id, g);
-      if (!f) { bad(`${g.name} in ${s.name}: no far gate`); continue; }
-      if (!f.serves.includes(g.far) && f.sys !== g.far) bad(`${g.name}: far gate not at the far end`);
-      if (!g.serves.includes(f.far) && f.far !== s.id) bad(`${g.name} in ${s.name}: far gate ${f.name} does not lead back`);
-      if (f.cls !== g.cls) bad(`${g.name} is ${GATECLS[g.cls].sz} but ${f.name} is ${GATECLS[f.cls].sz}`);
+      if (g.links.length !== 1 || g.far !== g.links[0]) bad(`${g.name} in ${s.name} leads to ${g.links.length} places`);
+      const fs = SYS(g.far), f = fs.locs.filter(l => l.type === 'gate' && l.pair === g.pair);
+      if (f.length !== 1) { bad(`${g.name} in ${s.name}: ${f.length} far gates`); continue; }
+      if (f[0].far !== s.id || f[0].links.join() !== s.id) bad(`${g.name} in ${s.name}: far gate ${f[0].name} does not lead back`);
+      if (f[0].cls !== g.cls) bad(`${g.name} is ${GATECLS[g.cls].sz} but ${f[0].name} is ${GATECLS[f[0].cls].sz}`);
     }
     return out;
-  }, FAR);
+  });
 });
 Then('every gate leads to exactly one far gate', function () {
   assert.ok(this.survey.n > 50, `only ${this.survey.n} gates`);
-  assert.deepEqual(this.survey.bad.filter(m => !/lead back|sz|is (small|medium|large)/.test(m)), []);
+  assert.deepEqual(this.survey.bad.filter(m => !/lead back| but /.test(m)), []);
 });
 Then('that far gate leads back to it', function () { assert.deepEqual(this.survey.bad.filter(m => /lead back/.test(m)), []); });
-Then('the two gates are the same size', function () { assert.deepEqual(this.survey.bad.filter(m => / is (small|medium|large) but /.test(m)), []); });
+Then('the two gates are the same size', function () { assert.deepEqual(this.survey.bad.filter(m => / but /.test(m)), []); });
 
-// A group of systems sharing gates, within eight jumps.
-const SHARED = `() => { for (const s of nearSystems(8, 400)) { const m = groupOf(s.id); if (m.length > 1) return m; } return null; }`;
-When('{captain} looks/look at a crowded region on the gate map', async function (c) {
-  this.group = await this.play(SHARED => {
-    const m = eval(SHARED)(); if (!m) return null;
-    STORY.press('KeyM'); MAP.sel = m[0]; UI.mapSide(); STORY.frames(2); STORY.press('KeyM');
-    return m.map(id => ({ id, gates: SYS(id).locs.filter(l => l.type === 'gate').map(l => ({ name: l.name, pair: l.pair, far: l.far, serves: l.serves })) }));
-  }, SHARED);
-  assert.ok(this.group, 'no shared gates within eight jumps');
+// A member of a multiple-star group within eight jumps: with a gate of its own (gated), or any.
+const GROUP = `gated => { for (const s of nearSystems(8, 400)) { if (groupOf(s.id).length < 2) continue; if (!gated || s.locs.some(l => l.type === 'gate')) return s.id; } return null; }`;
+Given('{captain} has/have cast off from a system in a multiple-star group', async function (c) {
+  const id = await this.play(GROUP => { const id = eval(GROUP)(true); if (id) { STORY.visit(id); G.p.wards = 99; G.p.cargo.food = 400; } return id; }, GROUP);
+  assert.ok(id, 'no multiple-star group within eight jumps');
 });
-Then('some gates serve two or more systems', function () {
-  assert.ok(this.group[0].gates.some(g => g.serves.length >= 2));
+Given('{captain} is/are lined up at one of its gates, with no route plotted', function (c) {
+  return this.play(() => {
+    const g = STORY.here().locs.find(l => l.type === 'gate'); STORY.mem.gate = g.id; STORY.mem.far = g.far; STORY.mem.pair = g.pair;
+    F.ents = []; G.route = []; STORY.parkBeside(g); STORY.frames(5);
+  });
 });
-Then('a shared gate stands in every system it serves, under the same name', function () {
-  const [first, ...rest] = this.group;
-  for (const g of first.gates.filter(g => g.serves.length > 1)) for (const o of rest) {
-    const same = o.gates.find(x => x.pair === g.pair);
-    assert.ok(same, `${g.name} is missing from ${o.id}`); assert.equal(same.name, g.name);
-  }
+When('{captain} presses/press J and the crossing ends', function (c) {
+  return this.play(() => { STORY.press('KeyJ'); STORY.mem.open = UI.open; STORY.frames(5); if (F.transit) STORY.crossing(); });
 });
-Then('none of the systems it serves has a second gate to the same far gate', function () {
-  for (const s of this.group) { const pairs = s.gates.map(g => g.pair); assert.equal(new Set(pairs).size, pairs.length, `two gates share a pair in ${s.id}`); }
-});
-
-Given('{captain} has/have cast off from a system whose gate leads to a shared gate', async function (c) {
+Then('{captain} has/have come out of the gate\'s one far gate, in the far gate\'s system', async function (c) {
   const r = await this.play(() => {
-    for (const s of nearSystems(8, 400)) for (const g of s.locs.filter(l => l.type === 'gate' && !l.built)) {
-      const across = g.links.filter(t => !g.serves.includes(t));
-      if (across.length < 2 || !fitsRing(g.cls) || linkCond(g.pair) < 0.4) continue;
-      STORY.visit(s.id); G.p.wards = 99; G.p.cargo.food = 400; G.route = [];
-      STORY.mem.gate = g.id; STORY.mem.across = across; STORY.mem.farName = g.farName;
-      return true;
-    }
-    return false;
+    const g = SYS(G.sys).locs.find(l => l.type === 'gate' && l.pair === STORY.mem.pair), p = g && locPos(g, G.day);
+    return { open: STORY.mem.open, sys: G.sys, far: STORY.mem.far, near: p ? hyp(P.x - p.x, P.y - p.y) : null, dead: !!F.dead };
   });
-  assert.ok(r, 'no gate within eight jumps leads to a shared gate');
-});
-Given('{captain} is/are lined up at that gate, with no route plotted', function (c) {
-  return this.play(() => { F.ents = []; G.route = []; STORY.parkBeside(locById(STORY.mem.gate)); STORY.frames(5); });
-});
-Then('the gate names its one far gate', async function () {
-  const r = await this.play(() => ({ open: UI.open, text: STORY.panelText(), far: STORY.mem.farName }));
-  assert.equal(r.open, 'gate'); assert.ok(r.text.includes(r.far), `"${r.far}" not in: ${r.text.slice(0, 300)}`);
-});
-Then('asks him/her/them to pick one of the systems that far gate serves', async function () {
-  const r = await this.play(() => ({ picks: [...document.querySelectorAll('#panel [data-a="gatejump"]')].map(b => b.dataset.v), across: STORY.mem.across }));
-  for (const t of r.across) assert.ok(r.picks.includes(t), `${t} is not offered`);
-});
-When('{captain} picks/pick one of them and the crossing ends', function (c) {
-  return this.play(() => {
-    const to = STORY.mem.across[STORY.mem.across.length - 1];
-    STORY.mem.to = to; document.querySelector(`#panel [data-a="gatejump"][data-v="${to}"]`).click(); STORY.frames(5);
-    if (F.transit) STORY.crossing();
-  });
-});
-Then('{captain} has/have arrived in the system he/she/they picked', async function (c) {
-  const r = await this.play(() => ({ sys: G.sys, to: STORY.mem.to, dead: !!F.dead }));
-  assert.equal(r.dead, false); assert.equal(r.sys, r.to);
+  assert.notEqual(r.open, 'gate', 'the gate asked where to go'); assert.equal(r.dead, false);
+  assert.equal(r.sys, r.far); assert.ok(r.near != null && r.near < 1500, `came out ${r.near} from the far gate`);
 });
 
-Given('{captain} is/are in a system that shares its gates with a neighbour', async function (c) {
-  const m = await this.play(SHARED => { const m = eval(SHARED)(); if (m) { STORY.visit(m[0]); STORY.mem.sib = m[1]; } return m; }, SHARED);
-  assert.ok(m, 'no shared gates within eight jumps');
+Given('{captain} is/are in a system in a multiple-star group', async function (c) {
+  const id = await this.play(GROUP => { const id = eval(GROUP)(false); if (id) { STORY.visit(id); G.p.cargo.food = 400; } return id; }, GROUP);
+  assert.ok(id, 'no multiple-star group within eight jumps');
 });
-When('{captain} plots/plot a route to that neighbour', function (c) {
+Then('the other stars of the group show on his/her/their map and minimap, tens of AU away', async function () {
+  const r = await this.play(() => {
+    const s = STORY.here(), fars = s.locs.filter(l => l.type === 'farstar'), suns = [];
+    return { group: groupOf(G.sys).length, fars: fars.map(l => ({ to: l.to, au: hyp(l.centre.x, l.centre.y) / AU, sun: !!l.sun })), side: (() => { STORY.press('KeyM'); MAP.sel = fars[0] && fars[0].to; UI.mapSide(); const t = $side.textContent; STORY.press('KeyM'); return t; })() };
+  });
+  assert.equal(r.fars.length, r.group - 1);
+  for (const f of r.fars) { assert.ok(f.au >= 30 && f.au <= 200, `${f.au.toFixed(0)} AU away`); assert.ok(f.sun); }
+  assert.match(r.side, /crawl/);
+});
+Then('each of the group\'s gates stands beside only one of its stars', async function () {
+  const r = await this.play(() => {
+    const ids = groupOf(G.sys), seen = {};
+    for (const id of ids) for (const g of SYS(id).locs.filter(l => l.type === 'gate' && !l.built)) seen[g.pair] = (seen[g.pair] || 0) + 1;
+    return Object.values(seen);
+  });
+  assert.ok(r.length > 0); for (const n of r) assert.equal(n, 1);
+});
+
+When('{captain} plots/plot a route to a neighbouring star of the group', function (c) {
   return this.play(() => {
-    STORY.undock(); STORY.press('KeyM'); MAP.sel = STORY.mem.sib; UI.mapSide(); STORY.click('route', STORY.mem.sib); STORY.press('KeyM');
+    const sib = groupOf(G.sys).find(id => id !== G.sys); STORY.mem.sib = sib;
+    STORY.undock(); STORY.press('KeyM'); MAP.sel = sib; UI.mapSide(); STORY.click('route', sib); STORY.press('KeyM');
   });
 });
-Then('the route is a single crossing through the shared gate, of a day or two', async function () {
-  const r = await this.play(() => { const e = linkBetween(G.sys, STORY.mem.sib), g = gateFor(SYS(G.sys), STORY.mem.sib); return { route: G.route.slice(), sib: STORY.mem.sib, days: e && e.days, local: e && e.local, shared: g && g.serves.includes(G.sys) && g.serves.includes(STORY.mem.sib) }; });
-  assert.deepEqual(r.route, [r.sib]); assert.equal(r.local, true); assert.equal(r.shared, true);
-  assert.ok(r.days >= 1 && r.days <= 2, `${r.days} days`);
+Then('the route crosses no gate', async function () {
+  const r = await this.play(() => ({ route: G.route.slice(), sib: STORY.mem.sib, crawl: !!linkBetween(G.sys, STORY.mem.sib).crawl, nav: F.nav && F.nav.type }));
+  assert.deepEqual(r.route, [r.sib]); assert.ok(r.crawl); assert.equal(r.nav, 'farstar');
+});
+When('{captain} follows/follow it on autopilot', function (c) {
+  return this.play(() => {
+    STORY.mem.d0 = G.day; STORY.mem.gated = false; F.ents = []; P.vx = P.vy = 0;
+    if (!F.auto) STORY.press('KeyZ');
+    STORY.framesUntil(() => { F.ents = []; if (F.transit) STORY.mem.gated = true; return G.sys === STORY.mem.sib && !F.auto; }, 'the ship to crawl to the next star', 40000, 1000 / 30);
+  });
+});
+Then('he/she/they flies/fly there on his/her/their own engines, taking several days', async function () {
+  const r = await this.play(() => ({ days: G.day - STORY.mem.d0, transit: !!F.transit }));
+  assert.ok(r.days >= 3 && r.days <= 30, `${r.days.toFixed(1)} days`); assert.equal(r.transit, false);
+});
+Then('he/she/they arrives/arrive among that star\'s planets and stations, with no gate crossed', async function () {
+  const r = await this.play(() => ({ sys: G.sys, sib: STORY.mem.sib, r: hyp(P.x, P.y) / AU, gateR: STORY.here().gateR / AU, gated: STORY.mem.gated }));
+  assert.equal(r.sys, r.sib); assert.ok(r.r < r.gateR, `${r.r.toFixed(1)} AU out`); assert.equal(r.gated, false);
+});
+
+When('the navigator compares the stars of every multiple-star group within eight jumps', async function () {
+  this.tc = await this.play(() => {
+    const k = { town: { n: 0, pop: 0, set: 0, empty: 0, busy: 0 }, country: { n: 0, pop: 0, set: 0, empty: 0, busy: 0 } };
+    for (const s of nearSystems(8, 400)) {
+      if (!s.town) continue; const t = k[s.town], st = s.locs.filter(l => l.settle); t.n++; t.set += st.length; t.pop += st.reduce((a, l) => a + l.pop, 0);
+      if (!INHABITED.includes(s.status)) t.empty++; if (st.length >= 3) t.busy++;
+    }
+    return k;
+  });
+});
+Then('the stars hugging a gate are the towns: more people and more stations, docks and works', function () {
+  const { town: t, country: c } = this.tc;
+  assert.ok(t.n >= 10 && c.n >= 10, `${t.n} towns, ${c.n} country stars`);
+  assert.ok(t.pop / t.n > 5 * c.pop / c.n, 'towns are not much more populous');
+  assert.ok(t.set / t.n > 1.5 * c.set / c.n, 'towns do not have more settlements');
+});
+Then('the stars with no gate of their own are the countryside: fewer people, fewer settlements, more of them empty', function () {
+  const { town: t, country: c } = this.tc;
+  assert.ok(c.empty / c.n > 1.5 * t.empty / t.n, `${c.empty}/${c.n} country stars empty vs ${t.empty}/${t.n} towns`);
+});
+Then('now and then a far star is busy anyway', function () {
+  assert.ok(this.tc.country.busy > 0, 'no busy country star');
 });
 
 Then('each gate in the system is a standard gate serving only this system', async function () {
@@ -124,7 +141,7 @@ Given('{captain} flies/fly a Concord Fleet Carrier carrying a small gate', funct
 When('{captain} sets/set the gate down', function (c) {
   return this.play(() => {
     STORY.undock(); const k = G.p.gatekits[0];
-    if (linkBetween(G.sys, k.from)) k.from = nearSystems(12, 600).map(s => s.id).find(id => id !== G.sys && !linkBetween(G.sys, id));
+    if (k.from === G.sys || linkBetween(G.sys, k.from)) k.from = nearSystems(12, 600).map(s => s.id).find(id => id !== G.sys && !linkBetween(G.sys, id));
     const R = STORY.here().gateR * 0.6; P.x = R; P.y = 0; P.vx = P.vy = 0; // clear of every gate
     const e = setDownGate(0, null); if (e) throw new Error(e);
     STORY.mem.newGate = STORY.here().locs.filter(l => l.type === 'gate' && l.built).pop().id; STORY.mem.from = k.from;
@@ -135,6 +152,6 @@ Then('the new gate serves only this system', async function () {
   assert.deepEqual(r.serves, [r.sys]); assert.deepEqual(r.links, [r.from]);
 });
 Then('it is paired with exactly one gate', async function () {
-  const r = await this.play(() => { const g = locById(STORY.mem.newGate), far = SYS(g.far).locs.filter(l => l.type === 'gate' && l.links.includes(G.sys)); return { n: far.length, links: far.map(f => f.links) }; });
-  assert.equal(r.n, 1); assert.deepEqual(r.links, [[await this.play(() => G.sys)]]);
+  const r = await this.play(() => { const g = locById(STORY.mem.newGate), far = SYS(g.far).locs.filter(l => l.type === 'gate' && l.links.includes(G.sys)); return { n: far.length, links: far.map(f => f.links), sys: G.sys }; });
+  assert.equal(r.n, 1); assert.deepEqual(r.links, [[r.sys]]);
 });

@@ -103,14 +103,11 @@ Feature: Screens
     Then the screen reads cleanly
 
   @greatgate
-  Scenario: A great gate asks where to go
+  Scenario: A great gate in a multiple-star group, a neighbouring sun beyond it
     Given Kit Ashby began in a spiral galaxy of 100 thousand stars from seed 3
-    And she has 3 transit wards
     And she has cast off from the capital
-    When she travels to the nearest great gate, plots no route and zooms out a little
-    And she presses J
-    Then the gate asks her to pick a destination
-    And the screen reads cleanly
+    When she travels to the nearest great gate in a multiple-star group and zooms out
+    Then the screen reads cleanly
 
   @nograv
   Scenario: The same gate with the gravitic assist off

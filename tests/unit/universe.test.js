@@ -56,7 +56,7 @@ for (const cfg of CONFIGS) test(`galaxy ${JSON.stringify(cfg)}: network and syst
       if (!s.name || !STATUSN[s.status]) e('bad system ' + id);
       if (!s.rogue && !s.deep && !STARCLASS[s.star.cls]) e('bad star ' + id);
       const gates = s.locs.filter(l => l.type === 'gate'), covered = [...new Set(gates.flatMap(l => l.links))].sort().join();
-      if (covered !== links(id).map(l => l.to).sort().join()) e('gates do not match links in ' + id);
+      if (covered !== links(id).filter(l => !l.crawl).map(l => l.to).sort().join()) e('gates do not match links in ' + id);
       for (const l of gates) {
         const d = hyp(l.fixed.x, l.fixed.y);
         if (d < (s.rogue || s.deep ? 1.5 : 2) * AU) e('gate too close to the star in ' + id + ': ' + Math.round(d));

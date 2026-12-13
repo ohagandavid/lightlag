@@ -76,6 +76,7 @@ function drawRogue(l, p) {
 function poly(pts, x, y, a, sc, sx = 1) { ctx.beginPath(); const c = Math.cos(a), s = Math.sin(a); pts.forEach(([px, py], i) => { px *= sc; py *= sc * sx; const X = x + px * c - py * s, Y = y + px * s + py * c; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); }
 
 function drawStructure(l, p) {
+  if (l.type === 'farstar') return; // drawn with the suns
   const s = w2s(p.x, p.y), z = CAM.z, R0 = l.radius * z, t = F.t;
   if (s.x < -300 || s.y < -300 || s.x > VW + 300 || s.y > VH + 300) return;
   const col = l.owner ? orgColor(l.owner) : '#aab';
@@ -184,15 +185,20 @@ function drawWorld() {
   const ng = ctx.createRadialGradient(VW * 0.3, VH * 0.4, 0, VW * 0.3, VH * 0.4, Math.max(VW, VH));
   ng.addColorStop(0, s.neb); ng.addColorStop(1, '#04050b'); ctx.globalAlpha = s.nebName ? 0.95 : s.rogue ? 0.35 : 0.7; ctx.fillStyle = ng; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1;
   drawStars();
-  // star (rogue planets have none)
+  // stars: this system's at the centre, and the other suns of a multiple-star group out across
+  // the shared map (rogue planets have none)
   const ss = w2s(0, 0);
-  if (s.star) {
-    const sr = s.star.r * CAM.z, sg = ctx.createRadialGradient(ss.x, ss.y, sr * 0.3, ss.x, ss.y, sr * (s.star.cls === 'NS' ? 9 : 4));
-    sg.addColorStop(0, s.star.c); sg.addColorStop(0.25, s.star.c + '66'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr * (s.star.cls === 'NS' ? 9 : 4), 0, TAU); ctx.fill();
-    ctx.fillStyle = s.star.cls === 'BD' ? s.star.c : '#fffaf0'; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr, 0, TAU); ctx.fill();
-    if (s.star.cls === 'NS') { ctx.save(); ctx.translate(ss.x, ss.y); ctx.rotate(F.t * 4); ctx.strokeStyle = 'rgba(180,240,255,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-sr * 30, 0); ctx.lineTo(sr * 30, 0); ctx.stroke(); ctx.restore(); }
-  }
+  const sun = (st, c) => {
+    const ss = w2s(c.x, c.y), sr = Math.max(st.r * CAM.z, 1.2), gr = sr * (st.cls === 'NS' ? 9 : 4);
+    if (ss.x < -gr || ss.y < -gr || ss.x > VW + gr || ss.y > VH + gr) return;
+    const sg = ctx.createRadialGradient(ss.x, ss.y, sr * 0.3, ss.x, ss.y, gr);
+    sg.addColorStop(0, st.c); sg.addColorStop(0.25, st.c + '66'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ss.x, ss.y, gr, 0, TAU); ctx.fill();
+    ctx.fillStyle = st.cls === 'BD' ? st.c : '#fffaf0'; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr, 0, TAU); ctx.fill();
+    if (st.cls === 'NS') { ctx.save(); ctx.translate(ss.x, ss.y); ctx.rotate(F.t * 4); ctx.strokeStyle = 'rgba(180,240,255,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-sr * 30, 0); ctx.lineTo(sr * 30, 0); ctx.stroke(); ctx.restore(); }
+  };
+  if (s.star) sun(s.star, { x: 0, y: 0 });
+  for (const l of s.locs) if (l.type === 'farstar' && l.sun) sun(l.sun, l.centre);
   // orbits & belts
   ctx.lineWidth = 1;
   for (const l of s.locs) if (l.orbit && l.type === 'planet') {
@@ -245,7 +251,8 @@ function drawWorld() {
     const off = (l.radius || 30) * CAM.z * (l.type === 'oneill' ? 1.4 : 1) + (l.type === 'gate' ? 34 : 16);
     ctx.fillStyle = l.settle ? orgColor(l.owner) : l.type === 'gate' ? '#c9b6ff' : 'rgba(210,220,240,0.6)';
     ctx.fillText(locName(l), p.x, p.y + off);
-    if (l.type === 'gate') { ctx.fillStyle = 'rgba(201,182,255,0.7)'; ctx.fillText(l.links.length > 1 ? `to the ${l.farName}` : gateLine(l.links[0]), p.x, p.y + off + 14); }
+    if (l.type === 'gate') { ctx.fillStyle = 'rgba(201,182,255,0.7)'; ctx.fillText(gateLine(l.links[0]), p.x, p.y + off + 14); }
+    if (l.type === 'farstar') { ctx.fillStyle = 'rgba(255,226,170,0.7)'; ctx.fillText(`a crawl of about ${l.days} days`, p.x, p.y + off + 14); }
     if (l.settle && l.type === 'planet') { ctx.fillStyle = 'rgba(210,220,240,0.5)'; ctx.fillText(l.name, p.x, p.y + off + 14); }
   });
   if (F.flash) { ctx.fillStyle = `rgba(200,180,255,${F.flash})`; ctx.fillRect(0, 0, VW, VH); }
@@ -313,7 +320,7 @@ function drawHUD() {
   const it = nearestInteract();
   if (it && !F.dead) {
     let t;
-    if (it.type === 'gate') t = it.links.length > 1 ? `[J] ${it.name}: choose where to come out` : `[J] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
+    if (it.type === 'gate') t = it.links.length > 1 ? `[J] ${it.name}: choose a destination` : `[J] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
     else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
     else t = `[E] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
     ctx.font = '800 16px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
@@ -330,6 +337,8 @@ function drawHUD() {
   for (const l of s.locs) {
     if (l.type === 'gate' && !G.grav) continue;
     const p = locPos(l, G.day);[a, b] = mc(p.x, p.y);
+    if (l.type === 'farstar') { // beyond the minimap's edge: marked on the edge, toward it
+      const d = hyp(l.centre.x, l.centre.y), k = Math.min(1, s.extent * 0.98 / d); [a, b] = mc(l.centre.x * k, l.centre.y * k); ctx.fillStyle = l.sun ? l.sun.c : '#556'; ctx.beginPath(); ctx.arc(a, b, 3, 0, TAU); ctx.fill(); if (l === F.nav) { ctx.strokeStyle = '#9cf'; ctx.beginPath(); ctx.arc(a, b, 6, 0, TAU); ctx.stroke(); } continue; }
     ctx.fillStyle = l.type === 'gate' ? '#c9b6ff' : l.settle ? orgColor(l.owner) : l.type === 'derelict' ? '#888' : l.type === 'anomaly' ? '#f6f' : l.type === 'planet' ? (G.surveyed[l.id] != null ? '#8a9' : '#567') : '#aaa';
     const r = l.type === 'gate' ? 3 : l.type === 'planet' && !l.moon ? 2.5 : 1.8;
     if (l.type === 'gate') ctx.fillRect(a - r, b - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(a, b, r, 0, TAU); ctx.fill(); }
@@ -449,8 +458,8 @@ function mapEdge(sx, sy, col, label, cross = false) {
   return true;
 }
 // Gate links: degraded ones by condition (red, orange); the rest by gate class, so the dense
-// core's great gates (class 3, violet) stand out. Systems sharing their gates hang off their
-// group's hub on dotted spokes.
+// core's great gates (class 3, violet) stand out. The stars of a multiple-star group hang off
+// their host star on dotted spokes.
 function mapLinkStyle(e, c, local) {
   if (local) return { col: 'rgba(201,182,255,0.4)', w: 1, dash: [2, 3] };
   if (c <= 0.02) return { col: 'rgba(90,90,100,0.3)', w: 1, dash: [3, 4] };
@@ -491,8 +500,8 @@ function drawMap() {
     ctx.globalAlpha = netA;
     for (const id of D.nodes) for (const e of links(id)) {
       if (e.to < id || !D.set.has(e.to)) continue;
-      // shared gates: one line per gate pair, hub to hub, and a dotted spoke from each system to its group's hub
-      if (e.hub && !(e.local ? id === e.hub || e.to === e.hub : id === e.hub && e.to === e.far)) continue;
+      // a multiple-star group: a dotted spoke from each star to its host star, not every crawl
+      if (e.crawl && !(id === e.hub || e.to === e.hub)) continue;
       const a = pts.get(id), b = pts.get(e.to), known = D.near.has(id) || D.near.has(e.to), st = mapLinkStyle(e, known ? linkCond(e.key) : 1, e.local);
       ctx.strokeStyle = st.col; ctx.lineWidth = st.w; ctx.setLineDash(st.dash);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
@@ -540,7 +549,7 @@ function drawMap() {
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
   if (MAP.u > 0.5) {
-    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: systems that share their gates. Orange and red: degraded links.');
+    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.');
   } else {
     const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
     mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
