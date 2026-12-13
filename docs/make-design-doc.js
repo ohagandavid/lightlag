@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX,
+const D = g.run(`({ CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
 // The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
@@ -163,6 +163,8 @@ P(`Planets can have several peoples: natives, settlers, peaceful migrants, conqu
 H(2, '5.4 Star systems');
 P(`Planets are placed outward from the star in three zones: hot inner worlds (volcanic, barren, toxic, desert), temperate middle worlds (temperate, ocean, desert, toxic) and cold outer worlds (gas and ice giants, frozen). Giants get moons and sometimes rings, and asteroid belts fill gaps. Star luminosity sets the zone boundaries and metallicity the number of worlds; rogue planets have no star at all. A typical system has ${avg('planets').toFixed(1)} planets, ${avg('moons').toFixed(1)} moons, ${avg('settle').toFixed(1)} settlements, ${avg('derel').toFixed(2)} derelicts and ${avg('anom').toFixed(2)} anomalies.`);
 T(['World type', 'Hazard', 'Surface'], Object.values(D.PK).map(k => [k.n, `${k.hz} (${D.HAZ[k.hz]})`, k.ht]), [5, 4, 8], 'Planet types and their surface hazard.');
+P(`Everything in a system moves. Planets circle the star (inner worlds faster, by Kepler's third law), moons and stations circle their planets or moons, and O'Neill cylinders and carrier-ships drift round the star. Each draws a faint **contrail** along its orbit, brightest at the body and fading to nothing behind it: the ground it has crossed in the last ${D.CONTRAIL_DAYS} of a day, at least ${Math.round(D.CONTRAIL_MIN * 180 / Math.PI)}° of arc so slow outer worlds still show their way, and never more than a quarter of the orbit.`);
+IMG('contrails.png', 15, 'Contrails round a capital world: two stations and a moon sweep round the planet, and the planet\'s own contrail trails along its orbit round the star.');
 H(2, '5.5 Places to visit');
 P('Settlements depend on the system\'s status and its peoples. Each species settles the world types it was born to; humans and Kesh also dig lunar colonies; governments build orbital stations; capitals add a showpiece. Non-human capitals always include a shirt-sleeve **visitor concourse**. Abandoned systems leave ruins; primitive worlds cannot be landed on; outposts appear in otherwise empty space.');
 T(['Location', 'Who builds it', 'Notes'], [
