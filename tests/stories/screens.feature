@@ -102,6 +102,15 @@ Feature: Screens
     When she plots a route to the Kesh capital and jumps through the first gate on it
     Then the screen reads cleanly
 
+  @gatedamage
+  Scenario: Out of a worn gate with a shaken hull, the window turns red
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 3 transit wards
+    And she carries 20 crates of food staples
+    And she has cast off from the capital
+    When she plots a route to the Kesh capital and jumps through the first gate on it, a rough link
+    Then the screen reads cleanly
+
   @greatgate
   Scenario: A great gate in a multiple-star group, a neighbouring sun beyond it
     Given Kit Ashby began in a spiral galaxy of 100 thousand stars from seed 3
