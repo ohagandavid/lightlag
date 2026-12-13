@@ -366,3 +366,21 @@ Feature: Screens
     And she zooms out a little
     And she presses X and waits most of a second
     Then the screen reads cleanly
+
+  @gamepad-phone
+  Scenario: Flying on a phone in landscape, with a gamepad
+    Given a 844 by 390 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she has a gamepad connected
+    And she has cast off from the capital
+    When she thrusts for 2 seconds
+    Then the screen reads cleanly
+
+  @gamepad-dock
+  Scenario: Docked on a phone, the gamepad's outline on a button
+    Given a 844 by 390 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she has a gamepad connected
+    When she presses RB on the gamepad
+    And she presses down on the D-pad
+    Then the screen reads cleanly
