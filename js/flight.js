@@ -259,7 +259,7 @@ function damage(t, dmg, W, src) {
   if (t === P) dmg *= diff().dmgTaken;
   if (t.shield > 0) { const sd = dmg * W.sm; if (t.shield >= sd) { t.shield -= sd; dmg = 0; } else { dmg = (sd - t.shield) / W.sm; t.shield = 0; } }
   t.armor -= dmg * W.am; t.hitT = 0.12;
-  if (t === P) { F.shake = Math.min(12, (F.shake || 0) + dmg * 0.3); if (F.auto) { F.auto = false; msg('Autopilot disengaged: taking fire.', '#ff9a7a'); } if (P.armor <= 0) playerDie(src); return; }
+  if (t === P) { F.shake = Math.min(12, (F.shake || 0) + dmg * 0.3); if (F.auto && src) { F.auto = false; msg('Autopilot disengaged: taking fire.', '#ff9a7a'); } if (P.armor <= 0) playerDie(src); return; }
   if (src === P) provoke(t);
   else if (src && src !== t) t.grudge = src;
   if (t.armor <= 0) kill(t, src);
@@ -549,9 +549,10 @@ function crawlInto(sid, off) {
   Object.assign(P, keep);
   const s = SYS(sid);
   if (!F.nav && routed && !G.route.length) {
-    // the route ends here: come in a few AU short of the sun, on the side we came from
-    const back = s.locs.find(l => l.type === 'farstar' && l.to === from), d = back ? hyp(back.centre.x, back.centre.y) : 1;
-    F.nav = { type: 'waypoint', name: `${s.name} inner system`, fixed: back ? { x: back.centre.x / d * s.gateR * 0.7, y: back.centre.y / d * s.gateR * 0.7 } : { x: 0, y: s.gateR * 0.7 }, radius: 40 };
+    // the route ends here: in to the star's main port (its biggest dock), else its innermost world
+    const ports = s.locs.filter(l => l.settle && l.dock && l.type !== 'node').sort((p, q) => q.pop - p.pop);
+    const worlds = s.locs.filter(l => l.type === 'planet' && !l.moon).sort((p, q) => hyp(locPos(p, G.day).x, locPos(p, G.day).y) - hyp(locPos(q, G.day).x, locPos(q, G.day).y));
+    F.nav = ports[0] || worlds[0] || { type: 'waypoint', name: `${s.name} inner system`, fixed: { x: 0, y: 2 * AU }, radius: 40 };
   }
   F.auto = auto && !!F.nav;
   msg(`Crossed into the ${s.name} system on your own engines.`, '#9cf');

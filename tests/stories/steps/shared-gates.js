@@ -83,10 +83,21 @@ Then('the route crosses no gate', async function () {
 });
 When('{captain} follows/follow it on autopilot', function (c) {
   return this.play(() => {
-    STORY.mem.d0 = G.day; STORY.mem.gated = false; F.ents = []; P.vx = P.vy = 0;
+    STORY.mem.d0 = G.day; STORY.mem.gated = false; STORY.mem.mini = []; F.ents = []; F.shots = []; P.vx = P.vy = 0;
     if (!F.auto) STORY.press('KeyZ');
-    STORY.framesUntil(() => { F.ents = []; if (F.transit) STORY.mem.gated = true; return G.sys === STORY.mem.sib && !F.auto; }, 'the ship to crawl to the next star', 40000, 1000 / 30);
+    STORY.framesUntil(() => {
+      F.ents = []; F.shots = []; if (F.transit) STORY.mem.gated = true;
+      if (F.miniView === 'group') STORY.mem.mini.push({ sys: G.sys, out: hyp(P.x, P.y) / STORY.here().extent });
+      return G.sys === STORY.mem.sib && !F.auto;
+    }, 'the ship to crawl to the next star', 40000, 1000 / 30);
   });
+});
+Then('while he/she/they is/are out between the stars the minimap shows the whole group, both suns and his/her/their ship crossing between them', async function () {
+  const m = await this.play(() => ({ mini: STORY.mem.mini, from: STORY.mem.sib, now: F.miniView }));
+  assert.ok(m.mini.length > 20, `the group minimap showed for only ${m.mini.length} frames`);
+  assert.ok(m.mini.some(x => x.sys !== m.from) && m.mini.some(x => x.sys === m.from), 'the group minimap did not show on both sides of the midpoint');
+  assert.ok(m.mini.every(x => x.out > 1), 'the group minimap showed inside a system');
+  assert.equal(m.now, 'system', 'back among the planets, the minimap is still on the group');
 });
 Then('he/she/they flies/fly there on his/her/their own engines, taking several days', async function () {
   const r = await this.play(() => ({ days: G.day - STORY.mem.d0, transit: !!F.transit }));
@@ -95,6 +106,14 @@ Then('he/she/they flies/fly there on his/her/their own engines, taking several d
 Then('he/she/they arrives/arrive among that star\'s planets and stations, with no gate crossed', async function () {
   const r = await this.play(() => ({ sys: G.sys, sib: STORY.mem.sib, r: hyp(P.x, P.y) / AU, gateR: STORY.here().gateR / AU, gated: STORY.mem.gated }));
   assert.equal(r.sys, r.sib); assert.ok(r.r < r.gateR, `${r.r.toFixed(1)} AU out`); assert.equal(r.gated, false);
+});
+Then('the autopilot brings him/her/them in to the star\'s main port, not out to the edge of the system', async function () {
+  const r = await this.play(() => {
+    const s = STORY.here(), ports = s.locs.filter(l => l.settle && l.dock && l.type !== 'node').sort((p, q) => q.pop - p.pop), n = F.nav, p = n && locPos(n, G.day);
+    return { nav: n && n.id, port: ports[0] && ports[0].id, planet: n && n.type === 'planet', near: p ? hyp(P.x - p.x, P.y - p.y) : null };
+  });
+  if (r.port) assert.equal(r.nav, r.port); else assert.ok(r.planet, 'no port, and not brought to a world either');
+  assert.ok(r.near < 600, `${Math.round(r.near)} units from where the autopilot was taking him`);
 });
 
 When('the navigator compares the stars of every multiple-star group within eight jumps', async function () {

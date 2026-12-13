@@ -109,6 +109,13 @@ Feature: Screens
     When she travels to the nearest great gate in a multiple-star group and zooms out
     Then the screen reads cleanly
 
+  @crawl
+  Scenario: Crawling between the suns of a multiple-star group
+    Given Kit Ashby began in a spiral galaxy of 100 thousand stars from seed 3
+    And she has cast off from the capital
+    When she crawls halfway to a neighbouring star of a multiple-star group
+    Then the screen reads cleanly
+
   @nograv
   Scenario: The same gate with the gravitic assist off
     Given Kit Ashby, a new captain in galaxy 424242

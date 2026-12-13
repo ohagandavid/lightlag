@@ -86,6 +86,16 @@ When('{captain} travels/travel to the nearest great gate in a multiple-star grou
   });
   assert.ok(ok, 'no gate in a multiple-star group within twelve jumps');
 });
+When('{captain} crawls/crawl halfway to a neighbouring star of a multiple-star group', async function (c) {
+  const ok = await this.play(() => {
+    const s = nearSystems(8, 400).find(x => groupOf(x.id).length > 1); if (!s) return false;
+    STORY.visit(s.id); const f = STORY.here().locs.find(l => l.type === 'farstar');
+    F.ents = []; F.shots = []; P.x = f.centre.x * 0.42; P.y = f.centre.y * 0.42; P.a = Math.atan2(f.centre.y, f.centre.x); P.vx = Math.cos(P.a) * 300; P.vy = Math.sin(P.a) * 300;
+    F.nav = f; F.auto = true; STORY.frames(4);
+    return F.miniView === 'group';
+  });
+  assert.ok(ok, 'no multiple-star group within eight jumps, or the minimap did not show the group');
+});
 When('{captain} jumps/jump through four gates picked at random', function (c) {
   return this.play(() => {
     for (let i = 0; i < 4; i++) {
