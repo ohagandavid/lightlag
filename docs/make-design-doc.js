@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
+const D = g.run(`({ DIFFICULTY, CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
 // The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
@@ -142,10 +142,10 @@ T(['Setting', 'Choices', 'Effect'], [
   ['Galaxy type', Object.values(D.GALTYPE).map(t => t.n).join(', '), 'Shape (disc, arms, bar, bulge, triaxial swarm, star-forming knots), nebula count and the share of young, hot stars'],
   ['Age', Object.values(D.GALAGE).map(a => `${a.n} (${a.yrs})`).join(', '), 'Metallicity (so planet counts and belts), young versus dead stars (white dwarfs, neutron stars, red giants) and how old civilisations are'],
   ['Stars', '10 thousand to 1 trillion (log slider)', 'Galaxy diameter grows with the cube root of the star count; local stellar density, and so play, stays similar'],
-  ['Civilisations', Object.values(D.GENOPT.civ).map(o => o.n).join(', '), 'Chance a gated system is inhabited'],
-  ['Empires', Object.values(D.GENOPT.empires).map(o => o.n).join(', '), 'How many multi-system empires seed the galaxy'],
-  ['Gate upkeep', Object.values(D.GENOPT.upkeep).map(o => o.n).join(', '), 'How fast unmaintained gate links degrade'],
-  ['Lawlessness', Object.values(D.GENOPT.lawless).map(o => o.n).join(', '), 'Share of chaotic and evil organisations, raiders and smugglers'],
+  ['Civilisations', Object.values(D.GENOPT.civ[1]).map(o => o[0]).join(', '), 'Chance a gated system is inhabited'],
+  ['Empires', Object.values(D.GENOPT.empires[1]).map(o => o[0]).join(', '), 'How many multi-system empires seed the galaxy'],
+  ['Gate upkeep', Object.values(D.GENOPT.upkeep[1]).map(o => o[0]).join(', '), 'How fast unmaintained gate links degrade'],
+  ['Lawlessness', Object.values(D.GENOPT.lawless[1]).map(o => o[0]).join(', '), 'Share of chaotic and evil organisations, raiders and smugglers'],
 ], [3, 6, 8], 'World generation settings.');
 P(`The galaxy is a true 3D density model in light-years (disc with log-spiral arms, Plummer bulge and halo, Gaussian bars and knots) with hashed nebulae that raise density and young-star share. Across the ${ST.length} sample galaxies the radius ranged from ${cr(Math.min(...ST.map(s => s.R)))} to ${cr(Math.max(...ST.map(s => s.R)))} ly. The player flies a 2D system map, but the gate map is a 3D view with drop-lines to the player\'s plane that turns freely about the player\'s own system (drag like a trackball, arrows and WASD to swing round, Q and E to roll, Home to level, right over to see the galaxy from below), and Tab switches to the whole galaxy.`);
 T(['Star class', 'Mass (suns)', 'Planets', 'Notes'], Object.entries(D.STARCLASS).map(([k, c]) => [c.n, c.m, `${c.pl[0]}–${c.pl[1]}`, k === 'NS' ? 'Pulsar beam; gates sit far out' : k === 'BD' ? 'Barely a star; dim' : k === 'RG' || k === 'WD' ? 'Common in old galaxies' : k === 'O' || k === 'A' ? 'Common in young galaxies and nebulae' : '']), [4, 2.5, 2.5, 8], 'Star classes. Mass sets the gravity well and so how far out the gates sit.');
@@ -211,7 +211,7 @@ IMG('icehold.png', 15, 'Docked at a Vashti ice-hold on a rogue planet in an Atla
 H(1, '7. Information and lightlag');
 H(2, '7.1 Events');
 P('Every 1.2 to 3 days of game time a new event happens in a random inhabited system. New games are seeded with 70 days of history so news is already in flight when play starts. Market events change prices only in the system where they happen, while they last.');
-T(['Event', 'Weight', 'Duration', 'Price effects at origin'], Object.entries(D.EVT).filter(([k]) => k !== 'peace').map(([k, e]) => [cap(k), e.w, e.dur ? `${e.dur} days` : 'until peace', e.goods ? Object.entries(e.goods).map(([gd, f]) => `${D.GOODS.find(q => q.id === gd).name} ×${f}`).join(', ') : k === 'pirates' ? 'More raiders in that system' : 'Empires fight in border systems']), [3, 2, 3, 9], 'Event types. A war between two empires becomes a peace treaty the next time that pair is rolled.');
+T(['Event', 'Weight', 'Duration', 'Price effects at origin'], Object.entries(D.EVT).filter(([k]) => k !== 'peace').map(([k, e]) => [cap(k), e.w, e.dur ? `${e.dur} days` : 'until peace', e.goods ? Object.entries(e.goods).map(([gd, f]) => `${D.GOODS.find(q => q.id === gd).name} ×${f}`).join(', ') : k === 'pirates' ? 'More raiders in that system' : k === 'gatewear' ? 'None: the system\'s gate links degrade and transits get rough' : 'Empires fight in border systems']), [3, 2, 3, 9], 'Event types. A war between two empires becomes a peace treaty the next time that pair is rolled.');
 H(2, '7.2 Who knows what');
 P(`**Hyperlight.** Every settled system also beams its news out at hyperlight, ${D.HYPERLIGHT} days a light-year. That is slower than any ship that leaves at once (the winding gate routes near the start run up to about 7 days a light-year), but it never stops, so news reaches every system in the end, even ones that no ship carrying the news reaches within ${D.LAG_MAX} days. A system's lightlag is the sooner of the two. Capital ships' hyperdrives travel at the same speed.`);
 P('A system knows an event once `now ≥ event time + lightlag(origin, system)`, or once the player has told it. Lightlag is the cheapest gate path where each hop costs the gate\'s days plus the time news waits for a departure from the system it is leaving: 0.5 days at a capital, 1.5 in other empire systems, 2 at freeports, 3 in Quiet space and 4 in unclaimed space. The player pays only the gate days, so news is never faster than a captain who leaves at once. That one rule drives everything below.');
@@ -233,7 +233,7 @@ L([
   'Buy price = base × economy factor × event factor × `clamp((equilibrium stock / stock)^0.3, 0.6, 2.3)`. Produced goods are ×0.62, imported ×1.45, and goods the owning species likes a further ×1.25.',
   'Equilibrium stock is 260 for produced goods, 40 for imports and 110 otherwise (artifacts 4, dreamspore 25). Every unit bought or sold moves stock, so big trades push their own price.',
   'Stock relaxes toward equilibrium by `1 − 0.92^days`, computed lazily when the market is next opened.',
-  'Sell price is 90% of buy price, so there is never a profit in buying and selling at the same counter.',
+  'Sell price is 90% of buy price on Medium difficulty (section 13.1), so there is never a profit in buying and selling at the same counter.',
   'Each market screen shows the best price the player has seen for each good elsewhere, and how many days ago they saw it: stale by design.',
   'Trading through a cargo tether (when the habitat is too hostile to board) costs 18% more to buy and pays 18% less on sales.',
 ]);
@@ -308,7 +308,7 @@ L([
   'Contracts, sharing news and killing raiders raise standing. Etiquette slips, firing on ships, killing civilians (−12) and abandoned or expired contracts lower it. Killing one side in a war earns a little standing with its enemy.',
   'Docking is refused while hostiles are close. Customs at human, Thalm, Vashti and Oru settlements find dreamspore 40% of the time: confiscation and a fine.',
   'Environment tolerance is the hull\'s rating plus the suit locker (+1) and hardsuit bay (+2). Below a habitat\'s hazard, only tether trading is possible; below a planet\'s hazard, no landing.',
-  'Death is not the end. The escape pod reaches the last place the player docked. Insurance replaces the ship for a 12% deductible; a captain who can\'t pay gets a used Wren Skiff. Cargo, freight and passenger contracts are lost and morale drops.',
+  'Death is not the end. The escape pod reaches the last place the player docked. Insurance replaces the ship for a 12% deductible (on Medium difficulty); a captain who can\'t pay gets a used Wren Skiff. Cargo, freight and passenger contracts are lost and morale drops.',
 ]);
 IMG('tether.png', 15, 'Docked at a habitat the crew cannot survive: only the Overview and Market tabs are open, and trade goes through a cargo tether.');
 
@@ -319,10 +319,18 @@ L([
   '**Gate map** (M): fog-of-war galaxy view; owners show only for visited and neighbouring systems; markers for known news, contracts and derelict rumours; side panel with transit days, lightlag days, known news and settlements; route plotting by fewest gate days.',
   '**Captain\'s console** (I): ship stats, cargo with jettison, crew, contracts, the news archive, the species codex and the captain\'s log.',
   '**Art**: no image assets. Everything is drawn procedurally on canvas: planet textures from the seed, lit from the star with terminators, rings and city lights; rotating stations; O\'Neill cylinders with mirrors; species ship silhouettes; gates tinted toward their destination\'s owner; nebula-tinted backgrounds with parallax stars.',
-  '**Audio**: synthesized sound effects (WebAudio oscillators and filtered noise), off by default until the first input, with a mute switch.',
+  '**Audio**: synthesized sound effects (WebAudio oscillators and filtered noise), on by default (the browser lets it play from the first key or click), with a switch in the menu\'s settings.',
   '**Saving**: autosave on docking, undocking and jumping, held in the browser\'s storage, plus text export and import to move a career between browsers or machines.',
 ]);
-H(2, '13.1 Cheat codes');
+H(2, '13.1 Settings and difficulty');
+P('The pause menu (Esc) has a **Settings** section. Each setting belongs to the browser, not to the career: it is kept in the browser\'s storage, survives a new game, and is not written into saves.');
+L([
+  '**Difficulty**: Easy, Medium or Hard (Medium is the original balance). It changes how hard the ship is hit, how often raiders turn up, what insurance costs and how much a market pays for what it buys.',
+  '**Pause on gate exit** (on by default): after a crossing the game holds on a summary of the days spent, wages paid and rations eaten until the captain continues. Off, the ship flies straight on.',
+  '**Sound** (on by default): mutes or restores every sound effect.',
+]);
+T(['Difficulty', 'Damage taken', 'Raiders', 'Insurance deductible', 'Sell price'], Object.values(D.DIFFICULTY).map(d => [d.name, `×${d.dmgTaken}`, `×${d.raiders}`, pct(d.deductible) + ' of the hull price', pct(d.sellRatio) + ' of the buy price']), [3, 3, 2.5, 4.5, 4], 'Difficulty levels.');
+H(2, '13.2 Cheat codes');
 P('Testing a story by hand shouldn\'t take weeks of hauling. The pause menu (Esc) has a box for cheat codes that stage conditions at once. A career that uses one is marked for good: each code is written into the captain\'s log, and the menu says the career has cheated. Invisibility ends the moment the captain opens fire.');
 T(['Code', 'Effect'], Object.values(D.CHEATS).map(([c, e]) => [c, e]), [5.5, 11.5], 'Cheat codes.');
 
@@ -335,6 +343,7 @@ T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
   'flight.js': 'Player stats; entering systems; NPC spawning and AI; hostility; weapons and damage; etiquette; hailing; scanning; mining; the daily simulation',
   'render.js': 'Canvas rendering of space, bodies, ships and effects; HUD; minimap; gate map',
   'ui.js': 'HTML overlays: docking tabs, landing, derelicts, death, map side panel, console, menu, help, intro',
+  'capital.js': 'Capital ships: gate sizes and fit, hyperdrive targeting and spool, hangar escorts, built-in works, carried gates, and the giant cylinder in the dark',
   'cheats.js': 'Cheat codes typed into the pause menu',
   'main.js': 'Audio, save and load, keyboard and mouse input, the main loop',
 }[f] || '']), [3, 1.5, 12.5], 'Source files.');
@@ -356,7 +365,7 @@ T(['Layer', 'What it does', 'Size'], [
   ['The long haul', 'A restless captain flies at random through 25 systems in each of three galaxies, thrusting, firing, hailing, scanning, docking, dying and jumping, checking for exceptions, NaN state and runaway entity counts', '3 galaxies (10 with --soak, 60 systems each)'],
   ['Screens (Cucumber, Playwright)', 'Short stories played in headless Firefox and photographed. A picture passes when its story finished without an error, the screen shows no "undefined" or "NaN" and the picture is not blank; the run writes a contact sheet', `${scenCount} screens, including phone width`],
 ], [3.4, 10.2, 3.4], 'Test layers.');
-P('The suite was checked against deliberately planted bugs: breaking the lightlag rule failed five of the news stories, and making the market screen throw failed eleven stories, among them the inspector\'s tour, the market screenshots and every long haul. Writing the stories also turned up real defects: a new career knows its starting news on day 0 and, because the day is stored as the time it heard, treats that news as never heard (it is missing from the news console and arrives a second time on day 1); a new captain in some galaxies starts docked at a habitat their crew cannot enter; and most stations that circle a moon swing inside the moon\'s planet for part of each orbit. An earlier version of the suite caught the player\'s faction tag overwriting their list of installed facilities.');
+P('The suite was checked against deliberately planted bugs: breaking the lightlag rule failed five of the news stories, and making the market screen throw failed eleven stories, among them the inspector\'s tour, the market screenshots and every long haul. Writing the stories also turned up real defects: a new career knows its starting news on day 0 and, because the day is stored as the time it heard, treats that news as never heard (it is missing from the news console and arrives a second time on day 1); a new captain in some galaxies starts docked at a habitat their crew cannot enter; and most stations that circle a moon swing inside the moon\'s planet for part of each orbit. All three are fixed, and each now has a story that keeps it fixed (the loose ends feature). An earlier version of the suite caught the player\'s faction tag overwriting their list of installed facilities.');
 
 H(1, '16. Known gaps and next steps');
 T(['Area', 'Current state', 'Possible next step'], [
