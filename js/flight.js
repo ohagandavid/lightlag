@@ -513,7 +513,7 @@ function scanStart() {
       if (d < st.scan && d < bd) { bd = d; tgt = l; }
     }
   }
-  if (!tgt) { msg(`Nothing within scan range (${Math.round(st.scan)}). Get closer to a world, anomaly or ship.`, '#889'); return; }
+  if (!tgt) { msg(`Nothing within scan range (${Math.round(st.scan)}). Get closer to a world, anomaly, or ship.`, '#889'); return; }
   F.scan = { tgt, t: 0, need: tgt.kind === 'npc' ? 0.6 : 1.6 };
   sfx('scan');
   if (tgt.kind === 'npc' && tgt.fac === 'oru') offend(tgt, true);
@@ -819,7 +819,7 @@ function dailyTick() {
   const mouths = crewCount() + paxCount();
   let need = Math.ceil(mouths / 4 * (hasFac('galley') ? 0.5 : 1));
   for (const f of FOODS) { const take = Math.min(need, p.cargo[f] || 0); if (take) { p.cargo[f] -= take; need -= take; if (!p.cargo[f]) delete p.cargo[f]; } }
-  if (need > 0) { p.morale -= 6; if (G.mode === 'fly' && !F.quiet) msg('The galley is empty. Crew are hungry (carry food staples, protein or delicacies).', '#ffcf7a'); }
+  if (need > 0) { p.morale -= 6; if (G.mode === 'fly' && !F.quiet) msg('The galley is empty. Crew are hungry (carry food staples, protein, or delicacies).', '#ffcf7a'); }
   else { const tgt = hasFac('galley') ? 80 : 60; p.morale += (tgt - p.morale) * 0.06; }
   const wages = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
   if (p.credits >= wages) p.credits -= wages; else { p.morale -= 8; if (G.mode === 'fly' && !F.quiet) msg('Wages unpaid. Grumbling on the lower decks.', '#ffcf7a'); }
