@@ -321,6 +321,12 @@ function mutinyDaily(p) {
   if (crewCount() === 0 || p.morale >= MUTINY.calm) { p.grumble = 0; return; }
   if (p.morale >= MUTINY.low) return;
   p.grumble = (p.grumble || 0) + 1;
+  // marines from a manned barracks hold the bridge: the ringleaders go to the brig instead
+  if (p.grumble >= MUTINY.days && marines(p)) {
+    p.grumble = 0; p.morale = MUTINY.calm;
+    msg(`Mutiny! The marines held the bridge and put it down. The ringleaders are in the brig, and the rest of the crew have gone back to work.`, '#ffcf7a', true);
+    return;
+  }
   if (F.quiet || p.grumble >= MUTINY.days) return;
   if (p.grumble === 1) msg('The crew are muttering behind closed doors. Morale is at rock bottom.', '#ff9a7a', true);
   else msg('The ringleaders have stopped hiding it. Feed the crew, pay them, or lose the ship.', '#ff6a5a', true);

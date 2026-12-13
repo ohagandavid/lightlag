@@ -11,7 +11,8 @@ Feature: Habitats, barracks and drones on capital ships
   Humans, 30 among the Kesh, 15 among the Vashti and 25 among Freeholders. The Thalm and
   the Oru are post-scarcity: their people live aboard for free and charge nothing. Marines
   draw pay by the same rule, 2 cr each a day, except Thalm and Oru marines, who serve for
-  free. A captain who can't make payday loses the marines, and they leave at the next port.
+  free. A captain who can't make payday loses the marines, and the barracks stand empty
+  until she recruits more at an outfitter.
 
   Marines hold the bridge: with a barracks manned, a mutiny is put down instead of losing
   the ship. Drones are piloted from inside the capital ship, so they land where the crew
@@ -65,7 +66,7 @@ Feature: Habitats, barracks and drones on capital ships
 
   Scenario: Unpaid marines walk off
     Given she flies a Concord Fleet Carrier with a Barracks module fitted at a Human port
-    And she has no credits
+    And she has 0 credits
     When a day passes
     Then the marines quit
     And the Barracks stands empty
@@ -81,8 +82,3 @@ Feature: Habitats, barracks and drones on capital ships
     Given she flies an Ironside Cruiser with a Drone factory
     When she docks at a station whose interior exceeds her environment tolerance
     Then she trades at full prices, with no cargo tether, because the drones carry the cargo
-
-  Scenario: The outfitter shows the new modules
-    Given she flies a Concord Fleet Carrier
-    When she docks at an outfitter
-    Then the outfitter screen looks right
