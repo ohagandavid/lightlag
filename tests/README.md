@@ -28,6 +28,11 @@ the host needs):
     ./docker-test.sh --story "news"   # just the stories whose scenario name matches (a regex)
     ./docker-test.sh --accept market  # make the last run's market picture its approved baseline (all: every screen)
 
+In a terminal a run lists every check. When its output goes anywhere else (a file, a pipe,
+or Claude) it is quiet: one line per stage with its totals, and the full details of anything
+that failed, without the steps that passed or stack frames. `--verbose` and `--quiet` choose
+either way. The full record is in `tests/out/` whichever you choose.
+
 `./run-tests.sh` takes the same options outside the container, after `npm ci` (and
 `npx playwright install firefox` for the screens). Exit code 0 means everything passed.
 Output lands in `tests/out/`: `stories.html` and `screens.html` (Cucumber's reports, with
