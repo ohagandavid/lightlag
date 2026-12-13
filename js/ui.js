@@ -649,9 +649,11 @@ UI.gatePause = function (t) {
     ['Morale', `${Math.round(t.morale)}${t.morale < t.morale0 - 0.5 ? ` <span class="bad">(was ${Math.round(t.morale0)})</span>` : ''}`],
     ['Credits', `${fmt(t.credits)} cr`]];
   if (t.route) rows.push(['Route', `${nm(t.route.dest)}: ${pl(t.route.jumps, 'jump')}, ${pl(t.route.days, 'day')} in gates`]);
-  UI.show(`<div class="dock small"><header class="dh"><div><h2>Gate transit</h2><p>${nm(t.from)} → ${nm(t.to)}</p></div></header><section class="body">
+  // Damage from a worn or failing link leads the news, in red, and turns the header red.
+  const news = [...(t.damage ? [`<li class="damage">${esc(t.damage)}</li>`] : []), ...t.news.map(n => `<li class="news">${esc(n)}</li>`)];
+  UI.show(`<div class="dock small${t.damage ? ' hurt' : ''}"><header class="dh"><div><h2>Gate transit</h2><p>${nm(t.from)} → ${nm(t.to)}</p></div></header><section class="body">
     <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-    ${t.news.length ? `<h3>News on arrival</h3><ul class="gossip">${t.news.map(n => `<li class="news">${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${news.length ? `<h3>News on arrival</h3><ul class="gossip">${news.join('')}</ul>` : ''}
     <p class="hint">Paused. This can be turned off in the menu (Esc), under Settings.</p></section>
     <footer>${btn('closeany', '', 'Continue (Enter)', false, 'big')}</footer></div>`, 'transit');
 };

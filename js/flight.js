@@ -440,19 +440,23 @@ function crossGate(tr) {
   if (!tr.hyper) gateArrival(tr.from, tr.to);
   if (tr.scrape) { const d = P.st.maxArmor * 0.03; P.armor = Math.max(1, P.armor - d); F.shake = 6; msg(`Your ${HULL[p.hull].name} only just scrapes through the medium gate (−${Math.round(d)} hull).`, '#ffcf7a'); }
   if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
+  let damage = null; // what a worn or failing link did to the ship, for the top of the gate-exit panel
   if (tr.fail) {
     p.wards--; P.shield = 0; P.armor = Math.max(1, P.st.maxArmor * R.range(0.12, 0.35)); F.shake = 12;
-    msg(`The link to ${dest.name} failed mid-transit. Your transit ward burned out holding the ship together. Hull critical.`, '#ff6a5a', true);
+    damage = `The link to ${dest.name} failed mid-transit. Your transit ward burned out holding the ship together. Hull critical.`;
+    msg(damage, '#ff6a5a', true);
   } else if (tr.rough) {
     const d = P.st.maxArmor * clamp(0.04 + (1 - tr.c) * 0.45, 0.04, 0.6) * R.range(0.5, 1.2) * (1 + (tr.cls - 1) * 0.2);
     P.shield = Math.max(0, P.shield - d); P.armor = Math.max(1, P.armor - d * 0.6); F.shake = 8;
-    msg(`Rough transit: the ${condLabel(tr.c)} link shook the hull (−${Math.round(d * 0.6)} hull).`, '#ffcf7a');
+    damage = `Rough transit: the ${condLabel(tr.c)} link shook the hull (−${Math.round(d * 0.6)} hull).`;
+    msg(damage, '#ffcf7a');
   }
   // What happened in the gate, for the gate-exit panel (and anything else that reports on it).
   const last = G.route.length ? G.route[G.route.length - 1] : null;
   tr.sum = F.lastTransit = {
     from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, day: G.day, paid: Math.max(0, paid), eaten: Math.max(0, f0 - f1), food: f1,
     morale0: m0, morale: p.morale, credits: p.credits,
+    damage,
     news: G.events.filter(e => G.known[e.id] != null && k0[e.id] == null).map(e => e.text),
     route: last == null ? null : { dest: last, jumps: G.route.length, days: routeDays() }
   };
