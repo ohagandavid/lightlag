@@ -42,17 +42,17 @@ Feature: Missiles and flak
     And she has 5,000,000 credits
 
   Scenario Outline: Bigger hulls fire more and larger missiles
-    When she buys a <hull> at the shipyard
+    When she takes command of a <hull>
     Then her launcher fires <size> missiles from <tubes> tubes with a magazine of <magazine>
 
     Examples:
-      | hull      | size   | tubes | magazine |
-      | skiff     | light  | 1     | 4        |
-      | pelican   | light  | 2     | 6        |
-      | atlas     | medium | 2     | 12       |
-      | ironside  | heavy  | 4     | 32       |
-      | concord   | heavy  | 6     | 48       |
-      | worldship | heavy  | 8     | 80       |
+      | hull                  | size   | tubes | magazine |
+      | Wren Skiff            | light  | 1     | 4        |
+      | Pelican Hauler        | light  | 2     | 6        |
+      | Atlas Freighter       | medium | 2     | 12       |
+      | Ironside Cruiser      | heavy  | 4     | 32       |
+      | Concord Fleet Carrier | heavy  | 6     | 48       |
+      | Wayfarer Worldship    | heavy  | 8     | 80       |
 
   Scenario: Warheads need a big enough launcher
     When she visits the outfitter in her Wren Skiff

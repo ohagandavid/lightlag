@@ -67,7 +67,7 @@ function applySave(g) {
   if (!g || !g.p || g.v !== 2 || !g.gen) throw new Error('bad save');
   genUniverse(g.gen); G = g; rebuildLinks(G.gates || []);
   const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {}, gates: [] };
-  if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0; if (G.p.craft == null) G.p.craft = HULL[G.p.hull].hangar ? HULL[G.p.hull].hangar[1] : 0; if (!G.p.gatekits) G.p.gatekits = [];
+  if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0; if (G.p.craft == null) G.p.craft = HULL[G.p.hull].hangar ? HULL[G.p.hull].hangar[1] : 0; if (!G.p.gatekits) G.p.gatekits = []; if (!G.p.mag) { G.p.mag = {}; G.p.magSize = launcher(G.p.hull).size; }
   for (const k in d) if (G[k] == null) G[k] = d[k];
   G.mode = 'fly'; F.dead = false; F.msgs = [];
   const x = G.p.x, y = G.p.y, a = G.p.a;
@@ -142,6 +142,8 @@ addEventListener('keydown', e => {
     case 'KeyC': scanStart(); break;
     case 'Tab': cycleTarget(false); break;
     case 'KeyR': cycleTarget(true); break;
+    case 'KeyX': fireSalvo(); break;
+    case 'KeyB': cycleMissile(); break;
     case 'KeyN': cycleNav(); break;
     case 'KeyZ': if (F.nav) { F.auto = !F.auto; msg(F.auto ? `Autopilot: ${locName(F.nav)}` : 'Autopilot off.', '#9cf'); } else msg('Set a nav target first (N, or plot a route on the map).', '#889'); break;
     case 'KeyV': INPUT.mouseAim = !INPUT.mouseAim; msg(INPUT.mouseAim ? 'Mouse aim on: the ship turns toward the cursor.' : 'Mouse aim off.', '#9cf'); break;

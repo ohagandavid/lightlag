@@ -93,7 +93,8 @@ When('three raiders close in and fire on her/him/them for twenty seconds', funct
   });
 });
 Then('her/his/their hull and shields are untouched', async function () {
-  const r = await this.play(() => ({ armor: P.armor, shield: P.shield, max: P.st.maxShield, a0: STORY.mem.a0, fired: STORY.mem.enemyShots, dead: F.dead }));
+  const r = await this.play(() => ({ armor: P.armor, shield: P.shield, max: P.st.maxShield, maxA: P.st.maxArmor, a0: STORY.mem.a0, fired: STORY.mem.enemyShots, dead: F.dead }));
+  if (!r.a0) { assert.equal(r.dead, false); assert.equal(r.armor, r.maxA); assert.equal(r.shield, r.max); return; } // not under fire from the cheat's raiders: whole
   assert.ok(r.fired > 0, 'the raiders never fired'); assert.equal(r.dead, false);
   assert.equal(r.armor, r.a0.armor); assert.ok(r.shield >= r.a0.shield - 1e-6, `shields ${r.shield} of ${r.a0.shield}`);
 });
@@ -105,7 +106,7 @@ Then('her/his/their hull has taken damage', async function () {
   assert.ok(r.now < r.before, `${r.now} of ${r.before}`);
 });
 When('a raider is {int} metres away', function (d) {
-  return this.play(d => { F.ents = []; STORY.mem.raider = F.ents.length; STORY.near('raider', 'raider', d, 0); P.vx = P.vy = 0; }, d);
+  return this.play(d => { F.ents = []; F.spawnT = 1e9; STORY.mem.raider = F.ents.length; STORY.near('raider', 'raider', d, 0); P.vx = P.vy = 0; }, d);
 });
 Then('the raider pays her/him/them no attention for ten seconds', async function () {
   const r = await this.play(() => {

@@ -217,8 +217,8 @@ const HULLS = [
   // kilotonnes; power adds to the reactor's output; hangar: [largest craft class, craft carried];
   // works: facilities built into the hull; gates: the gate cradle, in small-gate units (half
   // of a medium gate fills two); city: people living aboard.
-  { id: 'ironside', name: 'Ironside Cruiser', corp: 'halvorsen', price: 650000, armor: 1300, shield: 700, cargo: 400, crew: 40, minCrew: 3, ws: 5, bays: 6, acc: 70, turn: 0.9, vmax: 210, size: 46, env: 2, shape: 'cruiser', col: '#9aa7b4', cap: 1, mass: 90, power: 20, hangar: ['light', 2], works: ['refinery', 'factory'], gates: 0, desc: 'A warship with a foundry in its belly. Fixes its own dents.' },
-  { id: 'concord', name: 'Concord Fleet Carrier', corp: 'meridian', price: 1600000, armor: 2400, shield: 1300, cargo: 900, crew: 120, minCrew: 4, ws: 7, bays: 8, acc: 50, turn: 0.65, vmax: 175, size: 62, env: 2, shape: 'fleetcarrier', col: '#b7c3cf', cap: 2, mass: 260, power: 35, hangar: ['medium', 4], works: ['refinery', 'factory', 'farm'], gates: 1, desc: 'Flight decks, factory decks and a farm deck, stacked like a city block.' },
+  { id: 'ironside', name: 'Ironside Cruiser', corp: 'halvorsen', price: 650000, armor: 1300, shield: 700, cargo: 400, crew: 40, minCrew: 3, ws: 5, bays: 6, acc: 70, turn: 0.9, vmax: 210, size: 46, env: 2, shape: 'cruiser', col: '#9aa7b4', cap: 1, mass: 90, power: 20, hangar: ['light', 2], works: ['refinery', 'factory', 'missiles'], gates: 0, desc: 'A warship with a foundry in its belly. Fixes its own dents.' },
+  { id: 'concord', name: 'Concord Fleet Carrier', corp: 'meridian', price: 1600000, armor: 2400, shield: 1300, cargo: 900, crew: 120, minCrew: 4, ws: 7, bays: 8, acc: 50, turn: 0.65, vmax: 175, size: 62, env: 2, shape: 'fleetcarrier', col: '#b7c3cf', cap: 2, mass: 260, power: 35, hangar: ['medium', 4], works: ['refinery', 'factory', 'farm', 'missiles'], gates: 1, desc: 'Flight decks, factory decks and a farm deck, stacked like a city block.' },
   { id: 'worldship', name: 'Wayfarer Worldship', corp: 'guild', price: 4200000, armor: 4600, shield: 2400, cargo: 2000, crew: 400, minCrew: 6, ws: 10, bays: 10, acc: 34, turn: 0.45, vmax: 140, size: 84, env: 3, shape: 'worldship', col: '#e2d3a6', cap: 3, mass: 900, power: 60, hangar: ['large', 6], works: ['refinery', 'factory', 'farm', 'city'], gates: 2, city: 30000, desc: 'A town of thirty thousand with an engine at one end. It only just fits a medium gate.' }
 ];
 const HULL = Object.fromEntries(HULLS.map(h => [h.id, h]));
@@ -266,6 +266,7 @@ const WORKS = {
   refinery: { name: 'Ore refinery', desc: 'Turns raw ore into refined metals (2 to 1, up to 6 a day; capital ships 30).' },
   factory: { name: 'Factory', desc: 'Turns refined metals into machinery (2 to 1, up to 10 a day).' },
   farm: { name: 'Farms', desc: 'Grow food staples: 8 crates a day on a fleet carrier, 30 on a worldship.' },
+  missiles: { name: 'Missile works', desc: 'Builds a heavy guided missile every 20 seconds in flight, even mid-battle, from 2 refined metals and 1 machinery in the hold, until the magazine is full. While there is machinery aboard, the factory leaves it the metals.' },
   city: { name: 'City', desc: 'Thirty thousand people living aboard. They pay rent: 600 cr a day.' }
 };
 // Hangar craft: escorts launched against raiders. Class order: light < medium < large.
@@ -296,6 +297,7 @@ const FAC = {
   xlat: { name: 'Translator Matrix', price: 7000, desc: 'Better odds that an etiquette slip reads as an accident, and that hails calm things down.' },
   env1: { name: 'Env-suit Locker', price: 5000, desc: '+1 environment tolerance (cold, pressure, toxins).' },
   env2: { name: 'Hardsuit Bay', price: 14000, desc: '+2 environment tolerance. Stacks with the suit locker.' },
+  flak: { name: 'Flak Turret', price: 6000, stack: true, desc: 'Fires on its own at hostile missiles within 450 m, drawing power as it fires. Never at ships. Fit more than one for more flak.' },
   tractor: { name: 'Tractor Array', price: 5000, desc: 'Triples the reach at which ore and salvage are pulled aboard.' }
 };
 const ROLES = {

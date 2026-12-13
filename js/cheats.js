@@ -8,6 +8,8 @@ const CHEATS = {
   hull: ['hull NAME', 'Swap to another hull (atlas, lancer, pathfinder, or the capital ships ironside, concord, worldship), keeping fittings that fit.'],
   gate: ['gate small | gate half', 'Load a small gate, or half of a medium gate, into a capital ship\'s gate cradle, tied to the system you are in.'],
   weapon: ['weapon NAME', 'Fit a weapon (pulse, mining, driver, ion, seeker, plasma) in a free hardpoint, or in place of the first.'],
+  missiles: ['missiles WARHEAD guided|unguided N', 'Load N missiles (conventional, nuclear, antimatter) into your magazine, as many as it holds.'],
+  salvo: ['salvo N [WARHEAD]', 'A raider appears 900 m away and fires N guided missiles at you (conventional unless you name another warhead).'],
   standing: ['standing FACTION N', 'Set your standing (-100 to 100) with an empire: humans, kesh, vashti, thalm, oru, quiet.'],
   invincible: ['invincible [off]', 'Nothing can damage your ship.'],
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
@@ -35,6 +37,19 @@ function runCheat(code) {
     const h = HULL[p.hull];
     if (p.weapons.length < h.ws) p.weapons.push(w.id); else p.weapons[0] = w.id;
     p.cd = []; syncP(); text = `${w.name} fitted. Hardpoints: ${p.weapons.map(x => WEAPONS[x].name).join(', ')}.`;
+  } else if (k === 'missiles' && a && /^(guided|unguided)$/.test(b || '') && /^\d+$/.test(words[3] || '')) {
+    const wh = Object.keys(WARHEAD).find(w => w === a || WARHEAD[w].name.toLowerCase() === a); if (!wh) return fail();
+    const L = launcher(); if (!fitsWarhead(wh, L.size)) return { ok: false, text: `${WARHEAD[wh].name} warheads need a ${WARHEAD[wh].min} launcher; your ${HULL[p.hull].name} fires ${L.size} missiles.` };
+    const key = kindKey(wh, b === 'guided'), n = Math.min(+words[3], L.mag - magCount());
+    p.mag[key] = (p.mag[key] || 0) + n; p.magSize = L.size; p.msel = key;
+    text = `${n} ${kindName(key)} missile${n === 1 ? '' : 's'} loaded (${magCount()}/${L.mag}).`;
+  } else if (k === 'salvo' && /^\d+$/.test(a || '')) {
+    if (G.mode !== 'fly' || UI.open === 'dock') return { ok: false, text: 'Cast off first: a salvo needs open space.' };
+    const wh = b ? Object.keys(WARHEAD).find(w => w === b || WARHEAD[w].name.toLowerCase() === b) : 'conv'; if (!wh) return fail();
+    const e = spawnNPC('raider', 'raider', 'gate'), ang = R.range(0, TAU), n = Math.min(+a, 40);
+    e.x = P.x + Math.cos(ang) * 900; e.y = P.y + Math.sin(ang) * 900; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.a = ang + Math.PI;
+    for (let i = 0; i < n; i++) launchMissile(e, { size: wh === 'conv' ? 'light' : wh === 'nuke' ? 'medium' : 'heavy', wh, guided: true, tgt: P, a: ang + Math.PI + (i - (n - 1) / 2) * 0.12 });
+    text = `${e.name} drops out of nowhere 900 m away and fires ${n} guided ${WARHEAD[wh].name.toLowerCase()} missile${n === 1 ? '' : 's'} at you.`;
   } else if (k === 'standing' && a && /^-?\d+$/.test(b || '')) {
     const f = cheatFaction(a); if (!f) return fail();
     G.rep[f] = clamp(+b, -100, 100); text = `Standing with the ${orgName(f)} set to ${repLabel(rep(f))}.`;
