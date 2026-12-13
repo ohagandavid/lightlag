@@ -8,16 +8,20 @@
 #   ./run-tests.sh --shots            the screens only
 #   ./run-tests.sh --only market,map  just these screens
 #   ./run-tests.sh --story <text>     just the stories whose scenario name matches <text> (a regex)
-# Results: tests/out/ (unit.log, stories.html, screens.html, <screen>.png and .json, index.html
-# contact sheet). Exit code 0 = all passed.
+#   ./run-tests.sh --accept market,map  make the last run's pictures of these screens their baselines (all: every one)
+# Results: tests/out/ (unit.log, stories.html, screens.html, <screen>.png and .json, diffs/<screen>.png
+# for screens that changed from their baselines, index.html contact sheet). Exit code 0 = all passed.
+# Screens are compared with approved baselines in ../lightlag-baselines/<browser>/ (BASELINES=<dir>
+# to move them); SCREEN_BROWSER=chromium photographs them in Chromium instead of Firefox.
 set -u
 cd "$(dirname "$0")"
 ROOT=$PWD OUT=$ROOT/tests/out
-QUICK=0 SOAK=0 SHOTS_ONLY=0 ONLY="" STORY=""
+QUICK=0 SOAK=0 SHOTS_ONLY=0 ONLY="" STORY="" ACCEPT=""
 while [ $# -gt 0 ]; do case $1 in
-  --quick) QUICK=1 ;; --soak) SOAK=1 ;; --shots) SHOTS_ONLY=1 ;; --only) ONLY=$2; shift ;; --story) STORY=$2; shift ;;
-  -h|--help) sed -n '2,12p' "$0"; exit 0 ;; *) echo "unknown option $1"; exit 2 ;; esac; shift; done
+  --quick) QUICK=1 ;; --soak) SOAK=1 ;; --shots) SHOTS_ONLY=1 ;; --only) ONLY=$2; shift ;; --story) STORY=$2; shift ;; --accept) ACCEPT=$2; shift ;;
+  -h|--help) sed -n '2,16p' "$0"; exit 0 ;; *) echo "unknown option $1"; exit 2 ;; esac; shift; done
 [ -n "$ONLY" ] && SHOTS_ONLY=1
+[ -n "$ACCEPT" ] && exec node tests/screens.js accept "$ACCEPT"
 mkdir -p "$OUT"
 B=$'\e[1m' G=$'\e[32m' R=$'\e[31m' Y=$'\e[33m' N=$'\e[0m'
 [ -t 1 ] || { B= G= R= Y= N=; }
@@ -36,7 +40,7 @@ if [ $SHOTS_ONLY = 0 ]; then
 
   if [ -z "$STORY" ]; then
     step "Unit tests"
-    node --test --test-reporter=spec tests/unit/ >"$OUT/unit.log" 2>&1; rc=$?
+    node --test --test-reporter=spec tests/unit/*.js >"$OUT/unit.log" 2>&1; rc=$?
     grep -E '^[[:space:]]*(✔|✖)' "$OUT/unit.log" | grep -v 'failing tests' | sed -E 's/ \([0-9.]+ms\)$//' | awk '!seen[$0]++' \
       | sed -e "s/✔/${G}✔${N}/" -e "s/✖/${R}✖${N}/"
     if [ $rc != 0 ]; then
@@ -59,29 +63,19 @@ fi
 
 if [ $QUICK = 0 ] && [ -z "$STORY" ]; then
   step "Screens"
-  if ! node -e "process.exit(require('fs').existsSync(require('playwright').firefox.executablePath()) ? 0 : 1)" 2>/dev/null; then
-    echo "${Y}skipped${N}: needs Playwright's Firefox (npx playwright install firefox, or use ./docker-test.sh)"
+  BROWSER=${SCREEN_BROWSER:-firefox}
+  if [ "$BROWSER" = firefox ] && ! node -e "process.exit(require('fs').existsSync(require('playwright').firefox.executablePath()) ? 0 : 1)" 2>/dev/null; then
+    echo "${Y}skipped${N}: needs Playwright's Firefox (npx playwright install firefox, or use ./docker-test.sh, or SCREEN_BROWSER=chromium)"
   else
     names=$(grep -oE '^ +@[a-z0-9-]+' tests/stories/screens.feature | tr -d ' @')
     tags='@screen'
     if [ -n "$ONLY" ]; then names=$(echo "$ONLY" | tr , ' '); tags="@screen and ($(echo "$ONLY" | sed -e 's/[a-z0-9-]*/@&/g' -e 's/,/ or /g'))"; fi
     for n in $names; do rm -f "$OUT/$n.png" "$OUT/$n.json"; done
     "$CUKE" --profile screens --tags "$tags" || FAILS+=("screens (report: tests/out/screens.html)")
-    # contact sheet of every photograph, in the order of screens.feature
-    node - "$OUT" tests/stories/screens.feature >"$OUT/index.html" <<'EOF'
-const fs = require('fs'), path = require('path'), [out, feature] = process.argv.slice(2);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const names = [...fs.readFileSync(feature, 'utf8').matchAll(/^ +@([a-z0-9-]+)/gm)].map(m => m[1]);
-const figs = names.filter(n => fs.existsSync(path.join(out, n + '.json'))).map(n => {
-  const r = JSON.parse(fs.readFileSync(path.join(out, n + '.json'), 'utf8'));
-  return `<figure class=${r.ok ? 'ok' : 'bad'}><a href="${n}.png"><img src="${n}.png" loading=lazy></a><figcaption><b>${n}</b> ${esc(r.scenario)} (${r.width}×${r.height})${r.problems.map(p => `<br>${esc(p)}`).join('')}</figcaption></figure>`;
-});
-console.log(`<!DOCTYPE html><meta charset=utf-8><title>Lightlag screens</title>
-<style>body{background:#0b0d18;color:#dde;font:15px system-ui;margin:20px}figure{display:inline-block;margin:8px;width:460px;vertical-align:top}
-img{width:100%;border:3px solid #2a3;border-radius:6px}.bad img{border-color:#e33}.bad figcaption{color:#f88}figcaption{font-size:13px}</style>
-<h1>Lightlag screens</h1><p>${new Date().toString()}. Green border: the scenario passed. Red: it failed. Click a picture to open it full size.</p>
-${figs.join('\n')}`);
-EOF
+    # contact sheet of every photograph: changed screens first
+    node tests/screens.js sheet >"$OUT/index.html"
+    changed=$(grep -l '"baseline": "changed"' "$OUT"/*.json 2>/dev/null | wc -l); new=$(grep -l '"baseline": "new"' "$OUT"/*.json 2>/dev/null | wc -l)
+    echo "Baselines: ${changed} changed (pictures in tests/out/diffs/), ${new} new; accept with --accept <name,name|all>"
     echo "Contact sheet: file://$OUT/index.html"
   fi
 fi
