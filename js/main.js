@@ -133,7 +133,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   switch (e.code) {
     case 'KeyE': interact(); break;
-    case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else if (G.hyper) startHyper(); else msg(capOf() ? 'No gate in range. Pick a hyperdrive target on the gate map (M, then J).' : 'No gate in range.', '#889'); break; }
+    case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else if (G.hyper) startHyper(); else msg(capOf() ? 'No gate in range. Set a hyperdrive target on the gate map (M).' : 'No gate in range.', '#889'); break; }
     case 'KeyH': hail(); break;
     case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist on: gates marked.' : 'Gravitic assist off. Good luck finding the gates.', '#9cf'); break;
     case 'KeyC': scanStart(); break;

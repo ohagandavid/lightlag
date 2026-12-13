@@ -313,6 +313,14 @@ Feature: Screens
     When she looks over the capital ships at the capital's shipyard
     Then the screen reads cleanly
 
+  @hypertarget
+  Scenario: The hyperdrive target on the gate map
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    And she flies a Concord Fleet Carrier
+    And she has set a hyperdrive target on the map
+    Then the screen reads cleanly
+
   @spool
   Scenario: A fleet carrier spooling its hyperdrive under fire
     Given Kit Ashby, a new captain in galaxy 424242
