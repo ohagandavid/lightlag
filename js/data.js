@@ -429,7 +429,7 @@ const EVT = {
 
 // ---------- rumours & lore ----------
 const LORE = [
-  'They say the gates were here before any of us. Nobody built them, or nobody remembers building them.',
+  'They say the oldest gates were raised by peoples dead a billion years. Somebody still builds new ones.',
   'A gate transit is nine days of nothing. Most crews sleep through it. The ones who stay awake come out strange.',
   'My sister sent a letter from three systems over. It arrived forty days later. She\'s probably remarried by now.',
   'By the time news of a war reaches the border, sometimes the war is already over. Nobody tells the soldiers.',
