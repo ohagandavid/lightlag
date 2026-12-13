@@ -352,6 +352,19 @@ H(2, '13.2 Cheat codes');
 P('Testing a story by hand shouldn\'t take weeks of hauling. The pause menu (Esc) has a box for cheat codes that stage conditions at once. A career that uses one is marked for good: each code is written into the captain\'s log, and the menu says the career has cheated. Invisibility ends the moment the captain opens fire.');
 T(['Code', 'Effect'], Object.values(D.CHEATS).map(([c, e]) => [c, e]), [5.5, 11.5], 'Cheat codes.');
 
+H(2, '13.3 Gamepad');
+P('The whole game can be played with a gamepad and no keyboard or mouse, so it plays on a phone clipped into a controller such as the GameSir G8. Any controller the browser reports in the standard layout works, through the Gamepad API, read once a frame. Buttons are named the Xbox way. Keyboard and mouse keep working alongside it. A stick ignores the first ' + pct(0.2) + ' of its travel so a worn stick does not drift; past that the left stick turns as fast as the keys and thrusts in proportion to how far it is pushed.');
+T(['Control', 'In flight'], [
+  ['Left stick', 'Turn; push up to thrust (harder the further), pull down to back off or flip and burn'],
+  ['LB, RB', 'Strafe left and right'], ['Right trigger', 'Fire all weapons'], ['Left trigger', 'Afterburner'],
+  ['A', 'Dock, land, board or jump; with nothing in reach, start the hyperdrive'], ['B', 'Hail'], ['X', 'Missile salvo'], ['Y', 'Next target'],
+  ['Right stick', 'Zoom (up and down); click: nearest hostile'], ['Left stick click', 'Captain\'s console'],
+  ['D-pad', 'Up: autopilot. Down: next nav target. Left: missile kind. Right: scan'], ['View, Menu', 'Gate map, pause menu'],
+], [4, 12], 'Gamepad controls in flight.');
+P('In every panel and menu a bright outline marks the chosen button. The D-pad or the left stick moves it to the nearest button that way on the screen, A presses it, B goes back (undocks, leaves or closes), LB and RB change tabs and the right stick scrolls. On the gate map the left stick turns the view, the right stick zooms and rolls, the D-pad moves the selection to the nearest system that way, A plots a route, X sets the hyperdrive target, Y switches between the gate network and the whole galaxy, and B closes the map. Once the pad has been used, the hints and the docking prompt name its buttons ("[A] Dock at") until a key is pressed again.');
+IMG('gamepad-dock.png', 12, 'Docked, on a phone in landscape (844 by 390), with the gamepad: the outline on the +1 button of the market.');
+IMG('gamepad-phone.png', 12, 'Flying on a phone in landscape with a gamepad: the hint line at the bottom names the pad\'s buttons.');
+
 H(1, '14. Technical architecture');
 P('The game is plain JavaScript in classic script tags sharing one global scope, so it runs from a double-clicked `index.html` with no server and no build step on Linux or Windows. The UI font is Alegreya Sans, self-hosted in `fonts/` under the SIL Open Font License, so the game needs no network connection. Its figures are old-style and set slightly larger.');
 T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
@@ -364,6 +377,7 @@ T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
   'capital.js': 'Capital ships: gate sizes and fit, hyperdrive targeting and spool, hangar escorts, built-in works, carried gates, and the giant cylinder in the dark',
   'missiles.js': 'Missiles and flak: launchers by hull, warheads, salvos, guidance, shooting missiles down, flak turrets, blasts and the missile works',
   'cheats.js': 'Cheat codes typed into the pause menu',
+  'gamepad.js': 'Gamepad input: flight controls, the outline that moves through panels and menus, the gate map, button names in hints',
   'main.js': 'Audio, save and load, keyboard and mouse input, the main loop',
 }[f] || '']), [3, 1.5, 12.5], 'Source files.');
 H(2, '14.1 State');
@@ -395,7 +409,7 @@ T(['Area', 'Current state', 'Possible next step'], [
   ['The Quiet', 'Unreachable by design, with no payoff', 'A long-form mystery: what the nodes are listening to'],
   ['Story', 'Lore and gossip only; no authored missions', 'Multi-step contract chains built on the lightlag (outrun an assassin\'s order, deliver a pardon in time)'],
   ['Diplomacy', 'Hailing is one roll', 'Species-specific hail choices informed by the codex'],
-  ['Input', 'Keyboard and mouse only', 'Gamepad support through the Gamepad API'],
+  ['Input', 'Keyboard and mouse, or a standard-layout gamepad; no touch controls', 'On-screen touch controls for phones without a controller'],
   ['Saves', 'Per browser, plus manual export', 'Optional save file download in the desktop app'],
   ['Capital ships', 'Only the player flies them; gates near the start are all small', 'NPC capital ships and carrier battles; contracts to carry gates where governments want them'],
   ['Wars', 'Fleets spawn as encounters', 'Front lines that move system by system as news and reinforcements arrive'],
