@@ -116,12 +116,15 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
   if (G.mode === 'map' && !UI.open) {
     if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
-    const rot = { ArrowLeft: [-0.03, 0], KeyA: [-0.03, 0], ArrowRight: [0.03, 0], KeyD: [0.03, 0], ArrowUp: [0, -0.02], KeyW: [0, -0.02], ArrowDown: [0, 0.02], KeyS: [0, 0.02] }[e.code];
+    // [screen axis, radians]: arrows and WASD swing your viewpoint round your system (so the map
+    // turns the other way, as before), Q and E roll the map; Home levels the map again
+    const rot = { ArrowLeft: [1, 0.03], KeyA: [1, 0.03], ArrowRight: [1, -0.03], KeyD: [1, -0.03], ArrowUp: [0, 0.02], KeyW: [0, 0.02], ArrowDown: [0, -0.02], KeyS: [0, -0.02], KeyQ: [2, 0.03], KeyE: [2, -0.03] }[e.code];
     if (rot) { // holding a key speeds up: each repeat adds to the gain, up to 4x
       if (!e.repeat) MAP.holdN = 0;
       const g = 1 + Math.min(3, 0.15 * (MAP.holdN = (MAP.holdN || 0) + 1));
-      MAP.yaw += rot[0] * g; MAP.pitch = clamp(MAP.pitch + rot[1] * g, 0, Math.PI / 2);
+      mapTurn(rot[0], rot[1] * g);
     }
+    if (e.code === 'Home') mapHome();
     if (e.code === 'KeyJ' && MAP.sel && MAP.sel !== G.sys) { hyperTarget(MAP.sel); UI.mapSide(); }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') { MAP.goal = null; MAP.u = clamp(MAP.u + 0.08, 0, 1); }
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') { MAP.goal = null; MAP.u = clamp(MAP.u - 0.08, 0, 1); }
@@ -157,7 +160,8 @@ cv.addEventListener('mousemove', e => {
       const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
       const ex = e.clientX - d.lx, ey = e.clientY - d.ly; d.lx = e.clientX; d.ly = e.clientY;
       const gx = 1 + 2 * Math.min(1, Math.abs(ex) / 30), gy = 1 + 2 * Math.min(1, Math.abs(ey) / 30);
-      MAP.yaw += ex * MAP.sens * gx; MAP.pitch = clamp(MAP.pitch + ey * MAP.sens * 0.75 * gy, 0, Math.PI / 2);
+      // dragging grabs the map, like a trackball: the near side follows the pointer
+      mapTurn(1, ex * MAP.sens * gx); mapTurn(0, ey * MAP.sens * 0.75 * gy);
     }
     else MAP.hover = mapPick(e.clientX, e.clientY);
   }

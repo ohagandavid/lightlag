@@ -41,8 +41,8 @@ When('{captain} opens/open the map and rolls/roll the wheel out until her/his/th
 });
 When('{captain} tilts/tilt the map with the down arrow', function (c) {
   return this.play(() => {
-    for (let i = 0; MAP.pitch < 0.9; i++) {
-      if (i === 60) throw new Error(`sixty presses of the down arrow left the map tilted at ${MAP.pitch.toFixed(2)} radians`);
+    for (let i = 0; MAP.turned[0] > -0.15; i++) {
+      if (i === 60) throw new Error(`sixty presses of the down arrow left the map tilted by ${MAP.turned[0].toFixed(2)} radians`);
       STORY.press('ArrowDown');
     }
     STORY.frames(2);
@@ -66,12 +66,12 @@ When('{captain} opens/open the map and turns/turn it right round, close in and t
           STORY.press('Tab'); STORY.framesUntil(() => MAP.goal == null, 'the map to stop gliding', 300);
           if (MAP.u !== 0) throw new Error(`Tab glided the map to ${MAP.u} of the way in, not out to the whole galaxy`);
         }
-        const o = stub(G.sys), start = MAP.yaw, steps = [], W = VW - (VW > 900 ? 360 : 0);
-        while (MAP.yaw < start + TAU) {
+        const o = stub(G.sys), start = MAP.turned[1], steps = [], W = VW - (VW > 900 ? 360 : 0);
+        while (start - MAP.turned[1] < TAU) {
           for (let i = 0; i < 6; i++) STORY.press('ArrowRight');
           marks = []; STORY.frames(1);
           steps.push({
-            yaw: MAP.yaw - start, front: proj3(-o.x, -o.y, -o.z, 1, 0, 0).d > 0,
+            yaw: start - MAP.turned[1], front: proj3(-o.x, -o.y, -o.z, 1, 0, 0).d > 0,
             marks: marks.length, onMap: marks.every(m => m.x > 0 && m.x < W && m.y > 0 && m.y < VH)
           });
         }
