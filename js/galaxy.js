@@ -12,7 +12,7 @@ const CELL = 10, LINK_MAX = 25, RING = 3; // ly. Gate links never exceed LINK_MA
 const RHO_SAT = 0.006;  // gated systems per ly³ never exceed this: where gravity wells crowd, gates thin out
 const AU = 1000;        // in-system units per astronomical unit
 const LAG_MAX = 60;     // days of lightlag computed exactly over the gate graph; farther, news goes by hyperlight
-const EMPC = 60, ALC = 20, RGC = 40; // cell sizes (ly) for empire, alliance and regional-organisation seeds
+const EMPC = 60, ALC = 20, RGC = 40; // cell sizes (ly) for empire, alliance, and regional-organisation seeds
 
 function hash32() {
   let h = 2166136261;

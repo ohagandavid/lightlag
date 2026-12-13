@@ -1,7 +1,7 @@
 Feature: Strafe engines and flip-and-burn
   Strafe engines are an upgrade: side-facing engines that push a ship sideways without
   turning it. Q and E strafe left and right; with mouse aim on, A and D strafe too, since the
-  mouse does the turning. Dock, land and board move to F.
+  mouse does the turning. Dock, land, and board move to F.
 
   Every hull says how big a strafe engine it can carry, as a share of its main drive, and
   whether it has room for a forward-facing engine. A tug or a ramship carries side engines
@@ -32,7 +32,7 @@ Feature: Strafe engines and flip-and-burn
     Then she is still in flight
     When she presses F
     Then she is docked at the O'Neill cylinder
-    And the controls list shows "F" for "Dock, land or board" and "Q E" for "Strafe"
+    And the controls list shows "F" for "Dock, land, or board" and "Q E" for "Strafe"
 
   Scenario: Strafing in a Wren Skiff
     When she buys strafe engines at the outfitter
