@@ -364,7 +364,30 @@ function wrapClip(t, x, y, w) { if (ctx.measureText(t).width <= w) { ctx.fillTex
 // network stays connected to the galaxy it sits in. Wheel or + − moves along the scale;
 // Tab glides to either end.
 // sens: radians turned per pixel dragged (halved from 0.008 so a sliver view turns slowly).
-const MAP = { sel: null, hover: null, u: 1, goal: null, yaw: -0.5, pitch: 0.75, drag: null, proj: [], cache: null, sens: 0.002 };
+// R: the map's orientation, a rotation matrix whose rows are the screen's right, down and
+// toward-the-viewer axes in galaxy coordinates. It turns freely about the captain's own system.
+const MAP = { sel: null, hover: null, u: 1, goal: null, R: null, turned: [0, 0, 0], drag: null, proj: [], cache: null, sens: 0.002 };
+// The starting view: turned half a radian, tipped 0.75 radians from straight down on the galactic plane.
+function mapOrient(yaw = -0.5, pitch = 0.75) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  return [[c, -s, 0], [s * cp, c * cp, -sp], [s * sp, c * sp, cp]];
+}
+MAP.R = mapOrient();
+const mapHome = () => { MAP.R = mapOrient(); MAP.turned = [0, 0, 0]; };
+// Turns the map about one of the screen's own axes, like a trackball: ax 0 tips it (positive:
+// the near side swings down), ax 1 turns it (positive: the near side swings right), ax 2 rolls
+// it (positive: anticlockwise). No stops: it can go right over and upside down.
+function mapTurn(ax, ang) {
+  if (!ang) return;
+  const R = MAP.R, c = Math.cos(ang), s = Math.sin(ang), [i, j] = ax === 0 ? [1, 2] : ax === 1 ? [0, 2] : [0, 1];
+  const a = R[i], b = R[j];
+  R[i] = a.map((v, k) => c * v + s * b[k]); R[j] = b.map((v, k) => -s * a[k] + c * v);
+  // keep it a true rotation as small errors build up (Gram-Schmidt, third row the cross product)
+  const n = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const r0 = n(R[0]), d = dot(r0, R[1]), r1 = n(R[1].map((v, k) => v - d * r0[k]));
+  MAP.R = [r0, r1, [r0[1] * r1[2] - r0[2] * r1[1], r0[2] * r1[0] - r0[0] * r1[2], r0[0] * r1[1] - r0[1] * r1[0]]];
+  MAP.turned[ax] += ang;
+}
 const MAP_HOPS = 7;
 function mapData() {
   const c = MAP.cache;
@@ -388,9 +411,8 @@ function mapXf() {
   return { cx: w / 2, cy: h / 2 + 20, s: Math.min(w, h) * 0.42 };
 }
 function proj3(dx, dy, dz, k, cx, cy) {
-  const cy_ = Math.cos(MAP.yaw), sy = Math.sin(MAP.yaw), cp = Math.cos(MAP.pitch), sp = Math.sin(MAP.pitch);
-  const x1 = dx * cy_ - dy * sy, y1 = dx * sy + dy * cy_;
-  return { x: cx + x1 * k, y: cy + (y1 * cp - dz * sp) * k, d: y1 * sp + dz * cp };
+  const [a, b, c] = MAP.R;
+  return { x: cx + (a[0] * dx + a[1] * dy + a[2] * dz) * k, y: cy + (b[0] * dx + b[1] * dy + b[2] * dz) * k, d: c[0] * dx + c[1] * dy + c[2] * dz };
 }
 const mapSmooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // Pixels per light-year, interpolated on a log scale from the whole galaxy (u = 0) to the gate network (u = 1).
@@ -518,7 +540,7 @@ function drawMap() {
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
   if (MAP.u > 0.5) {
-    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to turn, click a system, wheel out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: systems that share their gates. Orange and red: degraded links.');
+    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: systems that share their gates. Orange and red: degraded links.');
   } else {
     const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
     mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
