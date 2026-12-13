@@ -43,11 +43,29 @@ const EPOCH = 1700000000000; // Date.now() is EPOCH + seed, in both engines
 // Script that sets up the page before the game's own scripts, the same in jsdom and Firefox.
 const prelude = seed => `(${seedRandom})(${seed}); (${installClock})(${EPOCH + seed});`;
 
-// Canvas 2D context stub: accepts any call or property, never throws.
-function anyFn() {
+// Canvas 2D context stub: accepts any call or property and never throws, but notes drawing
+// slips in `slips` (when given): a number that is NaN or Infinity, a circle or gradient with a
+// negative radius (a real browser throws on those), and text reading "undefined", "NaN" and the
+// like. Each slip is noted once per game, as "method: what", e.g. 'arc: argument 3 is NaN'.
+const SLIP = /\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Infinity/;
+const RADII = { arc: [2], ellipse: [2, 3], arcTo: [4], createRadialGradient: [2, 5] };
+function canvasSlips(name, args) {
+  const out = [], num = n => typeof n === 'number';
+  args.forEach((a, i) => { if (num(a) && !Number.isFinite(a)) out.push(`argument ${i} is ${a}`); });
+  for (const i of RADII[name] || []) if (num(args[i]) && args[i] < 0) out.push(`radius ${+args[i].toFixed(2)} is negative`);
+  if ((name === 'fillText' || name === 'strokeText') && SLIP.test(String(args[0]))) out.push(`text "${String(args[0]).slice(0, 80)}"`);
+  if (name === 'addColorStop' && SLIP.test(String(args[1]))) out.push(`colour "${String(args[1]).slice(0, 60)}"`);
+  return out;
+}
+function anyFn(slips, name) {
+  const note = why => { if (slips && !slips.includes(why)) slips.push(why); };
   return new Proxy(function () { }, {
-    get: (t, k) => k === 'measureText' ? () => ({ width: 50 }) : k === Symbol.toPrimitive ? () => 0 : anyFn(),
-    apply: () => anyFn(), set: () => true
+    get: (t, k) => k === 'measureText' ? () => ({ width: 50 }) : k === Symbol.toPrimitive ? () => 0 : anyFn(slips, String(k)),
+    apply: (t, self, args) => { if (slips) for (const w of canvasSlips(name, args)) note(`${name}: ${w}`); return anyFn(slips); },
+    set: (t, k, v) => {
+      if ((typeof v === 'number' && !Number.isFinite(v)) || (typeof v === 'string' && SLIP.test(v))) note(`${String(k)} set to ${String(v).slice(0, 60)}`);
+      return true;
+    }
   });
 }
 
@@ -63,9 +81,10 @@ const rethrow = e => { const err = new Error(e && e.message || String(e)); if (e
 //   play(fn, ...args)  runs a function in the game (its source, so no closures), returns plain data
 //   frames(n, ms)      runs the game's main loop n times, ms apart (default 1/60 s)
 //   window, document, els (elements by id), store (localStorage as an object), errors, close()
+//   slips: drawing slips the canvas noticed so far (see anyFn); empty when all is well
 function load(opts = {}) {
   const seed = opts.seed != null ? opts.seed : (+process.env.TEST_SEED || 1);
-  const errors = [];
+  const errors = [], slips = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('error', (...a) => { errors.push(a.map(String).join(' ')); console.error(...a); });
   virtualConsole.on('warn', (...a) => console.warn(...a));
@@ -74,7 +93,7 @@ function load(opts = {}) {
   const dom = new JSDOM(INDEX, {
     url: 'https://lightlag.test/index.html', runScripts: 'outside-only', virtualConsole,
     beforeParse(w) {
-      w.HTMLCanvasElement.prototype.getContext = () => anyFn();
+      w.HTMLCanvasElement.prototype.getContext = () => anyFn(slips);
       w.setTimeout = () => 0; w.clearTimeout = () => { }; w.setInterval = () => 0; w.clearInterval = () => { };
       for (const [k, v] of [['innerWidth', opts.width || 1600], ['innerHeight', opts.height || 900], ['devicePixelRatio', 1]]) Object.defineProperty(w, k, { value: v, configurable: true, writable: true });
     }
@@ -85,7 +104,7 @@ function load(opts = {}) {
   const ls = window.localStorage, parseInGame = vm.runInContext('JSON.parse', ctx);
   const keys = () => Array.from({ length: ls.length }, (_, i) => ls.key(i));
   return {
-    window, document, ctx: window, seed, errors,
+    window, document, ctx: window, seed, errors, slips,
     els: new Proxy({}, { get: (_, id) => typeof id === 'string' ? document.getElementById(id) : undefined }),
     store: new Proxy({}, {
       get: (_, k) => typeof k === 'string' ? ls.getItem(k) ?? undefined : undefined,
@@ -115,4 +134,4 @@ function badText(html) {
   const m = text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Infinity/);
   return m ? text.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\s+/g, ' ') : null;
 }
-module.exports = { load, prelude, panelHTML, badText, seedRandom, anyFn, EPOCH, SCRIPTS, ROOT };
+module.exports = { load, prelude, panelHTML, badText, seedRandom, anyFn, canvasSlips, EPOCH, SCRIPTS, ROOT };

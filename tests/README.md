@@ -26,12 +26,41 @@ the host needs):
     ./docker-test.sh --shots          # the screens only
     ./docker-test.sh --only market,map
     ./docker-test.sh --story "news"   # just the stories whose scenario name matches (a regex)
+    ./docker-test.sh --accept market  # make the last run's market picture its approved baseline (all: every screen)
 
 `./run-tests.sh` takes the same options outside the container, after `npm ci` (and
 `npx playwright install firefox` for the screens). Exit code 0 means everything passed.
 Output lands in `tests/out/`: `stories.html` and `screens.html` (Cucumber's reports, with
-every step), `unit.log`, one PNG per screen with a `.json` verdict beside it, and
-`index.html`, a contact sheet of every screen (green border = passed).
+every step), `unit.log`, one PNG per screen with a `.json` verdict beside it, `diffs/` for
+the screens that changed, and `index.html`, a contact sheet of every screen, changed ones
+first.
+
+## Screens check themselves
+
+Each screen's picture is compared, with [pixelmatch](https://github.com/mapbox/pixelmatch),
+with its approved baseline (`tests/screens.js`):
+
+- **unchanged** (at most 20 pixels differ): passes; nobody needs to look at it.
+- **changed**: the screen fails, saying what share of its pixels changed and where.
+  `tests/out/diffs/<name>.png` shows only the changed area, the baseline beside or above
+  the new picture, with the changed pixels in red. Look at that, not the whole screen.
+  If the change is meant, `--accept <name>` makes the new picture the baseline.
+- **new** (no baseline yet): passes, and says so. Look at the picture once, then accept it.
+
+Baselines are kept out of the repository (each browser and font set draws its own, and a set
+is about 15 MB), in `lightlag-baselines/<browser>/` beside the work tree, so every worktree
+beside the main checkout shares them. `BASELINES=<dir>` moves them; `./docker-test.sh` mounts
+that folder. `SCREEN_BROWSER=chromium` (with `CHROMIUM_PATH` if Playwright's own Chromium
+isn't installed) photographs the screens in Chromium, for machines without Firefox; Chromium
+keeps its own baselines.
+
+## The canvas notices slips
+
+In jsdom the canvas draws nothing, but it notes every drawing slip: a NaN or Infinity
+number (a ship drawn nowhere), a negative radius (a browser throws on those), and text
+or colours reading "undefined", "NaN" and the like. A story whose game drew a slip fails,
+naming the call, e.g. `arc: argument 0 is NaN`. So every story checks the drawing, not only
+the screens.
 
 Runs are reproducible: `TEST_SEED=n` changes the in-game randomness, and `SOAK_JUMPS=n`
 changes how many systems each restless captain crosses in the long haul.
@@ -43,6 +72,7 @@ changes how many systems each restless captain crosses in the long haul.
 | [Cucumber](https://github.com/cucumber/cucumber-js) (`@cucumber/cucumber`) | Runs the stories in `tests/stories/*.feature` |
 | [jsdom](https://github.com/jsdom/jsdom) | A standard DOM in Node: `index.html` is parsed for real and its scripts run in order |
 | [Playwright](https://playwright.dev) | Drives headless Firefox for the screens and photographs them |
+| [pixelmatch](https://github.com/mapbox/pixelmatch) and [pngjs](https://github.com/pngjs/pngjs) | Compare each screen with its approved baseline |
 | `node:test` and `node:assert` | Node's own test runner, for the low-level invariants in `tests/unit/` |
 
 Versions are pinned in `package-lock.json`, and all of them run on Node 20, the Node that
@@ -51,7 +81,7 @@ Debian 13 ships and the test container uses.
 ## How a story plays the game
 
 `tests/harness.js` loads the game into jsdom. It stubs only what jsdom lacks: canvas
-drawing accepts any call, and the clock stands still until a test runs frames.
+drawing accepts any call (noting slips), and the clock stands still until a test runs frames.
 `requestAnimationFrame` queues the game's main loop, and `__frames(n)` runs it n times.
 `Math.random` is seeded, so a story plays out the same way every time. Firefox gets the
 same clock and seed, so a screen looks the same on every run.
