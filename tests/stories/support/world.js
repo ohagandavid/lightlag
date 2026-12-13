@@ -4,8 +4,9 @@
 //   firefox  the game in Playwright's headless Firefox; used for the screens, which it
 //            photographs into tests/out/<name>.png with a <name>.json verdict beside it, and
 //            compares with the screen's approved baseline (tests/screens.js).
-//            SCREEN_BROWSER=chromium uses Playwright's Chromium instead (CHROMIUM_PATH: its
-//            executable), for machines without Firefox; it keeps its own baselines.
+//            SCREEN_BROWSER=chromium uses Chromium instead (run-tests.sh runs each browser of a
+//            list in turn, a second one into tests/out/<browser>/); CHROMIUM_PATH: a Chrome that is
+//            not Playwright's own, whose baselines are kept apart as chromium-host.
 // Steps reach into the page with this.play(fn, ...args): fn's source runs inside the game
 // (so it cannot use variables from the step), args and the result travel as JSON.
 const { setWorldConstructor, World, Before, After, AfterAll, setDefaultTimeout, Status } = require('@cucumber/cucumber');
@@ -14,7 +15,8 @@ const harness = require('../../harness');
 const screens = require('../../screens');
 
 const STORY_JS = 'tests/stories/page/story.js';
-const OUT = path.join(harness.ROOT, 'tests', 'out');
+const OUT = process.env.SHOTS_OUT || path.join(harness.ROOT, 'tests', 'out'); // run-tests.sh: tests/out/<browser> for a second browser
+const LABEL = process.env.SHOTS_LABEL || 'tests/out';
 const SEED = () => +process.env.TEST_SEED || 1;
 setDefaultTimeout(60 * 1000);
 
@@ -30,13 +32,13 @@ class JsdomEngine {
 }
 
 let firefox = null; // one browser per worker process, a fresh context per scenario
-const BROWSER = process.env.SCREEN_BROWSER || 'firefox';
+const BROWSER = (process.env.SCREEN_BROWSER || 'firefox').split(/[ ,]+/)[0]; // run-tests.sh runs each of a list in turn
 const launch = () => BROWSER === 'chromium'
   ? require('playwright').chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
   : require('playwright').firefox.launch();
 class BrowserEngine {
   get name() { return 'firefox'; }
-  get browser() { return BROWSER; }
+  get browser() { return screens.baselineBrowser(BROWSER); }
   async open({ width, height }) {
     this.errors = []; this.slips = []; // Firefox draws for real; its own errors stand in for slips
     if (!firefox) firefox = await launch();
@@ -124,7 +126,7 @@ After(async function ({ pickle, result }) {
   } finally { await e.close(); }
   if (e.slips.length) throw new Error(`The canvas was asked to draw ${e.slips.length} slip(s):\n  ${e.slips.slice(0, 5).join('\n  ')}`);
   if (e.errors.length) throw new Error(`The game logged ${e.errors.length} error(s):\n  ${e.errors.slice(0, 5).join('\n  ')}`);
-  if (blank) throw new Error(`tests/out/${this.shot}.png ${blank}`);
+  if (blank) throw new Error(`${LABEL}/${this.shot}.png ${blank}`);
   if (change && change.status === 'changed') throw new Error(`The ${this.shot} screen ${change.message}`);
   if (change && change.status === 'new') this.log(change.message);
 });

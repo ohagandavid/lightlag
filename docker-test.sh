@@ -14,6 +14,8 @@ if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   docker build -q -t "$IMAGE" -t lightlag-test:latest -f .devcontainer/Dockerfile . >&2
 fi
 BASE=${BASELINES:-$PWD/../lightlag-baselines}; mkdir -p "$BASE"; BASE=$(cd "$BASE" && pwd)
+# the screens in both browsers; SCREEN_BROWSER=firefox (or chromium) for just one
+export SCREEN_BROWSER=${SCREEN_BROWSER:-firefox chromium}
 TTY=; [ -t 1 ] && TTY=-t
 # a node_modules folder from a local npm install must not shadow the image's packages
 MASK=; [ -d node_modules ] && MASK="--mount type=tmpfs,destination=/work/node_modules"
