@@ -112,3 +112,18 @@ Feature: Strafe engines and flip-and-burn
     Then her strafe engines came with her
     When she buys a Pelican Hauler at the shipyard
     Then her strafe engines were sold for half their price
+
+  Scenario: No nagging about strafe engines a ship doesn't have
+    Given she flies a Pelican Hauler, a trading ship
+    When she undocks, turns mouse aim on and taps A once
+    And she flies on with mouse aim for 20 seconds, touching nothing
+    Then she is never told her hull has no strafe engines
+    And she does not drift sideways
+    When she holds Q for 10 seconds
+    Then she is told once that her hull has no strafe engines
+
+  Scenario: Strafe engines don't fire by themselves with mouse aim
+    Given she flies a Wren Skiff with strafe engines
+    When she undocks, turns mouse aim on and taps A once
+    And she flies on with mouse aim for 20 seconds, touching nothing
+    Then she does not drift sideways
