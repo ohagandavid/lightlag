@@ -11,7 +11,7 @@ const { cucumberBin } = require('./quiet');
 const ROOT = path.join(__dirname, '..', '..', '..');
 
 Given('the test packages may be kept outside the work tree, as in the Docker image', function () {
-  this.packages = path.dirname(path.dirname(require.resolve('@cucumber/cucumber/package.json')));
+  this.packages = require.resolve('pixelmatch').replace(/node_modules.*$/, 'node_modules');
 });
 Then('the screens can load their picture comparer', async function () {
   assert.equal(typeof await screens.loadPixelmatch(), 'function', `pixelmatch not found (packages in ${this.packages})`);

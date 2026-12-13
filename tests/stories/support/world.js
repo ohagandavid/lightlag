@@ -54,6 +54,10 @@ class BrowserEngine {
     page.on('pageerror', e => this.errors.push(String(e && e.stack || e)));
     await page.addInitScript({ content: harness.prelude(SEED()) });
     await page.goto('http://lightlag.test/index.html');
+    // Load every font face now. The canvas does not wait for a face it has not used yet: a frame
+    // drawn before "LL Figures" arrives shows its digits in the fallback, so the same screen
+    // came out slightly different from run to run.
+    await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())));
     await page.addScriptTag({ path: path.join(harness.ROOT, STORY_JS) });
   }
   async play(fn, args) {
