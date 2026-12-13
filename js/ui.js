@@ -443,6 +443,10 @@ ACT.respawn = () => {
 const $side = document.getElementById('side');
 UI.mapOpen = function () { G.mode = 'map'; MAP.sel = G.sys; MAP.cache = null; UI.mapSide(); $side.classList.remove('hide'); };
 UI.mapClose = function () { G.mode = 'fly'; $side.classList.add('hide'); };
+// The view button names the view Tab will take the captain to.
+const mapViewLabel = () => mapView() === 1 ? 'Whole Galaxy (Tab)' : 'Gate Network (Tab)';
+// Called every map frame: the wheel and + − move the map without redrawing the side panel.
+UI.mapViewButton = function () { const b = $side.querySelector('[data-a="mapview"]'), l = mapViewLabel(); if (b && b.textContent !== l) b.textContent = l; };
 UI.mapSide = function () {
   const s = SYS(MAP.sel), vis = G.visited[s.id] != null, near = isNear(s.id);
   const known = G.events.filter(e => G.known[e.id] != null && e.sys === s.id).sort((a, b) => b.t - a.t).slice(0, 5);
@@ -452,7 +456,7 @@ UI.mapSide = function () {
   const owner = s.owner && (vis || near) ? `<span style="color:${orgColor(s.owner)}">${esc(orgName(s.owner))}${s.capital ? ' (capital)' : ''}</span>` : s.owner ? 'Unknown' : (vis ? STATUSN[s.status] : 'Unknown');
   const gl = vis || near ? links(s.id).map(e => { const c = linkCond(e.key); return `<li>${esc(SYS(e.to).name)} <small>${e.ly.toFixed(1)} ly · ${e.days} days · <span class="${c < 0.55 ? 'bad' : ''}">${condLabel(c)} ${Math.round(c * 100)}%</span>${e.cls > 1 ? ' · ' + GATECLS[e.cls].n.toLowerCase() : ''}</small></li>`; }).join('') : '';
   $side.innerHTML = `<h2>${esc(s.name)}</h2><p>${owner} · ${vis ? (s.star ? s.star.n : s.deep ? 'Deep space, no star' : 'Rogue planet') : 'uncharted'}${vis && s.nebName ? ' · ' + esc(s.nebName) : ''}${s.owner && (vis || near) ? `<small>${alignName(ORG(s.owner))}</small>` : ''}</p>
-    <p>${sbtn('mapview', '', (MAP.goal != null ? MAP.goal : MAP.u > 0.5 ? 1 : 0) === 1 ? 'Whole galaxy (Tab)' : 'Gate network (Tab)')}</p>
+    <p>${sbtn('mapview', '', mapViewLabel())}</p>
     <dl><dt>Jumps from here</dt><dd>${hp}</dd><dt>Distance</dt><dd>${ly.toFixed(1)} ly, ${Math.abs(dz) < 0.5 ? 'level with you' : `${Math.abs(dz).toFixed(1)} ly ${dz > 0 ? 'above' : 'below'} your plane`}</dd><dt>Transit</dt><dd>${Math.round(trip)} days in gates by the fastest route</dd><dt>Lightlag</dt><dd>${Math.round(lg)} days for news to travel here from ${esc(SYS(G.sys).name)}</dd>${s.id !== G.sys ? `<dt>Hyperdrive</dt><dd>${hyperDays(G.sys, s.id)} days at hyperlight${G.hyper === s.id ? ' · <b>target</b>' : ' · J to target'}${capOf() ? '' : ' (capital ships only)'}</dd>` : ''}${s.deep && (vis || near) ? '<dt>Deep space</dt><dd>A giant O\'Neill cylinder, far from any star</dd>' : ''}
     ${vis || near ? `<dt>Status</dt><dd>${STATUSN[s.status]}${s.govs.length > 1 ? `, ${s.govs.length} governments` : ''}</dd>` : ''}
     ${vis ? `<dt>Visited</dt><dd>day ${Math.floor(G.visited[s.id])}</dd>` : ''}${s.den && vis ? '<dt>Danger</dt><dd class="bad">Raider den</dd>' : ''}${s.ally && (vis || near) ? `<dt>Alliance</dt><dd>${esc(orgName(s.ally))}</dd>` : ''}</dl>
@@ -557,7 +561,7 @@ ACT.difficulty = () => { const ks = Object.keys(DIFFICULTY); setDifficulty(ks[(k
 ACT.newgame = () => UI.intro(true);
 ACT.help = () => UI.help();
 UI.help = function () {
-  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn'], ['S / ↓', 'Brake'], ['Shift', 'Afterburner (drains power)'], ['Space / left click', 'Fire all weapons'], ['V', 'Toggle mouse aim'], ['E', 'Dock, land or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['M', 'Gate map (Tab: whole galaxy and back, drag to turn)'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates'], ['Esc', 'Menu / close']];
+  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn'], ['S / ↓', 'Brake'], ['Shift', 'Afterburner (drains power)'], ['Space / left click', 'Fire all weapons'], ['V', 'Toggle mouse aim'], ['E', 'Dock, land or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['M', 'Gate map (Tab: Whole Galaxy and back, drag to turn)'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates'], ['Esc', 'Menu / close']];
   UI.show(`<div class="dock"><header class="dh"><div><h2>How to play</h2><p>Lightlag</p></div></header><section class="body"><div class="cols"><div>
     <h3>Controls</h3><dl class="keys">${keys.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div><div>
     <h3>The lightlag</h3><p>Every ship, yours included, spends days in the throat of a gate. News rides in the holds of ordinary ships, and at every station it waits for the next one heading out. The only faster-than-light signal, hyperlight, crawls at 10 days a light-year: slower than any ship that leaves at once, but it reaches places ships never go. Old news is worth nothing. So each system lives in its own out-of-date world, and famines, festivals, wars and treaties ripple across the network over weeks.</p>
