@@ -276,13 +276,14 @@ function anchorOf(h, far) {
   m.set(far, id); return id;
 }
 // Where a group's stars lie in its shared map, in-system units from the hub's star: toward
-// their true direction, tens of AU out, at least CRAWL_GAP apart.
-const CRAWL_GAP = 50 * AU, CRAWL_AU_DAY = 7; // AU a ship crawls in a game day, near enough
+// their true direction, some 30 to 40 AU out, at least CRAWL_GAP apart. The gap keeps every
+// star's gates (16 AU out at most) on its own side of the midpoint, where a crawl changes system.
+const CRAWL_GAP = 36 * AU, CRAWL_AU_DAY = 7; // AU a ship crawls in a game day, near enough
 function groupLayout(h) {
   if (h.lay) return h.lay;
   const lay = new Map([[h.id, { x: 0, y: 0 }]]);
   for (const id of members(h).slice(1)) {
-    const b = stub(id), R = (45 + 6 * dist3(h, b)) * AU; let ang = Math.atan2(b.y - h.y, b.x - h.x), p;
+    const b = stub(id), R = Math.max(36, 22.5 + 3 * dist3(h, b)) * AU; let ang = Math.atan2(b.y - h.y, b.x - h.x), p;
     for (let k = 0; k < 40; k++) { p = { x: Math.cos(ang) * R, y: Math.sin(ang) * R }; if ([...lay.values()].every(q => hyp(q.x - p.x, q.y - p.y) >= CRAWL_GAP)) break; ang += 0.29; }
     lay.set(id, p);
   }

@@ -259,6 +259,26 @@ function drawWorld() {
 }
 
 // ---------- HUD ----------
+// The minimap while crawling between the suns of a multiple-star group: every sun of the group,
+// the ship out between them, and where the autopilot is taking it.
+function drawGroupMini(s, fars, st) {
+  const ms = Math.min(210, VW * 0.26), mx = VW - ms - 14, my = 14, pts = [{ x: 0, y: 0, st: s.star, n: s.name }].concat(fars.map(l => ({ x: l.centre.x, y: l.centre.y, st: l.sun, n: l.name })));
+  const xs = pts.map(p => p.x).concat(P.x), ys = pts.map(p => p.y).concat(P.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 6 * AU, sc = ms / (span * 2.1);
+  const mc = (x, y) => [mx + ms / 2 + (x - cx) * sc, my + ms / 2 + (y - cy) * sc];
+  ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(mx, my, ms, ms); ctx.strokeStyle = 'rgba(255,226,170,0.45)'; ctx.strokeRect(mx, my, ms, ms);
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, ms, ms); ctx.clip();
+  ctx.font = '700 10px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
+  for (const p of pts) {
+    const [a, b] = mc(p.x, p.y); ctx.strokeStyle = 'rgba(150,170,210,0.18)'; ctx.beginPath(); ctx.arc(a, b, s.gateR * sc, 0, TAU); ctx.stroke();
+    ctx.fillStyle = p.st ? p.st.c : '#556'; ctx.beginPath(); ctx.arc(a, b, 3.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(220,228,245,0.8)'; ctx.fillText(p.n, a, b + 14);
+  }
+  if (F.nav) { const q = locPos(F.nav, G.day), c = F.nav.type === 'farstar' ? F.nav.centre : q, [a, b] = mc(c.x, c.y), [pa, pb] = mc(P.x, P.y); ctx.strokeStyle = 'rgba(153,204,255,0.6)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(pa, pb); ctx.lineTo(a, b); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(a, b, 7, 0, TAU); ctx.stroke(); }
+  const [a, b] = mc(P.x, P.y); ctx.fillStyle = '#fff'; poly([[1, 0], [-0.7, 0.6], [-0.7, -0.6]], a, b, P.a, 5); ctx.fill();
+  ctx.fillStyle = '#ffe2aa'; ctx.textAlign = 'left'; ctx.fillText('Between the stars', mx + 6, my + ms - 6);
+  ctx.restore();
+}
 function bar(x, y, w, h, v, max, col, label) {
   ctx.fillStyle = 'rgba(10,14,28,0.7)'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(v / max, 0, 1), h);
@@ -327,7 +347,10 @@ function drawHUD() {
     const w = ctx.measureText(t).width + 30; ctx.fillStyle = 'rgba(8,12,26,0.8)'; ctx.fillRect(VW / 2 - w / 2, VH - 90, w, 32);
     ctx.fillStyle = '#ffe28a'; ctx.fillText(t, VW / 2, VH - 68);
   }
-  // minimap
+  // minimap: this system, or, out between the suns of a multiple-star group, the whole group
+  const fars = s.locs.filter(l => l.type === 'farstar'), crawling = fars.length > 0 && hyp(P.x, P.y) > s.extent;
+  F.miniView = crawling ? 'group' : 'system';
+  if (crawling) { drawGroupMini(s, fars, st); return drawTargetBox(s, st); }
   const ms = Math.min(210, VW * 0.26), mx = VW - ms - 14, my = 14, sc = ms / (s.extent * 2.1);
   ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(mx, my, ms, ms); ctx.strokeStyle = 'rgba(150,170,210,0.3)'; ctx.strokeRect(mx, my, ms, ms);
   const mc = (x, y) => [mx + ms / 2 + x * sc, my + ms / 2 + y * sc];
@@ -348,7 +371,11 @@ function drawHUD() {
   for (const e of F.ents) { if (hyp(e.x - P.x, e.y - P.y) > st.radar) continue;[a, b] = mc(e.x, e.y); ctx.fillStyle = e.bounty ? '#ff2a2a' : hostileTo(e, P) ? '#ff5b4f' : SP[e.fac].color; ctx.fillRect(a - 1.5, b - 1.5, 3, 3); }
   [a, b] = mc(P.x, P.y); ctx.fillStyle = '#fff'; poly([[1, 0], [-0.7, 0.6], [-0.7, -0.6]], a, b, P.a, 5); ctx.fill();
   ctx.restore();
-  // target box
+  drawTargetBox(s, st);
+}
+// The target box under the minimap, the key strip and the gravitic gate arrows.
+function drawTargetBox(s, st) {
+  const ms = Math.min(210, VW * 0.26), my = 14;
   if (F.target && !F.target.dead) {
     const t = F.target, tx = VW - ms - 14, ty = my + ms + 10;
     ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(tx, ty, ms, 74);

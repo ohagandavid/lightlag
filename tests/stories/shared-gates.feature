@@ -3,7 +3,7 @@ Feature: Shared gates
   system, and a ship that enters it always comes out of that one gate. Nobody chooses a
   destination at a gate. Where stars crowd together, in heavy clusters and the dense core,
   neighbouring stars are bound into multiple-star systems that share their gates: all the
-  stars of a group lie in one big map, tens of AU apart, and a ship crawls from one star to
+  stars of a group lie in one big map, some 30 to 40 AU apart, and a ship crawls from one star to
   the next below lightspeed, on its own engines. Each of the group's gates stands beside
   the star that faces its far gate. Life crowds toward the gates: the stars that hug a gate
   are busy towns, and the far stars of a group, a long crawl from any gate, are quiet
@@ -36,8 +36,10 @@ Feature: Shared gates
     When he plots a route to a neighbouring star of the group
     Then the route crosses no gate
     When he follows it on autopilot
-    Then he flies there on his own engines, taking several days
+    Then while he is out between the stars the minimap shows the whole group, both suns and his ship crossing between them
+    And he flies there on his own engines, taking several days
     And he arrives among that star's planets and stations, with no gate crossed
+    And the autopilot brings him in to the star's main port, not out to the edge of the system
 
   Scenario: Life crowds toward the gates, like town and country
     Given Tomas Reyes began in a spiral galaxy of 100 thousand stars from seed 3
