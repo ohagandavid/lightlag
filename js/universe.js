@@ -132,7 +132,7 @@ function allyCell(ix, iy, iz) {
   const rg = gatedDensity(posInfo(x, y, z).rho); let A = null;
   if (rg > 3e-5 && r.chance(0.55)) {
     const reach = Math.min(ALC * 0.9, Math.cbrt(3 * r.int(2, 5) / (4 * Math.PI * rg))), hub = nearestNode(x, y, z, 1, n => !n.rogue);
-    if (hub) A = regOrg({ id: 'A' + key, kind: 'alliance', name: r.pick(['%S Accord', '%S Mutual Pact', 'Cooperative Of %S', '%S Concordance']).replace('%S', sysName(hub)), x: hub.x, y: hub.y, z: hub.z, reach, sp: null, ...rollAlign(r, 1.3, 0.5), color: hslHex(r.int(0, 359), 50, 65), size: 'cluster', desc: 'Neighbouring system governments that share patrols, tariffs and news.' });
+    if (hub) A = regOrg({ id: 'A' + key, kind: 'alliance', name: r.pick(['%S Accord', '%S Mutual Pact', 'Cooperative Of %S', '%S Concordance']).replace('%S', sysName(hub)), x: hub.x, y: hub.y, z: hub.z, reach, sp: null, ...rollAlign(r, 1.3, 0.5), color: hslHex(r.int(0, 359), 50, 65), size: 'cluster', desc: 'Neighbouring system governments that share patrols, tariffs, and news.' });
   }
   U.ally.set(key, A); return A;
 }

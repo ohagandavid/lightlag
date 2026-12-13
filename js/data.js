@@ -113,7 +113,7 @@ const SP = {
   free: {
     name: 'Freeholders', polity: 'Freeholds', color: '#d9b37c', reach: 0, nopick: true, home: [], hab: 0, hazText: 'Patched, mostly breathable',
     etiq: null, temper: 0.35,
-    desc: 'Misfits, smugglers and pioneers of every species, living outside any empire\'s reach.',
+    desc: 'Misfits, smugglers, and pioneers of every species, living outside any empire\'s reach.',
     greet: ['Freeport traffic. Pay your docking fee and keep your nose clean.', 'What do you want? We\'re busy.', 'Got anything interesting? We buy interesting.'],
     calm: ['Eh. Forget it.', 'Fine, fine. No harm done.'],
     names: ['Rust Bucket', 'Lucky Seven', 'Nobody\'s Business', 'Shell Game', 'Hard Bargain', 'Ma Kettle'],
@@ -211,14 +211,14 @@ const HULLS = [
   { id: 'atlas', name: 'Atlas Freighter', corp: 'meridian', price: 140000, armor: 320, shield: 150, cargo: 220, crew: 12, minCrew: 3, ws: 2, bays: 5, acc: 115, turn: 1.6, vmax: 270, size: 30, env: 1, shape: 'freighter', col: '#b8c0c8', desc: 'Moves cities. Turns like one.' },
   { id: 'corsair', name: 'Wake Corsair', corp: 'wake', price: 76000, armor: 150, shield: 120, cargo: 35, crew: 4, minCrew: 1, ws: 3, bays: 2, acc: 310, turn: 4.0, vmax: 480, size: 15, env: 1, shape: 'corsair', col: '#a86a5a', desc: 'Fast, mean, and the transponder has been filed off.' },
   { id: 'pathfinder', name: 'Guild Pathfinder', corp: 'guild', price: 165000, armor: 190, shield: 210, cargo: 60, crew: 8, minCrew: 2, ws: 2, bays: 6, acc: 235, turn: 3.0, vmax: 420, size: 19, env: 2, shape: 'path', col: '#e8d7a8', sensor: 2, desc: 'Long-range explorer with deep sensor wells and room for every facility.' },
-  { id: 'tug', name: 'Halvorsen Bollard Tug', corp: 'halvorsen', price: 38000, armor: 210, shield: 70, cargo: 25, crew: 4, minCrew: 1, ws: 1, bays: 2, acc: 250, turn: 2.6, vmax: 300, size: 17, env: 1, shape: 'tug', col: '#e0b04a', desc: 'Pushes, pulls and parks things bigger than towns. Engines on every face.' },
+  { id: 'tug', name: 'Halvorsen Bollard Tug', corp: 'halvorsen', price: 38000, armor: 210, shield: 70, cargo: 25, crew: 4, minCrew: 1, ws: 1, bays: 2, acc: 250, turn: 2.6, vmax: 300, size: 17, env: 1, shape: 'tug', col: '#e0b04a', desc: 'Pushes, pulls, and parks things bigger than towns. Engines on every face.' },
   { id: 'rambeak', name: 'Hivewright Rambeak', corp: 'brood', price: 58000, armor: 300, shield: 60, cargo: 20, crew: 4, minCrew: 1, ws: 2, bays: 1, acc: 280, turn: 2.8, vmax: 400, size: 18, env: 1, shape: 'rambeak', col: '#c4743a', desc: 'A beak of grown chitin with engines on its shoulders. Hits first, apologises never.' },
   // Capital ships (cap: 1-3): too big for small gates, and every one has a hyperdrive. mass in
   // kilotonnes; power adds to the reactor's output; hangar: [largest craft class, craft carried];
   // works: facilities built into the hull; gates: the gate cradle, in small-gate units (half
   // of a medium gate fills two); city: people living aboard.
   { id: 'ironside', name: 'Ironside Cruiser', corp: 'halvorsen', price: 650000, armor: 1300, shield: 700, cargo: 400, crew: 40, minCrew: 3, ws: 5, bays: 6, acc: 70, turn: 0.9, vmax: 210, size: 46, env: 2, shape: 'cruiser', col: '#9aa7b4', cap: 1, mass: 90, power: 20, hangar: ['light', 2], works: ['refinery', 'factory', 'missiles'], gates: 0, desc: 'A warship with a foundry in its belly. Fixes its own dents.' },
-  { id: 'concord', name: 'Concord Fleet Carrier', corp: 'meridian', price: 1600000, armor: 2400, shield: 1300, cargo: 900, crew: 120, minCrew: 4, ws: 7, bays: 8, acc: 50, turn: 0.65, vmax: 175, size: 62, env: 2, shape: 'fleetcarrier', col: '#b7c3cf', cap: 2, mass: 260, power: 35, hangar: ['medium', 4], works: ['refinery', 'factory', 'farm', 'missiles'], gates: 1, desc: 'Flight decks, factory decks and a farm deck, stacked like a city block.' },
+  { id: 'concord', name: 'Concord Fleet Carrier', corp: 'meridian', price: 1600000, armor: 2400, shield: 1300, cargo: 900, crew: 120, minCrew: 4, ws: 7, bays: 8, acc: 50, turn: 0.65, vmax: 175, size: 62, env: 2, shape: 'fleetcarrier', col: '#b7c3cf', cap: 2, mass: 260, power: 35, hangar: ['medium', 4], works: ['refinery', 'factory', 'farm', 'missiles'], gates: 1, desc: 'Flight decks, factory decks, and a farm deck, stacked like a city block.' },
   { id: 'worldship', name: 'Wayfarer Worldship', corp: 'guild', price: 4200000, armor: 4600, shield: 2400, cargo: 2000, crew: 400, minCrew: 6, ws: 10, bays: 10, acc: 34, turn: 0.45, vmax: 140, size: 84, env: 3, shape: 'worldship', col: '#e2d3a6', cap: 3, mass: 900, power: 60, hangar: ['large', 6], works: ['refinery', 'factory', 'farm', 'city'], gates: 2, city: 30000, desc: 'A town of thirty thousand with an engine at one end. It only just fits a medium gate.' }
 ];
 const HULL = Object.fromEntries(HULLS.map(h => [h.id, h]));
@@ -284,15 +284,15 @@ const WEAPONS = {
 const UPG = {
   armor: { name: 'Armor Plating', base: 1500, desc: '+35% hull integrity per level' },
   shield: { name: 'Shield Emitters', base: 2000, desc: '+40% shield capacity and faster regeneration' },
-  reactor: { name: 'Reactor', base: 2200, desc: 'More power: weapons, shields and afterburner draw on it' },
+  reactor: { name: 'Reactor', base: 2200, desc: 'More power: weapons, shields, and afterburner draw on it' },
   engine: { name: 'Engines', base: 1800, desc: '+12% acceleration and top speed per level' },
-  sensor: { name: 'Sensors', base: 1300, desc: '+radar range, scan range and pickup reach' }
+  sensor: { name: 'Sensors', base: 1300, desc: '+radar range, scan range, and pickup reach' }
 };
 const upgPrice = (k, lv) => Math.round(UPG[k].base * Math.pow(lv + 1, 1.7) / 50) * 50;
 const FAC = {
   refinery: { name: 'Ore Refinery', price: 8000, desc: 'Turns raw ore into refined metals while you fly (2 ore to 1 metal, about one batch a day).' },
   galley: { name: 'Galley', price: 4000, desc: 'Halves food use and lifts crew morale every day.' },
-  lab: { name: 'Science Lab', price: 9000, desc: '+50% value from surveys, anomalies and derelict data.' },
+  lab: { name: 'Science Lab', price: 9000, desc: '+50% value from surveys, anomalies, and derelict data.' },
   medbay: { name: 'Medbay', price: 6000, desc: 'Treats injuries: safer expeditions and safer alien cuisine.' },
   xlat: { name: 'Translator Matrix', price: 7000, desc: 'Better odds that an etiquette slip reads as an accident, and that hails calm things down.' },
   env1: { name: 'Env-suit Locker', price: 5000, desc: '+1 environment tolerance (cold, pressure, toxins).' },
@@ -338,7 +338,7 @@ const GALTYPE = {
 const GALAGE = {
   young: { n: 'Young', yrs: '≈2 billion years', feh: -0.55, young: 0.4, oldMul: 0.4, civAge: 0.2, desc: 'Few generations of stars have lived and died, so metals are scarce: fewer rocky worlds and gas giants, poorer asteroid belts. Many hot blue stars. Civilisations are new, often several to a system.' },
   mature: { n: 'Mature', yrs: '≈8 billion years', feh: -0.05, young: 0.12, oldMul: 1, civAge: 0.55, desc: 'A balanced mix of stars and plenty of planets. Civilisations of every age, from new colonies to old empires.' },
-  ancient: { n: 'Ancient', yrs: '≈13 billion years', feh: 0.15, young: 0.03, oldMul: 1.6, civAge: 0.85, desc: 'Metal-rich, with many red giants, white dwarfs and neutron stars, and few young stars. Old civilisations, wide empires and many abandoned systems.' }
+  ancient: { n: 'Ancient', yrs: '≈13 billion years', feh: 0.15, young: 0.03, oldMul: 1.6, civAge: 0.85, desc: 'Metal-rich, with many red giants, white dwarfs, and neutron stars, and few young stars. Old civilisations, wide empires, and many abandoned systems.' }
 };
 // Advanced generation settings: key -> [label, { value: [label, number] }]
 const GENOPT = {

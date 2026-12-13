@@ -4,7 +4,7 @@ A top-down space opera trading and combat game in plain HTML5 and JavaScript.
 
 **Play in your browser: https://ohagandavid.github.io/lightlag/**
 
-> **Authorship:** Lightlag was generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, tests, design document and this documentation. David O'Hagan supplied the concept and direction through prompts; no code or assets were written by hand.
+> **Authorship:** Lightlag was generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, tests, design document, and this documentation. David O'Hagan supplied the concept and direction through prompts; no code or assets were written by hand.
 
 Gates thread the galaxy, a couple of AU out from every gravity well, and crossing one
 takes days. News travels only as fast as ordinary ships and waits at every station for
@@ -15,16 +15,16 @@ planets, fight raiders, and try not to offend species whose etiquette you don't 
 Every galaxy is generated as you explore. **Advanced World Generation** on the title
 screen picks the galaxy type (spiral, barred, elliptical, lenticular, irregular), age,
 size (10 thousand to a trillion stars), how common civilisations and empires are, gate
-upkeep and lawlessness.
+upkeep, and lawlessness.
 
 ## Play
 
-Play online at https://ohagandavid.github.io/lightlag/, or open `index.html` in Firefox, Chrome or Edge on Linux or Windows. No install, no build,
+Play online at https://ohagandavid.github.io/lightlag/, or open `index.html` in Firefox, Chrome, or Edge on Linux or Windows. No install, no build,
 no server. Progress autosaves in the browser; use **Export save** in the Esc menu to move
 a career between browsers or machines.
 
 Controls: WASD to fly (hold S to flip and burn), Q and E to strafe once you fit strafe engines, Space to fire, F to dock, J to jump, M for the 3D gate map (Tab for the whole galaxy), G for the gravitic
-HUD, Z for autopilot, H to hail, C to scan, I for the captain's console, Esc for the menu and the
+HUD, Z for autopilot, H to hail, C to scan, I for the captain's console, and Esc for the menu and the
 full list.
 
 ## Project layout
