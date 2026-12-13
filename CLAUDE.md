@@ -16,12 +16,14 @@ this workflow so they never collide.
 ## 2. Test in Docker, not on the host
 
 - Run tests only with `./docker-test.sh` (same options as `run-tests.sh`:
-  `--quick`, `--soak`, `--shots`, `--only market,map`, `--story <regex>`). It builds the
+  `--quick`, `--soak`, `--shots`, `--only market,map`, `--story <regex>`, `--accept market`). It builds the
   image from `.devcontainer/Dockerfile` on first use and mounts only the current
   worktree, with no network, so parallel worktrees can test at once.
 - `--quick` after each change (`--story <regex>` while working on one story); the full
-  run (about 1.5 min) before every commit you hand back. Exit code 0 = all passed. Open
-  PNGs in `tests/out/` only when a check fails or a visual judgment is needed.
+  run (about 1.5 min) before every commit you hand back. Exit code 0 = all passed. Screens are
+  compared with approved baselines: an unchanged screen needs no look. For a changed one, open
+  only `tests/out/diffs/<name>.png` (the changed area, before and after); if the change is
+  meant, `./docker-test.sh --accept <name>`. Look once at a new screen, then accept it.
 - New feature → add a story in `tests/stories/*.feature`, or a screen in
   `tests/stories/screens.feature` (see `tests/README.md`).
 - If a tool is missing from the container, add it to `.devcontainer/Dockerfile`, and an

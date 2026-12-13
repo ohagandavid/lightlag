@@ -2,12 +2,16 @@
 // The world each story runs in: a fresh game page per scenario, in one of two engines.
 //   jsdom    (default) the game in Node with a standard DOM; fast, used for every story.
 //   firefox  the game in Playwright's headless Firefox; used for the screens, which it
-//            photographs into tests/out/<name>.png with a <name>.json verdict beside it.
+//            photographs into tests/out/<name>.png with a <name>.json verdict beside it, and
+//            compares with the screen's approved baseline (tests/screens.js).
+//            SCREEN_BROWSER=chromium uses Playwright's Chromium instead (CHROMIUM_PATH: its
+//            executable), for machines without Firefox; it keeps its own baselines.
 // Steps reach into the page with this.play(fn, ...args): fn's source runs inside the game
 // (so it cannot use variables from the step), args and the result travel as JSON.
 const { setWorldConstructor, World, Before, After, AfterAll, setDefaultTimeout, Status } = require('@cucumber/cucumber');
 const fs = require('fs'), path = require('path');
 const harness = require('../../harness');
+const screens = require('../../screens');
 
 const STORY_JS = 'tests/stories/page/story.js';
 const OUT = path.join(harness.ROOT, 'tests', 'out');
@@ -16,7 +20,7 @@ setDefaultTimeout(60 * 1000);
 
 class JsdomEngine {
   get name() { return 'jsdom'; }
-  async open({ width, height }) { this.g = harness.load({ seed: SEED(), width, height, scripts: [STORY_JS] }); this.errors = this.g.errors; }
+  async open({ width, height }) { this.g = harness.load({ seed: SEED(), width, height, scripts: [STORY_JS] }); this.errors = this.g.errors; this.slips = this.g.slips; }
   async play(fn, args) { return this.g.play(fn, ...args); }
   async resize(width, height) {
     this.g.play((w, h) => { innerWidth = w; innerHeight = h; dispatchEvent(new Event('resize')); }, width, height);
@@ -26,11 +30,16 @@ class JsdomEngine {
 }
 
 let firefox = null; // one browser per worker process, a fresh context per scenario
+const BROWSER = process.env.SCREEN_BROWSER || 'firefox';
+const launch = () => BROWSER === 'chromium'
+  ? require('playwright').chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
+  : require('playwright').firefox.launch();
 class BrowserEngine {
   get name() { return 'firefox'; }
+  get browser() { return BROWSER; }
   async open({ width, height }) {
-    this.errors = [];
-    if (!firefox) firefox = await require('playwright').firefox.launch();
+    this.errors = []; this.slips = []; // Firefox draws for real; its own errors stand in for slips
+    if (!firefox) firefox = await launch();
     this.context = await firefox.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
     // serve the game from the work tree; nothing else is reachable
     await this.context.route('**/*', route => {
@@ -94,18 +103,26 @@ Before(async function ({ pickle }) {
 
 After(async function ({ pickle, result }) {
   const e = this.engine;
-  let blank = null;
+  let blank = null, change = null;
   try {
-    const failed = result.status !== Status.PASSED || e.errors.length > 0;
+    const failed = result.status !== Status.PASSED || e.errors.length > 0 || e.slips.length > 0;
     if (this.shot && e.name === 'firefox') {
       fs.mkdirSync(OUT, { recursive: true });
-      blank = await e.blank(await e.screenshot(path.join(OUT, `${this.shot}.png`)));
-      const problems = [...(result.message ? [result.message.split('\n')[0]] : []), ...(blank ? [blank] : []), ...e.errors.slice(0, 5)];
-      fs.writeFileSync(path.join(OUT, `${this.shot}.json`), JSON.stringify({ name: this.shot, scenario: pickle.name, ok: !failed && !blank, ...this.window, problems }, null, 1) + '\n');
+      const png = await e.screenshot(path.join(OUT, `${this.shot}.png`));
+      blank = await e.blank(png);
+      change = await screens.compare(this.shot, png, e.browser);
+      const problems = [...(result.message ? [result.message.split('\n')[0]] : []), ...(blank ? [blank] : []), ...(change.message ? [change.message] : []), ...e.errors.slice(0, 5)];
+      fs.writeFileSync(path.join(OUT, `${this.shot}.json`), JSON.stringify({
+        name: this.shot, scenario: pickle.name, ok: !failed && !blank && change.status !== 'changed', ...this.window, browser: e.browser,
+        baseline: change.status, ...(change.status === 'changed' ? { change: { pixels: change.pixels, share: change.share, box: change.box } } : {}), problems
+      }, null, 1) + '\n');
     } else if (failed && e.name === 'firefox') this.attach(await e.screenshot(), 'image/png');
   } finally { await e.close(); }
+  if (e.slips.length) throw new Error(`The canvas was asked to draw ${e.slips.length} slip(s):\n  ${e.slips.slice(0, 5).join('\n  ')}`);
   if (e.errors.length) throw new Error(`The game logged ${e.errors.length} error(s):\n  ${e.errors.slice(0, 5).join('\n  ')}`);
   if (blank) throw new Error(`tests/out/${this.shot}.png ${blank}`);
+  if (change && change.status === 'changed') throw new Error(`The ${this.shot} screen ${change.message}`);
+  if (change && change.status === 'new') this.log(change.message);
 });
 
 module.exports = { OUT };
