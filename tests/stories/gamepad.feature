@@ -6,16 +6,16 @@ Feature: Playing with a gamepad
   before, and the two can be used at once.
 
   In flight:
-    Left stick       turn (left and right), thrust (up), back off or flip and burn (down)
-    Right trigger    thrust; the further it is pulled, the harder the drive pushes
-    Left trigger     back off along the nose, or flip and burn (as S)
-    Right stick      strafe left and right (as Q and E); up and down zoom
-    A (hold)         fire
-    X                missile salvo          D-pad left    change missile kind
-    Y                dock, land, board or jump; with nothing in reach, start the hyperdrive
-    B                hail                   D-pad right   scan
-    LB (hold)        afterburner            D-pad up      autopilot on or off
-    RB               next target            D-pad down    next nav target
+    Left stick       turn (left and right); push up to thrust, harder the further it goes;
+                     pull down to back off, or flip and burn (as S)
+    LB and RB        strafe left and right (as Q and E)
+    Right trigger    fire the guns (hold)
+    Left trigger     afterburner (hold)
+    A                dock, land, board or jump; with nothing in reach, start the hyperdrive
+    B                hail                   D-pad up      autopilot on or off
+    X                missile salvo          D-pad down    next nav target
+    Y                next target            D-pad left    change missile kind
+    Right stick      zoom (up and down)     D-pad right   scan
     Right stick in   nearest hostile        Left stick in ship screen
     View             gate map               Menu          pause menu
 
@@ -29,7 +29,7 @@ Feature: Playing with a gamepad
   the gate network and the whole galaxy, and B or View closes the map.
 
   The stick ignores a dead zone of 20% so a worn stick doesn't drift. Once the gamepad has been
-  used, the game's hints name its buttons ("Press Y to dock") instead of keys, until a key is
+  used, the game's hints name its buttons ("Press A to dock") instead of keys, until a key is
   pressed again. How to play lists the gamepad controls.
 
   Background:
@@ -44,15 +44,28 @@ Feature: Playing with a gamepad
   Scenario: Undocking, flying and docking again
     When she presses B on the gamepad
     Then she is flying
-    When she pulls the right trigger all the way for 2 seconds
+    When she pushes the left stick all the way up for 2 seconds
     Then she has moved off at speed
-    When she flies back to the capital and presses Y on the gamepad
+    When she flies back to the capital and presses A on the gamepad
     Then she is docked at the capital
 
-  Scenario: A half-pulled trigger pushes half as hard
+  Scenario: The stick pushed halfway up thrusts half as hard
     Given she has cast off from the capital
-    When she pulls the right trigger halfway for a second
-    Then she is going about half as fast as with the trigger pulled all the way
+    When she pushes the left stick halfway up for a second
+    Then she is going about half as fast as with the stick pushed all the way
+
+  Scenario: Strafing on the shoulder buttons
+    Given she has cast off from the capital
+    And she flies a Halvorsen Bollard Tug
+    When she holds RB on the gamepad for a second
+    Then she is sliding to the right without having turned
+    When she holds LB on the gamepad for two seconds
+    Then she is sliding to the left without having turned
+
+  Scenario: The afterburner on the left trigger
+    Given she has cast off from the capital
+    When she pushes the left stick all the way up and holds the left trigger until she is well past her normal top speed
+    Then the afterburner has drawn power
 
   Scenario: The left stick turns the ship, and a slight drift does nothing
     Given she has cast off from the capital
@@ -64,9 +77,9 @@ Feature: Playing with a gamepad
   Scenario: Fighting with the gamepad
     Given she has cast off with no translator, crew or facilities
     And an angry human trader is 400 metres away
-    When she presses RB on the gamepad
+    When she presses Y on the gamepad
     Then the trader is her target
-    When she holds A on the gamepad for a second
+    When she holds the right trigger for a second
     Then her guns have fired
 
   Scenario: Moving through the dock with the D-pad
@@ -90,9 +103,9 @@ Feature: Playing with a gamepad
 
   Scenario: Hints name the gamepad's buttons once it is used
     Given she has cast off from the capital
-    When she presses RB on the gamepad
+    When she presses Y on the gamepad
     And she flies up to the capital
-    Then the game says "Y to dock"
+    Then the game says "A to dock"
     When she presses Tab
     And she flies up to the capital again
     Then the game says "F to dock"
