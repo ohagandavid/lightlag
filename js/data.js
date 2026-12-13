@@ -314,9 +314,9 @@ const GEN_DEFAULT = { type: 'spiral', age: 'mature', stars: 2e11, civ: 'normal',
 // (a worldship only just scrapes through); large gates anything. Small gates can be carried
 // whole and medium gates in two halves; large gates are built where they stand.
 const GATECLS = {
-  1: { n: 'Standard gate', size: 110, sz: 'small', desc: 'One ring, one destination. Too small for any capital ship.' },
-  2: { n: 'Heavy gate cluster', size: 165, sz: 'medium', desc: 'Crowded gravity wells: larger rings sharing several destinations, sited farther out. Capital ships fit; a worldship only just.' },
-  3: { n: 'Great gate', size: 250, sz: 'large', desc: 'Dense core or nebula: one huge ring serving every destination, far from the star, hungry for power and upkeep. Anything fits.' }
+  1: { n: 'Standard gate', size: 110, sz: 'small', gate: 'gate', desc: 'One ring paired with one far ring. Too small for any capital ship.' },
+  2: { n: 'Heavy gate', size: 165, sz: 'medium', gate: 'heavy gate', desc: 'Crowded gravity wells: a larger ring, sited farther out, paired with one far ring and shared by the neighbouring systems it serves. Capital ships fit; a worldship only just.' },
+  3: { n: 'Great gate', size: 250, sz: 'large', gate: 'great gate', desc: 'Dense core or nebula: a huge ring far from the stars, paired with one far ring and shared by every system round it, hungry for power and upkeep. Anything fits.' }
 };
 // Gates a capital ship can carry: units of its gate cradle (HULL.gates), and the ring it makes.
 const GATEKIT = {

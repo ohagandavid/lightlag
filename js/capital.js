@@ -34,7 +34,7 @@ function placeDeep(r) {
     // carve the dark: those systems were never there
     U.void = { x: p.x, y: p.y, z: p.z, R: DEEP_GAP };
     for (const n of inside) n.voided = true;
-    for (const c of U.cells.values()) for (const n of c) { delete n.nn; delete n.links; }
+    for (const c of U.cells.values()) for (const n of c) { for (const k of ['nn', 'links', 'glinks', 'sn', 'isH', 'hubId', 'mem']) delete n[k]; }
     U.bfsC.clear(); U.lagC.clear(); U.newsC = null; U.sys.clear();
     const id = 'deep.0', name = genName(r) + ' Deep';
     const a = { id, deep: true, x: p.x, y: p.y, z: p.z, cell: null, rogue: false, cls: 1, cap: DEEP_GAP + 26, k: 10, seed: r.int(1, 2e9), star: null, name, cylName: `${genName(r)} Cylinder`, halfAng: r.range(0, TAU), ten: beyond.map(b => b.id) };
@@ -197,8 +197,9 @@ function setDownGate(kitIdx, half) {
   p.gatekits.splice(kitIdx, 1);
   rebuildLinks(G.gates);
   const e = links(G.sys).find(x => x.to === k.from), name = `${SYS(k.from).name} ${GATECLS[K.ring].sz} gate`;
-  if (half) Object.assign(half, { type: 'gate', name, links: [k.from], cls: K.ring, radius: GATECLS[K.ring].size, fixed: { x: at.x, y: at.y }, built: true });
-  else s.locs.push({ type: 'gate', name, links: [k.from], fixed: { x: at.x, y: at.y }, radius: GATECLS[K.ring].size, cls: K.ring, built: true, id: s.id + ':' + s.locs.length, sys: s.id, idx: s.locs.length });
+  const far = { farName: `${s.name} ${GATECLS[K.ring].sz} gate`, pair: e && e.key, far: k.from, serves: [s.id] };
+  if (half) Object.assign(half, far, { type: 'gate', name, links: [k.from], cls: K.ring, radius: GATECLS[K.ring].size, fixed: { x: at.x, y: at.y }, built: true });
+  else s.locs.push(Object.assign({ type: 'gate', name, links: [k.from], fixed: { x: at.x, y: at.y }, radius: GATECLS[K.ring].size, cls: K.ring, built: true, id: s.id + ':' + s.locs.length, sys: s.id, idx: s.locs.length }, far));
   // the people here pay for the link, and both ends celebrate
   const pay = isPolity(s.owner) ? (K.ring === 2 ? 250000 : 60000) : 0;
   if (pay) { p.credits += pay; G.stats.earned += pay; addRep(s.owner, 10); }

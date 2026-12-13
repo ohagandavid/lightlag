@@ -483,34 +483,35 @@ function addOutpost(s, r, b, org, sp, opt = {}) {
 }
 
 // Gates sit a couple of AU or more clear of every gravity well (the star, and the
-// orbits of its planets). In crowded regions links share bigger rings sited farther out.
+// orbits of its planets). Every gate pairs with exactly one far gate; in crowded regions
+// neighbouring systems share bigger gates sited farther out (galaxy.js, shared gates).
 function placeGates(s) {
-  const a = stub(s.id), L = nodeLinks(a);
+  const a = stub(s.id);
   const well = s.rogue || !s.star ? 1.6 * AU : Math.min(11 * AU, 2 * AU * Math.max(1, Math.sqrt(s.star.m)) * (s.cls === 3 ? 1.8 : s.cls === 2 ? 1.3 : 1) + s.star.r);
   const orbs = s.locs.filter(l => l.type === 'planet' && l.orbit && l.orbit.p < 0).map(l => [l.orbit.r, l.radius > 140 ? 1.1 * AU : 0.55 * AU]);
   let R0 = well; while (R0 < 16 * AU && !orbs.every(([o, c]) => Math.abs(R0 - o) >= c)) R0 += 100;
   s.gateR = R0;
-  const items = L.map(e => { const t = stub(e.to); return { e, ang: Math.atan2(t.y - a.y, t.x - a.x) }; }).sort((p, q) => p.ang - q.ang);
-  let groups = [];
-  if (s.cls === 3) groups = items.length ? [items] : [];
-  else if (s.cls === 2) for (let i = 0; i < items.length; i += 3) groups.push(items.slice(i, i + 3));
-  else groups = items.map(x => [x]);
-  const placed = [];
-  groups.forEach((g, gi) => {
-    let ang = Math.atan2(g.reduce((t, x) => t + Math.sin(x.ang), 0), g.reduce((t, x) => t + Math.cos(x.ang), 0)), guard = 0;
-    while (placed.some(p => Math.abs(angNorm(p - ang)) < 0.3) && guard++ < 20) ang += 0.31;
+  // one gate per gate pair of this system's group; shared gates stand in every system they serve
+  const h = stub(hubOf(a)), mine = members(h), sibs = mine.filter(id => id !== s.id);
+  const items = gateLinks(h).map(e => { const t = stub(e.to); return { e, ang: Math.atan2(t.y - a.y, t.x - a.x) }; }).sort((p, q) => p.ang - q.ang);
+  // gates keep clear of each other, and of stations and wrecks parked in fixed spots (belt outposts)
+  const placed = [], fixedLocs = s.locs.filter(l => l.fixed), clash = (ang, R) => placed.some(p => Math.abs(angNorm(p - ang)) < 0.3) || fixedLocs.some(l => hyp(l.fixed.x - Math.cos(ang) * R, l.fixed.y - Math.sin(ang) * R) < 1500);
+  for (const { e, ang: a0 } of items) {
+    let ang = a0, guard = 0;
+    while (clash(ang, R0) && guard++ < 20) ang += 0.31;
     placed.push(ang);
-    const name = g.length === 1 && s.cls < 3 ? `${sysName(stub(g[0].e.to))} gate` : s.cls === 3 ? `${s.name} Great Gate` : `${s.name} gate cluster ${'ABCDEFGH'[gi]}`;
-    s.locs.push({ type: 'gate', name, links: g.map(x => x.e.to), fixed: polar(R0, ang), radius: GATECLS[s.cls].size, cls: s.cls });
-  });
+    const P = stub(e.to), far = members(P), shared = mine.length > 1 || far.length > 1;
+    const nm = (x, y) => shared ? `${sysName(x)}–${sysName(y)} ${GATECLS[e.ring].gate}` : `${sysName(y)} gate`;
+    s.locs.push({ type: 'gate', name: nm(h, P), farName: nm(P, h), pair: e.key, far: P.id, serves: mine.slice(), links: far.concat(sibs), fixed: polar(R0, ang), radius: GATECLS[e.ring].size, cls: e.ring });
+  }
   // gates beyond the generated network (the deep cylinder's, and gates captains set down): one
   // ring each, of its own size, where the captain left it or spread round the well
   for (const e of (U.xl && U.xl.get(s.id)) || []) {
     const t = stub(e.to); let ang = Math.atan2(t.y - a.y, t.x - a.x), guard = 0;
-    while (placed.some(p => Math.abs(angNorm(p - ang)) < 0.3) && guard++ < 20) ang += 0.31;
+    while (clash(ang, R0) && guard++ < 20) ang += 0.31;
     placed.push(ang);
     const at = e.at && e.at[s.id];
-    s.locs.push({ type: 'gate', name: `${sysName(t)} ${GATECLS[e.ring].sz} gate`, links: [e.to], fixed: at ? { x: at[0], y: at[1] } : polar(R0, ang), radius: GATECLS[e.ring].size, cls: e.ring, built: !!e.built });
+    s.locs.push({ type: 'gate', name: `${sysName(t)} ${GATECLS[e.ring].sz} gate`, farName: `${sysName(a)} ${GATECLS[e.ring].sz} gate`, pair: e.key, far: e.to, serves: [s.id], links: [e.to], fixed: at ? { x: at[0], y: at[1] } : polar(R0, ang), radius: GATECLS[e.ring].size, cls: e.ring, built: !!e.built });
   }
   if (a.deep && !deepHalfDone(a)) { const ang = a.halfAng; s.locs.push({ type: 'gatehalf', name: 'Unfinished medium gate', fixed: polar(R0 * 1.2, ang), radius: GATECLS[2].size, cls: 2 }); }
   s.extent = Math.max(R0, ...s.locs.filter(l => l.orbit && l.orbit.p < 0).map(l => l.orbit.r), ...s.belts.map(b => b.r)) + 1400;
