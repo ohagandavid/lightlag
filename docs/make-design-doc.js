@@ -347,7 +347,7 @@ H(2, '13.1 Settings and difficulty');
 P('The pause menu (Esc) has a **Settings** section. Each setting belongs to the browser, not to the career: it is kept in the browser\'s storage, survives a new game, and is not written into saves.');
 L([
   '**Difficulty**: Easy, Medium or Hard (Medium is the original balance). It changes how hard the ship is hit, how often raiders turn up, what insurance costs and how much a market pays for what it buys.',
-  '**Pause on gate exit** (on by default): after a crossing the game holds on a summary of the days spent, wages paid and rations eaten until the captain continues. Off, the ship flies straight on.',
+  '**Pause on gate exit** (on by default): after a crossing the game holds on a summary of the days spent, wages paid and rations eaten until the captain continues. If a worn or failing link damaged the ship, that damage leads the news on arrival in red and the panel\'s header turns red. Off, the ship flies straight on.',
   '**Sound** (on by default): mutes or restores every sound effect.',
 ]);
 T(['Difficulty', 'Damage taken', 'Raiders', 'Insurance deductible', 'Sell price'], Object.values(D.DIFFICULTY).map(d => [d.name, `×${d.dmgTaken}`, `×${d.raiders}`, pct(d.deductible) + ' of the hull price', pct(d.sellRatio) + ' of the buy price']), [3, 3, 2.5, 4.5, 4], 'Difficulty levels.');
