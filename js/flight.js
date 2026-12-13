@@ -653,7 +653,7 @@ function updateFlight(dt) {
       const flipping = F.flip && F.flip.t >= FLIP_HOLD; // the helm belongs to the flip
       if (!flipping && INPUT.mouseAim && INPUT.mx != null) { const w = screenToWorld(INPUT.mx, INPUT.my); turnTo(P, Math.atan2(w.y - P.y, w.x - P.x), dt, st.turn); }
       // with mouse aim the mouse turns the ship, so A and D strafe like Q and E
-      const left = K.KeyQ || (INPUT.mouseAim && K.KeyA), right = K.KeyE || (INPUT.mouseAim && K.KeyD);
+      const left = !!(K.KeyQ || (INPUT.mouseAim && K.KeyA)), right = !!(K.KeyE || (INPUT.mouseAim && K.KeyD)); // !!: a key never pressed is undefined, one let go is false
       if (!flipping && !INPUT.mouseAim) {
         if (K.KeyA || K.ArrowLeft) P.a -= st.turn * dt;
         if (K.KeyD || K.ArrowRight) P.a += st.turn * dt;
@@ -661,9 +661,10 @@ function updateFlight(dt) {
         if (K.ArrowLeft) P.a -= st.turn * dt;
         if (K.ArrowRight) P.a += st.turn * dt;
       }
+      if (left === right) F.noSide = false; // the no-strafe-engines note: once per press, not on repeat
       if (left !== right) {
         if (st.side) { const a = st.acc * st.side, d = P.a + (left ? -1 : 1) * Math.PI / 2; P.vx += Math.cos(d) * a * dt; P.vy += Math.sin(d) * a * dt; P.sideOn = left ? -1 : 1; }
-        else if (F.t - (F.noSideT || -9) > 4) { F.noSideT = F.t; msg(`Your ${HULL[P.hull].name} has no strafe engines${HULL[P.hull].strafe ? ': an outfitter can fit them' : ': its hull has nowhere to put them'}.`, '#889'); }
+        else if (!F.noSide) { F.noSide = true; msg(`Your ${HULL[P.hull].name} has no strafe engines${HULL[P.hull].strafe ? ': an outfitter can fit them' : ': its hull has nowhere to put them'}.`, '#889'); }
       }
       if (K.KeyW || K.ArrowUp) { const a = st.acc * (burn ? 1.8 : 1); P.vx += Math.cos(P.a) * a * dt; P.vy += Math.sin(P.a) * a * dt; thr = true; }
       if (F.flip && F.flip.burn) { P.vx += Math.cos(P.a) * st.acc * dt; P.vy += Math.sin(P.a) * st.acc * dt; thr = true; }

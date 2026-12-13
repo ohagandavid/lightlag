@@ -248,3 +248,24 @@ Then('her/his/their strafe engines were sold for half their price', async functi
 When('{captain} zooms/zoom right in and holds/hold Q and S together', function (c) {
   return this.play(() => { F.ents = []; CAM.z = 1.6; P.a = -Math.PI / 2; STORY.keyDown('KeyQ'); STORY.keyDown('KeyS'); STORY.frames(20); }); // keys stay down for the picture
 });
+
+// ---------- no nagging (a key let go is false, one never pressed undefined) ----------
+const noSideCount = () => STORY.msgs().filter(m => /no strafe engines/.test(m)).length;
+When('{captain} undocks, turns mouse aim on and taps A once', async function (c) {
+  await openSpace(this);
+  await this.play(() => { F.msgs.length = 0; STORY.press('KeyV'); INPUT.mx = null; STORY.press('KeyA'); STORY.frames(1); P.vx = P.vy = 0; F.msgs.length = 0; });
+  this.p0 = await pose(this);
+});
+When('{captain} flies/fly on with mouse aim for {int} seconds, touching nothing', async function (c, s) {
+  this.nags = await this.play(s => { STORY.frames(s * 60); return STORY.msgs().filter(m => /no strafe engines/.test(m)).length; }, s);
+  this.p1 = await pose(this);
+});
+Then('{captain} is/are never told her/his/their hull has no strafe engines', function (c) { assert.equal(this.nags, 0); });
+Then('{captain} does/do not drift sideways', function (c) {
+  const m = moved(this.p0, this.p1);
+  assert.ok(Math.abs(m.right) < 0.5 && Math.abs(m.fwd) < 0.5, JSON.stringify(m));
+});
+When('{captain} holds/hold Q for {int} seconds', async function (c, s) {
+  this.nags = await this.play(s => { F.msgs.length = 0; STORY.hold('KeyQ', s); return STORY.msgs().filter(m => /no strafe engines/.test(m)).length; }, s);
+});
+Then('{captain} is/are told once that her/his/their hull has no strafe engines', function (c) { assert.equal(this.nags, 1); });
