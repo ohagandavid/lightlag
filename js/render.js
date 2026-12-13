@@ -242,6 +242,11 @@ function drawWorld() {
   // ships
   for (const e of F.ents) drawShip(e);
   if (!F.dead) drawShip(P);
+  if (F.dead && F.pod) { // the escape pod after a mutiny, its beacon blinking
+    const q = w2s(F.pod.x, F.pod.y), z = Math.max(0.6, CAM.z);
+    poly([[1, 0], [0.3, 0.7], [-0.8, 0.5], [-0.8, -0.5], [0.3, -0.7]], q.x, q.y, F.pod.a, 5 * z); ctx.fillStyle = '#e8e2d0'; ctx.fill(); ctx.strokeStyle = '#ff9a5a'; ctx.lineWidth = 1; ctx.stroke();
+    if (F.t % 1 < 0.5) { ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.arc(q.x, q.y, 2 * z, 0, TAU); ctx.fill(); }
+  }
   // shots
   for (const sh of F.shots) { const p = w2s(sh.x, sh.y), v = hyp(sh.vx, sh.vy); ctx.strokeStyle = sh.col; ctx.lineWidth = sh.w.homing ? 3 : 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - sh.vx / v * 14, p.y - sh.vy / v * 14); ctx.stroke(); }
   // particles

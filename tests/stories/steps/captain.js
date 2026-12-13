@@ -33,6 +33,7 @@ When('{captain} start(s) a new career in galaxy {int}', async function (c, seed)
 const give = inv => {
   const p = G.p;
   if (inv.empty) p.cargo = {};
+  if (inv.nofood) for (const f of FOODS) delete p.cargo[f];
   Object.assign(p.cargo, inv.cargo);
   for (const k of ['credits', 'wards', 'pods', 'hands', 'morale']) if (inv[k] != null) p[k] = inv[k];
   syncP(); UI.renderAny();

@@ -6,7 +6,7 @@ Feature: Contracts
     Given Ilse Varga, a new captain in galaxy 21
 
   Scenario: A delivery pays on arrival
-    Given Ilse has 50,000 credits and 8 cargo pods
+    Given Ilse has 50,000 credits, 8 cargo pods and 60 crates of food staples
     And the contract board at the capital offers a delivery or a courier run
     When she accepts it
     And she casts off, travels to its destination and docks there

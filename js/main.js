@@ -69,7 +69,7 @@ function applySave(g) {
   const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {}, gates: [] };
   if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0; if (G.p.craft == null) G.p.craft = HULL[G.p.hull].hangar ? HULL[G.p.hull].hangar[1] : 0; if (!G.p.gatekits) G.p.gatekits = [];
   for (const k in d) if (G[k] == null) G[k] = d[k];
-  G.mode = 'fly'; F.dead = false; F.msgs = [];
+  G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
   const x = G.p.x, y = G.p.y, a = G.p.a;
   enterSystem(G.sys);
   G.p.x = x; G.p.y = y; G.p.a = a; G.p.vx = 0; G.p.vy = 0; G.p.cd = [];
@@ -83,7 +83,7 @@ function loadGame() {
 function startNew(cfgOrSeed) {
   const st = newGame(cfgOrSeed);
   UI.close();
-  F.msgs = []; F.dead = false;
+  F.msgs = []; F.dead = false; F.mutiny = false; F.pod = null;
   enterSystem(G.sys);
   const p = locPos(st, G.day); P.x = p.x + 200; P.y = p.y; syncP();
   G.p.hands = 1;

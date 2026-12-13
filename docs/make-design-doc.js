@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ AFTERBURN_DRAIN, FLIP_HOLD, THRUST, thrustPrices: Object.fromEntries(HULLS.filter(h => h.strafe || h.fwd).map(h => [h.id, [h.strafe ? thrustPrice('side', h) : 0, h.fwd ? thrustPrice('retro', h) : 0]])), DIFFICULTY, CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
+const D = g.run(`({ MUTINY, AFTERBURN_DRAIN, FLIP_HOLD, THRUST, thrustPrices: Object.fromEntries(HULLS.filter(h => h.strafe || h.fwd).map(h => [h.id, [h.strafe ? thrustPrice('side', h) : 0, h.fwd ? thrustPrice('retro', h) : 0]])), DIFFICULTY, CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
 // The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
@@ -274,6 +274,7 @@ T(['Facility', 'Price', 'Effect'], Object.values(D.FAC).map(f => [f.name, cr(f.p
 IMG('outfit.png', 15, 'Outfitter: upgrade levels, power budget and efficiency, hardpoints and facility bays.');
 H(2, '10.3 Crew');
 P('Officers are hired in cantinas from the species around them; Deckhands fill bunks. Everyone draws a daily wage, and the crew eat about one unit of Food Staples, Synth-protein or Delicacies per four people per day from the hold (half with a Galley). Fed crews settle toward morale 60 (80 with a galley); hunger costs 6 morale a day and unpaid wages cost 8. Below 25 morale the ship performs at 82%, above 80 at 105%. Fewer hands than the hull\'s minimum crew cuts performance to 70%. Treating the crew at a cantina lifts morale, but unfamiliar alien food can make them ill unless there is a Medic or Medbay aboard.');
+P(`**Mutiny.** A crew will not work forever. Each day that ends with morale below ${D.MUTINY.low}, with anyone aboard but the captain, counts toward a mutiny; morale back to ${D.MUTINY.calm} or more resets the count. After the first day the crew are muttering behind closed doors, after the second the ringleaders stop hiding it, and after the ${D.MUTINY.days === 3 ? 'third' : D.MUTINY.days + 'th'} they take the ship the first moment it is in open space (a crew that comes to the boil in port waits until the captain casts off). They are decent about it: the captain goes over the side in an escape pod with a few days of rations, and the mutineers fly the ship to the farthest gate with its cargo and the whole crew. Halvorsen Mutual's basic policy excludes mutiny (barratry), so the captain wakes at the last port with a borrowed used Wren Skiff and no payout. A **mutiny rider**, sold at any shipyard for 5% of the hull's price, covers one hull: with it, a ship lost to mutiny is replaced like one lost in battle, for the usual deductible. Either way the crew are gone and must be hired again.`);
 T(['Role', 'Effect', 'Typical fee', 'Wage/day'], Object.values(D.ROLES).map(r => [r.name, r.desc, cr(r.fee), r.wage]), [3, 8, 3, 2.5], 'Crew roles. Bonuses stack up to three or four officers of a role.');
 
 H(2, '10.4 Capital ships');
@@ -312,7 +313,7 @@ L([
   'Contracts, sharing news and killing raiders raise standing. Etiquette slips, firing on ships, killing civilians (−12) and abandoned or expired contracts lower it. Killing one side in a war earns a little standing with its enemy.',
   'Docking is refused while hostiles are close. Customs at human, Thalm, Vashti and Oru settlements find dreamspore 40% of the time: confiscation and a fine.',
   'Environment tolerance is the hull\'s rating plus the suit locker (+1) and hardsuit bay (+2). Below a habitat\'s hazard, only tether trading is possible; below a planet\'s hazard, no landing.',
-  'Death is not the end. The escape pod reaches the last place the player docked. Insurance replaces the ship for a 12% deductible (on Medium difficulty); a captain who can\'t pay gets a used Wren Skiff. Cargo, freight and passenger contracts are lost and morale drops.',
+  'Death is not the end. The escape pod reaches the last place the player docked. Insurance replaces the ship for a 12% deductible (on Medium difficulty); a captain who can\'t pay gets a used Wren Skiff. Cargo, freight and passenger contracts are lost and morale drops. A ship lost to mutiny is not covered by the basic policy (see 10.3).',
 ]);
 IMG('tether.png', 15, 'Docked at a habitat the crew cannot survive: only the Overview and Market tabs are open, and trade goes through a cargo tether.');
 
@@ -365,7 +366,7 @@ P(`The high-level tests read like plot summaries: "Tomas has cast off from the c
 T(['Layer', 'What it does', 'Size'], [
   ['Syntax', 'Every script parses; every script index.html loads exists', 'All JS files'],
   ['Unit tests (node:test)', 'Generation invariants across seven kinds of galaxy, market pricing for every good, and the test harness itself', `${testCount} tests`],
-  ['Stories (Cucumber, jsdom)', 'Lightlag and the news, gates, markets, outfitting, contracts, crew upkeep, other minds, insurance, landings and derelicts, saved careers, world generation, the shape of whole galaxies, and an inspector who opens every screen at every port within five jumps in two galaxies, failing on visible "undefined", "NaN" or "[object Object]"', `${storyCount} scenarios in ${features.length - 1} features`],
+  ['Stories (Cucumber, jsdom)', 'Lightlag and the news, gates, markets, outfitting, contracts, crew upkeep, mutiny, other minds, insurance, landings and derelicts, saved careers, world generation, the shape of whole galaxies, and an inspector who opens every screen at every port within five jumps in two galaxies, failing on visible "undefined", "NaN" or "[object Object]"', `${storyCount} scenarios in ${features.length - 1} features`],
   ['The long haul', 'A restless captain flies at random through 25 systems in each of three galaxies, thrusting, firing, hailing, scanning, docking, dying and jumping, checking for exceptions, NaN state and runaway entity counts', '3 galaxies (10 with --soak, 60 systems each)'],
   ['Screens (Cucumber, Playwright)', 'Short stories played in headless Firefox and photographed. A picture passes when its story finished without an error, the screen shows no "undefined" or "NaN" and the picture is not blank; the run writes a contact sheet', `${scenCount} screens, including phone width`],
 ], [3.4, 10.2, 3.4], 'Test layers.');
@@ -403,6 +404,7 @@ T(['Parameter', 'Value'], [
   ['Starting position', '3,000 cr, Wren Skiff, Pulse Laser, one Deckhand, human capital'],
   ['Hostile threshold', 'standing below −30'],
   ['Death deductible', '12% of hull price'],
+  ['Mutiny', 'morale below 10 for 3 days; rider 5% of hull price'],
   ['Expedition cooldown', '20 days per world'],
   ['Contract board refresh', 'every 5 days; at most 6 active contracts'],
 ], [8, 9]);

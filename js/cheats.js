@@ -8,6 +8,7 @@ const CHEATS = {
   hull: ['hull NAME', 'Swap to another hull (atlas, lancer, pathfinder, or the capital ships ironside, concord, worldship), keeping fittings that fit.'],
   gate: ['gate small | gate half', 'Load a small gate, or half of a medium gate, into a capital ship\'s gate cradle, tied to the system you are in.'],
   weapon: ['weapon NAME', 'Fit a weapon (pulse, mining, driver, ion, seeker, plasma) in a free hardpoint, or in place of the first.'],
+  morale: ['morale N', 'Set crew morale (0 to 100). Below 10 for three days, a crew with anyone aboard but you mutinies.'],
   standing: ['standing FACTION N', 'Set your standing (-100 to 100) with an empire: humans, kesh, vashti, thalm, oru, quiet.'],
   invincible: ['invincible [off]', 'Nothing can damage your ship.'],
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
@@ -23,6 +24,7 @@ function runCheat(code) {
   const fail = () => ({ ok: false, text: `Unknown cheat code "${String(code).trim()}". Known codes: ${Object.values(CHEATS).map(c => c[0]).join(' · ')}.` });
   let text = null;
   if (k === 'credits' && /^\d+$/.test(a || '')) { p.credits = +a; text = `Credits set to ${fmt(p.credits)} cr.`; }
+  else if (k === 'morale' && /^\d+$/.test(a || '')) { p.morale = clamp(+a, 0, 100); text = `Crew morale set to ${p.morale}.`; }
   else if (k === 'hull' && a) {
     const h = findIn(HULLS, a, x => x.name); if (!h) return fail();
     while (p.weapons.length > h.ws) p.weapons.pop();

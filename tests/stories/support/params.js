@@ -25,7 +25,7 @@ const GOODS = {
 defineParameterType({ name: 'good', regexp: new RegExp(Object.keys(GOODS).join('|')), transformer: s => GOODS[s] });
 
 // What a captain has, as a list: "5,000 credits, 40 crates of food staples and 3 transit wards".
-const ITEM = String.raw`(?:\d[\d,]* credits?|\d+ crates? of [a-z-]+(?: [a-z-]+)?|\d+ transit wards?|\d+ cargo pods?|\d+ deckhands?|a crew morale of \d+|plenty of food|an empty hold)`;
+const ITEM = String.raw`(?:\d[\d,]* credits?|\d+ crates? of [a-z-]+(?: [a-z-]+)?|\d+ transit wards?|\d+ cargo pods?|\d+ deckhands?|a crew morale of \d+|plenty of food|an empty hold|no food in the hold|no deckhands)`;
 defineParameterType({
   name: 'inventory', regexp: new RegExp(`${ITEM}(?:(?:,? and |, )${ITEM})*`),
   transformer(s) {
@@ -40,6 +40,8 @@ defineParameterType({
       else if ((m = item.match(/^a crew morale of (\d+)$/))) inv.morale = +m[1];
       else if (item === 'plenty of food') inv.cargo.food = 200;
       else if (item === 'an empty hold') inv.empty = true;
+      else if (item === 'no food in the hold') inv.nofood = true;
+      else if (item === 'no deckhands') inv.hands = 0;
     }
     return inv;
   }
