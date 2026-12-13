@@ -24,6 +24,8 @@ this workflow so they never collide.
   compared with approved baselines: an unchanged screen needs no look. For a changed one, open
   only `tests/out/diffs/<name>.png` (the changed area, before and after); if the change is
   meant, `./docker-test.sh --accept <name>`. Look once at a new screen, then accept it.
+  When many screens change at once (a shared look such as the starfield or a font), open one
+  or two diffs and judge the rest from the `change` share and box in `tests/out/<name>.json`.
 - New feature → add a story in `tests/stories/*.feature`, or a screen in
   `tests/stories/screens.feature` (see `tests/README.md`).
 - If a tool is missing from the container, add it to `.devcontainer/Dockerfile`, and an
