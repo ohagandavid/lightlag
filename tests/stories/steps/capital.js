@@ -180,7 +180,7 @@ const closeMapJ = function () {
 };
 When('{captain} opens/open the gate map, picks/pick a system {int} light-years away and presses/press J', async function (c, ly) {
   const r = await mapPickJ.call(this, ly);
-  assert.equal(r.hyper, r.to); assert.match(r.side, /Hyperdrive.*target/);
+  assert.equal(r.hyper, r.to); assert.match(r.side, /Hyperdrive Target/);
 });
 When('{captain} opens/open the gate map, picks/pick a system and presses/press J', function (c) { return mapPickJ.call(this, 8); });
 When('{captain} closes/close the map and presses/press J again', async function (c) {
