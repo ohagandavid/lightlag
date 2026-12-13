@@ -9,7 +9,7 @@ A top-down space opera trading and combat game in plain HTML5 and JavaScript.
 Gates thread the galaxy, a couple of AU out from every gravity well, and crossing one
 takes days. News travels only as fast as ordinary ships and waits at every station for
 the next one out, so every system lives on weeks-old information, and a captain who
-leaves at once can outrun it. Trade, haul contracts, mine, explore wild systems and rogue
+sails the hour they hear something can outrun it. Trade, haul contracts, mine, explore wild systems and rogue
 planets, fight raiders, and try not to offend species whose etiquette you don't know yet.
 
 Every galaxy is generated as you explore. **Advanced World Generation** on the title
