@@ -76,15 +76,15 @@ When('{captain} travels/travel to the nearest ice-hold on a rogue planet in a(n)
 When('the crossing is a little past halfway through the tunnel', function () {
   return this.play(() => STORY.framesUntil(() => F.transit && F.transit.t >= TRANSIT.IN + TRANSIT.TUN * 0.6, 'the middle of the crossing'));
 });
-When('{captain} travels/travel to the nearest great gate, plots/plot no route and zooms/zoom out a little', async function (c) {
-  const links = await this.play(() => {
+When('{captain} travels/travel to the nearest great gate in a multiple-star group and zooms/zoom out', async function (c) {
+  const ok = await this.play(() => {
     let g = null;
-    for (const s of nearSystems(12, 800)) { g = s.locs.find(l => l.type === 'gate' && l.cls === 3); if (g) break; }
-    if (!g) return 0;
-    STORY.visit(g.sys); F.ents = []; G.route = []; STORY.parkBeside(g); STORY.press('Minus'); STORY.frames(4);
-    return g.links.length;
+    for (const s of nearSystems(12, 800)) { if (groupOf(s.id).length < 2) continue; g = s.locs.find(l => l.type === 'gate' && l.cls === 3) || g; if (g && g.cls === 3) break; }
+    if (!g) return false;
+    STORY.visit(g.sys); F.ents = []; G.route = []; STORY.parkBeside(g); for (let i = 0; i < 6; i++) STORY.press('Minus'); STORY.frames(4);
+    return true;
   });
-  assert.ok(links > 1, 'no great gate serving several systems within twelve jumps');
+  assert.ok(ok, 'no gate in a multiple-star group within twelve jumps');
 });
 When('{captain} jumps/jump through four gates picked at random', function (c) {
   return this.play(() => {

@@ -83,7 +83,7 @@ function enterSystem(sid, from) {
   for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; if (SP[p.sp].gen) msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
   if (G.route.length && G.route[0] === sid) G.route.shift();
-  if (G.route.length) { const g = gateFor(s, G.route[0]); if (g) F.nav = g; } else G.route = [];
+  if (G.route.length) { const g = navFor(s, G.route[0]); if (g) F.nav = g; } else G.route = [];
   // traffic: governments, local companies and lone captains, raiders, fauna
   const inh = INHABITED.includes(s.status), nSet = settlements(sid).length;
   if (inh) for (let i = 0; i < Math.min(9, 2 + nSet * 1.3); i++) spawnNPC(R.pick(s.govs), R.chance(0.65) ? 'trader' : 'patrol', i < 3 ? 'scatter' : 'gate');
@@ -317,7 +317,7 @@ function nearestInteract() {
   const s = SYS(G.sys); let best = null, bd = Infinity;
   for (const l of s.locs) {
     if (l.type === 'anomaly' || (l.type === 'planet' && PK[l.kind].hz >= 5 && !l.settle)) continue;
-    if (l.type === 'node') continue;
+    if (l.type === 'node' || l.type === 'farstar') continue;
     const p = locPos(l, G.day), d = hyp(p.x - P.x, p.y - P.y) - (l.radius || 30);
     const reach = l.type === 'gate' ? 170 : 110;
     if (d < reach && d < bd) { bd = d; best = l; }
@@ -540,6 +540,23 @@ function cycleNav() {
   msg(`Nav: ${locName(F.nav)} (${locType(F.nav)})`, '#9cf');
 }
 
+// Crosses into another star's system of the same multiple-star group, mid-flight: the ship
+// keeps its place and speed in the shared map, now measured from the new sun. The autopilot
+// carries on along the route, or brings the ship in among the new star's worlds.
+function crawlInto(sid, off) {
+  const from = G.sys, keep = { x: P.x - off.x, y: P.y - off.y, vx: P.vx, vy: P.vy, a: P.a }, auto = F.auto, routed = G.route[0] === sid;
+  enterSystem(sid, null);
+  Object.assign(P, keep);
+  const s = SYS(sid);
+  if (!F.nav && routed && !G.route.length) {
+    // the route ends here: come in a few AU short of the sun, on the side we came from
+    const back = s.locs.find(l => l.type === 'farstar' && l.to === from), d = back ? hyp(back.centre.x, back.centre.y) : 1;
+    F.nav = { type: 'waypoint', name: `${s.name} inner system`, fixed: back ? { x: back.centre.x / d * s.gateR * 0.7, y: back.centre.y / d * s.gateR * 0.7 } : { x: 0, y: s.gateR * 0.7 }, radius: 40 };
+  }
+  F.auto = auto && !!F.nav;
+  msg(`Crossed into the ${s.name} system on your own engines.`, '#9cf');
+}
+
 // ================= main flight update =================
 function updateFlight(dt) {
   F.t += dt; F.hailCD -= dt;
@@ -571,7 +588,7 @@ function updateFlight(dt) {
       const ex = wvx - P.vx, ey = wvy - P.vy, ed = hyp(ex, ey);
       turnTo(P, Math.atan2(ey, ex), dt, st.turn);
       if (ed > 8) { const m = Math.min(ed, st.acc * dt); P.vx += ex / ed * m; P.vy += ey / ed * m; thr = true; }
-      if (d < stopAt + 20 && ed < 30) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? 'Press J to jump.' : 'Press E to dock.'}`, '#9cf'); }
+      if (d < stopAt + 20 && ed < 30) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? 'Press J to jump.' : F.nav.type === 'waypoint' ? '' : 'Press E to dock.'}`, '#9cf'); }
       if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 1100)) { F.auto = false; msg('Autopilot off: hostile contact.', '#ff9a7a'); }
     } else {
       if (INPUT.mouseAim && INPUT.mx != null) { const w = screenToWorld(INPUT.mx, INPUT.my); turnTo(P, Math.atan2(w.y - P.y, w.x - P.x), dt, st.turn); }
@@ -602,6 +619,9 @@ function updateFlight(dt) {
     // star heat
     const star = SYS(G.sys).star, sr = star ? star.r : 0, ds = hyp(P.x, P.y);
     if (star && ds < sr * 1.7) { P.shield = Math.max(0, P.shield - 30 * dt); if (P.shield <= 0) P.armor -= 12 * dt; if (F.t % 1 < dt) msg('Hull temperature critical!', '#ff6a5a'); if (P.armor <= 0) playerDie(null); }
+    // crawling across a multiple-star group's shared map: nearer another sun than this one, the
+    // ship is in that star's system now
+    for (const l of SYS(G.sys).locs) if (l.type === 'farstar' && hyp(P.x - l.centre.x, P.y - l.centre.y) < ds) { crawlInto(l.to, l.centre); break; }
     scanTick(dt);
     F.etiqT -= dt; if (F.etiqT <= 0) { F.etiqT = 0.2; etiquette(); }
   } else {

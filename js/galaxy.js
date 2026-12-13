@@ -202,13 +202,13 @@ function forShell(cx, cy, cz, ring, fn) {
   const o = SHELLS[ring];
   for (let i = 0; i < o.length; i += 3) { const c = cellNodes(cx + o[i], cy + o[i + 1], cz + o[i + 2]); for (let j = 0; j < c.length; j++) if (!c[j].voided) fn(c[j]); }
 }
-// ---------- shared gates ----------
-// Every gate is one end of exactly one link. Where systems crowd (heavy clusters, the core),
-// neighbours a few light-years apart share their gates: each group gathers round a host
-// system (its hub), and the group keeps one gate for each neighbouring group, standing in
-// the space of every system it serves. A ship through a shared gate comes out at whichever
-// of the far group's systems it chooses, and systems in one group cross to each other
-// through their shared gates in a day or two. Thin regions: every system is its own group.
+// ---------- multiple-star groups ----------
+// Every gate is one end of exactly one link, standing in one system. Where systems crowd
+// (heavy clusters, the core), neighbouring stars are bound into multiple-star groups that
+// share one big map: the group gathers round a host star (its hub), keeps one gate for each
+// neighbouring group, and stands that gate beside the member star facing the far group.
+// Ships crawl between a group's stars on their own engines (crawl links). Thin regions: every
+// system is its own group.
 const SHARE = { 2: 0.7, 3: 0.9 }; // sharing reach, in units of the local spacing of gated systems
 const shareR = a => a.rogue || a.deep || !SHARE[a.cls] ? 0 : SHARE[a.cls] * a.sp;
 function shareNbrs(a) {
@@ -267,15 +267,41 @@ function gateLinks(a) {
   });
   return (a.glinks = [...set.values()].map(b => mkLink(a, b, Math.max(a.cls, b.cls))).sort((p, q) => p.ly - q.ly));
 }
-// System-to-system links: through each of the group's gates to every system the far gate
-// serves (key: the gate pair, so both ends wear together), and to the other systems of the
-// group through the shared gates (local).
+// The member of hub h's group whose star faces the far group: the group's gate to it stands there.
+// Gates crowd toward the host star: a member gets one only when it lies well toward the far group.
+function anchorOf(h, far) {
+  const m = h.anch || (h.anch = new Map()); let id = m.get(far); if (id) return id;
+  const f = stub(far); let bd = Infinity;
+  for (const x of members(h)) { const b = stub(x), d = dist3(b, f) + dist3(b, h); if (d < bd) { bd = d; id = x; } }
+  m.set(far, id); return id;
+}
+// Where a group's stars lie in its shared map, in-system units from the hub's star: toward
+// their true direction, tens of AU out, at least CRAWL_GAP apart.
+const CRAWL_GAP = 50 * AU, CRAWL_AU_DAY = 7; // AU a ship crawls in a game day, near enough
+function groupLayout(h) {
+  if (h.lay) return h.lay;
+  const lay = new Map([[h.id, { x: 0, y: 0 }]]);
+  for (const id of members(h).slice(1)) {
+    const b = stub(id), R = (45 + 6 * dist3(h, b)) * AU; let ang = Math.atan2(b.y - h.y, b.x - h.x), p;
+    for (let k = 0; k < 40; k++) { p = { x: Math.cos(ang) * R, y: Math.sin(ang) * R }; if ([...lay.values()].every(q => hyp(q.x - p.x, q.y - p.y) >= CRAWL_GAP)) break; ang += 0.29; }
+    lay.set(id, p);
+  }
+  return (h.lay = lay);
+}
+// The vector from star a to star b of the same group, in a's map.
+function starOffset(a, b) { const L = groupLayout(stub(hubOf(stub(a)))), p = L.get(a), q = L.get(b); return { x: q.x - p.x, y: q.y - p.y }; }
+const crawlDays = (a, b) => { const o = starOffset(a, b); return 1 + Math.round(hyp(o.x, o.y) / AU / CRAWL_AU_DAY); };
+// Town and country: in a multiple-star group, a star with a gate of its own is a town, and a star
+// a crawl from any gate is countryside. Null for a lone system.
+const townOf = a => a.deep || a.rogue || members(stub(hubOf(a))).length < 2 ? null : nodeLinks(a).some(e => !e.crawl) ? 'town' : 'country';
+// System-to-system links: through each gate standing at this star to the one star its far gate
+// stands beside, and crawls to the other stars of the group.
 function nodeLinks(a) {
   if (a.links) return a.links;
   if (a.deep) return (a.links = []);
   const h = stub(hubOf(a)), out = [];
-  for (const id of members(h)) if (id !== a.id) { const L = mkLink(a, stub(id), h.cls); L.days = 1 + Math.round(L.ly / 5); L.local = true; L.hub = h.id; out.push(L); }
-  for (const e of gateLinks(h)) for (const id of members(stub(e.to))) out.push(Object.assign(mkLink(a, stub(id), e.cls, e.ring), { key: e.key, hub: h.id, far: e.to }));
+  for (const id of members(h)) if (id !== a.id) { const L = mkLink(a, stub(id), h.cls); L.days = crawlDays(a.id, id); L.local = L.crawl = true; L.hub = h.id; out.push(L); }
+  for (const e of gateLinks(h)) if (anchorOf(h, e.to) === a.id) out.push(Object.assign(mkLink(a, stub(anchorOf(stub(e.to), h.id)), e.cls, e.ring), { hub: h.id, far: e.to }));
   return (a.links = out.sort((p, q) => p.ly - q.ly));
 }
 // Links the gate graph gains beyond the generated ones: the deep-space cylinder's own gates,

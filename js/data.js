@@ -315,8 +315,8 @@ const GEN_DEFAULT = { type: 'spiral', age: 'mature', stars: 2e11, civ: 'normal',
 // whole and medium gates in two halves; large gates are built where they stand.
 const GATECLS = {
   1: { n: 'Standard gate', size: 110, sz: 'small', gate: 'gate', desc: 'One ring paired with one far ring. Too small for any capital ship.' },
-  2: { n: 'Heavy gate', size: 165, sz: 'medium', gate: 'heavy gate', desc: 'Crowded gravity wells: a larger ring, sited farther out, paired with one far ring and shared by the neighbouring systems it serves. Capital ships fit; a worldship only just.' },
-  3: { n: 'Great gate', size: 250, sz: 'large', gate: 'great gate', desc: 'Dense core or nebula: a huge ring far from the stars, paired with one far ring and shared by every system round it, hungry for power and upkeep. Anything fits.' }
+  2: { n: 'Heavy gate', size: 165, sz: 'medium', gate: 'heavy gate', desc: 'Crowded gravity wells: a larger ring, sited farther out, paired with one far ring. Capital ships fit; a worldship only just.' },
+  3: { n: 'Great gate', size: 250, sz: 'large', gate: 'great gate', desc: 'Dense core or nebula: a huge ring far from the star, paired with one far ring, hungry for power and upkeep. Anything fits.' }
 };
 // Gates a capital ship can carry: units of its gate cradle (HULL.gates), and the ring it makes.
 const GATEKIT = {
@@ -372,7 +372,7 @@ const PK = {
   icegiant: { n: 'Ice giant', c: ['#8cc4e0', '#5a8fc0'], hz: 5, ht: 'Methane winds, no surface' }
 };
 const HAZ = ['Safe', 'Suit needed', 'Hostile', 'Severe', 'Extreme', 'Lethal'];
-const LOCT = { ruin: 'Ruin', city: 'Surface city', colony: 'Lunar colony', station: 'Orbital station', oneill: 'O\'Neill cylinder', carrier: 'Carrier-ship', outpost: 'Asteroid outpost', derelict: 'Derelict', anomaly: 'Anomaly', node: 'Quiet node', gate: 'Gate', concourse: 'Visitor concourse', reef: 'Cloud-reef', rimehold: 'Ice-hold', gatehalf: 'Unfinished gate' };
+const LOCT = { ruin: 'Ruin', city: 'Surface city', colony: 'Lunar colony', station: 'Orbital station', oneill: 'O\'Neill cylinder', carrier: 'Carrier-ship', outpost: 'Asteroid outpost', derelict: 'Derelict', anomaly: 'Anomaly', node: 'Quiet node', gate: 'Gate', concourse: 'Visitor concourse', reef: 'Cloud-reef', rimehold: 'Ice-hold', gatehalf: 'Unfinished gate', farstar: 'Neighbouring star' };
 
 // ---------- events / news ----------
 const EVT = {

@@ -26,13 +26,6 @@ Feature: Gates
     When he tries again with one transit ward and the link gives way again
     Then he arrives with the ward burned out and his hull badly damaged
 
-  Scenario: A gate that serves several systems asks where to go
-    Given Tomas Reyes began in a spiral galaxy of 100 thousand stars from seed 3
-    And he has cast off from the capital
-    And he is lined up at a gate that serves several systems, with no route plotted
-    When he presses J
-    Then the gate asks him to pick a destination
-
   Scenario: High-tech dealers sell transit wards
     Given Tomas Reyes, a new captain in galaxy 21
     And he is docked at a friendly high-tech station with 50,000 credits
