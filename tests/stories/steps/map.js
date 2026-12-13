@@ -21,6 +21,21 @@ When('{captain} plots/plot a route to the Kesh capital and jumps/jump through th
     if (UI.open !== 'transit') throw new Error(`no summary on the far side of the gate (${UI.open || 'nothing'} open)`);
   });
 });
+// The same, through a worn link that shakes the hull on the way.
+When('{captain} plots/plot a route to the Kesh capital and jumps/jump through the first gate on it, a rough link', function (c) {
+  return this.play(() => {
+    STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('the map did not open');
+    MAP.sel = U.homes.kesh; UI.mapSide(); STORY.click('route', U.homes.kesh); STORY.press('KeyM');
+    if (!G.route.length) throw new Error('no route to the Kesh capital');
+    const to = G.route[0], key = linkBetween(G.sys, to).key, L = linkInfo(key);
+    G.wear[key] = L.base - L.decay * Math.max(0, G.day) - 0.4;
+    STORY.lineUpFor(to);
+    const chance = R.chance; let i = 0; R.chance = () => i++ > 0; // no loss, then damage
+    try { STORY.press('KeyJ'); } finally { R.chance = chance; }
+    STORY.crossing(600, true);
+    if (UI.open !== 'transit') throw new Error(`no summary on the far side of the gate (${UI.open || 'nothing'} open)`);
+  });
+});
 When('{captain} opens/open the map and glides/glide out to the whole galaxy', function (c) {
   return this.play(() => {
     STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('the map did not open');

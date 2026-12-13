@@ -27,6 +27,7 @@ small{display:block;color:var(--mut);font-size:13px}
 #panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,3,8,.45);z-index:5}
 .dock{width:min(1180px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--pan);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .dock.small{width:min(640px,100%)}
+.dock.hurt{--sp:#ff4a3d}ul.gossip li.damage{border-left-color:#ff4a3d;color:#ff8a7a;font-weight:600}
 .dh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:22px 24px 16px;background:linear-gradient(100deg,color-mix(in srgb,var(--sp) 34%,transparent),transparent 70%);border-bottom:2px solid var(--sp)}
 .dh h2{font-size:clamp(26px,4vw,40px)}
 .dh p{margin:6px 0 0;color:#c9d2e6}
