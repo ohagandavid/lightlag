@@ -202,6 +202,15 @@ function drawWorld() {
   }
   for (const b of s.belts) { ctx.strokeStyle = 'rgba(180,160,130,0.06)'; ctx.lineWidth = 500 * CAM.z; ctx.beginPath(); ctx.arc(ss.x, ss.y, b.r * CAM.z, 0, TAU); ctx.stroke(); }
   ctx.lineWidth = 1;
+  // contrails: each orbiting body's recent path, fading behind it
+  F.trails = [];
+  s.locs.forEach((l, i) => {
+    const t = contrail(l, G.day); if (!t) return;
+    const cs = w2s(t.cx, t.cy), rr = t.r * CAM.z; F.trails.push(i);
+    ctx.lineWidth = t.width; ctx.lineCap = 'round';
+    for (const g of t.segs) { ctx.strokeStyle = `rgba(190,210,255,${g.alpha.toFixed(3)})`; ctx.beginPath(); ctx.arc(cs.x, cs.y, rr, Math.min(g.from, g.to), Math.max(g.from, g.to)); ctx.stroke(); }
+  });
+  ctx.lineWidth = 1; ctx.lineCap = 'butt';
   // bodies & structures
   const pos = s.locs.map(l => locPos(l, G.day));
   s.locs.forEach((l, i) => { if (l.type === 'planet') drawPlanet(l, pos[i], s.star); });

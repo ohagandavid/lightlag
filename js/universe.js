@@ -543,6 +543,23 @@ function locPos(l, day) {
   const a = l.orbit.a0 + l.orbit.w * day;
   return { x: cx + Math.cos(a) * l.orbit.r, y: cy + Math.sin(a) * l.orbit.r };
 }
+// ================= contrails =================
+// Everything that orbits trails a faint arc along its orbit: brightest at the body, fading to
+// nothing behind it. The arc covers the ground the body crossed in the last CONTRAIL_DAYS,
+// but never less than CONTRAIL_MIN (so slow outer planets still show which way they go) and
+// never more than a quarter of the orbit.
+const CONTRAIL_DAYS = 0.8, CONTRAIL_MIN = 0.4, CONTRAIL_MAX = Math.PI / 2, CONTRAIL_SEGS = 14;
+function contrail(l, day) {
+  if (!l.orbit || l.fixed || !l.orbit.w) return null;
+  const c = l.orbit.p >= 0 ? locPos(SYS(l.sys).locs[l.orbit.p], day) : { x: 0, y: 0 };
+  const head = l.orbit.a0 + l.orbit.w * day, dir = Math.sign(l.orbit.w);
+  const span = clamp(Math.abs(l.orbit.w) * CONTRAIL_DAYS, CONTRAIL_MIN, CONTRAIL_MAX), tail = head - dir * span;
+  const planet = l.type === 'planet' && !l.moon, a0 = planet ? 0.5 : 0.7;
+  // segments from the body backwards, each a little fainter; the last fades to nothing
+  const segs = [];
+  for (let i = 0; i < CONTRAIL_SEGS; i++) segs.push({ from: head - dir * span * i / CONTRAIL_SEGS, to: head - dir * span * (i + 1) / CONTRAIL_SEGS, alpha: a0 * Math.pow(1 - (i + 1) / CONTRAIL_SEGS, 1.4) });
+  return { cx: c.x, cy: c.y, r: l.orbit.r, head, tail, dir, span, width: planet ? 3 : 2, segs };
+}
 function locVel(l, day) { const a = locPos(l, day), b = locPos(l, day + 0.01); return { x: (b.x - a.x) / (0.01 * DAY_SEC), y: (b.y - a.y) / (0.01 * DAY_SEC) }; }
 const locName = l => l.settle ? l.sname : l.name;
 const locType = l => l.giant ? 'Giant O\'Neill cylinder' : l.settle ? LOCT[l.stype] : l.type === 'planet' ? (l.moon ? 'Moon' : l.rogue ? 'Rogue planet' : PK[l.kind].n) : l.ruin ? LOCT.ruin : l.type === 'gate' ? GATECLS[l.cls].n : LOCT[l.type];

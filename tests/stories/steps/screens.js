@@ -42,6 +42,14 @@ When('{captain} flies/fly close past the biggest planet in the system and zooms/
     STORY.hover(l, l.radius + 120, 0); STORY.press('Minus'); STORY.press('Minus'); STORY.frames(4);
   });
 });
+When('{captain} flies/fly close past a planet with moons and a station and zooms/zoom out a little', function (c) {
+  return this.play(() => {
+    const locs = STORY.here().locs, around = i => locs.filter(x => x.orbit && x.orbit.p === i);
+    const score = i => around(i).length + around(i).filter(x => x.type !== 'planet').length * 2;
+    const ps = locs.map((l, i) => i).filter(i => locs[i].type === 'planet' && !locs[i].moon), i = ps.reduce((a, b) => score(b) > score(a) ? b : a);
+    const l = locs[i]; STORY.hover(l, l.radius + 160, -120); STORY.press('Minus'); STORY.press('Minus'); STORY.press('Minus'); STORY.frames(4);
+  });
+});
 When('{captain} flies/fly up to the capital\'s O\'Neill cylinder', function (c) {
   return this.play(() => { STORY.hover(STORY.cylinder(), 260, 120); STORY.frames(4); });
 });

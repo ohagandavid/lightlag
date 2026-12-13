@@ -62,6 +62,13 @@ Feature: Screens
     When she flies close past the biggest planet in the system and zooms out a little
     Then the screen reads cleanly
 
+  @contrails
+  Scenario: Contrails round a planet with moons and stations
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she flies close past a planet with moons and a station and zooms out a little
+    Then the screen reads cleanly
+
   @cylinder
   Scenario: An O'Neill cylinder
     Given Kit Ashby, a new captain in galaxy 424242
