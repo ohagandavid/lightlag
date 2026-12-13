@@ -173,7 +173,7 @@ T(['Location', 'Who builds it', 'Notes'], [
   ['Orbital station', 'All empires, freeports', 'Orbits a planet; often has an outfitter, sometimes a shipyard'],
   ['O\'Neill cylinder', 'Human and Thalm capitals', 'Huge rotating habitat; luxury or high-tech economy'],
   ['Carrier-ship', 'Kesh and Oru capitals, some ordinary systems', 'A moving town on a slow orbit; you dock on the run'],
-  ['Cloud-reef', 'Oru, on gas and ice giants', 'Hazard 4: needs serious environment gear'],
+  ['Cloud-reef', 'Oru, on gas and ice giants', 'Hazard 4: needs serious environmental gear'],
   ['Asteroid outpost', 'Empires, freeholders, lone prospectors', 'Sits in a belt; mining and frontier trade'],
   ['Visitor concourse', 'Non-human empires', 'Hazard 0 trade ring for air-breathers'],
   ['Quiet node', 'The Quiet', 'Never accepts docking'],
