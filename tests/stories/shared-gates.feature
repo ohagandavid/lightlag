@@ -5,7 +5,9 @@ Feature: Shared gates
   neighbouring stars are bound into multiple-star systems that share their gates: all the
   stars of a group lie in one big map, tens of AU apart, and a ship crawls from one star to
   the next below lightspeed, on its own engines. Each of the group's gates stands beside
-  the star that faces its far gate. Out in the thin regions each system still has its own
+  the star that faces its far gate. Life crowds toward the gates: the stars that hug a gate
+  are busy towns, and the far stars of a group, a long crawl from any gate, are quiet
+  countryside. Out in the thin regions each system still has its own
   small gate for each neighbour, as before.
 
   Scenario: Every gate is paired with exactly one other gate
@@ -36,6 +38,13 @@ Feature: Shared gates
     When he follows it on autopilot
     Then he flies there on his own engines, taking several days
     And he arrives among that star's planets and stations, with no gate crossed
+
+  Scenario: Life crowds toward the gates, like town and country
+    Given Tomas Reyes began in a spiral galaxy of 100 thousand stars from seed 3
+    When the navigator compares the stars of every multiple-star group within eight jumps
+    Then the stars hugging a gate are the towns: more people and more stations, docks and works
+    And the stars with no gate of their own are the countryside: fewer people, fewer settlements, more of them empty
+    But now and then a far star is busy anyway
 
   Scenario: Thin regions keep one small gate per neighbour
     Given Tomas Reyes, a new captain in galaxy 21
