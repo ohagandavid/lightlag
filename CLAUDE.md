@@ -20,7 +20,8 @@ this workflow so they never collide.
   image from `.devcontainer/Dockerfile` on first use and mounts only the current
   worktree, with no network, so parallel worktrees can test at once.
 - `--quick` after each change (`--story <regex>` while working on one story); the full
-  run (about 1.5 min) before every commit you hand back. Exit code 0 = all passed. Screens are
+  run (about 1.5 min) before every commit you hand back. Exit code 0 = all passed. Output you
+  run is quiet (totals and failures only); don't add `--verbose` unless a failure needs it. Screens are
   compared with approved baselines: an unchanged screen needs no look. For a changed one, open
   only `tests/out/diffs/<name>.png` (the changed area, before and after); if the change is
   meant, `./docker-test.sh --accept <name>`. Look once at a new screen, then accept it.

@@ -9,7 +9,7 @@ const common = {
   strict: true,
   formatOptions: { snippetInterface: 'async-await' }
 };
-const out = name => ['./tests/stories/formatter.js', `html:tests/out/${name}.html`];
+const out = name => ['./tests/stories/formatter.js', `html:${process.env.LIGHTLAG_OUT || 'tests/out'}/${name}.html`];
 // one worker per spare CPU; Firefox workers are heavier, so at most three of those
 const workers = Math.max(1, Math.min(6, require('os').availableParallelism() - 1));
 
