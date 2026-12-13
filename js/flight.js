@@ -34,7 +34,7 @@ function pstats() {
 }
 
 // ================= flight state =================
-const F = { ents: [], shots: [], parts: [], picks: [], roids: [], msgs: [], t: 0, firedT: -9, scan: null, nav: null, auto: false, spawnT: 0, target: null, dead: false, etiqT: 0, hailCD: 0, deadT: 0 };
+const F = { ents: [], shots: [], mis: [], tracers: [], flak: { bursts: 0, power: 0 }, parts: [], picks: [], roids: [], msgs: [], t: 0, firedT: -9, scan: null, nav: null, auto: false, spawnT: 0, target: null, dead: false, etiqT: 0, hailCD: 0, deadT: 0 };
 let P = null; // player entity view
 const NPCH = {
   quiet: { size: 17, shape: 'quiet', col: '#e4e4ea', armor: 220, shield: 280, acc: 260, turn: 3, vmax: 420 },
@@ -66,7 +66,7 @@ function syncP() {
 // ================= systems =================
 function enterSystem(sid, from) {
   G.sys = sid; const s = SYS(sid);
-  F.ents = []; F.shots = []; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
+  F.ents = []; F.shots = []; F.mis = []; F.tracers = []; F.flak = { bursts: 0, power: 0 }; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
   syncP();
   if (from != null) {
     // by gate, out of the ring; by hyperdrive, out of the dark on the side it came from
@@ -152,6 +152,8 @@ function spawnNPC(org, role, where) {
   };
   if (fac === 'fauna') e.name = e.h === NPCH.ray ? 'Void-ray' : 'Lithovore';
   e.armor = e.maxArmor; e.shield = e.maxShield;
+  if (role === 'raider' && R.chance(0.3)) e.mag = 2; // a light launcher with two guided missiles
+  if (role === 'patrol') e.flak = 1;
   let pos;
   if (where && where.x != null) pos = where;
   else if (where === 'gate') { const g = R.pick(s.locs.filter(l => l.type === 'gate')); pos = g ? locPos(g, G.day) : polar(6000, R.range(0, TAU)); }
@@ -228,6 +230,7 @@ function aiNPC(e, dt) {
     const side = (e.x * 7 + e.y) % 2 > 1 ? 1 : -1;
     const k = d > want ? 1 : d < want * 0.5 ? -0.6 : 0;
     seekVel(e, (dx / d * k + (-dy / d) * side * 0.5) * e.vmax, (dy / d * k + (dx / d) * side * 0.5) * e.vmax, dt);
+    npcMissiles(e, t, d, off, dt);
     if (off < 0.18 && d < W.range && e.cd <= 0) { fire(e, e.weapon, t); e.cd = W.rate * (e.fac === 'fauna' ? 1.2 : 1.6) * R.range(0.9, 1.4); }
     return;
   }
@@ -249,7 +252,8 @@ function fire(src, wid, tgt, slot = 0, nslots = 1) {
   const x = src.x + ca * src.size - sa * off, y = src.y + sa * src.size + ca * off;
   const spread = (R.f() - 0.5) * 0.04;
   const dm = src === P ? P.st.dmg : (src.role === 'patrol' ? 1.1 : 0.8);
-  F.shots.push({ x, y, vx: Math.cos(src.a + spread) * W.speed + src.vx, vy: Math.sin(src.a + spread) * W.speed + src.vy, life: W.range / W.speed, dmg: W.dmg * dm, w: W, own: src, col: W.col, hom: W.homing ? tgt : null });
+  if (W.homing) launchMissile(src, { size: 'light', wh: 'conv', guided: true, tgt, off, a: src.a + spread, dmg: W.dmg * dm, speed: W.speed, life: W.range / W.speed });
+  else F.shots.push({ x, y, vx: Math.cos(src.a + spread) * W.speed + src.vx, vy: Math.sin(src.a + spread) * W.speed + src.vy, life: W.range / W.speed, dmg: W.dmg * dm, w: W, own: src, col: W.col, hom: W.homing ? tgt : null });
   if (src === P && G.cheat && G.cheat.ghost) { G.cheat.ghost = false; msg('Your guns give you away: invisibility off.', '#ffcf7a'); }
   if (src === P) { F.firedT = F.t; sfx(wid === 'seeker' ? 'missile' : wid === 'driver' ? 'thud' : 'zap'); }
   else if (hyp(src.x - P.x, src.y - P.y) < 1400) sfx('ezap');
@@ -724,6 +728,7 @@ function updateFlight(dt) {
     if (s.hom && !s.hom.dead) { const a = Math.atan2(s.hom.y - s.y, s.hom.x - s.x), ca = Math.atan2(s.vy, s.vx), na = ca + clamp(angNorm(a - ca), -3 * dt, 3 * dt), v = s.w.speed; s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; if (R.chance(0.5)) F.parts.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.4, max: 0.4, col: '#aaa', s: 2 }); }
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (s.life <= 0) continue;
+    if (F.mis.length && shotHitsMissile(s)) continue;
     // hit ships
     const targets = s.own === P ? F.ents : F.ents.concat(F.dead || G.mode !== 'fly' ? [] : [P]);
     for (const t of targets) {
@@ -742,6 +747,7 @@ function updateFlight(dt) {
     }
   }
   F.shots = F.shots.filter(s => s.life > 0);
+  missileTick(dt);
   // ---- asteroids ----
   for (const r of F.roids) {
     r.x += r.vx * dt; r.y += r.vy * dt; r.a += r.va * dt;

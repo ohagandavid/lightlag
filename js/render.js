@@ -248,6 +248,17 @@ function drawWorld() {
     if (F.t % 1 < 0.5) { ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.arc(q.x, q.y, 2 * z, 0, TAU); ctx.fill(); }
   }
   // shots
+  // missiles: a slim body along their course, a bright flame while they manoeuvre
+  for (const m of F.mis) {
+    const p = w2s(m.x, m.y); if (p.x < -40 || p.y < -40 || p.x > VW + 40 || p.y > VH + 40) continue;
+    const v = hyp(m.vx, m.vy) || 1, ux = m.vx / v, uy = m.vy / v, L = Math.max(5, MSIZE[m.size].len * CAM.z * 1.4);
+    if (m.burnT > 0) { ctx.strokeStyle = '#fff2c0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p.x - ux * L, p.y - uy * L); ctx.lineTo(p.x - ux * L * 2, p.y - uy * L * 2); ctx.stroke(); }
+    ctx.strokeStyle = m.col; ctx.lineWidth = m.size === 'heavy' ? 5 : m.size === 'medium' ? 4 : 3; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ux * L, p.y - uy * L); ctx.stroke();
+    if (sideOf(m.own) !== 'p' && m.tgt === P) { ctx.strokeStyle = 'rgba(255,90,80,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, TAU); ctx.stroke(); }
+  }
+  // flak tracers
+  ctx.strokeStyle = 'rgba(255,233,168,0.8)'; ctx.lineWidth = 1;
+  for (const t of F.tracers) { const a = w2s(t.x1, t.y1), b = w2s(t.x2, t.y2); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
   for (const sh of F.shots) { const p = w2s(sh.x, sh.y), v = hyp(sh.vx, sh.vy); ctx.strokeStyle = sh.col; ctx.lineWidth = sh.w.homing ? 3 : 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - sh.vx / v * 14, p.y - sh.vy / v * 14); ctx.stroke(); }
   // particles
   for (const q of F.parts) {
@@ -349,6 +360,10 @@ function drawHUD() {
   bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', 'Power');
   ctx.fillStyle = '#dfe6f5'; ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
+  { const L = launcher(), n = magCount(), k = G.p.mag[G.p.msel] ? G.p.msel : MKINDS.find(x => G.p.mag[x]);
+    ctx.fillStyle = n ? '#ffcf8a' : '#7d8597';
+    ctx.fillText(`Missiles ${n}/${L.mag}${k ? `: ${G.p.mag[k]} ${kindName(k)} (X fire, B choose)${F.mcd > 0 ? ' · reloading' : ''}` : ''}${flakCount() ? `   ·   Flak ×${flakCount()}` : ''}`, bx, by + 116);
+    ctx.fillStyle = '#dfe6f5'; }
   ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? '   ·   AUTOPILOT' : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}${F.flip ? (F.flip.burn ? '   ·   REVERSE BURN' : F.flip.t >= FLIP_HOLD ? '   ·   FLIPPING' : '') : ''}`, bx, by + 98);
   // prompt
   const it = nearestInteract();

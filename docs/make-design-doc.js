@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ MUTINY, AFTERBURN_DRAIN, FLIP_HOLD, THRUST, thrustPrices: Object.fromEntries(HULLS.filter(h => h.strafe || h.fwd).map(h => [h.id, [h.strafe ? thrustPrice('side', h) : 0, h.fwd ? thrustPrice('retro', h) : 0]])), DIFFICULTY, CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
+const D = g.run(`({ MUTINY, MSIZE, WARHEAD, MANOEUVRES, ARM_DIST, FLAK_RANGE, FLAK_RATE, FLAK_POWER, WORKS_EVERY, MLIFE, launchers: Object.fromEntries(HULLS.map(h => [h.id, launcher(h)])), mprices: Object.fromEntries(MSIZES.map(z => [z, Object.fromEntries(MKINDS.map(k => [k, fitsWarhead(k.split('-')[0], z) ? missilePrice(k, z) : 0]))])), AFTERBURN_DRAIN, FLIP_HOLD, THRUST, thrustPrices: Object.fromEntries(HULLS.filter(h => h.strafe || h.fwd).map(h => [h.id, [h.strafe ? thrustPrice('side', h) : 0, h.fwd ? thrustPrice('retro', h) : 0]])), DIFFICULTY, CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
 // The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
@@ -247,9 +247,22 @@ P(`**Strafe engines** push a ship sideways without turning it: Q and E, or A and
 T(['Hull', 'Strafe', 'Forward', 'Strafe price', 'Forward price'], D.HULLS.map(h => [h.name + (h.stock ? ' (fitted)' : ''), h.strafe ? `${Math.round(h.strafe * 100)}%` : 'none', h.fwd ? `${Math.round(h.fwd * 100)}%` : 'none', D.thrustPrices[h.id] && D.thrustPrices[h.id][0] ? `${cr(D.thrustPrices[h.id][0])} cr` : '', D.thrustPrices[h.id] && D.thrustPrices[h.id][1] ? `${cr(D.thrustPrices[h.id][1])} cr` : '']), [4, 1.5, 1.5, 2, 2], `Engine mounts as a share of the main drive's thrust. Price: ${cr(D.THRUST.side.base)} cr (strafe) or ${cr(D.THRUST.retro.base)} cr (forward) × mount × hull length / 12 m.`);
 IMG('strafe.png', 12, 'A Halvorsen Bollard Tug strafing left on Q while backing off on its forward engine: the flame from the right-hand pod and the nozzle at the nose.');
 H(2, '9.2 Weapons and damage');
-P('Every weapon fires together on Space or left click, each on its own cooldown and power cost. Damage hits shields first, multiplied by the weapon\'s shield factor; the rest goes to hull with its armour factor. Seekers home in on the current target or the nearest hostile.');
+P('Every weapon fires together on Space or left click, each on its own cooldown and power cost. Damage hits shields first, multiplied by the weapon\'s shield factor; the rest goes to hull with its armour factor. Seeker Missiles are a power-fed launcher: each shot is a light guided missile that homes on the current target or the nearest hostile, gets the same three manoeuvres as any guided missile, and can be shot down.');
 T(['Weapon', 'Price', 'Damage', 'Shots/s', 'Range', 'Power', 'Shield ×', 'Hull ×', 'Mining ×'], Object.values(D.WEAPONS).map(w => [w.name + (w.homing ? ' (homing)' : ''), cr(w.price), w.dmg, (1 / w.rate).toFixed(1), w.range, w.energy, w.sm, w.am, w.mine]), [4.2, 1.8, 1.6, 1.6, 1.5, 1.4, 1.6, 1.5, 1.6], 'Player weapons.');
-H(2, '9.3 Who fights whom');
+H(2, '9.3 Missiles and flak');
+P(`Missiles are bought by the missile at outfitters and carried in a magazine. **X** fires a salvo, one missile from each launch tube; **B** picks which kind in the magazine the next salvo uses. The hull sets the launcher: light hulls fire light missiles, medium hulls light missiles from two tubes, large hulls medium missiles, and capital ships heavy missiles from many tubes. A salvo reloads in ${D.MSIZE.light.reload}, ${D.MSIZE.medium.reload} or ${D.MSIZE.heavy.reload} seconds by size. Missiles carry fuel for ${D.MLIFE} seconds and then burn out.`);
+T(['Size', 'Damage', 'Hits to shoot down', 'Speed', 'Nuclear blast'], Object.values(D.MSIZE).map(m => [m.name, m.dmg, m.hits, m.speed, `${m.blast} m`]), [3, 2, 3, 2, 3], 'Missile sizes. Antimatter blasts reach twice as far as nuclear ones.');
+T(['Hull', 'Missile size', 'Tubes', 'Magazine'], D.HULLS.map(h => [h.name, D.launchers[h.id].size, D.launchers[h.id].tubes, D.launchers[h.id].mag]), [6, 3, 2, 2], 'Launchers by hull.');
+T(['Warhead', 'Damage ×', 'Needs', 'Light', 'Medium', 'Heavy'], Object.entries(D.WARHEAD).map(([k, w]) => [w.name, w.mult, w.min === 'light' ? 'any launcher' : `a ${w.min} launcher${k === 'anti' ? '' : ' or bigger'}`, ...['light', 'medium', 'heavy'].map(z => D.mprices[z][k + '-u'] ? `${cr(D.mprices[z][k + '-u'])} / ${cr(D.mprices[z][k + '-g'])}` : '')]), [3, 2, 4, 2.5, 2.5, 2.5], 'Warheads and prices per missile, unguided / guided.');
+L([
+  `**Unguided** missiles fly straight. **Guided** missiles steer for the target, but their thrusters only have fuel for ${D.MANOEUVRES} manoeuvres (course corrections, including the turn off the rail): once spent, the missile flies on straight until it burns out, so a ship that dodges after the last one has escaped. A guided missile with a live target strikes only that target.`,
+  `**Nuclear** and **antimatter** warheads burst, hurting every ship within the blast, the launcher included, so they arm only ${D.ARM_DIST} m from the launching ship. An unarmed missile that hits breaks up harmlessly.`,
+  `**Shooting missiles down**: any shot of the player's or an escort's that meets an enemy missile damages it, and a missile shot down breaks up without detonating. A **flak turret** (a facility; several can be fitted) fires on its own every ${D.FLAK_RATE} s at the nearest hostile missile within ${D.FLAK_RANGE} m, drawing ${D.FLAK_POWER} power a burst; each burst may miss, and its puff catches any other missile close by. Turrets never fire at ships. Patrol ships carry one.`,
+  'Raiders sometimes carry a light launcher with two guided conventional missiles, which they fire from between 220 and 1,100 m.',
+  `The **missile works** of the Ironside Cruiser and the Concord Fleet Carrier builds a heavy guided conventional missile every ${D.WORKS_EVERY} seconds of flight, mid-battle too, from 2 refined metals and 1 machinery in the hold, until the magazine is full. While there is machinery aboard, the factory leaves the metals to it. The Wayfarer Worldship has none.`,
+]);
+IMG('missiles.png', 15, 'A raider\'s salvo of six guided missiles meets the flak of an Atlas Freighter (the puffs between the ship and the planet) while the Atlas\'s own two missiles curve away towards the raider.');
+H(2, '9.4 Who fights whom');
 L([
   'NPC roles: **traders** fly between settlements and gates and flee when damaged; **patrols** wander and engage enemies; **raiders** hunt traders and the player; **wildlife** (void-rays, lithovores) drifts and attacks only when provoked or approached.',
   'Raiders fight everyone except wildlife. Empires fight each other only when the local system believes they are at war. Wildlife fights only whoever provoked it. Any ship that is shot holds a grudge against the shooter.',
@@ -257,7 +270,7 @@ L([
   'Traffic follows the system: the owner\'s traders and patrols scale with settlement count; raiders come from the system\'s pirate rating (higher in unclaimed space and dens, and during raider events); wildlife is commonest in unclaimed belts.',
   'Flying too close to the star burns through shields and then hull.',
 ]);
-H(2, '9.4 Mining');
+H(2, '9.5 Mining');
 P('Belts hold clusters of asteroids of four kinds: rock (ore), ice (water), crystal and rich rock (isotopes). Shots chip them; large ones split in two; each break drops pickups that the tractor pulls aboard. Mining lasers deal 3.2× damage to rock. Rarely, an asteroid hides a xeno-artifact. Belts regenerate every eight days.');
 IMG('combat.png', 15, 'Combat with three raiders: target bracket and readout, edge markers for off-screen hostiles, hostile contacts in red on the minimap.');
 
@@ -270,7 +283,7 @@ Note('Special traits: the Hivewright Sclerite\'s chitin slowly heals hull damage
 H(2, '10.2 Upgrades and power');
 T(['System', 'Effect per level', 'Mk 1', 'Mk 2', 'Mk 3', 'Mk 4', 'Mk 5'], Object.entries(D.UPG).map(([k, u]) => [u.name, u.desc, ...D.upg[k].map(cr)]), [3, 6, 1.6, 1.6, 1.6, 1.6, 1.6], 'Upgrade costs: base × (level + 1)^1.7.');
 P('Power links the systems. Reactor output is `10 + 5 × reactor level`; draw is `4 + 1.5 × shield + 1.2 × engine + 0.6 × sensor levels + half of each weapon\'s power cost + 0.8 per facility + 1.5 for strafe engines + 1.2 for a forward engine (none on capital ships)`. When draw exceeds output, shield and power regeneration fall in proportion. Cargo pods (+10 cargo each, up to 8) and crew quarters (+2 berths each, up to 5) are bought separately.');
-T(['Facility', 'Price', 'Effect'], Object.values(D.FAC).map(f => [f.name, cr(f.price), f.desc]), [4, 2, 11], 'Facilities take one bay each.');
+T(['Facility', 'Price', 'Effect'], Object.values(D.FAC).map(f => [f.name, cr(f.price), f.desc]), [4, 2, 11], 'Facilities take one bay each. Flak turrets can be fitted more than once.');
 IMG('outfit.png', 15, 'Outfitter: upgrade levels, power budget and efficiency, hardpoints and facility bays.');
 H(2, '10.3 Crew');
 P('Officers are hired in cantinas from the species around them; Deckhands fill bunks. Everyone draws a daily wage, and the crew eat about one unit of Food Staples, Synth-protein or Delicacies per four people per day from the hold (half with a Galley). Fed crews settle toward morale 60 (80 with a galley); hunger costs 6 morale a day and unpaid wages cost 8. Below 25 morale the ship performs at 82%, above 80 at 105%. Fewer hands than the hull\'s minimum crew cuts performance to 70%. Treating the crew at a cantina lifts morale, but unfamiliar alien food can make them ill unless there is a Medic or Medbay aboard.');
@@ -349,6 +362,7 @@ T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
   'render.js': 'Canvas rendering of space, bodies, ships and effects; HUD; minimap; gate map',
   'ui.js': 'HTML overlays: docking tabs, landing, derelicts, death, map side panel, console, menu, help, intro',
   'capital.js': 'Capital ships: gate sizes and fit, hyperdrive targeting and spool, hangar escorts, built-in works, carried gates, and the giant cylinder in the dark',
+  'missiles.js': 'Missiles and flak: launchers by hull, warheads, salvos, guidance, shooting missiles down, flak turrets, blasts and the missile works',
   'cheats.js': 'Cheat codes typed into the pause menu',
   'main.js': 'Audio, save and load, keyboard and mouse input, the main loop',
 }[f] || '']), [3, 1.5, 12.5], 'Source files.');
@@ -356,7 +370,7 @@ H(2, '14.1 State');
 L([
   '`U`, the universe, is rebuilt from the generation settings whenever needed and never saved. Nothing is generated up front: cells, systems, organisations and graph searches are computed on demand and cached, with caches trimmed as the player travels.',
   '`G`, the game state, is everything that changes, saved as JSON: day, player ship and cargo, events, what the player and each system have been told, market stocks, remembered prices, visits, surveys, contracts, standing, codex and log. A save is typically 40–60 KB.',
-  '`F`, the flight state, is transient: NPCs, shots, particles, pickups, asteroids. Entering a system regenerates it.',
+  '`F`, the flight state, is transient: NPCs, shots, missiles, flak tracers, particles, pickups, asteroids. Entering a system regenerates it.',
   'Market stocks and the news reach of every system are evaluated lazily from timestamps, so the whole galaxy keeps "running" while only the player\'s system is simulated.',
 ]);
 

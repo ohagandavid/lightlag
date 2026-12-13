@@ -354,3 +354,15 @@ Feature: Screens
     When she enters the cheat code "hull bollard"
     And she zooms right in and holds Q and S together
     Then the screen reads cleanly
+
+  @missiles
+  Scenario: A salvo coming in, flak firing back, missiles going out
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat codes "hull atlas" and "missiles conventional guided 6"
+    And a flak turret is fitted to her ship
+    And no other ships are about
+    And she enters the cheat code "salvo 6 conventional"
+    And she zooms out a little
+    And she presses X and waits most of a second
+    Then the screen reads cleanly

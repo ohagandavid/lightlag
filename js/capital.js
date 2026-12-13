@@ -78,6 +78,7 @@ function fitHull(h) {
   if (!h.strafe) p.side = false;
   if (!h.fwd) p.retro = false;
   p.gatekits = p.gatekits || [];
+  fitMagazine(p, h);
   while (gateUnits(p.gatekits) > (h.gates || 0)) p.gatekits.pop();
 }
 const gateUnits = list => (list || []).reduce((a, k) => a + GATEKIT[k.kit].units, 0);
@@ -86,7 +87,10 @@ const gateUnits = list => (list || []).reduce((a, k) => a + GATEKIT[k.kit].units
 function capitalDaily(p) {
   const h = HULL[p.hull]; if (!h.cap) return;
   const w = h.works || [], free = () => pstats().cargo - cargoUsed();
-  if (w.includes('factory') && (p.cargo.metal || 0) >= 2) { const n = Math.min(Math.floor(p.cargo.metal / 2), 10); p.cargo.metal -= n * 2; p.cargo.mach = (p.cargo.mach || 0) + n; if (!p.cargo.metal) delete p.cargo.metal; }
+  // a missile works keeps the metals back while it has machinery to build with and room in
+  // the magazine; with no machinery aboard, the factory makes some
+  const keep = w.includes('missiles') && (p.cargo.mach || 0) >= 1 ? 2 * Math.max(0, launcher(h).mag - magCount(p)) : 0, metal = Math.max(0, (p.cargo.metal || 0) - keep);
+  if (w.includes('factory') && metal >= 2) { const n = Math.min(Math.floor(metal / 2), 10); p.cargo.metal -= n * 2; p.cargo.mach = (p.cargo.mach || 0) + n; if (!p.cargo.metal) delete p.cargo.metal; }
   if (w.includes('farm')) { const n = Math.max(0, Math.min(h.cap === 3 ? 30 : 8, free())); if (n) p.cargo.food = (p.cargo.food || 0) + n; }
   if (w.includes('city')) { p.credits += 600; G.stats.earned += 600; }
 }
