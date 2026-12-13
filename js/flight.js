@@ -564,6 +564,7 @@ function crawlInto(sid, off) {
 // swings 180 degrees at its own turn rate, then its main drive fires, on through a standstill
 // up to top speed the other way. Let go during the swing and it stays where it had got to.
 const FLIP_HOLD = 1;
+const AFTERBURN_DRAIN = 78; // power a second while the afterburner fires
 function flipTick(dt, st) {
   const f = F.flip || (F.flip = { t: 0, want: P.a + Math.PI, burn: false });
   f.t += dt;
@@ -583,7 +584,7 @@ function updateFlight(dt) {
   const prevDay = Math.floor(G.day);
   G.day += dt / DAY_SEC;
   if (Math.floor(G.day) !== prevDay) dailyTick();
-  const st = P.st;
+  const st = P.st, sp0 = hyp(P.vx, P.vy);
   // ---- player control (none while the hyperdrive spools) ----
   if (F.spool && !F.dead) spoolTick(dt);
   else if (!F.dead) {
@@ -630,9 +631,11 @@ function updateFlight(dt) {
       if (F.flip && F.flip.burn) { P.vx += Math.cos(P.a) * st.acc * dt; P.vy += Math.sin(P.a) * st.acc * dt; thr = true; }
     }
     P.thr = thr; P.burn = burn && thr;
-    if (P.burn) P.energy -= 26 * dt;
-    const vcap = st.vmax * (P.burn ? 1.6 : 1), sp = hyp(P.vx, P.vy);
-    if (sp > vcap) { const k = Math.max(vcap / sp, 1 - 1.5 * dt); P.vx *= k; P.vy *= k; }
+    if (P.burn) P.energy -= AFTERBURN_DRAIN * dt;
+    // top speed: thrust can't push past it, but speed the afterburner already built up is kept
+    // after letting go (never above the afterburner's own limit), and only thrust sheds it
+    const vcap = st.vmax * (P.burn ? 1.6 : 1), sp = hyp(P.vx, P.vy), lim = Math.max(vcap, Math.min(sp0, st.vmax * 1.6));
+    if (sp > lim) { P.vx *= lim / sp; P.vy *= lim / sp; }
     P.x += P.vx * dt; P.y += P.vy * dt;
     // weapons
     if (K.Space || INPUT.mdown) {
