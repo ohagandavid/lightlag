@@ -169,9 +169,18 @@ function drawShip(e) {
   const col = e === P ? '#ffffff' : SP[e.fac].color;
   if (e.thr) { const fl = sz * (e.burn ? 1.6 : 1) * (0.8 + R.f() * 0.5); ctx.fillStyle = e.burn ? '#9fe0ff' : '#ffb35a'; ctx.globalAlpha = 0.85; poly([[-0.7, 0.25], [-0.7 - fl / sz, 0], [-0.7, -0.25]], s.x, s.y, e.a, sz); ctx.fill(); ctx.globalAlpha = 1; }
   const flap = h.shape === 'ray' ? 1 + 0.25 * Math.sin(F.t * 3 + e.x * 0.01) : h.shape === 'worm' ? 1 + 0.15 * Math.sin(F.t * 6) : 1;
+  const pods = e === P && h.strafe != null ? enginePods(h, !!P.side, !!P.retro) : null;
+  if (pods && (P.sideOn || P.retroOn)) { // strafe and forward engine flames, under the hull
+    const fl = (0.5 + R.f() * 0.4) * (0.6 + (h.strafe || 0.5));
+    ctx.fillStyle = '#ffb35a'; ctx.globalAlpha = 0.85;
+    for (const p of pods.side) if (P.sideOn === -p.sg) { poly([[p.x - p.W * 0.35, p.y], [p.x, p.y + p.sg * fl], [p.x + p.W * 0.35, p.y]], s.x, s.y, e.a, sz); ctx.fill(); }
+    if (pods.retro && P.retroOn) { const r = pods.retro; poly([[r.x, -r.W * 0.6], [r.x + fl * (0.6 + h.fwd), 0], [r.x, r.W * 0.6]], s.x, s.y, e.a, sz); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
   poly(SHAPES[h.shape], s.x, s.y, e.a, sz, flap);
   ctx.fillStyle = e.hitT > 0 ? '#fff' : h.col; ctx.fill();
   ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 1.5 * z); ctx.stroke();
+  if (pods) for (const p of [...pods.side, pods.retro].filter(Boolean)) { poly(p.pts, s.x, s.y, e.a, sz); ctx.fillStyle = '#5a6070'; ctx.fill(); ctx.stroke(); }
   if (e.fac === 'fauna') { ctx.globalAlpha = 0.25; ctx.fillStyle = h.col; ctx.beginPath(); ctx.arc(s.x, s.y, sz * 1.4, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   if (e.hitT > 0 && e.shield > 0) { ctx.strokeStyle = 'rgba(120,200,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, sz * 1.5, 0, TAU); ctx.stroke(); }
 }
@@ -335,14 +344,14 @@ function drawHUD() {
   bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', 'Power');
   ctx.fillStyle = '#dfe6f5'; ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
-  ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? '   ·   AUTOPILOT' : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}`, bx, by + 98);
+  ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? '   ·   AUTOPILOT' : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}${F.flip ? (F.flip.burn ? '   ·   REVERSE BURN' : F.flip.t >= FLIP_HOLD ? '   ·   FLIPPING' : '') : ''}`, bx, by + 98);
   // prompt
   const it = nearestInteract();
   if (it && !F.dead) {
     let t;
     if (it.type === 'gate') t = it.links.length > 1 ? `[J] ${it.name}: choose a destination` : `[J] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
     else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
-    else t = `[E] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
+    else t = `[F] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
     ctx.font = '800 16px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
     const w = ctx.measureText(t).width + 30; ctx.fillStyle = 'rgba(8,12,26,0.8)'; ctx.fillRect(VW / 2 - w / 2, VH - 90, w, 32);
     ctx.fillStyle = '#ffe28a'; ctx.fillText(t, VW / 2, VH - 68);

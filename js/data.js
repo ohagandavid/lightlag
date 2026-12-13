@@ -191,6 +191,8 @@ const SHAPES = {
   freighter: [[1, 0.3], [1, -0.3], [0.8, -0.6], [-1, -0.6], [-1, 0.6], [0.8, 0.6]],
   corsair: [[1.1, 0], [0.2, 0.3], [-0.2, 0.9], [-0.9, 0.4], [-0.6, 0], [-0.9, -0.4], [-0.2, -0.9], [0.2, -0.3]],
   path: [[1.1, 0], [0.4, 0.5], [-0.9, 0.5], [-1, 0], [-0.9, -0.5], [0.4, -0.5]],
+  tug: [[0.9, 0.45], [0.9, -0.45], [0.5, -0.6], [-0.9, -0.6], [-1, -0.3], [-1, 0.3], [-0.9, 0.6], [0.5, 0.6]],
+  rambeak: [[1.3, 0], [0.5, 0.35], [0.1, 0.75], [-0.7, 0.7], [-1, 0.25], [-1, -0.25], [-0.7, -0.7], [0.1, -0.75], [0.5, -0.35]],
   quiet: [[1, 0], [0, 0.7], [-1, 0], [0, -0.7]],
   ray: [[0.8, 0], [0.2, 0.5], [-0.3, 1.2], [-0.4, 0.4], [-1.4, 0], [-0.4, -0.4], [-0.3, -1.2], [0.2, -0.5]],
   worm: [[1, 0.2], [0.6, 0.4], [-0.2, 0.35], [-1, 0.15], [-1.2, 0], [-1, -0.15], [-0.2, -0.35], [0.6, -0.4], [1, -0.2]],
@@ -209,6 +211,8 @@ const HULLS = [
   { id: 'atlas', name: 'Atlas Freighter', corp: 'meridian', price: 140000, armor: 320, shield: 150, cargo: 220, crew: 12, minCrew: 3, ws: 2, bays: 5, acc: 115, turn: 1.6, vmax: 270, size: 30, env: 1, shape: 'freighter', col: '#b8c0c8', desc: 'Moves cities. Turns like one.' },
   { id: 'corsair', name: 'Wake Corsair', corp: 'wake', price: 76000, armor: 150, shield: 120, cargo: 35, crew: 4, minCrew: 1, ws: 3, bays: 2, acc: 310, turn: 4.0, vmax: 480, size: 15, env: 1, shape: 'corsair', col: '#a86a5a', desc: 'Fast, mean, and the transponder has been filed off.' },
   { id: 'pathfinder', name: 'Guild Pathfinder', corp: 'guild', price: 165000, armor: 190, shield: 210, cargo: 60, crew: 8, minCrew: 2, ws: 2, bays: 6, acc: 235, turn: 3.0, vmax: 420, size: 19, env: 2, shape: 'path', col: '#e8d7a8', sensor: 2, desc: 'Long-range explorer with deep sensor wells and room for every facility.' },
+  { id: 'tug', name: 'Halvorsen Bollard Tug', corp: 'halvorsen', price: 38000, armor: 210, shield: 70, cargo: 25, crew: 4, minCrew: 1, ws: 1, bays: 2, acc: 250, turn: 2.6, vmax: 300, size: 17, env: 1, shape: 'tug', col: '#e0b04a', desc: 'Pushes, pulls and parks things bigger than towns. Engines on every face.' },
+  { id: 'rambeak', name: 'Hivewright Rambeak', corp: 'brood', price: 58000, armor: 300, shield: 60, cargo: 20, crew: 4, minCrew: 1, ws: 2, bays: 1, acc: 280, turn: 2.8, vmax: 400, size: 18, env: 1, shape: 'rambeak', col: '#c4743a', desc: 'A beak of grown chitin with engines on its shoulders. Hits first, apologises never.' },
   // Capital ships (cap: 1-3): too big for small gates, and every one has a hyperdrive. mass in
   // kilotonnes; power adds to the reactor's output; hangar: [largest craft class, craft carried];
   // works: facilities built into the hull; gates: the gate cradle, in small-gate units (half
@@ -218,6 +222,38 @@ const HULLS = [
   { id: 'worldship', name: 'Wayfarer Worldship', corp: 'guild', price: 4200000, armor: 4600, shield: 2400, cargo: 2000, crew: 400, minCrew: 6, ws: 10, bays: 10, acc: 34, turn: 0.45, vmax: 140, size: 84, env: 3, shape: 'worldship', col: '#e2d3a6', cap: 3, mass: 900, power: 60, hangar: ['large', 6], works: ['refinery', 'factory', 'farm', 'city'], gates: 2, city: 30000, desc: 'A town of thirty thousand with an engine at one end. It only just fits a medium gate.' }
 ];
 const HULL = Object.fromEntries(HULLS.map(h => [h.id, h]));
+// Strafe and forward engines each hull can carry, as a share of its main drive's thrust
+// ([strafe, forward]; 0 = no mount). Traders lean on the angled output of the main drive;
+// tugs and ramships push sideways nearly as hard as forwards, and come with them fitted
+// (stock). These are not the manoeuvring jets the autopilot and docking clamps use.
+const ENGINES = {
+  skiff: [0.35, 0], pelican: [0, 0], kestrel: [0.5, 0.5], sclerite: [0.4, 0], drifter: [0.4, 0], tidecaller: [0.35, 0],
+  lancer: [0.55, 0.5], atlas: [0, 0], corsair: [0.6, 0.6], pathfinder: [0.4, 0],
+  tug: [0.9, 0.9, 'stock'], rambeak: [0.85, 0, 'stock'],
+  ironside: [0.5, 0.5], concord: [0.5, 0.5], worldship: [0.5, 0.5]
+};
+for (const h of HULLS) { const e = ENGINES[h.id] || [0, 0]; h.strafe = e[0]; h.fwd = e[1]; h.stock = e[2] === 'stock'; }
+// The two kinds of engine sold at outfitters: price grows with the mount and the hull.
+const THRUST = {
+  side: { name: 'Strafe engines', mount: 'strafe', base: 4000, desc: 'Side engines: Q and E (or A and D with mouse aim) push the ship sideways without turning it.' },
+  retro: { name: 'Forward engine', mount: 'fwd', base: 3500, desc: 'Faces forward: S backs the ship off along its nose, with no flip and burn.' }
+};
+const thrustPrice = (k, h) => { h = typeof h === 'string' ? HULL[h] : h; return Math.round(THRUST[k].base * h[THRUST[k].mount] * h.size / 12 / 100) * 100; };
+// Capital ships have the power to run engines on all four sides, but each set takes a bay.
+const thrustBays = (p = G.p) => HULL[p.hull].cap ? (p.side ? 1 : 0) + (p.retro ? 1 : 0) : 0;
+// Where the engines sit on a hull's outline, in its unit coordinates (x forward, y to the
+// right): a pod on each flank sized by the strafe mount, a nozzle at the nose for a forward
+// engine. side/retro say which are fitted (default: the mounts).
+function enginePods(h, side = h.strafe > 0, retro = h.fwd > 0) {
+  const pts = SHAPES[h.shape], w = Math.max(...pts.map(q => Math.abs(q[1]))), nose = Math.max(...pts.map(q => q[0])), out = { side: [], retro: null, w, nose };
+  if (side && h.strafe) {
+    const L = 0.25 + 0.4 * h.strafe, W = 0.1 + 0.18 * h.strafe, x0 = -0.15 - L / 2;
+    for (const sg of [-1, 1]) out.side.push({ sg, pts: [[x0, sg * (w - 0.05)], [x0 + L, sg * (w - 0.05)], [x0 + L, sg * (w - 0.05 + W)], [x0, sg * (w - 0.05 + W)]], x: x0 + L / 2, y: sg * (w - 0.05 + W), W: L });
+  }
+  if (retro && h.fwd) { const W = 0.1 + 0.15 * h.fwd, n = nose - 0.1; out.retro = { pts: [[n - 0.2, -W], [n, -W * 0.7], [n, W * 0.7], [n - 0.2, W]], x: n, W }; }
+  return out;
+}
+const freeBays = (p = G.p) => HULL[p.hull].bays - thrustBays(p);
 // Size classes, by hull length: only a large-class hull has room to chill a hall for cold-loving guests.
 const HCLASS = { light: 'Light', medium: 'Medium', large: 'Large', cruiser: 'Cruiser', carrier: 'Fleet carrier', worldship: 'Worldship' };
 const CAPCLASS = ['', 'cruiser', 'carrier', 'worldship'];

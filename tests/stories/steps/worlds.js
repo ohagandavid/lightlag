@@ -31,7 +31,7 @@ Then('{captain} cannot send a landing party', async function (c) {
 });
 When('{captain} lifts/lift off, refits/refit a Guild Pathfinder with an env-suit locker and a hardsuit bay, and lands/land again', function (c) {
   return this.play(() => {
-    STORY.press('Escape'); G.p.hull = 'pathfinder'; G.p.mods = ['env1', 'env2']; syncP(); STORY.press('KeyE');
+    STORY.press('Escape'); G.p.hull = 'pathfinder'; G.p.mods = ['env1', 'env2']; syncP(); STORY.press('KeyF');
   });
 });
 Then('{captain} can send a landing party', async function (c) {
@@ -46,7 +46,7 @@ Then('{captain} finds/find money aboard', async function (c) {
   assert.ok(gain > 0, `found ${gain} credits`);
 });
 When('{captain} casts/cast off and boards/board it again', function (c) {
-  return this.play(() => { STORY.press('Escape'); STORY.mem.c1 = G.p.credits; STORY.press('KeyE'); });
+  return this.play(() => { STORY.press('Escape'); STORY.mem.c1 = G.p.credits; STORY.press('KeyF'); });
 });
 Then('there is nothing left to take', async function () {
   const r = await this.play(() => ({ gain: G.p.credits - STORY.mem.c1, text: STORY.panelText() }));

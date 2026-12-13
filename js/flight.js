@@ -7,7 +7,8 @@ function hasFac(f) { return G.p.mods.includes(f) || (HULL[G.p.hull].works || [])
 function cargoUsed() { let n = 0; for (const k in G.p.cargo) n += G.p.cargo[k]; for (const j of G.jobs) if (j.type === 'deliver') n += j.qty; return n; }
 function powerInfo(p = G.p) {
   const out = 10 + p.lv.reactor * 5 + (HULL[p.hull].power || 0);
-  const draw = 4 + p.lv.shield * 1.5 + p.lv.engine * 1.2 + p.lv.sensor * 0.6 + p.weapons.reduce((a, w) => a + WEAPONS[w].energy * 0.5, 0) + p.mods.length * 0.8;
+  const draw = 4 + p.lv.shield * 1.5 + p.lv.engine * 1.2 + p.lv.sensor * 0.6 + p.weapons.reduce((a, w) => a + WEAPONS[w].energy * 0.5, 0) + p.mods.length * 0.8
+    + (HULL[p.hull].cap ? 0 : (p.side ? 1.5 : 0) + (p.retro ? 1.2 : 0)); // capital ships have power to spare for them
   return { out, draw, eff: Math.min(1, out / draw) };
 }
 function pstats() {
@@ -21,6 +22,7 @@ function pstats() {
     energyMax: 100 + lv.reactor * 40, energyRegen: (18 + lv.reactor * 9) * eng * pw.eff * mf,
     acc: h.acc * (1 + 0.12 * lv.engine) * pil * mf, vmax: h.vmax * (1 + 0.12 * lv.engine) * (0.95 + 0.05 * pil),
     turn: h.turn * pil, size: h.size,
+    side: p.side ? h.strafe : 0, retro: p.retro ? h.fwd : 0, // shares of acc
     radar: 2600 + (lv.sensor + (h.sensor || 0)) * 700, scan: 380 + (lv.sensor + (h.sensor || 0)) * 160,
     reach: (45 + lv.sensor * 12) * (hasFac('tractor') ? 3 : 1),
     cargo: h.cargo + p.pods * 10, berths: h.crew + p.quarters * 2,
@@ -64,7 +66,7 @@ function syncP() {
 // ================= systems =================
 function enterSystem(sid, from) {
   G.sys = sid; const s = SYS(sid);
-  F.ents = []; F.shots = []; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0;
+  F.ents = []; F.shots = []; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
   syncP();
   if (from != null) {
     // by gate, out of the ring; by hyperdrive, out of the dark on the side it came from
@@ -333,7 +335,7 @@ function interact() {
     if (i < 0) return msg('Half of a medium gate, unfinished and dark. Its other half must be brought here in a worldship\'s gate cradle.', '#c9b6ff');
     const e = setDownGate(i, l); if (e) msg(e, '#ffcf7a'); return;
   }
-  if (relSpeed(l) > 170) { msg('Too fast to dock. Match speed first (S to brake).', '#ffcf7a'); return; }
+  if (relSpeed(l) > 170) { msg('Too fast to dock. Match speed first (S: flip and burn, or your forward engine).', '#ffcf7a'); return; }
   UI.dock(l);
 }
 // ---- gate transit: the crossing takes its full days, for the player as for everyone else.
@@ -558,6 +560,17 @@ function crawlInto(sid, off) {
   msg(`Crossed into the ${s.name} system on your own engines.`, '#9cf');
 }
 
+// Flip and burn, for a ship with no forward engine: hold S for FLIP_HOLD seconds and the ship
+// swings 180 degrees at its own turn rate, then its main drive fires, on through a standstill
+// up to top speed the other way. Let go during the swing and it stays where it had got to.
+const FLIP_HOLD = 1;
+function flipTick(dt, st) {
+  const f = F.flip || (F.flip = { t: 0, want: P.a + Math.PI, burn: false });
+  f.t += dt;
+  if (f.t < FLIP_HOLD || f.burn) return;
+  if (turnTo(P, f.want, dt, st.turn) < 1e-3) { P.a = f.want; f.burn = true; }
+}
+
 // ================= main flight update =================
 function updateFlight(dt) {
   F.t += dt; F.hailCD -= dt;
@@ -576,7 +589,8 @@ function updateFlight(dt) {
   else if (!F.dead) {
     const K = INPUT.k;
     const burn = (K.ShiftLeft || K.ShiftRight) && P.energy > 5;
-    const manual = K.KeyW || K.ArrowUp || K.KeyS || K.ArrowDown || K.KeyA || K.KeyD || K.ArrowLeft || K.ArrowRight;
+    const manual = K.KeyW || K.ArrowUp || K.KeyS || K.ArrowDown || K.KeyA || K.KeyD || K.ArrowLeft || K.ArrowRight || K.KeyQ || K.KeyE;
+    P.sideOn = 0; P.retroOn = false;
     if (manual && F.auto) { F.auto = false; msg('Autopilot off.', '#9cf'); }
     let thr = false;
     if (F.auto && F.nav) {
@@ -589,14 +603,31 @@ function updateFlight(dt) {
       const ex = wvx - P.vx, ey = wvy - P.vy, ed = hyp(ex, ey);
       turnTo(P, Math.atan2(ey, ex), dt, st.turn);
       if (ed > 8) { const m = Math.min(ed, st.acc * dt); P.vx += ex / ed * m; P.vy += ey / ed * m; thr = true; }
-      if (d < stopAt + 20 && ed < 30) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? 'Press J to jump.' : F.nav.type === 'waypoint' ? '' : 'Press E to dock.'}`, '#9cf'); }
+      if (d < stopAt + 20 && ed < 30) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? 'Press J to jump.' : F.nav.type === 'waypoint' ? '' : 'Press F to dock.'}`, '#9cf'); }
       if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 1100)) { F.auto = false; msg('Autopilot off: hostile contact.', '#ff9a7a'); }
     } else {
-      if (INPUT.mouseAim && INPUT.mx != null) { const w = screenToWorld(INPUT.mx, INPUT.my); turnTo(P, Math.atan2(w.y - P.y, w.x - P.x), dt, st.turn); }
-      if (K.KeyA || K.ArrowLeft) P.a -= st.turn * dt;
-      if (K.KeyD || K.ArrowRight) P.a += st.turn * dt;
+      // S: a forward engine backs the ship off along its nose; without one, flip and burn
+      const back = K.KeyS || K.ArrowDown;
+      if (!back) F.flip = null;
+      else if (st.retro) { const a = st.acc * st.retro; P.vx -= Math.cos(P.a) * a * dt; P.vy -= Math.sin(P.a) * a * dt; P.retroOn = true; }
+      else flipTick(dt, st);
+      const flipping = F.flip && F.flip.t >= FLIP_HOLD; // the helm belongs to the flip
+      if (!flipping && INPUT.mouseAim && INPUT.mx != null) { const w = screenToWorld(INPUT.mx, INPUT.my); turnTo(P, Math.atan2(w.y - P.y, w.x - P.x), dt, st.turn); }
+      // with mouse aim the mouse turns the ship, so A and D strafe like Q and E
+      const left = K.KeyQ || (INPUT.mouseAim && K.KeyA), right = K.KeyE || (INPUT.mouseAim && K.KeyD);
+      if (!flipping && !INPUT.mouseAim) {
+        if (K.KeyA || K.ArrowLeft) P.a -= st.turn * dt;
+        if (K.KeyD || K.ArrowRight) P.a += st.turn * dt;
+      } else if (!flipping) {
+        if (K.ArrowLeft) P.a -= st.turn * dt;
+        if (K.ArrowRight) P.a += st.turn * dt;
+      }
+      if (left !== right) {
+        if (st.side) { const a = st.acc * st.side, d = P.a + (left ? -1 : 1) * Math.PI / 2; P.vx += Math.cos(d) * a * dt; P.vy += Math.sin(d) * a * dt; P.sideOn = left ? -1 : 1; }
+        else if (F.t - (F.noSideT || -9) > 4) { F.noSideT = F.t; msg(`Your ${HULL[P.hull].name} has no strafe engines${HULL[P.hull].strafe ? ': an outfitter can fit them' : ': its hull has nowhere to put them'}.`, '#889'); }
+      }
       if (K.KeyW || K.ArrowUp) { const a = st.acc * (burn ? 1.8 : 1); P.vx += Math.cos(P.a) * a * dt; P.vy += Math.sin(P.a) * a * dt; thr = true; }
-      if (K.KeyS || K.ArrowDown) { const s = hyp(P.vx, P.vy); if (s > 0) { const m = Math.min(s, st.acc * 0.9 * dt); P.vx -= P.vx / s * m; P.vy -= P.vy / s * m; } }
+      if (F.flip && F.flip.burn) { P.vx += Math.cos(P.a) * st.acc * dt; P.vy += Math.sin(P.a) * st.acc * dt; thr = true; }
     }
     P.thr = thr; P.burn = burn && thr;
     if (P.burn) P.energy -= 26 * dt;

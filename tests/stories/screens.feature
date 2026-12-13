@@ -343,3 +343,11 @@ Feature: Screens
     When she enters the cheat codes "hull worldship" and "goto cylinder"
     And she zooms out a little
     Then the screen reads cleanly
+
+  @strafe
+  Scenario: A Bollard Tug strafing and backing off at once, up close
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat code "hull bollard"
+    And she zooms right in and holds Q and S together
+    Then the screen reads cleanly

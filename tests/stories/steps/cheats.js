@@ -72,7 +72,7 @@ Then('the Kesh think she/he/they is/are {word}', async function (word) {
 Then('a Kesh station refuses to let her/him/them dock', async function () {
   const r = await this.play(src => {
     const id = (0, eval)('(' + src + ')')(); if (!id) return null; STORY.mem.kesh = id;
-    const l = locById(id); STORY.undock(); STORY.parkBeside(l); STORY.frames(2); STORY.press('KeyE');
+    const l = locById(id); STORY.undock(); STORY.parkBeside(l); STORY.frames(2); STORY.press('KeyF');
     return { open: UI.open, last: STORY.lastMsg() };
   }, keshStation.toString());
   assert.ok(r, 'no Kesh station within fourteen jumps');

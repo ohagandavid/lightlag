@@ -90,7 +90,7 @@ function startNew(cfgOrSeed) {
   const g = U.gal;
   msg(`Day 0. ${SYS(G.sys).name}, heart of the ${SP.human.polity}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
   msg(`A ${GALAGE[g.cfg.age].n.toLowerCase()} ${GALTYPE[g.cfg.type].n.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
-  msg('Dock (E) to trade, find contracts, and hear the news. Press M for the gate map, I for your ship.', '#9cf');
+  msg('Dock (F) to trade, find contracts, and hear the news. Press M for the gate map, I for your ship.', '#9cf');
   UI.dock(st);
 }
 
@@ -135,7 +135,7 @@ addEventListener('keydown', e => {
   INPUT.k[e.code] = true;
   if (e.repeat) return;
   switch (e.code) {
-    case 'KeyE': interact(); break;
+    case 'KeyF': interact(); break;
     case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else if (G.hyper) startHyper(); else msg(capOf() ? 'No gate in range. Set a hyperdrive target on the gate map (M).' : 'No gate in range.', '#889'); break; }
     case 'KeyH': hail(); break;
     case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist on: gates marked.' : 'Gravitic assist off. Good luck finding the gates.', '#9cf'); break;
