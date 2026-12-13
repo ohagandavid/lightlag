@@ -267,7 +267,7 @@ const WORKS = {
   factory: { name: 'Factory', desc: 'Turns refined metals into machinery (2 to 1, up to 10 a day).' },
   farm: { name: 'Farms', desc: 'Grow food staples: 8 crates a day on a fleet carrier, 30 on a worldship.' },
   missiles: { name: 'Missile works', desc: 'Builds a heavy guided missile every 20 seconds in flight, even mid-battle, from 2 refined metals and 1 machinery in the hold, until the magazine is full. While there is machinery aboard, the factory leaves it the metals.' },
-  city: { name: 'City', desc: 'Thirty thousand people living aboard. They pay rent: 600 cr a day.' }
+  city: { name: 'City', desc: 'Thirty thousand people living aboard, six habitats\' worth: only a worldship is big enough for one. They pay rent by their own custom: 600 cr a day from the Guild\'s human townsfolk.' }
 };
 // Hangar craft: escorts launched against raiders. Class order: light < medium < large.
 const CRAFT = { light: { name: 'Kestrel escort', hull: 'kestrel' }, medium: { name: 'Sclerite escort', hull: 'sclerite' }, large: { name: 'Atlas gunship', hull: 'atlas' } };
@@ -298,8 +298,18 @@ const FAC = {
   env1: { name: 'Env-suit Locker', price: 5000, desc: '+1 environment tolerance (cold, pressure, toxins).' },
   env2: { name: 'Hardsuit Bay', price: 14000, desc: '+2 environment tolerance. Stacks with the suit locker.' },
   flak: { name: 'Flak Turret', price: 6000, stack: true, desc: 'Fires on its own at hostile missiles within 450 m, drawing power as it fires. Never at ships. Fit more than one for more flak.' },
-  tractor: { name: 'Tractor Array', price: 5000, desc: 'Triples the reach at which ore and salvage are pulled aboard.' }
+  tractor: { name: 'Tractor Array', price: 5000, desc: 'Triples the reach at which ore and salvage are pulled aboard.' },
+  // Capital ships only (cap): people and drones. Residents and marines come from the port's people.
+  habitat: { name: 'Habitat module', price: 60000, stack: true, cap: true, people: 5000, desc: 'Homes for 5,000 civilians from the port where it is fitted. They pay rent by their own civilisation\'s custom; post-scarcity peoples pay none.' },
+  barracks: { name: 'Barracks module', price: 50000, stack: true, cap: true, people: 100, desc: '100 marines from the port where it is fitted, paid 2 cr a day each (post-scarcity marines serve for free). They hold the bridge against a mutiny, and walk off if payday is missed.' },
+  drones: { name: 'Drone factory', price: 80000, stack: true, cap: true, drones: 4, desc: 'Builds and keeps 4 drones, piloted from inside the ship. They land on worlds too harsh for the crew and carry cargo into habitats the crew can\'t enter. Lost drones are rebuilt, one a day.' }
 };
+// Residents' rent, in cr per thousand a day, by civilisation. 0: post-scarcity, nobody pays.
+// Marines draw pay where rent is charged, and serve for free where it isn't. Peoples generated
+// with a new galaxy take one of the customs at random (from their name).
+const RENT = { human: 20, kesh: 30, vashti: 15, free: 25, thalm: 0, oru: 0, quiet: 0 };
+const MARINE_PAY = 2;
+const rentOf = sp => sp in RENT ? RENT[sp] : [0, 15, 20, 30][hashStr(sp) % 4];
 const ROLES = {
   gunner: { name: 'Gunner', desc: '+12% weapon damage', fee: 600, wage: 14 },
   engineer: { name: 'Engineer', desc: '+15% shield and power regeneration', fee: 700, wage: 16 },

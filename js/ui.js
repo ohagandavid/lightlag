@@ -23,7 +23,8 @@ UI.dock = function (l) {
   if (rep(l.owner) < -30) { msg(`${l.sname}: Docking refused. ${cap(orgName(l.owner))} considers you hostile.`, '#ff9a7a'); return; }
   if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 900)) { msg('Docking clamps refuse to engage while you are under attack.', '#ff9a7a'); return; }
   const st = P.st;
-  UI.tether = st.env < l.hazard;
+  UI.tether = st.env < l.hazard && !dronesAboard();
+  UI.drones = st.env < l.hazard && !UI.tether;
   G.mode = 'dock'; UI.loc = l; UI.tab = 'overview'; UI.notes = [];
   P.vx = P.vy = 0; F.auto = false;
   P.shield = st.maxShield; P.energy = st.energyMax;
@@ -45,6 +46,7 @@ UI.dock = function (l) {
   // rumours for this visit
   UI.rumors = makeRumors(l, 2);
   if (l.cold) UI.notes.push(coldGreeting(l));
+  if (UI.drones) UI.notes.push(`Interior conditions here (${SP[l.sp].hazText}) would kill your crew, so they stay aboard: your drones go in for them, carrying the cargo and the talking.`);
   if (UI.tether) UI.notes.push(`Interior conditions here (${SP[l.sp].hazText}) exceed your environment tolerance (${st.env} of ${l.hazard} needed). You can only trade through a cargo tether, at worse prices.`);
   sfx('dock'); autosave();
   UI.render();
@@ -297,9 +299,19 @@ function capitalYard(l, trade) {
   if (here.hangar) { const short = here.hangar[1] - (p.craft || 0), C = CRAFT[here.hangar[0]], pr = HULL[C.hull].price; out.push(`<h3>Hangar (${p.craft || 0}/${here.hangar[1]} ${C.name.toLowerCase()}s)</h3><ul class="shop"><li><b>${C.name}</b><small>Launches against raiders and flies with you. Lost if it isn't back aboard when you jump.</small>${btn('buycraft', '', `${fmt(pr)} cr`, short <= 0 || p.credits < pr)}</li></ul>`); }
   return out.join('');
 }
+// Who lives aboard a capital ship, and what they pay or are paid.
+function aboardPanel(p) {
+  const rows = residents(p).map(r => { const x = rentOf(r.sp); return `<li data-folk="${r.k}"><b>${r.k === 'city' ? 'City' : 'Habitat'}: ${fmt(r.n)} ${esc(SP[r.sp].name)} residents</b><small>${x ? `Rent ${fmt(r.n / 1000 * x)} cr a day (${x} per thousand, ${esc(SP[r.sp].name)} custom).` : `${esc(SP[r.sp].name)} residents charge no rent: theirs is a post-scarcity civilisation.`}</small></li>`; })
+    .concat(folk(p).filter(f => f.k === 'habitat' && !f.sp).map(() => '<li data-folk="habitat" class="muted"><b>Habitat: empty</b><small>Invite residents at an outfitter.</small></li>'))
+    .concat(folk(p).filter(f => f.k === 'barracks').map(f => f.sp ? `<li data-folk="barracks"><b>Barracks: ${FAC.barracks.people} ${esc(SP[f.sp].name)} marines</b><small>${rentOf(f.sp) ? `Pay ${FAC.barracks.people * MARINE_PAY} cr a day.` : 'Post-scarcity volunteers: they serve for free.'} They hold the bridge against a mutiny.</small></li>` : '<li data-folk="barracks" class="muted"><b>Barracks: empty</b><small>Recruit marines at an outfitter.</small></li>'));
+  if (droneCap(p)) rows.push(`<li data-folk="drones"><b>Drones: ${dronesAboard(p)} of ${droneCap(p)}</b><small>Piloted from aboard: they land where the crew can't and carry cargo into habitats too harsh for them.</small></li>`);
+  if (!rows.length) return '';
+  return `<h3>Aboard</h3><ul class="shop aboard">${rows.join('')}</ul><p class="hint">Rent collected: ${fmt(p.rentPaid || 0)} cr${p.marinePaid ? ` · marines paid: ${fmt(p.marinePaid)} cr` : ''}.</p>`;
+}
 function capitalPanel(p, h) {
   const kits = p.gatekits || [], half = SYS(G.sys).locs.find(l => l.type === 'gatehalf');
   return `<h3>Capital works</h3><ul class="shop">${h.works.map(w => `<li><b>${WORKS[w].name}</b><small>${WORKS[w].desc}</small></li>`).join('')}</ul>
+    ${aboardPanel(p)}
     <h3>Hangar</h3><p>${p.craft || 0} of ${h.hangar[1]} ${CRAFT[h.hangar[0]].name.toLowerCase()}s aboard.</p>
     <h3>Hyperdrive</h3><p>${G.hyper ? `Target: ${esc(SYS(G.hyper).name)}, ${hyperDays(G.sys, G.hyper)} days. Press J away from the gates.` : 'No target. Pick one on the gate map (M): Set Hyperdrive Target.'}</p>
     ${h.gates ? `<h3>Gate cradle (${gateUnits(kits)}/${h.gates})</h3>${kits.length ? `<ul class="shop">${kits.map((k, i) => `<li><b>${GATEKIT[k.kit].name}</b><small>Tied to ${esc(SYS(k.from).name)}</small>${GATEKIT[k.kit].ring === 1 ? btn('setgate', i, 'Set it down here', G.mode !== 'fly' || k.from === G.sys) : `<em>${half ? 'Fly up to the unfinished gate and press F' : 'Needs a waiting half'}</em>`}</li>`).join('')}</ul>` : '<p class="muted">Empty.</p>'}` : ''}`;
@@ -327,7 +339,9 @@ ACT.buyship = id => {
   while (p.weapons.length > h.ws) refund += WEAPONS[p.weapons.pop()].price * 0.5;
   const was = HULL[p.hull];
   for (const k of Object.keys(THRUST)) if (p[k] && !h[THRUST[k].mount]) { p[k] = false; if (!was.stock) refund += thrustPrice(k, was) * 0.5; }
+  if (!h.cap) { for (const m of p.mods) if (FAC[m].cap) refund += FAC[m].price * 0.5; p.mods = p.mods.filter(m => !FAC[m].cap); }
   while (p.mods.length > h.bays - (h.cap ? (p.side ? 1 : 0) + (p.retro ? 1 : 0) : 0)) refund += FAC[p.mods.pop()].price * 0.5;
+  folk(p);
   p.credits += Math.round(refund);
   p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.cd = [];
   fitHull(id); if (h.cap) p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length);
@@ -375,7 +389,7 @@ TAB.outfit = (l, st) => {
   const up = Object.entries(UPG).map(([k, u]) => { const lv = p.lv[k], pr = upgPrice(k, lv); return `<li><b>${u.name}</b> <span class="pips">${'●'.repeat(lv)}${'○'.repeat(5 - lv)}</span><small>${u.desc}</small>${lv < 5 ? btn('upg', k, `Mk ${lv + 1}: ${fmt(pr)} cr`, p.credits < pr) : '<em>Maxed</em>'}</li>`; }).join('');
   const slots = Array.from({ length: h.ws }, (_, i) => p.weapons[i] ? `<li><b>${WEAPONS[p.weapons[i]].name}</b>${btn('unw', i, `Remove (+${fmt(WEAPONS[p.weapons[i]].price / 2)})`)}</li>` : '<li class="muted">Empty hardpoint</li>').join('');
   const wl = Object.entries(WEAPONS).map(([k, w]) => `<li><b>${w.name}</b><small>${w.dmg} dmg · ${(1 / w.rate).toFixed(1)}/s · range ${w.range}${w.homing ? ' · homing' : ''}${w.mine > 2 ? ' · mining' : ''}${w.sm > 1.5 ? ' · shield-breaker' : ''}${w.am > 1.3 ? ' · armor-piercing' : ''} · ${w.energy} power/shot</small>${btn('buyw', k, `${fmt(w.price)} cr`, p.weapons.length >= h.ws || p.credits < w.price)}</li>`).join('');
-  const fac = Object.entries(FAC).map(([k, f]) => f.stack ? `<li data-fac="${k}"><b>${f.name}</b>${p.mods.includes(k) ? ` <i class="t ex">${p.mods.filter(x => x === k).length} installed</i>` : ''}<small>${f.desc}</small>${btn('buyf', k, `${fmt(f.price)} cr`, p.mods.length >= freeBays(p) || p.credits < f.price)}${p.mods.includes(k) ? btn('unf', k, `Remove one (+${fmt(f.price / 2)})`) : ''}</li>` : p.mods.includes(k) ? `<li><b>${f.name}</b> <i class="t ex">installed</i><small>${f.desc}</small>${btn('unf', k, `Remove (+${fmt(f.price / 2)})`)}</li>` : `<li><b>${f.name}</b><small>${f.desc}</small>${btn('buyf', k, `${fmt(f.price)} cr`, p.mods.length >= freeBays(p) || p.credits < f.price)}</li>`).join('');
+  const fac = Object.entries(FAC).filter(([k, f]) => !f.cap || h.cap).map(([k, f]) => f.stack ? `<li data-fac="${k}"><b>${f.name}</b>${p.mods.includes(k) ? ` <i class="t ex">${p.mods.filter(x => x === k).length} installed</i>` : ''}<small>${f.desc}</small>${btn('buyf', k, `${fmt(f.price)} cr`, p.mods.length >= freeBays(p) || p.credits < f.price)}${p.mods.includes(k) ? btn('unf', k, `Remove one (+${fmt(f.price / 2)})`) : ''}${f.people && folk(p).some(x => x.k === k && !x.sp) ? btn('recruit', k, k === 'habitat' ? 'Invite residents' : 'Recruit marines') : ''}</li>` : p.mods.includes(k) ? `<li><b>${f.name}</b> <i class="t ex">installed</i><small>${f.desc}</small>${btn('unf', k, `Remove (+${fmt(f.price / 2)})`)}</li>` : `<li><b>${f.name}</b><small>${f.desc}</small>${btn('buyf', k, `${fmt(f.price)} cr`, p.mods.length >= freeBays(p) || p.credits < f.price)}</li>`).join('');
   const podP = 900 * (p.pods + 1), qP = 1200 * (p.quarters + 1);
   return `<div class="pw"><b>Power</b> output ${pw.out.toFixed(1)} · draw ${pw.draw.toFixed(1)} · <span class="${pw.eff < 1 ? 'bad' : 'good'}">${Math.round(pw.eff * 100)}% efficiency</span><small>Below 100%, shields and weapon capacitors recharge slower. Upgrade the reactor to feed more systems.</small></div>
   <div class="cols"><div><h3>Systems</h3><ul class="shop">${up}
@@ -392,10 +406,26 @@ ACT.pod = () => { if (spend(900 * (G.p.pods + 1))) G.p.pods++; syncP(); UI.rende
 ACT.quart = () => { if (spend(1200 * (G.p.quarters + 1))) G.p.quarters++; syncP(); UI.render(); };
 ACT.buyw = k => { if (G.p.weapons.length < HULL[G.p.hull].ws && spend(WEAPONS[k].price)) G.p.weapons.push(k); UI.render(); };
 ACT.unw = i => { const w = G.p.weapons.splice(+i, 1)[0]; if (w) G.p.credits += WEAPONS[w].price / 2; UI.render(); };
-ACT.buyf = k => { if (G.p.mods.length < freeBays() && (!G.p.mods.includes(k) || FAC[k].stack) && spend(FAC[k].price)) G.p.mods.push(k); syncP(); UI.render(); };
+ACT.buyf = k => {
+  const p = G.p, f = FAC[k];
+  if (f.cap && !isCapital(p.hull)) return;
+  if (p.mods.length < freeBays() && (!p.mods.includes(k) || f.stack) && spend(f.price)) {
+    p.mods.push(k);
+    if (f.people) { folk(p).filter(x => x.k === k && !x.sp).pop().sp = UI.loc.sp; note(movedIn(k, UI.loc.sp)); }
+    if (f.drones) p.drones = dronesAboard(p) + f.drones;
+  }
+  syncP(); UI.render();
+};
+// Fills empty habitats or barracks with people from this port.
+ACT.recruit = k => { const n = folk().filter(x => x.k === k && !x.sp); for (const x of n) x.sp = UI.loc.sp; if (n.length) note(movedIn(k, UI.loc.sp, n.length)); UI.render(); };
+function movedIn(k, sp, n = 1) {
+  const who = SP[sp].name, r = rentOf(sp), many = FAC[k].people * n;
+  return k === 'habitat' ? `${fmt(many)} ${who} residents move aboard. ${r ? `They pay ${r} cr per thousand a day in rent.` : `Theirs is a post-scarcity civilisation: they live aboard for free and pay no rent.`}`
+    : `${fmt(many)} ${who} marines report aboard. ${r ? `They draw ${MARINE_PAY} cr a day each.` : `Post-scarcity volunteers: they serve for free.`}`;
+}
 ACT.buythr = k => { const p = G.p, h = HULL[p.hull]; if (!h[THRUST[k].mount] || p[k] || (h.cap && p.mods.length >= freeBays(p))) return; if (spend(thrustPrice(k, h))) p[k] = true; syncP(); UI.render(); };
 ACT.unthr = k => { const p = G.p, h = HULL[p.hull]; if (!p[k] || h.stock) return; p[k] = false; p.credits += thrustPrice(k, h) / 2; syncP(); UI.render(); };
-ACT.unf = k => { const i = G.p.mods.indexOf(k); if (i >= 0) { G.p.mods.splice(i, 1); G.p.credits += FAC[k].price / 2; } syncP(); UI.render(); };
+ACT.unf = k => { const i = G.p.mods.indexOf(k); if (i >= 0) { G.p.mods.splice(i, 1); G.p.credits += FAC[k].price / 2; folk(); } syncP(); UI.render(); };
 
 // ---------- services ----------
 TAB.services = (l, st) => {
@@ -424,22 +454,26 @@ UI.land = function (l) {
     <section class="body"><p class="lead">${esc(PK[l.kind].ht)}${l.rogue ? '. No sun: only starlight and the heat of its own core' : ''}.</p><dl><dt>Hazard</dt><dd>${hz(l.hazard)}</dd><dt>Your tolerance</dt><dd>${st.env}</dd><dt>Surveyed</dt><dd>${G.surveyed[l.id] != null ? 'Yes' : 'No: scan from orbit with C'}</dd></dl>
     ${prim ? `<p class="bad">A ${esc(prim.era)} civilisation of ${esc(SP[prim.sp].name)} lives below. Every spacefaring power observes non-interference here; a landing party would be seen.</p>` : ok ? (ready ? `<p>Send a landing party to prospect the surface. It takes half a day. ${st.medic ? 'Your medical staff will stand by.' : 'Without a medic or medbay, injuries are more likely.'}</p>${btn('expedition', l.id, 'Send landing party', false, 'big')}` : '<p class="muted">Your crew already picked this site over recently.</p>')
       : `<p class="bad">Surface conditions exceed your environment tolerance (${st.env} of ${l.hazard} needed). Env-suit lockers, hardsuit bays and pressure-rated hulls raise it.</p>`}
+    ${!prim && ready && dronesAboard() ? `<p class="drones">Your ${dronesAboard()} drone${dronesAboard() > 1 ? 's' : ''} can go down instead, piloted from aboard: ${ok ? 'nobody leaves the ship' : 'the surface can\'t hurt the crew'}. A drone may be lost; the factory rebuilds it.</p>${btn('droneexpo', l.id, 'Send the drones down', false, 'big')}` : ''}
     <div id="expo"></div></section><footer>${btn('leave', '', 'Lift off (Esc)', false, 'big')}</footer></div>`, 'land');
 };
-ACT.expedition = id => {
-  const l = locById(id), st = pstats(), r = R;
+ACT.droneexpo = id => expedition(id, true);
+ACT.expedition = id => expedition(id, false);
+function expedition(id, drones) {
+  const l = locById(id), st = pstats(), r = R, who = drones ? 'The drones' : 'The party';
   G.expo[id] = G.day; G.day += 0.5;
   const risk = clamp(0.08 + l.hazard * 0.07 - (st.env - l.hazard) * 0.05, 0.03, 0.5) * (st.medic ? 0.5 : 1);
   const out = [];
-  if (r.f() < risk) { G.p.morale = clamp(G.p.morale - 10, 0, 100); if (G.p.hands > 0 && r.chance(0.3) && !st.medic) { G.p.hands--; out.push('A deckhand was lost in a suit breach. The crew are shaken (morale −10).'); } else out.push('A crew member was injured; they will recover (morale −10).'); }
+  if (drones) { if (r.f() < risk) { G.p.drones--; out.push('One drone went silent on the surface. The crew, safe aboard, watched its feed cut out.'); } }
+  else if (r.f() < risk) { G.p.morale = clamp(G.p.morale - 10, 0, 100); if (G.p.hands > 0 && r.chance(0.3) && !st.medic) { G.p.hands--; out.push('A deckhand was lost in a suit breach. The crew are shaken (morale −10).'); } else out.push('A crew member was injured; they will recover (morale −10).'); }
   const free = () => st.cargo - cargoUsed();
   for (const g of EXPO[l.kind] || ['ore']) { const q = Math.min(free(), r.int(1, 6) + l.hazard); if (q > 0) { G.p.cargo[g] = (G.p.cargo[g] || 0) + q; out.push(`Recovered ${q} ${GOOD[g].name.toLowerCase()}.`); } }
-  if (r.chance(0.05 + l.hazard * 0.02) && free() > 0) { G.p.cargo.artifact = (G.p.cargo.artifact || 0) + 1; out.push('The party found something buried that nobody here made. 1 xeno-artifact.'); }
+  if (r.chance(0.05 + l.hazard * 0.02) && free() > 0) { G.p.cargo.artifact = (G.p.cargo.artifact || 0) + 1; out.push(`${who} found something buried that nobody here made. 1 xeno-artifact.`); }
   if (G.surveyed[id] == null) { G.surveyed[id] = G.day; const v = Math.round((100 + l.hazard * 70) * (hasFac('lab') ? 1.5 : 1)); G.p.data = (G.p.data || 0) + v; out.push(`Ground survey data +${v} cr.`); for (const j of G.jobs) if (j.type === 'survey' && j.sys === l.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled.'); } }
   sfx('pick');
   $panel.querySelector('#expo').innerHTML = `<h3>Expedition report</h3>${out.map(t => `<p>${esc(t)}</p>`).join('')}`;
-  $panel.querySelector('[data-a=expedition]').remove();
-};
+  for (const b of $panel.querySelectorAll('[data-a=expedition], [data-a=droneexpo], .drones')) b.remove();
+}
 ACT.leave = () => { UI.close(); G.mode = 'fly'; };
 
 // ================= derelicts =================
