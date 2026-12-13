@@ -14,8 +14,9 @@ Feature: Strafe engines and flip-and-burn
   along its own nose. A ship without one flips and burns: hold S for a second and the ship
   swings 180 degrees (small ships swing faster), then its main drive fires the other way.
   Let go of S during the swing and the ship stays facing wherever it had got to, its speed
-  untouched. Let go after the burn has fired and the thrust stops. The burn cuts out by itself
-  when the ship comes to a stop. W always thrusts the way the ship now faces.
+  untouched. Keep holding S and the burn carries on through a standstill, all the way up to top
+  speed the other way. Let go after the burn has fired and the thrust stops. W always thrusts
+  the way the ship now faces.
 
   Capital ships have power to spare for engines on all four sides, but each set takes a
   facility bay. On smaller ships they take no bay but draw on the reactor.
@@ -35,7 +36,7 @@ Feature: Strafe engines and flip-and-burn
 
   Scenario: Strafing in a Wren Skiff
     When she buys strafe engines at the outfitter
-    Then her hold shows strafe engines at 35% of her main drive
+    Then her captain's console shows strafe engines at 35% of her main drive
     And her ship draws more power than before
     When she undocks, comes to rest and holds Q for 2 seconds
     Then she drifts to her left without turning
@@ -45,7 +46,7 @@ Feature: Strafe engines and flip-and-burn
     Then she drifts to her right without turning
 
   Scenario: A trader has nowhere to put them
-    Given she flies a Pelican Hauler
+    Given she flies a Pelican Hauler, a trading ship
     Then the outfitter offers no strafe engines for her hull
     When she undocks and holds Q
     Then she is told her hull has no strafe engines
@@ -68,7 +69,7 @@ Feature: Strafe engines and flip-and-burn
   Scenario: Backing off on a forward engine
     Given she flies a Kestrel Interceptor with a forward engine
     When she undocks, comes to rest and holds S for 2 seconds
-    Then she moves backwards along her nose without turning
+    Then she moves backwards along her nose without turning, at once
 
   Scenario: Flip and burn
     Given she flies a Wren Skiff with no forward engine
@@ -77,7 +78,8 @@ Feature: Strafe engines and flip-and-burn
     Then for the first second nothing happens
     Then she swings round to face 180 degrees from where she started
     And her main drive fires and slows her
-    And the burn cuts out when she comes to a stop, though she still holds S
+    When she keeps holding S
+    Then she slows to a stop and speeds up the other way, up to her top speed
 
   Scenario: Small ships flip faster
     When a Wren Skiff and an Atlas Freighter each flip and burn

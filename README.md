@@ -23,7 +23,7 @@ Play online at https://ohagandavid.github.io/lightlag/, or open `index.html` in 
 no server. Progress autosaves in the browser; use **Export save** in the Esc menu to move
 a career between browsers or machines.
 
-Controls: WASD to fly, Space to fire, E to dock, J to jump, M for the 3D gate map (Tab for the whole galaxy), G for the gravitic
+Controls: WASD to fly (hold S to flip and burn), Q and E to strafe once you fit strafe engines, Space to fire, F to dock, J to jump, M for the 3D gate map (Tab for the whole galaxy), G for the gravitic
 HUD, Z for autopilot, H to hail, C to scan, I for the captain's console, Esc for the menu and the
 full list.
 

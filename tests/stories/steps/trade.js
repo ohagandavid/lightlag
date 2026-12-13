@@ -94,6 +94,7 @@ Then('it does not fit, as a Wren Skiff has only one hardpoint', function () {
   assert.deepEqual(this.fit, { clicked: false, weapons: ['pulse'], slots: 1 });
 });
 When('{captain} buys/buy a(n) {hull} at the shipyard', async function (c, hull) {
+  this.buy0 = await this.play(h => ({ credits: G.p.credits, trade: tradeIn(), price: HULL[h].price, was: G.p.hull }), hull); // what it cost (strafe engines)
   await this.play(hull => { STORY.click('tab', 'yard'); STORY.click('buyship', hull); }, hull);
   assert.equal(await this.play(() => G.p.hull), hull);
 });

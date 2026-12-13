@@ -125,8 +125,8 @@ var STORY = (function () {
       frames(30);
       if (!reachable || reaches(l)) break;
     }
-    mem.c0 = G.p.credits; press('KeyE');
-    if (UI.open !== 'dock' && UI.open !== 'land') throw new Error(`pressing E beside ${locName(l)} did nothing: "${lastMsg()}"`);
+    mem.c0 = G.p.credits; press('KeyF');
+    if (UI.open !== 'dock' && UI.open !== 'land') throw new Error(`pressing F beside ${locName(l)} did nothing: "${lastMsg()}"`);
     return l;
   }
   // Every capital of the Meridian Compact has a human O'Neill cylinder with a shipyard and outfitter.

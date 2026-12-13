@@ -278,7 +278,7 @@ Then('{captain} arrives/arrive at the cylinder after the hyperlight days have pa
 When('{captain} joins/join her/his/their half-gate to the half that hangs beside the cylinder', function (c) {
   return this.play(() => {
     const l = STORY.here().locs.find(l => l.type === 'gatehalf'); STORY.mem.half = l.id; STORY.mem.c0 = G.p.credits;
-    F.ents = []; STORY.parkBeside(l); STORY.frames(5); STORY.press('KeyE');
+    F.ents = []; STORY.parkBeside(l); STORY.frames(5); STORY.press('KeyF');
   });
 });
 Then('the cylinder has eleven gates, and the new one is a medium gate to the capital', async function () {

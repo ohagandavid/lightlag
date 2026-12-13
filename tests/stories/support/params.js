@@ -51,7 +51,8 @@ defineParameterType({ name: 'species', regexp: new RegExp(Object.keys(SPECIES).j
 
 const HULLS = {
   'Wren Skiff': 'skiff', 'Pelican Hauler': 'pelican', 'Kestrel Interceptor': 'kestrel', 'Hivewright Sclerite': 'sclerite', 'Lumen Drifter': 'drifter',
-  Tidecaller: 'tidecaller', 'Facet Lancer': 'lancer', 'Atlas Freighter': 'atlas', 'Wake Corsair': 'corsair', 'Guild Pathfinder': 'pathfinder'
+  Tidecaller: 'tidecaller', 'Facet Lancer': 'lancer', 'Atlas Freighter': 'atlas', 'Wake Corsair': 'corsair', 'Guild Pathfinder': 'pathfinder',
+  'Halvorsen Bollard Tug': 'tug', 'Hivewright Rambeak': 'rambeak'
 };
 const CAPITALS = { 'Ironside Cruiser': 'ironside', 'Concord Fleet Carrier': 'concord', 'Wayfarer Worldship': 'worldship' };
 defineParameterType({ name: 'capital', regexp: new RegExp(Object.keys(CAPITALS).join('|')), transformer: s => CAPITALS[s] });

@@ -73,6 +73,10 @@ const scrapes = (ring, h = G.p.hull) => capOf(h) === 3 && ring === 2;
 function fitHull(h) {
   const p = G.p; h = HULL[h];
   p.craft = h.hangar ? h.hangar[1] : 0;
+  // strafe and forward engines: refit to the new hull's mounts, or off if it has none
+  if (h.stock) { p.side = !!h.strafe; p.retro = !!h.fwd; }
+  if (!h.strafe) p.side = false;
+  if (!h.fwd) p.retro = false;
   p.gatekits = p.gatekits || [];
   while (gateUnits(p.gatekits) > (h.gates || 0)) p.gatekits.pop();
 }
@@ -186,7 +190,7 @@ function setDownGate(kitIdx, half) {
   if (links(G.sys).some(e => e.to === k.from)) return `${s.name} already has a gate to ${SYS(k.from).name}.`;
   let at;
   if (K.ring === 2) {
-    if (!half || half.type !== 'gatehalf') return 'Half of a medium gate needs its other half. Fly up to an unfinished gate and press E.';
+    if (!half || half.type !== 'gatehalf') return 'Half of a medium gate needs its other half. Fly up to an unfinished gate and press F.';
     at = locPos(half, G.day);
   } else {
     if (s.locs.some(l => l.type === 'gate' && hyp(locPos(l, G.day).x - P.x, locPos(l, G.day).y - P.y) < 1500)) return 'Too close to another gate. Move at least 1,500 m clear.';
