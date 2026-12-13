@@ -184,7 +184,7 @@ function cellNodes(cx, cy, cz) {
   c = [];
   for (let i = 0; i < n + nr; i++) {
     const rogue = i >= n;
-    c.push({ id: key + '.' + i, cell: [cx, cy, cz], x: (cx + r.f()) * CELL, y: (cy + r.f()) * CELL, z: (cz + r.f()) * CELL, rogue, rho, cls: rogue ? Math.min(cls, 2) : cls, seed: r.int(1, 2e9), cap: lcap,
+    c.push({ id: key + '.' + i, cell: [cx, cy, cz], x: (cx + r.f()) * CELL, y: (cy + r.f()) * CELL, z: (cz + r.f()) * CELL, rogue, rho, cls: rogue ? Math.min(cls, 2) : cls, seed: r.int(1, 2e9), cap: lcap, sp: Math.pow(Math.max(gd, 1e-9), -1 / 3),
       k: rogue ? (r.chance(0.07) ? r.int(4, 6) : r.int(1, 2)) : cls === 3 ? r.int(5, 6) : cls === 2 ? 4 : r.chance(0.3) ? 2 : 3 });
   }
   if (U.void) for (const n of c) if (dist3(n, U.void) < U.void.R) n.voided = true; // the dark round the deep cylinder (capital.js)
@@ -202,31 +202,81 @@ function forShell(cx, cy, cz, ring, fn) {
   const o = SHELLS[ring];
   for (let i = 0; i < o.length; i += 3) { const c = cellNodes(cx + o[i], cy + o[i + 1], cz + o[i + 2]); for (let j = 0; j < c.length; j++) if (!c[j].voided) fn(c[j]); }
 }
-// k nearest ordinary (non-rogue) systems within this system's link reach (a.cap).
+// ---------- shared gates ----------
+// Every gate is one end of exactly one link. Where systems crowd (heavy clusters, the core),
+// neighbours a few light-years apart share their gates: each group gathers round a host
+// system (its hub), and the group keeps one gate for each neighbouring group, standing in
+// the space of every system it serves. A ship through a shared gate comes out at whichever
+// of the far group's systems it chooses, and systems in one group cross to each other
+// through their shared gates in a day or two. Thin regions: every system is its own group.
+const SHARE = { 2: 0.7, 3: 0.9 }; // sharing reach, in units of the local spacing of gated systems
+const shareR = a => a.rogue || a.deep || !SHARE[a.cls] ? 0 : SHARE[a.cls] * a.sp;
+function shareNbrs(a) {
+  if (a.sn) return a.sn;
+  const R = shareR(a), out = [];
+  if (R > 0) for (let ring = 0, maxR = Math.ceil(R / CELL); ring <= maxR; ring++) forShell(a.cell[0], a.cell[1], a.cell[2], ring, b => {
+    if (b.id !== a.id && !b.rogue && dist3(a, b) < Math.min(R, shareR(b))) out.push(b);
+  });
+  return (a.sn = out);
+}
+// Hubs: a system is a hub unless a neighbour that ranks before it is one (a deterministic
+// maximal independent set, so every non-hub has a hub within reach and hubs never share).
+const ranksBefore = (b, a) => b.seed < a.seed || (b.seed === a.seed && b.id < a.id);
+function isHub(a) {
+  if (a.isH === undefined) a.isH = !shareNbrs(a).some(b => ranksBefore(b, a) && isHub(b));
+  return a.isH;
+}
+function hubOf(a) {
+  if (a.hubId) return a.hubId;
+  if (isHub(a)) return (a.hubId = a.id);
+  let best = null, bd = Infinity;
+  for (const b of shareNbrs(a)) if (isHub(b)) { const d = dist3(a, b); if (d < bd) { bd = d; best = b; } }
+  return (a.hubId = best.id);
+}
+// The systems a hub's gates serve, the hub first.
+function members(h) {
+  if (h.mem) return h.mem;
+  return (h.mem = [h.id, ...shareNbrs(h).filter(b => !isHub(b) && hubOf(b) === h.id).sort((p, q) => dist3(h, p) - dist3(h, q)).map(b => b.id)]);
+}
+const groupOf = id => members(stub(hubOf(stub(id))));
+// Hubs of shared groups reach farther: their neighbours are whole groups, sparser than systems.
+const reach = a => Math.min(LINK_MAX, a.cap * (SHARE[a.cls] && !a.rogue ? 1.3 : 1));
+// k nearest hubs within this node's reach.
 function knn(a) {
   if (a.nn) return a.nn;
-  const [cx, cy, cz] = a.cell, found = [], maxR = Math.ceil(a.cap / CELL);
+  const [cx, cy, cz] = a.cell, found = [], cap = reach(a), maxR = Math.ceil(cap / CELL);
   for (let ring = 0; ring <= maxR; ring++) {
-    forShell(cx, cy, cz, ring, b => { if (b.id !== a.id && !b.rogue) { const d = dist3(a, b); if (d <= a.cap) found.push([d, b]); } });
+    forShell(cx, cy, cz, ring, b => { if (b.id !== a.id && !b.rogue && isHub(b)) { const d = dist3(a, b); if (d <= cap) found.push([d, b]); } });
     if (ring >= 1) { found.sort((p, q) => p[0] - q[0]); if (found.length >= a.k && found[a.k - 1][0] <= ring * CELL) break; }
   }
   found.sort((p, q) => p[0] - q[0]);
   return (a.nn = found.slice(0, a.k).map(f => f[1]));
 }
-// Gate links: a and b link when they are within both systems' reach and either is
-// among the other's k nearest. Rogue planets only link to their own nearest few,
-// so they stay leaves (or, rarely, small hubs). The rule is symmetric by design.
+// Gate pairs between hubs (and rogue planets): a and b pair when they are within both
+// nodes' reach and either is among the other's k nearest. Rogue planets only pair with their
+// own nearest few, so they stay leaves (or, rarely, small hubs). The rule is symmetric.
+function gateLinks(a) {
+  if (a.glinks) return a.glinks;
+  if (a.deep || !isHub(a)) return (a.glinks = []);
+  const set = new Map(), cap = reach(a);
+  for (const b of knn(a)) if (dist3(a, b) <= reach(b)) set.set(b.id, b);
+  if (!a.rogue) for (let ring = 0, maxR = Math.ceil(cap / CELL); ring <= maxR; ring++) forShell(a.cell[0], a.cell[1], a.cell[2], ring, b => {
+    if (b.id === a.id || set.has(b.id) || (!b.rogue && !isHub(b))) return;
+    const d = dist3(a, b);
+    if (d <= cap && d <= reach(b) && knn(b).some(x => x.id === a.id)) set.set(b.id, b);
+  });
+  return (a.glinks = [...set.values()].map(b => mkLink(a, b, Math.max(a.cls, b.cls))).sort((p, q) => p.ly - q.ly));
+}
+// System-to-system links: through each of the group's gates to every system the far gate
+// serves (key: the gate pair, so both ends wear together), and to the other systems of the
+// group through the shared gates (local).
 function nodeLinks(a) {
   if (a.links) return a.links;
   if (a.deep) return (a.links = []);
-  const set = new Map();
-  for (const b of knn(a)) if (dist3(a, b) <= b.cap) set.set(b.id, b);
-  if (!a.rogue) for (let ring = 0, maxR = Math.ceil(a.cap / CELL); ring <= maxR; ring++) forShell(a.cell[0], a.cell[1], a.cell[2], ring, b => {
-    if (b.id === a.id || set.has(b.id)) return;
-    const d = dist3(a, b);
-    if (d <= a.cap && d <= b.cap && knn(b).some(x => x.id === a.id)) set.set(b.id, b);
-  });
-  return (a.links = [...set.values()].map(b => mkLink(a, b, Math.max(a.cls, b.cls))).sort((p, q) => p.ly - q.ly));
+  const h = stub(hubOf(a)), out = [];
+  for (const id of members(h)) if (id !== a.id) { const L = mkLink(a, stub(id), h.cls); L.days = 1 + Math.round(L.ly / 5); L.local = true; L.hub = h.id; out.push(L); }
+  for (const e of gateLinks(h)) for (const id of members(stub(e.to))) out.push(Object.assign(mkLink(a, stub(id), e.cls, e.ring), { key: e.key, hub: h.id, far: e.to }));
+  return (a.links = out.sort((p, q) => p.ly - q.ly));
 }
 // Links the gate graph gains beyond the generated ones: the deep-space cylinder's own gates,
 // and gates captains have set down (G.gates). U.xl maps a system id to its extra links.

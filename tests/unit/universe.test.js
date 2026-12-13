@@ -31,10 +31,12 @@ for (const cfg of CONFIGS) test(`galaxy ${JSON.stringify(cfg)}: network and syst
       for (const l of L) {
         if (l.to === id) e('self link ' + id);
         if (!links(l.to).some(x => x.to === id)) e('asymmetric link ' + id + ' > ' + l.to);
-        if (!(l.ly > 0 && l.ly <= (l.extra ? DEEP_GAP + 26 : LINK_MAX) + 1e-9)) e('bad link length ' + l.ly); // the deep cylinder's gates reach farther
+        if (!(l.ly > 0 && l.ly <= (l.extra ? DEEP_GAP + 26 : LINK_MAX + 2 * SHARE[3] * a.sp) + 1e-9)) e('bad link length ' + l.ly); // the deep cylinder's gates reach farther; shared gates add the way to their systems
         if (stub(l.to).rogue && a.rogue) e('rogue-rogue link ' + id);
       }
-      if (a.rogue && L.length > 6) e('rogue hub too big ' + id);
+      if (a.rogue && gateLinks(a).length > 6) e('rogue hub too big ' + id);
+      // every gate pairs with exactly one far gate, which pairs back with it
+      for (const x of gateLinks(stub(hubOf(a)))) if (gateLinks(stub(x.to)).filter(y => y.to === hubOf(a)).length !== 1) e('gate pair not one-to-one ' + id);
     }
     // the hand-written empires all exist, the humans hold the start, capitals are inhabited
     for (const sp of EMPIRES) {
@@ -53,7 +55,7 @@ for (const cfg of CONFIGS) test(`galaxy ${JSON.stringify(cfg)}: network and syst
       const s = SYS(id);
       if (!s.name || !STATUSN[s.status]) e('bad system ' + id);
       if (!s.rogue && !s.deep && !STARCLASS[s.star.cls]) e('bad star ' + id);
-      const gates = s.locs.filter(l => l.type === 'gate'), covered = gates.flatMap(l => l.links).sort().join();
+      const gates = s.locs.filter(l => l.type === 'gate'), covered = [...new Set(gates.flatMap(l => l.links))].sort().join();
       if (covered !== links(id).map(l => l.to).sort().join()) e('gates do not match links in ' + id);
       for (const l of gates) {
         const d = hyp(l.fixed.x, l.fixed.y);

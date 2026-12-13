@@ -1,7 +1,7 @@
 Feature: Shared gates
   Every gate is one end of a single link: it is paired with exactly one other gate, and
   never opens onto several far gates. Where stars crowd together, in heavy clusters and
-  the dense core, neighbouring systems a light-year or two apart share their gates
+  the dense core, neighbouring systems a few light-years apart share their gates
   instead: one gate stands in the space of every system it serves, and a ship coming
   through it can come out at any of them. Out in the thin regions each system still has
   its own small gate for each neighbour, as before.
@@ -15,7 +15,7 @@ Feature: Shared gates
 
   Scenario: Crowded neighbours share their gates
     Given Tomas Reyes began in a spiral galaxy of 100 thousand stars from seed 3
-    When he looks at a heavy gate cluster region on the gate map
+    When he looks at a crowded region on the gate map
     Then some gates serve two or more systems
     And a shared gate stands in every system it serves, under the same name
     And none of the systems it serves has a second gate to the same far gate
@@ -27,8 +27,8 @@ Feature: Shared gates
     When he presses J
     Then the gate names its one far gate
     And asks him to pick one of the systems that far gate serves
-    When he picks one
-    Then he arrives in that system
+    When he picks one of them and the crossing ends
+    Then he has arrived in the system he picked
 
   Scenario: Systems that share a gate cross to each other through it
     Given Tomas Reyes began in a spiral galaxy of 100 thousand stars from seed 3

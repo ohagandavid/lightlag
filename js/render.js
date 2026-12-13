@@ -245,7 +245,7 @@ function drawWorld() {
     const off = (l.radius || 30) * CAM.z * (l.type === 'oneill' ? 1.4 : 1) + (l.type === 'gate' ? 34 : 16);
     ctx.fillStyle = l.settle ? orgColor(l.owner) : l.type === 'gate' ? '#c9b6ff' : 'rgba(210,220,240,0.6)';
     ctx.fillText(locName(l), p.x, p.y + off);
-    if (l.type === 'gate') { ctx.fillStyle = 'rgba(201,182,255,0.7)'; ctx.fillText(l.links.length > 1 ? `${l.links.length} destinations` : gateLine(l.links[0]), p.x, p.y + off + 14); }
+    if (l.type === 'gate') { ctx.fillStyle = 'rgba(201,182,255,0.7)'; ctx.fillText(l.links.length > 1 ? `to the ${l.farName}` : gateLine(l.links[0]), p.x, p.y + off + 14); }
     if (l.settle && l.type === 'planet') { ctx.fillStyle = 'rgba(210,220,240,0.5)'; ctx.fillText(l.name, p.x, p.y + off + 14); }
   });
   if (F.flash) { ctx.fillStyle = `rgba(200,180,255,${F.flash})`; ctx.fillRect(0, 0, VW, VH); }
@@ -313,7 +313,7 @@ function drawHUD() {
   const it = nearestInteract();
   if (it && !F.dead) {
     let t;
-    if (it.type === 'gate') t = it.links.length > 1 ? `[J] ${it.name}: choose a destination` : `[J] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
+    if (it.type === 'gate') t = it.links.length > 1 ? `[J] ${it.name}: choose where to come out` : `[J] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
     else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
     else t = `[E] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
     ctx.font = '800 16px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
@@ -427,8 +427,10 @@ function mapEdge(sx, sy, col, label, cross = false) {
   return true;
 }
 // Gate links: degraded ones by condition (red, orange); the rest by gate class, so the dense
-// core's great gates (class 3, violet) stand out as the hubs they are.
-function mapLinkStyle(e, c) {
+// core's great gates (class 3, violet) stand out. Systems sharing their gates hang off their
+// group's hub on dotted spokes.
+function mapLinkStyle(e, c, local) {
+  if (local) return { col: 'rgba(201,182,255,0.4)', w: 1, dash: [2, 3] };
   if (c <= 0.02) return { col: 'rgba(90,90,100,0.3)', w: 1, dash: [3, 4] };
   if (c < 0.3) return { col: 'rgba(255,106,90,0.6)', w: 1.2, dash: [4, 4] };
   if (c < 0.55) return { col: 'rgba(255,179,90,0.5)', w: 1.2, dash: [] };
@@ -467,7 +469,9 @@ function drawMap() {
     ctx.globalAlpha = netA;
     for (const id of D.nodes) for (const e of links(id)) {
       if (e.to < id || !D.set.has(e.to)) continue;
-      const a = pts.get(id), b = pts.get(e.to), known = D.near.has(id) || D.near.has(e.to), st = mapLinkStyle(e, known ? linkCond(e.key) : 1);
+      // shared gates: one line per gate pair, hub to hub, and a dotted spoke from each system to its group's hub
+      if (e.hub && !(e.local ? id === e.hub || e.to === e.hub : id === e.hub && e.to === e.far)) continue;
+      const a = pts.get(id), b = pts.get(e.to), known = D.near.has(id) || D.near.has(e.to), st = mapLinkStyle(e, known ? linkCond(e.key) : 1, e.local);
       ctx.strokeStyle = st.col; ctx.lineWidth = st.w; ctx.setLineDash(st.dash);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
     }
@@ -514,7 +518,7 @@ function drawMap() {
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
   if (MAP.u > 0.5) {
-    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to turn, click a system, wheel out to see the galaxy.`, 'Violet lines: great gates, where the core crowds gates into hubs. Orange and red: degraded links.');
+    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to turn, click a system, wheel out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: systems that share their gates. Orange and red: degraded links.');
   } else {
     const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
     mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
