@@ -55,9 +55,16 @@ with its approved baseline (`tests/screens.js`):
 Baselines are kept out of the repository (each browser and font set draws its own, and a set
 is about 15 MB), in `lightlag-baselines/<browser>/` beside the work tree, so every worktree
 beside the main checkout shares them. `BASELINES=<dir>` moves them; `./docker-test.sh` mounts
-that folder. `SCREEN_BROWSER=chromium` (with `CHROMIUM_PATH` if Playwright's own Chromium
-isn't installed) photographs the screens in Chromium, for machines without Firefox; Chromium
-keeps its own baselines.
+that folder.
+
+`./docker-test.sh` photographs the screens in Firefox and then in Chromium
+(`SCREEN_BROWSER="firefox chromium"`, its default; set it to one browser for just that one).
+Firefox's pictures, report and contact sheet are in `tests/out/`, Chromium's in
+`tests/out/chromium/` (its diffs in `tests/out/chromium/diffs/`), and each browser has its own
+baselines. `--accept` accepts the named screens in every browser the last run used. On a
+machine without Playwright's Chromium, `CHROMIUM_PATH` (or `/usr/bin/chromium`, found without
+it) is used instead; such a Chrome draws a little differently, so its baselines are kept apart
+as `chromium-host`.
 
 ## The canvas notices slips
 

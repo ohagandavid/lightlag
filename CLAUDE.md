@@ -18,13 +18,17 @@ this workflow so they never collide.
 - Run tests only with `./docker-test.sh` (same options as `run-tests.sh`:
   `--quick`, `--soak`, `--shots`, `--only market,map`, `--story <regex>`, `--accept market`). It builds the
   image from `.devcontainer/Dockerfile` on first use and mounts only the current
-  worktree, with no network, so parallel worktrees can test at once.
+  worktree, with no network, so parallel worktrees can test at once. It photographs the
+  screens in both Firefox (`tests/out/`) and Chromium (`tests/out/chromium/`);
+  `SCREEN_BROWSER=firefox ./docker-test.sh ...` for just one while iterating on a look.
 - `--quick` after each change (`--story <regex>` while working on one story); the full
-  run (about 1.5 min) before every commit you hand back. Exit code 0 = all passed. Output you
+  run (a few minutes) before every commit you hand back. Exit code 0 = all passed. Output you
   run is quiet (totals and failures only); don't add `--verbose` unless a failure needs it. Screens are
   compared with approved baselines: an unchanged screen needs no look. For a changed one, open
   only `tests/out/diffs/<name>.png` (the changed area, before and after); if the change is
-  meant, `./docker-test.sh --accept <name>`. Look once at a new screen, then accept it.
+  meant, `./docker-test.sh --accept <name>` (accepts it in each browser). When a screen changed
+  in both browsers, open only Firefox's diff; open `tests/out/chromium/diffs/<name>.png` only
+  when Chromium alone changed. Look once at a new screen, then accept it.
   When many screens change at once (a shared look such as the starfield or a font), open one
   or two diffs and judge the rest from the `change` share and box in `tests/out/<name>.json`.
 - New feature → add a story in `tests/stories/*.feature`, or a screen in
