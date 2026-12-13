@@ -37,7 +37,7 @@ Feature: Playing with a gamepad
     And she has a gamepad connected
 
   Scenario: Starting a career with only a gamepad
-    Given she is at the title screen
+    Given she has opened New game from the pause menu
     When she presses A on the gamepad until a career has begun
     Then she is docked at the capital
 
@@ -56,7 +56,7 @@ Feature: Playing with a gamepad
 
   Scenario: Strafing on the shoulder buttons
     Given she has cast off from the capital
-    And she flies a Halvorsen Bollard Tug
+    And she enters the cheat code "hull bollard"
     When she holds RB on the gamepad for a second
     Then she is sliding to the right without having turned
     When she holds LB on the gamepad for two seconds
@@ -84,7 +84,7 @@ Feature: Playing with a gamepad
 
   Scenario: Moving through the dock with the D-pad
     When she presses RB on the gamepad twice
-    Then the third tab is open
+    Then the cantina tab is open
     When she presses down on the D-pad
     Then the outline has moved to a button below where it was
     When she presses A on the gamepad
@@ -104,11 +104,10 @@ Feature: Playing with a gamepad
   Scenario: Hints name the gamepad's buttons once it is used
     Given she has cast off from the capital
     When she presses Y on the gamepad
-    And she flies up to the capital
-    Then the game says "A to dock"
+    And she parks beside the capital
+    Then the prompt on screen reads "[A] Dock at"
     When she presses Tab
-    And she flies up to the capital again
-    Then the game says "F to dock"
+    Then the prompt on screen reads "[F] Dock at"
 
   Scenario: The pause menu from the gamepad
     Given she has cast off from the capital

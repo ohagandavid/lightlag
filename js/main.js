@@ -90,14 +90,15 @@ function startNew(cfgOrSeed) {
   const g = U.gal;
   msg(`Day 0. ${SYS(G.sys).name}, heart of the ${SP.human.polity}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
   msg(`A ${GALAGE[g.cfg.age].n.toLowerCase()} ${GALTYPE[g.cfg.type].n.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
-  msg('Dock (F) to trade, find contracts, and hear the news. Press M for the gate map, I for your ship.', '#9cf');
+  msg(`Dock (${keyName('F')}) to trade, find contracts, and hear the news. Press ${keyName('M')} for the gate map, ${keyName('I')} for your ship.`, '#9cf');
   UI.dock(st);
 }
 
 // ================= input =================
-const INPUT = { k: {}, mx: null, my: null, mdown: false, mouseAim: false };
+const INPUT = { k: {}, mx: null, my: null, mdown: false, mouseAim: false, pad: {} }; // pad: held gamepad controls (gamepad.js)
 addEventListener('keydown', e => {
   initAudio();
+  if (!e.fromPad && PAD.last) padUsed(false);
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -136,7 +137,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   switch (e.code) {
     case 'KeyF': interact(); break;
-    case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else if (G.hyper) startHyper(); else msg(capOf() ? 'No gate in range. Set a hyperdrive target on the gate map (M).' : 'No gate in range.', '#889'); break; }
+    case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else if (G.hyper) startHyper(); else msg(capOf() ? `No gate in range. Set a hyperdrive target on the gate map (${keyName('M')}).` : 'No gate in range.', '#889'); break; }
     case 'KeyH': hail(); break;
     case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist on: gates marked.' : 'Gravitic assist off. Good luck finding the gates.', '#9cf'); break;
     case 'KeyC': scanStart(); break;
@@ -189,6 +190,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   try {
+    padTick(dt);
     if (G && U) {
       const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro' || UI.open === 'gate' || UI.open === 'transit';
       if (G.mode === 'fly' && !paused) updateFlight(dt);

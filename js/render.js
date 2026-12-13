@@ -320,6 +320,16 @@ function edgeArrow(wx, wy, col, label) {
   if (label) { ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x - Math.cos(a) * 30, y - Math.sin(a) * 24); }
   return true;
 }
+// The prompt under the ship for the nearest place in reach: what F (or J, or the gamepad's A) does.
+function hudPrompt() {
+  const it = nearestInteract();
+  if (!it || F.dead) return null;
+  let t;
+  if (it.type === 'gate') t = it.links.length > 1 ? `[${keyName('J')}] ${it.name}: choose a destination` : `[${keyName('J')}] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
+  else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
+  else t = `[${keyName('F')}] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
+  return t;
+}
 function drawHUD() {
   const st = P.st, s = SYS(G.sys);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -362,16 +372,12 @@ function drawHUD() {
   ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
   { const L = launcher(), n = magCount(), k = G.p.mag[G.p.msel] ? G.p.msel : MKINDS.find(x => G.p.mag[x]);
     ctx.fillStyle = n ? '#ffcf8a' : '#7d8597';
-    ctx.fillText(`Missiles ${n}/${L.mag}${k ? `: ${G.p.mag[k]} ${kindName(k)} (X fire, B choose)${F.mcd > 0 ? ' · reloading' : ''}` : ''}${flakCount() ? `   ·   Flak ×${flakCount()}` : ''}`, bx, by + 116);
+    ctx.fillText(`Missiles ${n}/${L.mag}${k ? `: ${G.p.mag[k]} ${kindName(k)} (${keyName('X')} fire, ${keyName('B')} choose)${F.mcd > 0 ? ' · reloading' : ''}` : ''}${flakCount() ? `   ·   Flak ×${flakCount()}` : ''}`, bx, by + 116);
     ctx.fillStyle = '#dfe6f5'; }
   ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? '   ·   AUTOPILOT' : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}${F.flip ? (F.flip.burn ? '   ·   REVERSE BURN' : F.flip.t >= FLIP_HOLD ? '   ·   FLIPPING' : '') : ''}`, bx, by + 98);
   // prompt
-  const it = nearestInteract();
-  if (it && !F.dead) {
-    let t;
-    if (it.type === 'gate') t = it.links.length > 1 ? `[J] ${it.name}: choose a destination` : `[J] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
-    else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
-    else t = `[F] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
+  const t = hudPrompt();
+  if (t) {
     ctx.font = '800 16px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
     const w = ctx.measureText(t).width + 30; ctx.fillStyle = 'rgba(8,12,26,0.8)'; ctx.fillRect(VW / 2 - w / 2, VH - 90, w, 32);
     ctx.fillStyle = '#ffe28a'; ctx.fillText(t, VW / 2, VH - 68);
@@ -415,7 +421,7 @@ function drawTargetBox(s, st) {
     ctx.fillStyle = '#d6763d'; ctx.fillRect(tx + 8, ty + 56, (ms - 16) * clamp(t.armor / t.maxArmor, 0, 1), 6);
   }
   ctx.textAlign = 'right'; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,230,0.55)';
-  ctx.fillText('M map · I ship · N nav · Z autopilot · H hail · C scan · G gravitic HUD · Tab target · Esc menu', VW - 14, VH - 14);
+  ctx.fillText(PAD.last ? 'View map · L3 ship · D-pad: ↑ autopilot ↓ nav ← missile → scan · B hail · Y target · Menu' : 'M map · I ship · N nav · Z autopilot · H hail · C scan · G gravitic HUD · Tab target · Esc menu', VW - 14, VH - 14);
   // gravitic assist: gates are invisible to the eye, so mark them off-screen too
   if (G.grav) for (const l of s.locs) if (l.type === 'gate' && l !== F.nav) { const p = locPos(l, G.day); if (hyp(p.x - P.x, p.y - P.y) < st.radar * 2.2) edgeArrow(p.x, p.y, 'rgba(201,182,255,0.55)', ''); }
 }

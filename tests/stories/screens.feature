@@ -373,7 +373,7 @@ Feature: Screens
     And Kit Ashby, a new captain in galaxy 424242
     And she has a gamepad connected
     And she has cast off from the capital
-    When she thrusts for 2 seconds
+    When she pushes the left stick all the way up for 2 seconds
     Then the screen reads cleanly
 
   @gamepad-dock

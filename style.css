@@ -111,3 +111,5 @@ dl.keys dt{font-weight:700;color:var(--acc)}
 #side button.hyperon{background:#c9b6ff;color:#1a1230;border-color:#c9b6ff;font-weight:700}
 dd small{display:block;opacity:.75}
 .cheat{display:flex;gap:8px;align-items:center}.cheat input{flex:1;min-width:0}#cheatout p{margin:6px 0 0}
+/* gamepad: the outline on the chosen button, shown while the pad is the last thing used */
+body.pad .padfocus{outline:3px solid #ffe28a;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,226,138,.25)}
