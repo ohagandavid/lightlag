@@ -31,7 +31,9 @@ function runCheat(code) {
     const h = findIn(HULLS, a, x => x.name); if (!h) return fail();
     while (p.weapons.length > h.ws) p.weapons.pop();
     p.hull = h.id; fitHull(h.id);
+    if (!h.cap) p.mods = p.mods.filter(m => !FAC[m].cap);
     while (p.mods.length > freeBays(p)) p.mods.pop();
+    folk(p);
     p.pods = 0; p.quarters = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = [];
     syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly a ${h.name} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
   } else if (k === 'weapon' && a) {

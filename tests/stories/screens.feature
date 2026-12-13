@@ -366,3 +366,10 @@ Feature: Screens
     And she zooms out a little
     And she presses X and waits most of a second
     Then the screen reads cleanly
+
+  @modules
+  Scenario: Habitats, barracks and drones at the outfitter
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she flies a Concord Fleet Carrier
+    When she looks over the modules at an outfitter
+    Then the screen reads cleanly
