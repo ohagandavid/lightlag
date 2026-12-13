@@ -21,8 +21,14 @@ function run(world, args, { tty = false, env = {} } = {}) {
   world.out = plain(r.stdout + r.stderr); world.code = r.status; world.lines = world.out.split('\n').filter(l => l.trim());
   return world.out;
 }
+// cucumber-js from a local npm install, or the copy on PATH (the Docker image keeps its packages
+// in /opt/lightlag/node_modules)
+function cucumberBin() {
+  const local = path.join(ROOT, 'node_modules', '.bin', 'cucumber-js');
+  return fs.existsSync(local) ? local : 'cucumber-js';
+}
 function fixtures(world, tags) {
-  const r = spawnSync(path.join(ROOT, 'node_modules', '.bin', 'cucumber-js'), ['-c', 'tests/fixtures/quiet/cucumber.js', '--tags', tags],
+  const r = spawnSync(cucumberBin(), ['-c', 'tests/fixtures/quiet/cucumber.js', '--tags', tags],
     { cwd: ROOT, env: { ...process.env, LIGHTLAG_QUIET: '1', LIGHTLAG_STAGE: 'Checks' }, encoding: 'utf8', timeout: 50000 });
   world.out = plain(r.stdout + r.stderr); world.code = r.status; world.lines = world.out.split('\n').filter(l => l.trim());
 }
@@ -88,3 +94,5 @@ Then('tests\\/out\\/unit.log lists every unit test', function () {
 Then('tests\\/out\\/stories.html reports every story', function () {
   assert.ok(fs.readFileSync(path.join(this.scratch, 'stories.html'), 'utf8').includes(ONE));
 });
+
+module.exports = { cucumberBin };
