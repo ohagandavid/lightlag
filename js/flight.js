@@ -34,7 +34,7 @@ function pstats() {
 }
 
 // ================= flight state =================
-const F = { ents: [], shots: [], mis: [], tracers: [], flak: { bursts: 0, power: 0 }, parts: [], picks: [], roids: [], msgs: [], t: 0, firedT: -9, scan: null, nav: null, auto: false, spawnT: 0, target: null, dead: false, etiqT: 0, hailCD: 0, deadT: 0 };
+const F = { ents: [], shots: [], mis: [], launchQ: [], tracers: [], flak: { bursts: 0, power: 0 }, parts: [], picks: [], roids: [], msgs: [], t: 0, firedT: -9, scan: null, nav: null, auto: false, spawnT: 0, target: null, dead: false, etiqT: 0, hailCD: 0, deadT: 0 };
 let P = null; // player entity view
 const NPCH = {
   quiet: { size: 17, shape: 'quiet', col: '#e4e4ea', armor: 220, shield: 280, acc: 260, turn: 3, vmax: 420 },
@@ -66,7 +66,7 @@ function syncP() {
 // ================= systems =================
 function enterSystem(sid, from) {
   G.sys = sid; const s = SYS(sid);
-  F.ents = []; F.shots = []; F.mis = []; F.tracers = []; F.flak = { bursts: 0, power: 0 }; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
+  F.ents = []; F.shots = []; F.mis = []; F.launchQ = []; F.tracers = []; F.flak = { bursts: 0, power: 0 }; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
   syncP();
   if (from != null) {
     // by gate, out of the ring; by hyperdrive, out of the dark on the side it came from

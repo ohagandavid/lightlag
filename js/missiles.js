@@ -6,9 +6,9 @@
 // missile has fuel for three manoeuvres; after that it flies straight on until it burns out.
 // Any weapon shot can bring a missile down, and flak turrets do it on their own.
 const MSIZE = {
-  light: { name: 'Light', dmg: 35, hits: 1, speed: 620, blast: 250, reload: 1.5, price: 300, len: 8 },
-  medium: { name: 'Medium', dmg: 90, hits: 3, speed: 520, blast: 340, reload: 2, price: 900, len: 11 },
-  heavy: { name: 'Heavy', dmg: 220, hits: 8, speed: 420, blast: 450, reload: 3, price: 2400, len: 15 }
+  light: { name: 'Light', dmg: 35, hits: 1, speed: 620, blast: 250, reload: 1.5, gap: 0.25, price: 300, len: 8 },
+  medium: { name: 'Medium', dmg: 90, hits: 3, speed: 520, blast: 340, reload: 2, gap: 0.35, price: 900, len: 11 },
+  heavy: { name: 'Heavy', dmg: 220, hits: 8, speed: 420, blast: 450, reload: 3, gap: 0.5, price: 2400, len: 15 }
 };
 const MSIZES = ['light', 'medium', 'heavy'];
 // mult: damage multiplier; blast: share of the size's blast radius (0 = none); price: multiplier
@@ -57,15 +57,21 @@ function fitMagazine(p, h) {
 }
 
 // ---------- launching ----------
-// o: { size, wh, guided, tgt, a (heading, default the launcher's nose), off (sideways, m),
+// A salvo leaves one tube at a time, the size's gap apart (a ripple), each missile pointing
+// where the launcher points as it goes: queue the launches, the first at once.
+function ripple(src, list, gap) {
+  list.forEach((o, i) => { if (i === 0) launchMissile(src, o); else F.launchQ.push({ src, o, t: i * gap }); });
+}
+// o: { size, wh, guided, tgt, a (heading, default the launcher's nose), aim (head for tgt plus
+//      this spread, radians, instead), off (sideways, m),
 //      dmg / speed / life (to override the size's own) }
 function launchMissile(src, o) {
-  const S = MSIZE[o.size], st = missileStats(o.size, o.wh), a = o.a != null ? o.a : src.a, ca = Math.cos(a), sa = Math.sin(a), off = o.off || 0;
+  const S = MSIZE[o.size], st = missileStats(o.size, o.wh), a = o.aim != null && o.tgt ? Math.atan2(o.tgt.y - src.y, o.tgt.x - src.x) + o.aim : o.a != null ? o.a : src.a, ca = Math.cos(a), sa = Math.sin(a), off = o.off || 0;
   const sp = o.speed || S.speed, x = src.x + ca * (src.size || 10) - sa * off, y = src.y + sa * (src.size || 10) + ca * off;
   const m = {
     x, y, x0: src.x, y0: src.y, vx: ca * sp + (src.vx || 0), vy: sa * sp + (src.vy || 0), own: src, tgt: o.guided ? o.tgt || null : null,
     size: o.size, wh: o.wh, guided: !!o.guided, burns: o.guided ? MANOEUVRES : 0, burnT: 0, hits: S.hits,
-    dmg: o.dmg != null ? o.dmg : st.dmg, blast: st.blast, life: o.life || MLIFE, col: WARHEAD[o.wh].col
+    dmg: o.dmg != null ? o.dmg : st.dmg, blast: st.blast, life: o.life || MLIFE, col: WARHEAD[o.wh].col, t0: F.t
   };
   F.mis.push(m);
   return m;
@@ -79,9 +85,10 @@ function fireSalvo() {
   let k = p.msel; if (!p.mag[k]) k = p.msel = MKINDS.find(x => p.mag[x]);
   const { wh, guided } = kindOf(k), n = Math.min(L.tubes, p.mag[k]);
   const tgt = guided ? (F.target && !F.target.dead ? F.target : nearestHostile()) : null;
-  for (let i = 0; i < n; i++) launchMissile(P, { size: L.size, wh, guided, tgt, off: (i - (n - 1) / 2) * Math.min(14, P.size * 0.6) });
+  const S = MSIZE[L.size];
+  ripple(P, Array.from({ length: n }, (_, i) => ({ size: L.size, wh, guided, tgt, off: (i - (n - 1) / 2) * Math.min(14, P.size * 0.6) })), S.gap);
   p.mag[k] -= n; if (!p.mag[k]) delete p.mag[k];
-  F.mcd = MSIZE[L.size].reload; F.firedT = F.t; sfx('missile');
+  F.mcd = S.reload + (n - 1) * S.gap; F.firedT = F.t; sfx('missile');
   if (G.cheat && G.cheat.ghost) { G.cheat.ghost = false; msg('Your launch gives you away: invisibility off.', '#ffcf7a'); }
   return n;
 }
@@ -192,6 +199,9 @@ function flakFrom(src, cds, n, dt, power) {
 // ---------- the frame ----------
 function missileTick(dt) {
   F.mcd = (F.mcd || 0) - dt;
+  // tubes still to fire in a ripple: the launcher must still be there, and in flight
+  for (const q of F.launchQ) { q.t -= dt; if (q.t <= 0 && !q.src.dead && !q.src.gone && !(q.src === P && (F.dead || F.spool))) launchMissile(q.src, q.o); }
+  F.launchQ = F.launchQ.filter(q => q.t > 0);
   // the missile works (Ironside, Concord): one heavy missile every 20 s from the hold
   if (hasWorks() && !F.dead) {
     const p = G.p, L = launcher();

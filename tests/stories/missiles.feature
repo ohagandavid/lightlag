@@ -2,7 +2,9 @@ Feature: Missiles and flak
   Missiles are bought by the crate at outfitters and carried in a magazine. Each one has a
   warhead (conventional, nuclear or antimatter) and is either guided or unguided. X fires a
   salvo, one missile from every launch tube; B picks which kind of missile in the magazine the
-  next salvo uses.
+  next salvo uses. The tubes fire one after another, not all at once: a quarter of a second
+  apart for light missiles, 0.35 seconds for medium and half a second for heavy, so a salvo
+  streams out as a line of missiles. The launcher reloads once the last tube has fired.
 
   The hull decides the launcher. Light hulls fire light missiles, medium hulls light missiles
   from more tubes, large hulls medium missiles, and capital ships heavy missiles from many
@@ -67,7 +69,7 @@ Feature: Missiles and flak
     Given she flies an Atlas Freighter with 4 unguided conventional and 2 guided nuclear missiles
     And she has cast off
     When she presses X
-    Then 2 unguided conventional missiles fly straight out along her nose
+    Then 2 unguided conventional missiles fly straight out along her nose, the second 0.35 seconds after the first
     And her magazine holds 2 unguided conventional and 2 guided nuclear missiles
     When she presses B and then X
     Then 2 guided nuclear missiles are in flight
@@ -138,4 +140,4 @@ Feature: Missiles and flak
     When she enters the cheat code "missiles nuclear guided 6" in an Atlas Freighter
     Then her magazine holds 6 guided nuclear missiles
     When she casts off and enters the cheat code "salvo 4 conventional"
-    Then 4 guided conventional missiles are fired at her from 900 m away
+    Then the raider fires 4 guided conventional missiles at her from 900 m away, a quarter of a second apart

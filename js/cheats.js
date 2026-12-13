@@ -50,8 +50,9 @@ function runCheat(code) {
     const wh = b ? Object.keys(WARHEAD).find(w => w === b || WARHEAD[w].name.toLowerCase() === b) : 'conv'; if (!wh) return fail();
     const e = spawnNPC('raider', 'raider', 'gate'), ang = R.range(0, TAU), n = Math.min(+a, 40);
     e.x = P.x + Math.cos(ang) * 900; e.y = P.y + Math.sin(ang) * 900; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.a = ang + Math.PI;
-    for (let i = 0; i < n; i++) launchMissile(e, { size: wh === 'conv' ? 'light' : wh === 'nuke' ? 'medium' : 'heavy', wh, guided: true, tgt: P, a: ang + Math.PI + (i - (n - 1) / 2) * 0.12 });
-    text = `${e.name} drops out of nowhere 900 m away and fires ${n} guided ${WARHEAD[wh].name.toLowerCase()} missile${n === 1 ? '' : 's'} at you.`;
+    const size = wh === 'conv' ? 'light' : wh === 'nuke' ? 'medium' : 'heavy';
+    ripple(e, Array.from({ length: n }, (_, i) => ({ size, wh, guided: true, tgt: P, aim: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.12 })), MSIZE[size].gap);
+    text = `${e.name} drops out of nowhere 900 m away and fires ${n} guided ${WARHEAD[wh].name.toLowerCase()} missile${n === 1 ? '' : 's'} at you, one after another.`;
   } else if (k === 'standing' && a && /^-?\d+$/.test(b || '')) {
     const f = cheatFaction(a); if (!f) return fail();
     G.rep[f] = clamp(+b, -100, 100); text = `Standing with the ${orgName(f)} set to ${repLabel(rep(f))}.`;

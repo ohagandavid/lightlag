@@ -82,9 +82,15 @@ Then('the outfitter sells all three warheads', function () { sells(this.shop, ['
 Given('{captain} flies/fly an Atlas Freighter with {int} unguided conventional and {int} guided nuclear missiles', function (c, a, b) {
   return take(this, 'atlas', { mag: { 'conv-u': a, 'nuke-g': b } });
 });
-Then('{int} unguided conventional missiles fly straight out along her/his/their nose', async function (n) {
-  const a = await this.play(() => P.a), ms = (await mis(this)).filter(m => m.own === 'P');
+// The ripple: the remaining tubes of a salvo, still to fire.
+const rippled = world => world.play(() => { const t = []; STORY.framesUntil(() => !F.launchQ.length, 'the salvo\'s last tube to fire', 600); return F.mis.map(m => m.t0); });
+const gaps = t0 => t0.slice(1).map((t, i) => t - t0[i]);
+Then('{int} unguided conventional missiles fly straight out along her/his/their nose, the second {float} seconds after the first', async function (n, gap) {
+  const first = await this.play(() => F.mis.length);
+  assert.equal(first, 1, 'the tubes fired together');
+  const t0 = await rippled(this), a = await this.play(() => P.a), ms = (await mis(this)).filter(m => m.own === 'P');
   assert.equal(ms.length, n);
+  for (const g of gaps(t0)) assert.ok(Math.abs(g - gap) < 0.02, `tubes ${gaps(t0)} s apart`);
   for (const m of ms) { assert.equal(m.guided, false); assert.equal(m.wh, 'conv'); assert.ok(Math.abs(Math.atan2(Math.sin(m.heading - a), Math.cos(m.heading - a))) < 0.01, `heading ${m.heading} vs nose ${a}`); }
 });
 Then('her/his/their magazine holds {int} unguided conventional and {int} guided nuclear missiles', async function (a, b) {
@@ -92,7 +98,7 @@ Then('her/his/their magazine holds {int} unguided conventional and {int} guided 
   assert.deepEqual(mag, { 'conv-u': a, 'nuke-g': b });
 });
 When('{captain} presses/press B and then X', function (c) {
-  return this.play(() => { STORY.press('KeyB'); STORY.framesUntil(() => F.mcd <= 0, 'the launcher to reload'); STORY.press('KeyX'); STORY.frames(1); });
+  return this.play(() => { STORY.press('KeyB'); STORY.framesUntil(() => F.mcd <= 0, 'the launcher to reload'); STORY.press('KeyX'); STORY.framesUntil(() => !F.launchQ.length, 'the salvo\'s last tube to fire', 600); });
 });
 Then('{int} guided nuclear missiles are in flight', async function (n) {
   assert.equal((await mis(this)).filter(m => m.own === 'P' && m.guided && m.wh === 'nuke').length, n);
@@ -214,7 +220,7 @@ Given('three raiders fly in a tight group {int} m ahead of her/him/them', async 
 When('{captain} fires/fire a nuclear missile at the middle raider', async function (c) {
   this.blast = await this.play(() => {
     const rs = F.ents.filter(e => e.fac === 'raider'); F.target = rs[1];
-    STORY.press('KeyX'); STORY.framesUntil(() => !F.mis.length, 'the missiles to land', 300);
+    STORY.press('KeyX'); STORY.framesUntil(() => !F.mis.length && !F.launchQ.length, 'the missiles to land', 600);
     return rs.map(e => ({ dead: !!e.dead, armor: e.armor, max: e.maxArmor }));
   });
 });
@@ -227,8 +233,8 @@ When('a raider closes to {int} m and she/he/they fires/fire another', async func
   const i = await raiderAt(this, d, 0, true);
   this.close = await this.play(i => {
     const e = F.ents[i]; F.target = e; P.a = 0;
-    STORY.framesUntil(() => F.mcd <= 0, 'the launcher to reload'); STORY.press('KeyX'); const ms = F.mis.slice();
-    STORY.framesUntil(() => ms.every(m => m.life <= 0), 'the missiles to land', 300);
+    STORY.framesUntil(() => F.mcd <= 0, 'the launcher to reload'); STORY.press('KeyX'); const seen = new Set(F.mis);
+    STORY.framesUntil(() => { F.mis.forEach(m => seen.add(m)); return !F.mis.length && !F.launchQ.length; }, 'the missiles to land', 600); const ms = [...seen];
     return { duds: ms.filter(m => m.dud).length, n: ms.length, raider: e.armor === e.maxArmor && e.shield === e.maxShield };
   }, i);
 });
@@ -289,10 +295,12 @@ When('{captain} casts/cast off and enters/enter the cheat code {string}', async 
     if (UI.open === 'menu') UI.close();
   }, code);
 });
-Then('{int} guided conventional missiles are fired at her/him/them from {int} m away', async function (n, d) {
-  const ms = (await mis(this)).filter(m => m.own === 'raider' && m.guided && m.wh === 'conv');
-  assert.equal(ms.length, n);
-  for (const m of ms) assert.ok(Math.abs(m.d - d) < 40, `${m.d} m away`);
+Then('the raider fires {int} guided conventional missiles at her/him/them from {int} m away, a quarter of a second apart', async function (n, d) {
+  const t0 = await rippled(this);
+  const ms = await this.play(() => F.mis.map(m => ({ own: m.own.fac, guided: m.guided, wh: m.wh, d: Math.hypot(m.x0 - P.x, m.y0 - P.y) })));
+  assert.equal(ms.filter(m => m.own === 'raider' && m.guided && m.wh === 'conv').length, n);
+  for (const m of ms) assert.ok(Math.abs(m.d - d) < 60, `launched ${m.d} m away`);
+  for (const g of gaps(t0)) assert.ok(Math.abs(g - 0.25) < 0.02, `launched ${gaps(t0)} s apart`);
 });
 
 // ---------- the screen ----------
