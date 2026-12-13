@@ -81,7 +81,7 @@ function enterSystem(sid, from) {
     G.p.data = (G.p.data || 0) + v;
     msg(`New system charted: ${s.name}${s.rogue ? ' (rogue planet)' : ''}. Exploration data +${v} cr.`, '#ffe28a', true);
   }
-  if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the codex (I).`, orgColor(s.owner), true); }
+  if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the codex (${keyName('I')}).`, orgColor(s.owner), true); }
   for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; if (SP[p.sp].gen) msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
   if (G.route.length && G.route[0] === sid) G.route.shift();
@@ -627,8 +627,9 @@ function updateFlight(dt) {
   if (F.spool && !F.dead) spoolTick(dt);
   else if (!F.dead) {
     const K = INPUT.k;
-    const burn = (K.ShiftLeft || K.ShiftRight) && P.energy > 5;
-    const manual = K.KeyW || K.ArrowUp || K.KeyS || K.ArrowDown || K.KeyA || K.KeyD || K.ArrowLeft || K.ArrowRight || K.KeyQ || K.KeyE;
+    const pad = INPUT.pad || {};
+    const burn = (K.ShiftLeft || K.ShiftRight || pad.burn) && P.energy > 5;
+    const manual = K.KeyW || K.ArrowUp || K.KeyS || K.ArrowDown || K.KeyA || K.KeyD || K.ArrowLeft || K.ArrowRight || K.KeyQ || K.KeyE || pad.turn || pad.thrust || pad.back || pad.strafe;
     P.sideOn = 0; P.retroOn = false;
     if (manual && F.auto) { F.auto = false; msg('Autopilot off.', '#9cf'); }
     let thr = false;
@@ -642,18 +643,19 @@ function updateFlight(dt) {
       const ex = wvx - P.vx, ey = wvy - P.vy, ed = hyp(ex, ey);
       turnTo(P, Math.atan2(ey, ex), dt, st.turn);
       if (ed > 8) { const m = Math.min(ed, st.acc * dt); P.vx += ex / ed * m; P.vy += ey / ed * m; thr = true; }
-      if (d < stopAt + 20 && ed < 30) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? 'Press J to jump.' : F.nav.type === 'waypoint' ? '' : 'Press F to dock.'}`, '#9cf'); }
+      if (d < stopAt + 20 && ed < 30) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? `Press ${keyName('J')} to jump.` : F.nav.type === 'waypoint' ? '' : `Press ${keyName('F')} to dock.`}`, '#9cf'); }
       if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 1100)) { F.auto = false; msg('Autopilot off: hostile contact.', '#ff9a7a'); }
     } else {
       // S: a forward engine backs the ship off along its nose; without one, flip and burn
-      const back = K.KeyS || K.ArrowDown;
+      const back = K.KeyS || K.ArrowDown || pad.back;
       if (!back) F.flip = null;
       else if (st.retro) { const a = st.acc * st.retro; P.vx -= Math.cos(P.a) * a * dt; P.vy -= Math.sin(P.a) * a * dt; P.retroOn = true; }
       else flipTick(dt, st);
       const flipping = F.flip && F.flip.t >= FLIP_HOLD; // the helm belongs to the flip
       if (!flipping && INPUT.mouseAim && INPUT.mx != null) { const w = screenToWorld(INPUT.mx, INPUT.my); turnTo(P, Math.atan2(w.y - P.y, w.x - P.x), dt, st.turn); }
       // with mouse aim the mouse turns the ship, so A and D strafe like Q and E
-      const left = !!(K.KeyQ || (INPUT.mouseAim && K.KeyA)), right = !!(K.KeyE || (INPUT.mouseAim && K.KeyD)); // !!: a key never pressed is undefined, one let go is false
+      const left = !!(K.KeyQ || (INPUT.mouseAim && K.KeyA) || pad.strafe < 0), right = !!(K.KeyE || (INPUT.mouseAim && K.KeyD) || pad.strafe > 0); // !!: a key never pressed is undefined, one let go is false
+      if (!flipping && pad.turn) P.a += st.turn * pad.turn * dt; // the stick: turns as fast as the keys, pushed all the way
       if (!flipping && !INPUT.mouseAim) {
         if (K.KeyA || K.ArrowLeft) P.a -= st.turn * dt;
         if (K.KeyD || K.ArrowRight) P.a += st.turn * dt;
@@ -666,7 +668,8 @@ function updateFlight(dt) {
         if (st.side) { const a = st.acc * st.side, d = P.a + (left ? -1 : 1) * Math.PI / 2; P.vx += Math.cos(d) * a * dt; P.vy += Math.sin(d) * a * dt; P.sideOn = left ? -1 : 1; }
         else if (!F.noSide) { F.noSide = true; msg(`Your ${HULL[P.hull].name} has no strafe engines${HULL[P.hull].strafe ? ': an outfitter can fit them' : ': its hull has nowhere to put them'}.`, '#889'); }
       }
-      if (K.KeyW || K.ArrowUp) { const a = st.acc * (burn ? 1.8 : 1); P.vx += Math.cos(P.a) * a * dt; P.vy += Math.sin(P.a) * a * dt; thr = true; }
+      const push = K.KeyW || K.ArrowUp ? 1 : pad.thrust || 0; // the stick pushes harder the further it goes
+      if (push) { const a = st.acc * (burn ? 1.8 : 1) * push; P.vx += Math.cos(P.a) * a * dt; P.vy += Math.sin(P.a) * a * dt; thr = true; }
       if (F.flip && F.flip.burn) { P.vx += Math.cos(P.a) * st.acc * dt; P.vy += Math.sin(P.a) * st.acc * dt; thr = true; }
     }
     P.thr = thr; P.burn = burn && thr;
@@ -677,7 +680,7 @@ function updateFlight(dt) {
     if (sp > lim) { P.vx *= lim / sp; P.vy *= lim / sp; }
     P.x += P.vx * dt; P.y += P.vy * dt;
     // weapons
-    if (K.Space || INPUT.mdown) {
+    if (K.Space || INPUT.mdown || pad.fire) {
       P.weapons.forEach((w, i) => {
         const W = WEAPONS[w];
         if ((P.cd[i] || 0) <= 0 && P.energy >= W.energy) {
