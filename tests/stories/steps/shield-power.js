@@ -82,3 +82,68 @@ When('{captain} flies/fly on for {int} seconds with nothing about', async functi
     return { before, after: eval('(' + snap + ')')(), secs: s };
   }, snap.toString(), s);
 });
+
+// ---- the afterburner comes first, even sputtering ----
+Given('her/his/their shields are down to nothing and her/his/their power is full', function () {
+  return this.play(calm => { eval('(' + calm + ')')(); P.shield = 0; P.energy = P.st.energyMax; }, calm.toString());
+});
+When('{captain} holds/hold W and Shift for {int} seconds', async function (c, s) {
+  this.burn = await this.play(s => {
+    const s0 = P.shield; let rose = 0, fires = 0, was = true, lows = [];
+    STORY.keyDown('KeyW'); STORY.keyDown('ShiftLeft');
+    for (let i = 0; i < s * 60; i++) {
+      const sh = P.shield, e = P.energy; STORY.frames(1);
+      if (P.shield > sh) rose += P.shield - sh;
+      if (P.burn && !was) { fires++; lows.push(e); }
+      was = P.burn;
+    }
+    STORY.keyUp('ShiftLeft'); STORY.keyUp('KeyW');
+    return { s0, rose, fires, lows };
+  }, s);
+});
+Then('her/his/their shields have not climbed while she/he/they held the afterburner', function () {
+  assert.equal(this.burn.rose, 0, JSON.stringify(this.burn));
+});
+Then('the afterburner fires again each time the reactor has made {int} power', function (n) {
+  assert.ok(this.burn.fires >= 3, `fired again only ${this.burn.fires} times`);
+  for (const e of this.burn.lows) assert.ok(e > n && e < n + 1, `fired again at ${e} power`);
+});
+
+// ---- the shield switch ----
+Given('her/his/their shields are switched off and her/his/their power is {word}', function (amt) {
+  return this.play((calm, amt) => {
+    eval('(' + calm + ')')(); P.energy = P.st.energyMax; STORY.press('KeyK'); STORY.frames(1);
+    P.energy = amt === 'full' ? P.st.energyMax : +amt; STORY.mem.e0 = P.energy;
+  }, calm.toString(), amt);
+});
+Given('her/his/their shields are switched off and her/his/their power is down to {int}', function (n) {
+  return this.play((calm, n) => {
+    eval('(' + calm + ')')(); P.energy = P.st.energyMax; STORY.press('KeyK'); STORY.frames(1); P.energy = n; STORY.mem.e0 = n;
+  }, calm.toString(), n);
+});
+Then('her/his/their shields are at nothing and switched off', async function () {
+  const r = await this.play(() => ({ shield: P.shield, off: !!P.shOff }));
+  assert.deepEqual(r, { shield: 0, off: true });
+});
+Then('her/his/their shields have drawn no power', function () {
+  const { before, after } = this.coast; assert.equal(after.drawn, before.drawn);
+  assert.ok(Math.abs(after.energy - Math.min(after.max, before.energy + after.regen * this.coast.secs)) < 1, JSON.stringify(this.coast));
+});
+Then('the Shields bar reads {string}', async function (s) {
+  assert.equal(await this.play(() => shieldsLabel()), s);
+});
+Then('her/his/their shields are switched on', async function () {
+  assert.equal(await this.play(() => !!P.shOff), false);
+});
+Then('starting them has cost {int} power', async function (n) {
+  const r = await this.play(() => ({ e0: STORY.mem.e0, e1: P.energy })); assert.ok(Math.abs(r.e0 - r.e1 - n) < 1e-9, JSON.stringify(r));
+});
+Then('her/his/their power is still {int}', async function (n) {
+  assert.equal(await this.play(() => P.energy), n);
+});
+Then('she/he/they is/are told the shields need {int} power to start', async function (n) {
+  const m = await this.play(() => STORY.lastMsg()); assert.match(m, new RegExp(`need ${n} power to start`));
+});
+Then('her/his/their shields are switched on and full', async function () {
+  const r = await this.play(() => ({ off: !!P.shOff, full: P.shield === P.st.maxShield })); assert.deepEqual(r, { off: false, full: true });
+});

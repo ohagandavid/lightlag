@@ -39,7 +39,7 @@ Feature: Shields draw power
     Given her shields are down to nothing and her power is full
     When she holds W and Shift for 4 seconds
     Then her shields have not climbed while she held the afterburner
-    And the afterburner has fired again each time the reactor refilled it
+    And the afterburner fires again each time the reactor has made 5 power
 
   Scenario: A star crossing leaves her slow to recover
     Given her shield emitters are at the top level
