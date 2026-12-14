@@ -70,3 +70,15 @@ Then('her/his/their power is lower than when she/he/they went in', function () {
 Then('the Power bar reads {string}', function (s) {
   assert.ok(this.coast.after.label.includes(s), this.coast.after.label);
 });
+// The flight clock starts again at nought when the page loads, but the save keeps the moment of
+// the last hit by the old clock, so it can lie far in the clock's future.
+Given('her/his/their last hit came an hour into a session before she/he/they reloaded the game', function () {
+  return this.play(() => { P.lastHit = F.t + 3600; });
+});
+When('{captain} flies/fly on for {int} seconds with nothing about', async function (c, s) {
+  this.coast = await this.play((snap, s) => {
+    const before = eval('(' + snap + ')')();
+    for (let i = 0; i < s * 60; i++) { STORY.frames(1); P.vx = P.vy = 0; }
+    return { before, after: eval('(' + snap + ')')(), secs: s };
+  }, snap.toString(), s);
+});
