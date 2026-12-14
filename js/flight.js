@@ -612,6 +612,19 @@ function crawlInto(sid, off) {
 // up to top speed the other way. Let go during the swing and it stays where it had got to.
 const FLIP_HOLD = 1;
 const AFTERBURN_DRAIN = 78; // power a second while the afterburner fires
+// Shields charge from the same power store: SHIELD_POWER power per point of shield, a quarter of
+// that on a capital ship (its emitters run off the power plant). They take only what the guns and
+// the afterburner leave, nothing at all while the afterburner burns, and with the store empty no
+// more than the reactor makes.
+const SHIELD_POWER = 2;
+const shieldPower = (p = G.p) => SHIELD_POWER * (HULL[p.hull].cap ? 0.25 : 1);
+function chargeShields(dt, st) {
+  P.charging = false;
+  if (P.burn || F.spool || F.t - (P.lastHit || -9) <= 1.5 || P.shield >= st.maxShield) return;
+  const cost = shieldPower(), got = Math.min(st.maxShield - P.shield, st.shieldRegen * dt, Math.max(0, P.energy) / cost);
+  if (got <= 0) return;
+  P.shield += got; P.energy -= got * cost; F.shieldDraw = (F.shieldDraw || 0) + got * cost; P.charging = true;
+}
 function flipTick(dt, st) {
   const f = F.flip || (F.flip = { t: 0, want: P.a + Math.PI, burn: false });
   f.t += dt;
@@ -701,7 +714,7 @@ function updateFlight(dt) {
     }
     for (let i = 0; i < P.weapons.length; i++) P.cd[i] = (P.cd[i] || 0) - dt;
     P.energy = Math.min(st.energyMax, P.energy + st.energyRegen * dt);
-    if (F.t - (P.lastHit || -9) > 1.5) P.shield = Math.min(st.maxShield, P.shield + st.shieldRegen * dt);
+    chargeShields(dt, st);
     if (P.hull === 'sclerite') P.armor = Math.min(st.maxArmor, P.armor + 0.8 * dt);
     // star heat
     const star = SYS(G.sys).star, sr = star ? star.r : 0, ds = hyp(P.x, P.y);
