@@ -1,7 +1,7 @@
 'use strict';
 // ================= cheat codes =================
 // Typed into the box in the pause menu (Esc). They stage conditions for trying things out:
-// money, a hull, a weapon, standing, invincibility, invisibility, a hostile ship, asteroids,
+// money, a hull, a weapon, standing, invincibility, invisibility, ships, asteroids, HUDs, crew, sensors,
 // or a jump straight to an ice-hold. A career that uses one is marked in its log for good.
 const CHEATS = {
   credits: ['credits N', 'Set your money to N credits.'],
@@ -14,7 +14,10 @@ const CHEATS = {
   standing: ['standing FACTION N', 'Set your standing (-100 to 100) with an empire: humans, kesh, vashti, thalm, oru, quiet.'],
   invincible: ['invincible [off]', 'Nothing can damage your ship.'],
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
-  spawn: ['spawn raider | spawn SPECIES | spawn asteroids', 'A hostile ship, or a field of asteroids, appears close by.'],
+  spawn: ['spawn raider | spawn SPECIES | spawn smuggler | spawn patrol | spawn wildlife | spawn asteroids', 'A hostile ship, a dark smuggler, a friendly patrol, a calm void-ray, or a field of asteroids, appears close by.'],
+  hud: ['hud tactical | hud mining', 'Fit a Tactical HUD or a Mining HUD, free.'],
+  crew: ['crew ROLE', 'Sign on a crew member (gunner, engineer, pilot, linguist, tactician, medic), free.'],
+  sensors: ['sensors N', 'Set your sensors to Mk N (0 to 5). Mk 3 or better counts as superior.'],
   goto: ['goto ice-hold | goto cylinder', 'Dock at the nearest ice-hold on a rogue planet, or appear beside the giant O\'Neill cylinder in the dark, with no days passing.']
 };
 const cheat = () => G.cheat || (G.cheat = { god: false, ghost: false });
@@ -66,12 +69,28 @@ function runCheat(code) {
     if (a === 'asteroids') {
       for (let i = 0; i < 12; i++) { const ang = i * TAU / 12 + R.range(-0.2, 0.2), d = R.range(260, 700); F.roids.push(mkRoid(P.x + Math.cos(ang) * d, P.y + Math.sin(ang) * d, R.range(18, 42), R.wpick({ ore: 6, ice: 2, crystal: 1, rich: 0.6 }))); }
       text = 'A field of 12 asteroids drifts in around you.';
+    } else if (a === 'smuggler' || a === 'patrol' || a === 'wildlife') {
+      const s = SYS(G.sys), gov = s.govs.find(isPolity) || 'human', ang = R.range(0, TAU);
+      const e = a === 'wildlife' ? spawnNPC('fauna', 'fauna', 'gate') : spawnNPC(gov, a === 'patrol' ? 'patrol' : 'trader', 'gate');
+      if (a === 'smuggler') smuggle(e);
+      e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.wp = { x: e.x, y: e.y }; e.angry = 0;
+      text = a === 'smuggler' ? `${e.name}, a ${SP[e.fac].name} trader with Dreamspore in the hold, slips in 650 m away, transponder off.`
+        : a === 'patrol' ? `${e.name}, a ${orgName(e.org)} patrol, comes alongside 650 m away.` : `A ${e.name.toLowerCase()} drifts by, 650 m away.`;
     } else {
       const sp = a === 'raider' ? null : cheatFaction(a); if (a !== 'raider' && !sp) return fail();
       const e = spawnNPC(sp || 'raider', sp ? 'trader' : 'raider', 'gate'), ang = R.range(0, TAU);
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.enemy = null; e.think = 0;
       text = `${e.name} (${sp ? SP[sp].name : orgName(e.org)}) drops out of nowhere, 650 m away, guns hot.`;
     }
+  } else if (k === 'hud' && HUDS[a]) {
+    if (!hasHud(a)) p.huds = (p.huds || []).concat(a);
+    if (p.hudOff) delete p.hudOff[a];
+    text = `${HUDS[a].name} fitted and on (${HUDS[a].key}).`;
+  } else if (k === 'crew' && ROLES[a] && a !== 'hand') {
+    const sp = SP.human; p.crew.push({ name: R.pick(sp.crewNames), sp: 'human', role: a }); syncP();
+    text = `A ${ROLES[a].name.toLowerCase()} signs on, at ${ROLES[a].wage} cr a day.`;
+  } else if (k === 'sensors' && /^[0-5]$/.test(a || '')) {
+    p.lv.sensor = +a; syncP(); text = `Sensors set to Mk ${a}: radar ${fmt(P.st.radar)} m${superiorSensors() ? ', superior' : ''}.`;
   } else if (k === 'gate' && GATEKIT[a]) {
     const h = HULL[p.hull], K = GATEKIT[a];
     if (!h.gates || gateUnits(p.gatekits) + K.units > h.gates) return { ok: false, text: `Your ${h.name} has no room in a gate cradle for ${K.name.toLowerCase()}.` };

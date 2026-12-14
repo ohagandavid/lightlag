@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('../tests/harness');
 const g = load({ seed: 1 });
-const D = g.run(`({ RENT, MARINE_PAY, MUTINY, MSIZE, WARHEAD, MANOEUVRES, ARM_DIST, FLAK_RANGE, FLAK_RATE, FLAK_POWER, WORKS_EVERY, MLIFE, launchers: Object.fromEntries(HULLS.map(h => [h.id, launcher(h)])), mprices: Object.fromEntries(MSIZES.map(z => [z, Object.fromEntries(MKINDS.map(k => [k, fitsWarhead(k.split('-')[0], z) ? missilePrice(k, z) : 0]))])), AFTERBURN_DRAIN, FLIP_HOLD, THRUST, thrustPrices: Object.fromEntries(HULLS.filter(h => h.strafe || h.fwd).map(h => [h.id, [h.strafe ? thrustPrice('side', h) : 0, h.fwd ? thrustPrice('retro', h) : 0]])), DIFFICULTY, CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
+const D = g.run(`({ HUDS, TAC, RENT, MARINE_PAY, MUTINY, MSIZE, WARHEAD, MANOEUVRES, ARM_DIST, FLAK_RANGE, FLAK_RATE, FLAK_POWER, WORKS_EVERY, MLIFE, launchers: Object.fromEntries(HULLS.map(h => [h.id, launcher(h)])), mprices: Object.fromEntries(MSIZES.map(z => [z, Object.fromEntries(MKINDS.map(k => [k, fitsWarhead(k.split('-')[0], z) ? missilePrice(k, z) : 0]))])), AFTERBURN_DRAIN, FLIP_HOLD, THRUST, thrustPrices: Object.fromEntries(HULLS.filter(h => h.strafe || h.fwd).map(h => [h.id, [h.strafe ? thrustPrice('side', h) : 0, h.fwd ? thrustPrice('retro', h) : 0]])), DIFFICULTY, CONTRAIL_DAYS, CONTRAIL_MIN, CHEATS, RIME_CHANCE, COLD_PAY, COLD_REP, HCLASS, cls: Object.fromEntries(HULLS.map(h => [h.id, hullClass(h)])), SP, HULLS, WEAPONS, GOODS, ECON, EVT, FAC, UPG, ROLES, PK, HAZ, LOCT, CORPS, EMPIRES, DAY_SEC, AU, GATECLS, GALTYPE, GALAGE, GENOPT, STARCLASS, ORGSIZE, ORGKIND, WARD, LAG_MAX, HYPERLIGHT, SPOOL, STRAIN, DEEP_GAP, GATEKIT, WORKS, CRAFT, NEWS_FRESH, NEWS_STALE,
   upg: Object.fromEntries(Object.keys(UPG).map(k => [k, [0,1,2,3,4].map(l => upgPrice(k, l))])) })`);
 // statistics over many generated galaxies
 // The galaxy is generated lazily, so statistics sample the gated systems within 8 jumps of the start.
@@ -269,9 +269,11 @@ L([
   'NPCs aim with target lead, circle-strafe at about half their weapon range, and fire within a small aiming cone.',
   'Traffic follows the system: the owner\'s traders and patrols scale with settlement count; raiders come from the system\'s pirate rating (higher in unclaimed space and dens, and during raider events); wildlife is commonest in unclaimed belts.',
   'Flying too close to the star burns through shields and then hull.',
+  `**Transponders.** Ships broadcast their names in normal flight. Patrols switch theirs off when they engage an enemy and light them again ${D.TAC.fightDark} seconds after the fight; raiders never light theirs; one passing trader in ${Math.round(1 / D.TAC.smugglers)} is a smuggler carrying Dreamspore with its transponder off. A dark ship is read as a threat. Wildlife carries none.`,
+  `**Flying dark.** The captain can switch the transponder off (P). Hostile ships then notice the ship at half their usual range, which lets a smuggler slip past raiders; but a lawful patrol (of an empire that is not chaotic) within ${cr(D.TAC.challenge)} m challenges a dark ship, and after ${D.TAC.grace} seconds still dark treats it as hostile. Lighting the transponder again stands the patrol down.`,
 ]);
 H(2, '9.5 Mining');
-P('Belts hold clusters of asteroids of four kinds: rock (ore), ice (water), crystal, and rich rock (isotopes). Shots chip them; large ones split in two; each break drops pickups that the tractor pulls aboard. Mining lasers deal 3.2× damage to rock. Rarely, an asteroid hides a xeno-artifact. Belts regenerate every eight days.');
+P('Belts hold clusters of asteroids of four kinds: rock (ore), ice (water), crystal, and rich rock (isotopes). Shots chip them; large ones split in two; each break drops pickups that the tractor pulls aboard. Mining lasers deal 3.2× damage to rock. One asteroid in 25, other than plain rock, hides a xeno-artifact, which it always gives up when broken (the pieces hold none). Belts regenerate every eight days.');
 IMG('combat.png', 15, 'Combat with three raiders: target bracket and readout, edge markers for off-screen hostiles, hostile contacts in red on the minimap.');
 
 H(1, '10. Ships, outfitting, and crew');
@@ -305,6 +307,16 @@ L([
 IMG('capitalyard.png', 15, 'The capital ships at an empire capital\'s shipyard, with the gates a fleet carrier can carry.');
 IMG('modules.png', 15, 'Habitat, Barracks, and Drone factory modules at an outfitter, offered to a fleet carrier.');
 IMG('hypertarget.png', 15, 'The gate map with a hyperdrive target set: the lit Hyperdrive Target button beside Plot route here.');
+H(2, '10.5 HUDs');
+P(`Outfitters sell two heads-up displays. They sit on the ship's console, so they take no facility bay and draw no power worth counting; each can be switched off and on in flight, and sells back at half price.`);
+T(['HUD', 'Price', 'Key', 'Effect'], Object.values(D.HUDS).map(h => [h.name, cr(h.price), h.key, h.desc]), [3, 2, 1.2, 10.8], 'Heads-up displays.');
+L([
+  `**Tactical HUD.** The target readout under the minimap becomes a list: the targeted ship first, then the ${D.TAC.enemies} nearest threats (hostile ships, dark ships, and angry wildlife), then every ally running its transponder, nearest first, each with its role or "transponder off", its distance, and its shield and hull bars. A coloured edge marks the side: red for enemies, blue for allies, and green for wildlife. It sees out to radar range, so every Sensors level (+700 m) finds enemies farther out. Without it the readout shows only the target.`,
+  '**Tactician.** A Tactician on the crew adds a line under each enemy: its power (drained by every shot it fires, recharging between), its weapon, hot (fired in the last three seconds) or cold, and any missiles it still carries.',
+  `**Mining HUD.** Brackets and names the isotope-rich and crystal asteroids within radar range, and every unlooted derelict in the system, with its distance (an arrow at the screen's edge when it is off screen). With superior sensors (Mk 3 or better, counting a hull's own sensor depth) it tags the asteroids hiding xeno-artifacts in gold.`,
+]);
+IMG('tactical-hud.png', 15, 'The Tactical HUD with a Tactician aboard: the targeted patrol first, three dark raiders with their power and weapons, and a trader running its transponder.');
+IMG('mining-hud.png', 15, 'The Mining HUD with superior sensors: isotope-rich and crystal asteroids tagged, and one asteroid hiding a xeno-artifact tagged in gold.');
 IMG('spool.png', 15, 'A fleet carrier spooling its hyperdrive under fire: shields at zero, the helm locked, escorts out.');
 
 H(1, '11. Activities');
@@ -335,7 +347,7 @@ IMG('tether.png', 15, 'Docked at a habitat the crew cannot survive: only the Ove
 
 H(1, '13. Interface and presentation');
 L([
-  '**Flight HUD**: system and polity, day counter, route progress, message feed, shield, hull, and power bars, credits, cargo, crew, speed, a system minimap with sensor range, target readout, off-screen markers for the nav target and hostiles, and a context prompt for docking or jumping.',
+  '**Flight HUD**: system and polity, day counter, route progress, message feed, shield, hull, and power bars, credits, cargo, crew, speed, a system minimap with sensor range, target readout (a tactical list with a Tactical HUD), a warning while the transponder is off, off-screen markers for the nav target and hostiles, and a context prompt for docking or jumping.',
   '**Docked screen**: tabs for Overview, Market, Cantina, Jobs, Shipyard, Outfitter, and Services (keys 1–7), tinted in the owner species\' colour.',
   '**Gate map** (M): fog-of-war galaxy view; owners show only for visited and neighbouring systems; markers for known news, contracts, and derelict rumours; side panel with transit days, lightlag days, known news, and settlements; route plotting by fewest gate days.',
   '**Captain\'s console** (I): ship stats, cargo with jettison, crew, contracts, the news archive, the species codex, and the captain\'s log.',
@@ -362,7 +374,8 @@ T(['Control', 'In flight'], [
   ['LB, RB', 'Strafe left and right'], ['Right trigger', 'Fire all weapons'], ['Left trigger', 'Afterburner'],
   ['A', 'Dock, land, board, or jump; with nothing in reach, start the hyperdrive'], ['B', 'Hail'], ['X', 'Missile salvo'], ['Y', 'Next target'],
   ['Right stick', 'Zoom (up and down); click: nearest hostile'], ['Left stick click', 'Captain\'s console'],
-  ['D-pad', 'Up: autopilot. Down: next nav target. Left: missile kind. Right: scan'], ['View, Menu', 'Gate map, pause menu'],
+  ['D-pad', 'Up: autopilot. Down: next nav target. Left: missile kind. Right: scan'], ['View, Menu', 'Gate map (on letting go of View), pause menu'],
+  ['View held + D-pad', 'Up: Tactical HUD. Right: Mining HUD. Down: transponder'],
 ], [4, 12], 'Gamepad controls in flight.');
 P('In every panel and menu a bright outline marks the chosen button. The D-pad or the left stick moves it to the nearest button that way on the screen, A presses it, B goes back (undocks, leaves, or closes), LB and RB change tabs, and the right stick scrolls. On the gate map the left stick turns the view, the right stick zooms and rolls, the D-pad moves the selection to the nearest system that way, A plots a route, X sets the hyperdrive target, Y switches between the gate network and the whole galaxy, and B closes the map. Once the pad has been used, the hints and the docking prompt name its buttons ("[A] Dock at") until a key is pressed again.');
 IMG('gamepad-dock.png', 12, 'Docked, on a phone in landscape (844 by 390), with the gamepad: the outline on the +1 button of the market.');
@@ -379,6 +392,7 @@ T(['File', 'Lines', 'Responsibility'], loc.map(([f, n]) => [`js/${f}`, n, {
   'ui.js': 'HTML overlays: docking tabs, landing, derelicts, death, map side panel, console, menu, help, intro',
   'capital.js': 'Capital ships: gate sizes and fit, hyperdrive targeting and spool, hangar escorts, built-in works, carried gates, and the giant cylinder in the dark',
   'missiles.js': 'Missiles and flak: launchers by hull, warheads, salvos, guidance, shooting missiles down, flak turrets, blasts, and the missile works',
+  'huds.js': 'Tactical and mining HUDs, transponders, flying dark, and the Tactician\'s readout',
   'cheats.js': 'Cheat codes typed into the pause menu',
   'gamepad.js': 'Gamepad input: flight controls, the outline that moves through panels and menus, the gate map, button names in hints',
   'main.js': 'Audio, save and load, keyboard and mouse input, the main loop',
@@ -397,7 +411,7 @@ P(`The high-level tests read like plot summaries: "Tomas has cast off from the c
 T(['Layer', 'What it does', 'Size'], [
   ['Syntax', 'Every script parses; every script index.html loads exists', 'All JS files'],
   ['Unit tests (node:test)', 'Generation invariants across seven kinds of galaxy, market pricing for every good, and the test harness itself', `${testCount} tests`],
-  ['Stories (Cucumber, jsdom)', 'Lightlag and the news, gates, markets, outfitting, contracts, crew upkeep, mutiny, other minds, insurance, landings, and derelicts, saved careers, world generation, the shape of whole galaxies, and an inspector who opens every screen at every port within five jumps in two galaxies, failing on visible "undefined", "NaN", or "[object Object]"', `${storyCount} scenarios in ${features.length - 1} features`],
+  ['Stories (Cucumber, jsdom)', 'Lightlag and the news, gates, markets, outfitting, HUDs and transponders, contracts, crew upkeep, mutiny, other minds, insurance, landings, and derelicts, saved careers, world generation, the shape of whole galaxies, and an inspector who opens every screen at every port within five jumps in two galaxies, failing on visible "undefined", "NaN", or "[object Object]"', `${storyCount} scenarios in ${features.length - 1} features`],
   ['The long haul', 'A restless captain flies at random through 25 systems in each of three galaxies, thrusting, firing, hailing, scanning, docking, dying, and jumping, checking for exceptions, NaN state, and runaway entity counts', '3 galaxies (10 with --soak, 60 systems each)'],
   ['Screens (Cucumber, Playwright)', 'Short stories played in headless Firefox and photographed. A picture passes when its story finished without an error, the screen shows no "undefined" or "NaN", the picture is not blank, and it matches its approved baseline (pixelmatch); a changed screen fails with a picture of only the changed area, before and after. The run writes a contact sheet, changed screens first', `${scenCount} screens, including phone width`],
 ], [3.4, 10.2, 3.4], 'Test layers.');
@@ -433,6 +447,9 @@ T(['Parameter', 'Value'], [
   ['Power capacity and recharge', '100 + 40 × reactor, 18 + 9 × reactor per second'],
   ['Engines', '+12% thrust and top speed per level'],
   ['Radar and scan range', '2,600 + 700 × sensor level; 380 + 160 × sensor level'],
+  ['Tactical HUD', `target, ${D.TAC.enemies} nearest threats, all transponder allies, out to radar range`],
+  ['Transponders', `patrols dark while fighting and ${D.TAC.fightDark} s after; 1 trader in ${Math.round(1 / D.TAC.smugglers)} a dark smuggler; a dark player is noticed at half range; challenge within ${cr(D.TAC.challenge)} m, hostile after ${D.TAC.grace} s`],
+  ['Artifact asteroids', '1 in 25 of crystal, ice, and rich rock; tagged with a Mining HUD and Sensors Mk 3+'],
   ['Starting position', '3,000 cr, Wren Skiff, Pulse Laser, one Deckhand, human capital'],
   ['Hostile threshold', 'standing below −30'],
   ['Death deductible', '12% of hull price'],

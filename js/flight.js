@@ -121,8 +121,14 @@ function genRoids(s) {
   }
 }
 function mkRoid(x, y, rad, type, r = R) {
-  return { x, y, vx: r.range(-6, 6), vy: r.range(-6, 6), r: rad, a: r.range(0, TAU), va: r.range(-0.4, 0.4), type, hp: rad * 2.2, shape: Array.from({ length: 9 }, () => r.range(0.72, 1.12)) };
+  const o = { x, y, vx: r.range(-6, 6), vy: r.range(-6, 6), r: rad, a: r.range(0, TAU), va: r.range(-0.4, 0.4), type, hp: rad * 2.2, shape: Array.from({ length: 9 }, () => r.range(0.72, 1.12)) };
+  // one asteroid in 25, other than plain ore, hides a xeno-artifact (read off its shape, so
+  // a belt's random draws, and so its layout, stay as they were)
+  o.art = type !== 'ore' && Math.floor(o.shape[0] * 1e6) % 25 === 0;
+  return o;
 }
+// A trader turned smuggler: Dreamspore in the hold, transponder off.
+function smuggle(e) { e.smuggler = true; e.cargo = 'narc'; return e; }
 const ROIDC = { ore: '#8b7d6e', ice: '#b8d8e8', crystal: '#b48cff', rich: '#d8a050' };
 const ROIDG = { ore: 'ore', ice: 'water', crystal: 'crystal', rich: 'iso' };
 
@@ -192,7 +198,7 @@ function hostileTo(e, t) {
 function pickEnemy(e) {
   const range = e.fac === 'fauna' ? 900 : e.role === 'trader' ? 900 : 2000;
   let best = null, bd = range;
-  if (!F.dead && G.mode === 'fly' && !(G.cheat && G.cheat.ghost) && hostileTo(e, P)) { const d = hyp(P.x - e.x, P.y - e.y); if (d < bd * (e.hostP || e.bounty ? 2 : 1)) { bd = d; best = P; } }
+  if (!F.dead && G.mode === 'fly' && !(G.cheat && G.cheat.ghost) && hostileTo(e, P)) { const d = hyp(P.x - e.x, P.y - e.y); if (d < bd * (e.hostP || e.bounty ? 2 : 1) * (xpdrOn() || e.darkHost ? 1 : 0.5)) { bd = d; best = P; } }
   for (const t of F.ents) { if (t === e) continue; const d = hyp(t.x - e.x, t.y - e.y); if (d < bd && hostileTo(e, t)) { bd = d; best = t; } }
   return best;
 }
@@ -216,6 +222,7 @@ function goTo(e, tx, ty, dt, stop = true) {
 function aiNPC(e, dt) {
   e.cd -= dt; e.think -= dt; e.offT -= dt; if (e.angry) e.angry -= dt;
   if (e.think <= 0) { e.think = 0.4 + R.f() * 0.4; e.enemy = pickEnemy(e); }
+  tacTick(e, dt); darkTick(e);
   const t = e.recall ? null : e.enemy;
   if (e.escort && !t) { escortFly(e, dt); return; }
   if (t && !t.dead && !(t === P && (F.dead || G.mode !== 'fly'))) {
@@ -231,7 +238,7 @@ function aiNPC(e, dt) {
     const k = d > want ? 1 : d < want * 0.5 ? -0.6 : 0;
     seekVel(e, (dx / d * k + (-dy / d) * side * 0.5) * e.vmax, (dy / d * k + (dx / d) * side * 0.5) * e.vmax, dt);
     npcMissiles(e, t, d, off, dt);
-    if (off < 0.18 && d < W.range && e.cd <= 0) { fire(e, e.weapon, t); e.cd = W.rate * (e.fac === 'fauna' ? 1.2 : 1.6) * R.range(0.9, 1.4); }
+    if (off < 0.18 && d < W.range && e.cd <= 0) { fire(e, e.weapon, t); tacFired(e, W); e.cd = W.rate * (e.fac === 'fauna' ? 1.2 : 1.6) * R.range(0.9, 1.4); }
     return;
   }
   if (e.role === 'trader' && e.dest) {
@@ -734,7 +741,7 @@ function updateFlight(dt) {
   if (F.spawnT <= 0) {
     F.spawnT = R.range(10, 22);
     const s = SYS(G.sys), civ = INHABITED.includes(s.status) ? R.pick(s.govs) : null;
-    if (civ && ORG(civ).sp !== 'quiet' && F.ents.filter(e => s.govs.includes(e.org)).length < 3 + settlements(G.sys).length) spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate');
+    if (civ && ORG(civ).sp !== 'quiet' && F.ents.filter(e => s.govs.includes(e.org)).length < 3 + settlements(G.sys).length) { const e = spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate'); if (e.role === 'trader' && R.chance(TAC.smugglers)) smuggle(e); }
     if (R.chance(s.pirate * 0.25 * diff().raiders) && F.ents.filter(e => e.fac === 'raider').length < 4) { spawnNPC('raider', 'raider', 'gate'); }
   }
   // ---- shots ----
@@ -800,10 +807,10 @@ function updateFlight(dt) {
 function nearestHostile() { let b = null, bd = 1500; for (const e of F.ents) { const d = hyp(e.x - P.x, e.y - P.y); if (d < bd && hostileTo(e, P)) { bd = d; b = e; } } return b; }
 function breakRoid(r, byP) {
   burst(r.x, r.y, ROIDC[r.type], 14, 150, 0.7); sfx('crack');
-  if (r.r > 22) for (let i = 0; i < 2; i++) { const n = mkRoid(r.x + R.range(-8, 8), r.y + R.range(-8, 8), r.r * 0.55, r.type); n.vx = R.range(-40, 40); n.vy = R.range(-40, 40); F.roids.push(n); }
+  if (r.r > 22) for (let i = 0; i < 2; i++) { const n = mkRoid(r.x + R.range(-8, 8), r.y + R.range(-8, 8), r.r * 0.55, r.type); n.art = false; n.vx = R.range(-40, 40); n.vy = R.range(-40, 40); F.roids.push(n); }
   const q = Math.max(1, Math.round(r.r / 12 * (r.type === 'rich' || r.type === 'crystal' ? 0.6 : 1)));
   dropPick(r.x, r.y, ROIDG[r.type], q);
-  if (byP && r.type !== 'ore' && R.chance(0.04)) { dropPick(r.x, r.y, 'artifact', 1); msg('Something odd was embedded in that rock...', '#ffe28a'); }
+  if (r.art) { r.art = false; dropPick(r.x, r.y, 'artifact', 1); if (byP) msg('Something odd was embedded in that rock...', '#ffe28a'); }
 }
 
 // ================= daily simulation =================

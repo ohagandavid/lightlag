@@ -141,6 +141,9 @@ addEventListener('keydown', e => {
     case 'KeyH': hail(); break;
     case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist on: gates marked.' : 'Gravitic assist off. Good luck finding the gates.', '#9cf'); break;
     case 'KeyC': scanStart(); break;
+    case 'KeyT': toggleHud('tactical'); break;
+    case 'KeyO': toggleHud('mining'); break;
+    case 'KeyP': setTransponder(!xpdrOn()); break;
     case 'Tab': cycleTarget(false); break;
     case 'KeyR': cycleTarget(true); break;
     case 'KeyX': fireSalvo(); break;
