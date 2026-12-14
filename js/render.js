@@ -304,6 +304,8 @@ function drawGroupMini(s, fars, st) {
   ctx.fillStyle = '#ffe2aa'; ctx.textAlign = 'left'; ctx.fillText('Between the stars', mx + 6, my + ms - 6);
   ctx.restore();
 }
+// The Power bar's label says when the shields are drawing on it.
+const powerLabel = () => P.charging ? 'Power · Shields charging' : 'Power';
 function bar(x, y, w, h, v, max, col, label) {
   ctx.fillStyle = 'rgba(10,14,28,0.7)'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(v / max, 0, 1), h);
@@ -367,7 +369,7 @@ function drawHUD() {
   const bx = 18, by = VH - 128, bw = Math.min(280, VW * 0.35);
   bar(bx, by, bw, 18, P.shield, st.maxShield, '#3d8fd6', 'Shields');
   bar(bx, by + 22, bw, 18, P.armor, st.maxArmor, '#d6763d', 'Hull');
-  bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', 'Power');
+  bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', powerLabel());
   ctx.fillStyle = '#dfe6f5'; ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
   { const L = launcher(), n = magCount(), k = G.p.mag[G.p.msel] ? G.p.msel : MKINDS.find(x => G.p.mag[x]);
