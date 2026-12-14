@@ -499,11 +499,13 @@ function mapZoomMax(D = mapData()) { return Math.max(1, D.maxD / Math.max(5, D.n
 // One notch of the wheel or one press of + −: dir +1 in, -1 out; du, the step along the scale
 // from the galaxy to the Gate Network. In from the Gate Network zooms closer; out from close
 // in comes back to the Gate Network before it fades out to the galaxy.
-function mapZoomStep(dir, du) {
+function mapZoomStep(dir, du) { mapZoomBy(dir, du); }
+// The same, by part of a notch (n notches, + in), for a stick held over several frames.
+function mapZoomBy(n, du) {
   MAP.goal = null;
-  if (dir > 0 && MAP.u >= 1) MAP.zoom = Math.min(mapZoomMax(), MAP.zoom * MAP_STEP);
-  else if (dir < 0 && MAP.zoom > 1) { MAP.zoom /= MAP_STEP; if (MAP.zoom < 1 + 1e-6) MAP.zoom = 1; }
-  else MAP.u = clamp(MAP.u + dir * du, 0, 1);
+  if (n > 0 && MAP.u >= 1) MAP.zoom = Math.min(mapZoomMax(), MAP.zoom * Math.pow(MAP_STEP, n));
+  else if (n < 0 && MAP.zoom > 1) { MAP.zoom /= Math.pow(MAP_STEP, -n); if (MAP.zoom < 1 + 1e-6) MAP.zoom = 1; }
+  else MAP.u = clamp(MAP.u + n * du, 0, 1);
 }
 // The view the map is in, or gliding to: 1 the Gate Network, 0 the Whole Galaxy. Tab turns
 // back from where the map is heading, so a quick second press reverses the glide.

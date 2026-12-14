@@ -167,7 +167,7 @@ function padMap(p, hit, ax, dt) {
   if (lx) mapTurn(1, -lx * 1.2 * dt);
   if (ly) mapTurn(0, -ly * 0.8 * dt);
   if (rx) mapTurn(2, -rx * 1.2 * dt);
-  if (ry) { MAP.goal = null; MAP.u = clamp(MAP.u - ry * 0.6 * dt, 0, 1); }
+  if (ry) mapZoomBy(-ry * 12 * dt, 0.05); // 0.6 of the scale a second, and on in past the Gate Network
   const d = padDir(PAD.held, [0, 0], dt); if (d) mapStep(d);
   if (hit(PB.A) && MAP.sel != null && MAP.sel !== G.sys) { plotRoute(MAP.sel); UI.mapSide(); }
   if (hit(PB.X)) padKey('KeyJ');
