@@ -41,3 +41,9 @@ Feature: Shields draw power
     And she coasts for 2 seconds out of the fight
     Then her power is lower than when she went in
     And the Power bar reads "Shields charging"
+
+  Scenario: Shields still charge after the game is reloaded
+    Given her shields are down to half and her power is full
+    And her last hit came an hour into a session before she reloaded the game
+    When she flies on for 2 seconds with nothing about
+    Then her shields have climbed

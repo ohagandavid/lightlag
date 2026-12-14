@@ -620,7 +620,10 @@ const SHIELD_POWER = 2;
 const shieldPower = (p = G.p) => SHIELD_POWER * (HULL[p.hull].cap ? 0.25 : 1);
 function chargeShields(dt, st) {
   P.charging = false;
-  if (P.burn || F.spool || F.t - (P.lastHit || -9) <= 1.5 || P.shield >= st.maxShield) return;
+  // the save keeps the last hit by the old session's clock, which restarts at nought on loading:
+  // a hit seemingly still to come was long ago
+  const since = F.t - (P.lastHit || -9);
+  if (P.burn || F.spool || (since >= 0 && since <= 1.5) || P.shield >= st.maxShield) return;
   const cost = shieldPower(), got = Math.min(st.maxShield - P.shield, st.shieldRegen * dt, Math.max(0, P.energy) / cost);
   if (got <= 0) return;
   P.shield += got; P.energy -= got * cost; F.shieldDraw = (F.shieldDraw || 0) + got * cost; P.charging = true;
