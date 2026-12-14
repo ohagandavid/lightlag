@@ -9,7 +9,7 @@ const PB = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 
 const PAD = { id: null, last: false, held: [], focus: null, focusAt: 0, rep: { dir: null, t: 0 } };
 
 // The key a hint names, or the gamepad button that does the same once the pad is in use.
-const PAD_NAMES = { F: 'A', J: 'A', H: 'B', X: 'X', B: 'D-pad left', M: 'View', I: 'left stick click', N: 'D-pad down', Z: 'D-pad up', C: 'D-pad right', Esc: 'Menu', S: 'left stick down', Tab: 'Y' };
+const PAD_NAMES = { F: 'A', J: 'A', H: 'B', X: 'X', B: 'D-pad left', M: 'View', I: 'left stick click', N: 'D-pad down', Z: 'D-pad up', C: 'D-pad right', Esc: 'Menu', S: 'left stick down', Tab: 'Y', T: 'View+↑', O: 'View+→', P: 'View+↓' };
 function keyName(k) { return PAD.last && PAD_NAMES[k] ? PAD_NAMES[k] : k; }
 
 function padFind() {
@@ -56,7 +56,16 @@ function padTick(dt) {
   if (ry) CAM.z = clamp(CAM.z * Math.exp(-ry * 1.5 * dt), 0.2, 1.6);
   // one-off actions, the same as their keys
   if (hit(PB.A)) padKey(nearestInteract() ? 'KeyF' : 'KeyJ');
-  const keys = { [PB.B]: 'KeyH', [PB.X]: 'KeyX', [PB.Y]: 'Tab', [PB.R3]: 'KeyR', [PB.L3]: 'KeyI', [PB.UP]: 'KeyZ', [PB.DOWN]: 'KeyN', [PB.LEFT]: 'KeyB', [PB.RIGHT]: 'KeyC', [PB.VIEW]: 'KeyM', [PB.MENU]: 'Escape' };
+  // View held with the D-pad switches the HUDs and the transponder; a tap of View alone opens
+  // the map when it is let go
+  if (hit(PB.VIEW)) PAD.chord = false;
+  if (now[PB.VIEW]) {
+    const chord = { [PB.UP]: 'KeyT', [PB.RIGHT]: 'KeyO', [PB.DOWN]: 'KeyP' };
+    for (const i in chord) if (hit(+i)) { padKey(chord[i]); PAD.chord = true; }
+    if (hit(PB.LEFT)) PAD.chord = true;
+  } else if (prev[PB.VIEW]) { const tap = PAD.chord === false; PAD.chord = null; if (tap) { padKey('KeyM'); return; } }
+  const keys = now[PB.VIEW] ? { [PB.B]: 'KeyH', [PB.X]: 'KeyX', [PB.Y]: 'Tab', [PB.R3]: 'KeyR', [PB.L3]: 'KeyI', [PB.MENU]: 'Escape' }
+    : { [PB.B]: 'KeyH', [PB.X]: 'KeyX', [PB.Y]: 'Tab', [PB.R3]: 'KeyR', [PB.L3]: 'KeyI', [PB.UP]: 'KeyZ', [PB.DOWN]: 'KeyN', [PB.LEFT]: 'KeyB', [PB.RIGHT]: 'KeyC', [PB.MENU]: 'Escape' };
   for (const i in keys) if (hit(+i)) { padKey(keys[i]); if (UI.open || G.mode !== 'fly') return; }
 }
 

@@ -342,6 +342,7 @@ function drawHUD() {
     for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 8, y); ctx.lineTo(x, y); ctx.lineTo(x, y - Math.sin(a) * 8); ctx.stroke(); }
     edgeArrow(t.x, t.y, ctx.strokeStyle, t.name);
   }
+  drawMineTags();
   // hostile edge markers
   for (const e of F.ents) if (e !== F.target && hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < st.radar) edgeArrow(e.x, e.y, '#ff5b4f', '');
   // nav
@@ -357,6 +358,7 @@ function drawHUD() {
   ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = s.owner ? orgColor(s.owner) : '#9aa3b5';
   ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${s.star ? s.star.n : s.deep ? 'Deep space, no star' : 'Rogue planet, no star'}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
   ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}`, 18, 72);
+  if (xpdrStatus()) { const x = 18 + ctx.measureText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}   ·   `).width; ctx.fillStyle = '#ffb35a'; ctx.fillText(xpdrStatus(), x, 72); }
   if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${G.route.length} jump${G.route.length > 1 ? 's' : ''}, ${routeDays()} days to ${SYS(G.route[G.route.length - 1]).name}`, 18, 90); }
   else if (G.hyper && G.hyper !== G.sys) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Hyperdrive: ${SYS(G.hyper).name}, ${hyperDays(G.sys, G.hyper)} days${capOf() ? ' (J away from gates)' : ' (capital ships only)'}`, 18, 90); }
   if (F.spool) { ctx.textAlign = 'center'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#c9b6ff'; ctx.fillText(`HYPERDRIVE SPOOLING ${Math.max(0, SPOOL - F.spool.t).toFixed(1)} s · SHIELDS DOWN · HELM LOCKED`, VW / 2, VH * 0.36); ctx.textAlign = 'left'; }
@@ -413,16 +415,18 @@ function drawHUD() {
 // The target box under the minimap, the key strip and the gravitic gate arrows.
 function drawTargetBox(s, st) {
   const ms = Math.min(210, VW * 0.26), my = 14;
-  if (F.target && !F.target.dead) {
+  if (hudOn('tactical')) { const w = nRole('tactician') ? Math.max(ms, Math.min(280, VW * 0.4)) : ms; drawTacBox(VW - w - 14, my + ms + 10, w); }
+  else if (F.target && !F.target.dead) {
     const t = F.target, tx = VW - ms - 14, ty = my + ms + 10;
     ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(tx, ty, ms, 74);
     ctx.textAlign = 'left'; ctx.fillStyle = SP[t.fac].color; ctx.font = '800 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText(t.name.slice(0, 28), tx + 8, ty + 18);
     ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#b9c3d8';
-    ctx.fillText(`${orgName(t.org).slice(0, 26)} · ${t.role}${hostileTo(t, P) ? ' · HOSTILE' : ''} · ${fmt(hyp(t.x - P.x, t.y - P.y))}`, tx + 8, ty + 34);
+    ctx.fillText(`${orgName(t.org).slice(0, 26)} · ${t.role}${hostileTo(t, P) ? ' · HOSTILE' : ''}${transponder(t) === false ? ' · dark' : ''} · ${fmt(hyp(t.x - P.x, t.y - P.y))}`, tx + 8, ty + 34);
     ctx.fillStyle = '#3d8fd6'; ctx.fillRect(tx + 8, ty + 44, (ms - 16) * clamp(t.shield / (t.maxShield || 1), 0, 1), 6);
     ctx.fillStyle = '#d6763d'; ctx.fillRect(tx + 8, ty + 56, (ms - 16) * clamp(t.armor / t.maxArmor, 0, 1), 6);
   }
   ctx.textAlign = 'right'; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,230,0.55)';
+  ctx.fillText(hudHints(), VW - 14, VH - 30);
   ctx.fillText(PAD.last ? 'View map · L3 ship · D-pad: ↑ autopilot ↓ nav ← missile → scan · B hail · Y target · Menu' : 'M map · I ship · N nav · Z autopilot · H hail · C scan · G gravitic HUD · Tab target · Esc menu', VW - 14, VH - 14);
   // gravitic assist: gates are invisible to the eye, so mark them off-screen too
   if (G.grav) for (const l of s.locs) if (l.type === 'gate' && l !== F.nav) { const p = locPos(l, G.day); if (hyp(p.x - P.x, p.y - P.y) < st.radar * 2.2) edgeArrow(p.x, p.y, 'rgba(201,182,255,0.55)', ''); }

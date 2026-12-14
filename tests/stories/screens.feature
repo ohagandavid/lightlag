@@ -408,3 +408,20 @@ Feature: Screens
     And she has cast off from the capital
     When she opens the map and zooms it all the way in
     Then the screen reads cleanly
+
+  @tactical-hud
+  Scenario: The Tactical HUD in a fight, with a Tactician aboard
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat codes "hud tactical" and "crew tactician"
+    And three raiders, a human patrol, a human trader, and a void-ray are within 2,000 m
+    And she targets the human patrol
+    Then the screen reads cleanly
+
+  @mining-hud
+  Scenario: The Mining HUD over an asteroid field, with superior sensors
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat codes "hud mining" and "sensors 3"
+    And a field of asteroids drifts in, one hiding a xeno-artifact
+    Then the screen reads cleanly
