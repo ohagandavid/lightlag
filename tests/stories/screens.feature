@@ -399,4 +399,31 @@ Feature: Screens
     Given Kit Ashby, a new captain in galaxy 424242
     And she flies a Concord Fleet Carrier
     When she looks over the modules at an outfitter
+
+  @blackhole
+  Scenario: Beside a black hole, its no-go ring marked
+    Given Kit Ashby, a new captain in galaxy 424242
+    When she enters the cheat code "goto blackhole"
+    And she flies in until the black hole and its no-go ring fill the view
+    Then the screen reads cleanly
+
+  @neutronstar
+  Scenario: A neutron star and its smaller no-go ring
+    Given Kit Ashby, a new captain in galaxy 424242
+    When she enters the cheat code "goto neutron-star"
+    And she flies in until the neutron star and its no-go ring fill the view
+    Then the screen reads cleanly
+
+  @binary
+  Scenario: Twin suns of a binary system
+    Given Kit Ashby, a new captain in galaxy 424242
+    When she enters the cheat code "goto binary-system"
+    And she flies in until both suns are in view
+    Then the screen reads cleanly
+
+  @ternary
+  Scenario: The minimap of a ternary system, with its distant third sun
+    Given Kit Ashby, a new captain in galaxy 424242
+    When she enters the cheat code "goto ternary-system"
+    And she flies in until the close pair is in view
     Then the screen reads cleanly

@@ -71,7 +71,7 @@ function regOrg(o) { if (!U.orgs[o.id]) U.orgs[o.id] = o; return U.orgs[o.id]; }
 function ORG(id) {
   if (U.orgs[id]) return U.orgs[id];
   try {
-    if (id.startsWith('g:') && id.endsWith(':rime')) SYS(id.slice(2).split(':')[0]);
+    if (id.startsWith('g:') && /:(rime|well|elders|hermits)$/.test(id)) SYS(id.slice(2).split(':')[0]);
     else if (id.startsWith('g:')) politics(stub(id.slice(2).split(':')[0]));
     else if (id.startsWith('l:')) SYS(id.split(':')[1]);
     else if (id[0] === 'E') { const [x, y, z] = id.slice(1).split(',').map(Number); empCell(x, y, z); }
@@ -242,6 +242,11 @@ function politics(a) {
     }
     pol.owner = pol.govs[0]; pol.ally = al ? al.id : null;
   } else pol.status = r.wpick({ wild: 4, abandoned: 2 + 3 * U.gal.A.oldMul, primitive: 3 });
+  // no world evolves life round a stellar cinder, and few settle beside a black hole
+  if (st && (st.cls === 'BH' || st.cls === 'NS') && pol.status === 'primitive') pol.status = 'abandoned';
+  if (st && st.cls === 'BH' && pol.status !== 'core' && INHABITED.includes(pol.status) && RNG(hash32(a.seed, 'holepol')).chance(0.8)) {
+    pol.status = 'abandoned'; if (!E) { pol.owner = null; pol.govs = []; }
+  }
   return (a.pol = pol);
 }
 const polOf = id => politics(stub(id));
@@ -264,7 +269,9 @@ function genSystem(a) {
   };
   s.nebName = inf.neb ? inf.neb.n.n : null;
   s.neb = inf.neb ? hslHex(inf.neb.n.hue, 60, 12 + 8 * inf.neb.f01) : hslHex(r.int(180, 330), 55, r.int(8, 14));
+  s.suns = makeSuns(s, a);
   genBodies(s, r);
+  addThirdSun(s, a);
   computePeoples(s, r);
   s.orgs = orgsAt(a).map(o => o.id);
   s.clan = s.orgs.find(id => ORG(id).kind === 'clan') || null;
@@ -279,6 +286,7 @@ function genSystem(a) {
   populate(s, r);
   if (s.town) for (const l of s.locs) if (l.settle && !l.giant) l.pop = Math.max(10, Math.round(l.pop * (s.town === 'town' ? 1.8 : 0.35)));
   addRimehold(s);
+  addStellarExtras(s);
   placeGates(s);
   s.locs.forEach((l, i) => { l.id = s.id + ':' + i; l.sys = s.id; l.idx = i; });
   return s;
@@ -303,6 +311,96 @@ function addRimehold(s) {
   p.cold = true; s.orgs.push(org.id);
 }
 
+// ---------- suns ----------
+// The suns of a system circle their common centre, the origin of its map: one sun sits still
+// there; a binary's close pair wheels round it every few days, the planets circling both; a
+// ternary adds a third sun on a wide, slow orbit out beyond the planets. Own random streams,
+// so nothing else in the system changes.
+function makeSuns(s, a) {
+  const st = s.star; if (!st) return [];
+  const c = st.comps || []; s.pairSpan = 0;
+  if (!c.length) return [{ st, r: 0, a0: 0, w: 0 }];
+  const q = RNG(hash32(a.seed, 'sunorb')), b = c[0], D = (st.r + b.r) * q.range(2.2, 3), a0 = q.range(0, TAU), w = q.range(1.2, 1.8) * (q.chance(0.5) ? 1 : -1), M = st.m + b.m;
+  s.pairSpan = D + b.r;
+  return [{ st, r: D * b.m / M, a0, w }, { st: b, r: D * st.m / M, a0: a0 + Math.PI, w }];
+}
+function addThirdSun(s, a) {
+  const c = s.star && s.star.comps; if (!c || c.length < 2) return;
+  const q = RNG(hash32(a.seed, 'sun3')), far = Math.max(0, ...s.locs.filter(l => l.orbit && l.orbit.p < 0).map(l => l.orbit.r + l.radius), ...s.belts.map(b => b.r + 600));
+  const r3 = Math.max(6 * AU, far + 2200 + c[1].r);
+  s.suns.push({ st: c[1], r: r3, a0: q.range(0, TAU), w: 0.16 * Math.pow(1000 / r3, 1.5) * (q.chance(0.5) ? 1 : -1), far: true });
+}
+const sunPos = (u, day) => u.r ? { x: Math.cos(u.a0 + u.w * day) * u.r, y: Math.sin(u.a0 + u.w * day) * u.r } : { x: 0, y: 0 };
+// The suns named for a panel: "Yellow dwarf", or "Binary: Yellow dwarf and Red dwarf".
+function starLabel(s) {
+  if (!s.star) return s.deep ? 'Deep space, no star' : 'Rogue planet, no star';
+  const n = s.suns.map(u => u.st.n.toLowerCase());
+  if (n.length === 2) return `Binary: ${cap(n[0])} and ${n[1]}`;
+  if (n.length === 3) return `Ternary: ${cap(n[0])}, ${n[1]}, and ${n[2]}`;
+  return s.star.n;
+}
+
+// ---------- gravity wells ----------
+// Black holes and neutron stars pull hard enough to matter in flight (flight.js, gravity()).
+// The pull is GM/r²: the no-go ring for a ship is where it equals the ship's own thrust, so a
+// Wren Skiff's ring is 3.7 AU round a black hole and 1.3 AU round a neutron star. Inside the
+// deep well (2 AU, 0.5 AU) the pull steepens past anything a ship can make, afterburner and all.
+// planets: where worlds begin; clear: where nothing else is left fixed or orbiting; gate: the
+// nearest a gate stands.
+const WELL = {
+  BH: { gm: 230 * 3700 * 3700, deep: 2 * AU, planets: 7600, clear: 6200, gate: 12 * AU },
+  NS: { gm: 230 * 1300 * 1300, deep: 0.5 * AU, planets: 2600, clear: 2200, gate: 5.5 * AU }
+};
+const wellOf = s => s && s.star && WELL[s.star.cls] || null;
+function wellPull(w, d) { const steep = d < w.deep ? 6 : d < w.deep * 1.15 ? 1 + 5 * (w.deep * 1.15 - d) / (w.deep * 0.15) : 1; return w.gm / Math.max(d * d, 1) * steep; }
+const noGoR = (w, acc) => Math.sqrt(w.gm / Math.max(acc, 1));
+
+// ---------- black holes, neutron stars, white dwarfs ----------
+// A black hole sometimes has a research station in a wide orbit; a neutron star system was
+// scoured by its supernova, often has a derelict adrift close in, and now and then a hermitage
+// of people come for the quiet; some white dwarfs shelter the ancient Vesperi.
+function addStellarExtras(s) {
+  const st = s.star, w = wellOf(s); if (!st) return;
+  const q = RNG(hash32(stub(s.id).seed, 'cinder'));
+  if (w) for (const l of s.locs) {
+    if (l.orbit && l.orbit.p < 0 && l.type !== 'planet' && l.orbit.r < w.clear) l.orbit.r = w.clear + q.range(0, 600);
+    if (l.fixed && l.type !== 'planet') { const d = hyp(l.fixed.x, l.fixed.y); if (d < w.clear) { const k = (w.clear + q.range(0, 900)) / (d || 1); l.fixed = { x: l.fixed.x * k || w.clear, y: l.fixed.y * k }; } }
+  }
+  if (st.cls === 'BH') {
+    s.lore = `A black hole, the collapsed heart of a giant star. Nothing crosses it: inside ${(w.deep / AU).toFixed(0)} AU not even the fastest ship climbs back out.`;
+    if (RNG(hash32(stub(s.id).seed, 'horizon')).chance(0.7)) {
+      const ag = rollAlign(q, 1.4, 0.4), sp = pickSpecies(stub(s.id), q, k => SP[k].hab <= 1);
+      const org = regOrg({ id: 'g:' + s.id + ':well', kind: 'govt', name: `${s.name} Deep-Well Institute`, sp, ...ag, home: s.id, size: 'local', color: '#ffb070', desc: `Researchers studying the black hole at ${s.name} from a station in a wide orbit.` });
+      const l = { type: 'station', radius: 34, seed: q.int(1, 1e9), orbit: { p: -1, r: q.range(6400, 7000), a0: q.range(0, TAU), w: 0.05 }, well: true };
+      mkSettle(l, org.id, sp, q, 'station', 'research', { name: `${s.name} Horizon Station`, outfit: true, pop: q.int(40, 600), hazard: 0 });
+      l.name = l.sname; s.locs.push(l); s.orgs.push(org.id);
+    }
+  } else if (st.cls === 'NS') {
+    s.lore = 'A neutron star, the cinder of a sun that went supernova. The blast scoured its worlds and wrecked the old gates; the few set down since stand wherever was handy.';
+    if (q.chance(0.75)) {
+      const ang = q.range(0, TAU);
+      s.locs.push({ type: 'derelict', name: `Derelict ${q.pick(['survey tender', 'ore barge', 'pilgrim liner', 'courier'])}`, fixed: polar(q.range(2000, 2300), ang), radius: 40, seed: q.int(1, 1e9), tier: 3, drift: true });
+    }
+    if (!INHABITED.includes(s.status) && q.chance(0.3)) {
+      const host = s.locs.findIndex(l => l.type === 'planet' && !l.moon);
+      const l = { type: 'outpost', radius: 40, seed: q.int(1, 1e9), orbit: host >= 0 ? { p: host, r: s.locs[host].radius + q.range(140, 220), a0: q.range(0, TAU), w: 0.7 } : { p: -1, r: q.range(3000, 5000), a0: q.range(0, TAU), w: 0.05 } };
+      const org = regOrg({ id: 'g:' + s.id + ':hermits', kind: 'govt', name: `The Stillwater Hermits of ${s.name}`, sp: 'free', law: 'N', moral: 'G', home: s.id, size: 'local', color: '#a8c8d8', desc: `People of every kind who resettled the scorched ${s.name} system, braving its radiation for some peace and quiet.` });
+      mkSettle(l, org.id, 'free', q, 'outpost', 'frontier', { name: `${s.name} Stillwater Hermitage`, pop: q.int(30, 800), hazard: 0 });
+      l.name = l.sname; l.hermit = true; s.locs.push(l); s.orgs.push(org.id);
+    }
+  } else if (st.cls === 'WD') {
+    s.lore = 'A white dwarf, the cooling core of an old sun, shining dim and white.';
+    if (q.chance(ELDER_CHANCE)) {
+      const org = regOrg({ id: 'g:' + s.id + ':elders', kind: 'govt', name: `The Vesper Remnant of ${s.name}`, sp: 'vesper', law: 'L', moral: 'G', home: s.id, size: 'local', color: SP.vesper.color, desc: `The ancient Vesperi who live on in the waning light of ${s.name}.` });
+      const l = { type: 'station', radius: 46, seed: q.int(1, 1e9), orbit: { p: -1, r: q.range(700, 900), a0: q.range(0, TAU), w: 0.4 } };
+      mkSettle(l, org.id, 'vesper', q, 'elderhold', 'research', { name: `${s.name} Ember Hall`, pop: q.int(3000, 40000), pops: [{ sp: 'vesper', share: 1, origin: 'natives' }] });
+      l.name = l.sname; s.locs.push(l); s.orgs.push(org.id); s.elders = true;
+      s.lore += ' The ancient Vesperi live on here, close to its last warmth.';
+    }
+  }
+}
+const ELDER_CHANCE = 0.12;
+
 // Planets: zones scale with the star's luminosity; metallicity sets how many form.
 function genBodies(s, r) {
   if (s.deep) return; // deep space: nothing but the cylinder (populate) and its gates
@@ -315,10 +413,11 @@ function genBodies(s, r) {
     return;
   }
   const st = s.star, hzc = clamp(2.2 + 1.2 * Math.log10(Math.max(st.L, 1e-4)), 1.2, 6.5) * AU, metal = clamp(1 + s.feh * 1.4, 0.2, 1.6);
-  const dead = st.cls === 'WD' || st.cls === 'NS', cold = st.cls === 'BD';
-  let orbit = st.r + 1100 + r.range(0, 500) + (st.cls === 'RG' ? 900 : 0);
-  const np = clamp(r.int(st.pl[0], st.pl[1]) + Math.round(s.feh * 2.5), 0, 9);
-  for (let i = 0; i < np && orbit < 9800; i++) {
+  const dead = st.cls === 'WD' || st.cls === 'NS' || st.cls === 'BH', cold = st.cls === 'BD';
+  let orbit = st.r + 1100 + r.range(0, 500) + (st.cls === 'RG' ? 900 : 0) + (s.suns.length > 1 ? s.pairSpan : 0);
+  if (WELL[st.cls]) orbit = Math.max(orbit, WELL[st.cls].planets); // worlds only beyond the deep pull
+  const np = clamp(r.int(st.pl[0], st.pl[1]) + Math.round(s.feh * 2.5), 0, 9), outer = st.cls === 'BH' ? 12500 : 9800;
+  for (let i = 0; i < np && orbit < outer; i++) {
     const t = orbit / hzc, zone = cold ? 2 : t < 0.65 ? 0 : t < 1.6 ? 1 : 2;
     const pool = dead ? ['barren', 'barren', 'frozen', 'toxic'] : [['volcanic', 'barren', 'toxic', 'desert', 'barren'], ['temperate', 'ocean', 'desert', 'toxic', 'barren', 'temperate', 'ocean'], ['gas', 'icegiant', 'frozen', 'barren', 'gas', 'frozen']][zone];
     let kind = r.pick(pool);
@@ -332,7 +431,7 @@ function genBodies(s, r) {
     const pi = s.locs.length; s.locs.push(p);
     const nm = giant ? r.int(1, 3) : (r.chance(0.35) ? 1 : 0);
     for (let j = 0; j < nm; j++) {
-      const mk = r.pick(['barren', 'barren', 'frozen', 'volcanic', 'toxic']);
+      const mk0 = r.pick(['barren', 'barren', 'frozen', 'volcanic', 'toxic']), mk = dead && mk0 === 'volcanic' ? 'barren' : mk0; // no heat left to melt a cinder's moons
       s.locs.push({ type: 'planet', moon: true, kind: mk, name: `${p.name}-${'abc'[j]}`, radius: r.range(16, 30), orbit: { p: pi, r: p.radius + 110 + j * 85, a0: r.range(0, TAU), w: r.range(0.6, 1.2) * (r.chance(0.5) ? 1 : -1) }, hazard: PK[mk].hz, seed: r.int(1, 1e9) });
     }
     if (r.chance(0.3 * metal) && s.belts.length < 2) { s.belts.push({ r: orbit + 600, a0: r.range(0, TAU), n: r.int(2, 4), rich: clamp(r.range(0, 1) * metal, 0, 1) }); orbit += 600; }
@@ -492,7 +591,8 @@ function placeGates(s) {
   const a = stub(s.id);
   const well = s.rogue || !s.star ? 1.6 * AU : Math.min(11 * AU, 2 * AU * Math.max(1, Math.sqrt(s.star.m)) * (s.cls === 3 ? 1.8 : s.cls === 2 ? 1.3 : 1) + s.star.r);
   const orbs = s.locs.filter(l => l.type === 'planet' && l.orbit && l.orbit.p < 0).map(l => [l.orbit.r, l.radius > 140 ? 1.1 * AU : 0.55 * AU]);
-  let R0 = well; while (R0 < 16 * AU && !orbs.every(([o, c]) => Math.abs(R0 - o) >= c)) R0 += 100;
+  const wl = wellOf(s);
+  let R0 = Math.max(well, wl ? wl.gate : 0, s.suns && s.suns[2] ? s.suns[2].r + s.suns[2].st.r + 2.5 * AU : 0); while (R0 < 16 * AU && !orbs.every(([o, c]) => Math.abs(R0 - o) >= c)) R0 += 100;
   s.gateR = R0;
   // the gates standing at this star: one for each neighbouring group this star faces, one far gate each
   const placed = [], fixedLocs = s.locs.filter(l => l.fixed), clash = (ang, R) => placed.some(p => Math.abs(angNorm(p - ang)) < 0.3) || fixedLocs.some(l => hyp(l.fixed.x - Math.cos(ang) * R, l.fixed.y - Math.sin(ang) * R) < 1500);
@@ -520,7 +620,7 @@ function placeGates(s) {
     s.locs.push({ type: 'gate', name: `${sysName(t)} ${GATECLS[e.ring].sz} gate`, farName: `${sysName(a)} ${GATECLS[e.ring].sz} gate`, pair: e.key, far: e.to, serves: [s.id], links: [e.to], fixed: at ? { x: at[0], y: at[1] } : polar(R0, ang), radius: GATECLS[e.ring].size, cls: e.ring, built: !!e.built });
   }
   if (a.deep && !deepHalfDone(a)) { const ang = a.halfAng; s.locs.push({ type: 'gatehalf', name: 'Unfinished medium gate', fixed: polar(R0 * 1.2, ang), radius: GATECLS[2].size, cls: 2 }); }
-  s.extent = Math.max(R0, ...s.locs.filter(l => l.orbit && l.orbit.p < 0).map(l => l.orbit.r), ...s.belts.map(b => b.r)) + 1400;
+  s.extent = Math.max(R0, ...(s.suns || []).map(u => u.r), ...s.locs.filter(l => l.orbit && l.orbit.p < 0).map(l => l.orbit.r), ...s.belts.map(b => b.r)) + 1400;
 }
 const gateFor = (s, to) => s.locs.find(l => l.type === 'gate' && l.links.includes(to));
 // Where the autopilot heads for the next step of a route: the gate, or the star a crawl away.
@@ -697,6 +797,7 @@ function boardJobs(l) {
     j.pay = Math.round(j.pay / 10) * 10;
     jobs.push(j);
   }
+  const q = questJob(l, bucket, reach); if (q) jobs.push(q); // stellar.js
   return jobs;
 }
 // The raiders that work a system: its clan, a local pirate crew, or the Ashen Wake.

@@ -198,16 +198,18 @@ function drawWorld() {
   // the shared map (rogue planets have none)
   const ss = w2s(0, 0);
   const sun = (st, c) => {
-    const ss = w2s(c.x, c.y), sr = Math.max(st.r * CAM.z, 1.2), gr = sr * (st.cls === 'NS' ? 9 : 4);
+    const ss = w2s(c.x, c.y), sr = Math.max(st.r * CAM.z, 1.2), gr = sr * (st.cls === 'NS' ? 9 : st.cls === 'BH' ? 7 : 4);
     if (ss.x < -gr || ss.y < -gr || ss.x > VW + gr || ss.y > VH + gr) return;
+    if (st.cls === 'BH') return drawHole(ss, sr);
     const sg = ctx.createRadialGradient(ss.x, ss.y, sr * 0.3, ss.x, ss.y, gr);
     sg.addColorStop(0, st.c); sg.addColorStop(0.25, st.c + '66'); sg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ss.x, ss.y, gr, 0, TAU); ctx.fill();
     ctx.fillStyle = st.cls === 'BD' ? st.c : '#fffaf0'; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr, 0, TAU); ctx.fill();
     if (st.cls === 'NS') { ctx.save(); ctx.translate(ss.x, ss.y); ctx.rotate(F.t * 4); ctx.strokeStyle = 'rgba(180,240,255,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-sr * 30, 0); ctx.lineTo(sr * 30, 0); ctx.stroke(); ctx.restore(); }
   };
-  if (s.star) sun(s.star, { x: 0, y: 0 });
+  for (const u of s.suns || []) sun(u.st, sunPos(u, G.day)); // one sun, or the bound suns of a binary or ternary
   for (const l of s.locs) if (l.type === 'farstar' && l.sun) sun(l.sun, l.centre);
+  drawWellRing(s);
   // orbits & belts
   ctx.lineWidth = 1;
   for (const l of s.locs) if (l.orbit && l.type === 'planet') {
@@ -284,6 +286,39 @@ function drawWorld() {
 }
 
 // ---------- HUD ----------
+// A black hole: its accretion disc, the dark of the event horizon and its thin photon ring.
+function drawHole(ss, sr) {
+  const t = F.t, dr = sr * 7;
+  // a faint halo of lensed light, then the tilted disc
+  const h = ctx.createRadialGradient(ss.x, ss.y, sr, ss.x, ss.y, sr * 4);
+  h.addColorStop(0, 'rgba(255,190,120,0.35)'); h.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = h; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr * 4, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(ss.x, ss.y); ctx.rotate(0.35); ctx.scale(1, 0.32);
+  const g = ctx.createRadialGradient(0, 0, sr, 0, 0, dr);
+  g.addColorStop(0, 'rgba(255,230,180,0.95)'); g.addColorStop(0.15, 'rgba(255,160,80,0.8)'); g.addColorStop(0.5, 'rgba(200,80,40,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, dr, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,230,190,0.35)'; ctx.lineWidth = Math.max(1, sr * 0.12);
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, sr * (1.8 + i * 1.1), t * (0.9 - i * 0.2), t * (0.9 - i * 0.2) + 2.2); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(ss.x, ss.y, sr, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,236,205,0.85)'; ctx.lineWidth = Math.max(1, sr * 0.08); ctx.beginPath(); ctx.arc(ss.x, ss.y, sr * 1.08, 0, TAU); ctx.stroke(); ctx.lineWidth = 1;
+}
+// The gravitic-assist HUD's no-go ring round a black hole or neutron star: where the pull beats
+// this ship's own engines without the afterburner. F.ring holds its radius while it is shown.
+function drawWellRing(s) {
+  const w = wellOf(s); F.ring = null;
+  if (!w || !G.grav || !P.st) return;
+  const r = noGoR(w, P.st.acc), c = w2s(0, 0), rr = r * CAM.z; F.ring = r;
+  ctx.strokeStyle = 'rgba(255,90,80,0.75)'; ctx.lineWidth = 2; ctx.setLineDash([14, 10]);
+  ctx.beginPath(); ctx.arc(c.x, c.y, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255,90,80,0.22)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c.x, c.y, w.deep * CAM.z, 0, TAU); ctx.stroke();
+  // the label sits on the ring where it is nearest the ship
+  const a = Math.atan2(P.y, P.x), lx = c.x + Math.cos(a) * rr, ly = c.y + Math.sin(a) * rr;
+  if (lx > -40 && ly > -20 && lx < VW + 40 && ly < VH + 20) {
+    ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,140,120,0.9)';
+    ctx.fillText(`NO-GO · ${(r / AU).toFixed(1)} AU · your engines can't climb out`, lx, ly - 8);
+  }
+}
 // The minimap while crawling between the suns of a multiple-star group: every sun of the group,
 // the ship out between them, and where the autopilot is taking it.
 function drawGroupMini(s, fars, st) {
@@ -353,7 +388,7 @@ function drawHUD() {
   ctx.textAlign = 'left'; ctx.fillStyle = '#eef3ff'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(s.name, 18, 34);
   ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = s.owner ? orgColor(s.owner) : '#9aa3b5';
-  ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${s.star ? s.star.n : s.deep ? 'Deep space, no star' : 'Rogue planet, no star'}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
+  ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${starLabel(s)}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
   ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}`, 18, 72);
   if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${G.route.length} jump${G.route.length > 1 ? 's' : ''}, ${routeDays()} days to ${SYS(G.route[G.route.length - 1]).name}`, 18, 90); }
   else if (G.hyper && G.hyper !== G.sys) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Hyperdrive: ${SYS(G.hyper).name}, ${hyperDays(G.sys, G.hyper)} days${capOf() ? ' (J away from gates)' : ' (capital ships only)'}`, 18, 90); }
@@ -390,7 +425,11 @@ function drawHUD() {
   ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(mx, my, ms, ms); ctx.strokeStyle = 'rgba(150,170,210,0.3)'; ctx.strokeRect(mx, my, ms, ms);
   const mc = (x, y) => [mx + ms / 2 + x * sc, my + ms / 2 + y * sc];
   ctx.save(); ctx.beginPath(); ctx.rect(mx, my, ms, ms); ctx.clip();
-  ctx.fillStyle = s.star ? s.star.c : '#556'; let [a, b] = mc(0, 0); ctx.beginPath(); ctx.arc(a, b, 3, 0, TAU); ctx.fill();
+  let [a, b] = mc(0, 0);
+  if (s.star) for (const u of s.suns) { const c = sunPos(u, G.day);[a, b] = mc(c.x, c.y); ctx.fillStyle = u.st.cls === 'BH' ? '#ffb070' : u.st.c; ctx.beginPath(); ctx.arc(a, b, s.suns.length > 1 ? 2.2 : 3, 0, TAU); ctx.fill(); }
+  else { ctx.fillStyle = '#556'; ctx.beginPath(); ctx.arc(a, b, 3, 0, TAU); ctx.fill(); }
+  [a, b] = mc(0, 0);
+  if (F.ring) { ctx.strokeStyle = 'rgba(255,90,80,0.7)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(a, b, Math.max(2, F.ring * sc), 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   ctx.strokeStyle = 'rgba(150,170,210,0.25)'; ctx.beginPath(); ctx.arc(a, b, st.radar * sc, 0, TAU); [a, b] = mc(P.x, P.y); ctx.moveTo(a + st.radar * sc, b); ctx.arc(a, b, st.radar * sc, 0, TAU); ctx.stroke();
   for (const l of s.locs) {
     if (l.type === 'gate' && !G.grav) continue;
