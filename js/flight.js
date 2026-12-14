@@ -618,8 +618,21 @@ const AFTERBURN_DRAIN = 78; // power a second while the afterburner fires
 // more than the reactor makes.
 const SHIELD_POWER = 2;
 const shieldPower = (p = G.p) => SHIELD_POWER * (HULL[p.hull].cap ? 0.25 : 1);
+const SHIELD_START = 30; // shield points' worth of power to start the emitters after switching them off
+const shieldStart = (p = G.p) => SHIELD_START * shieldPower(p);
+// K: switched off, the shields drop to nothing and draw no power; switching them on costs a
+// lump of power to start the emitters, and they won't start without it.
+function toggleShields() {
+  if (F.spool || F.dead) return;
+  if (!P.shOff) { P.shOff = true; P.shield = 0; P.charging = false; msg('Shields off: the reactor\'s power is all for the guns and the drive.', '#9cf'); return; }
+  const cost = shieldStart();
+  if (P.energy < cost) { msg(`The shields need ${cost} power to start; you have ${Math.floor(P.energy)}.`, '#ff9a7a'); return; }
+  P.energy -= cost; P.shOff = false; msg(`Shields on: starting the emitters took ${cost} power.`, '#9cf');
+}
 function chargeShields(dt, st) {
   P.charging = false;
+  if (P.shOff) { P.shield = 0; return; }
+  if (P.burnHeld) return; // the afterburner comes first, even while it sputters for want of power
   // the save keeps the last hit by the old session's clock, which restarts at nought on loading:
   // a hit seemingly still to come was long ago
   const since = F.t - (P.lastHit || -9);
@@ -699,6 +712,7 @@ function updateFlight(dt) {
       if (F.flip && F.flip.burn) { P.vx += Math.cos(P.a) * st.acc * dt; P.vy += Math.sin(P.a) * st.acc * dt; thr = true; }
     }
     P.thr = thr; P.burn = burn && thr;
+    P.burnHeld = !!(K.ShiftLeft || K.ShiftRight || pad.burn) && thr;
     if (P.burn) P.energy -= AFTERBURN_DRAIN * dt;
     // top speed: thrust can't push past it, but speed the afterburner already built up is kept
     // after letting go (never above the afterburner's own limit), and only thrust sheds it

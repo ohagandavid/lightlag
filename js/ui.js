@@ -27,7 +27,7 @@ UI.dock = function (l) {
   UI.drones = st.env < l.hazard && !UI.tether;
   G.mode = 'dock'; UI.loc = l; UI.tab = 'overview'; UI.notes = [];
   P.vx = P.vy = 0; F.auto = false;
-  P.shield = st.maxShield; P.energy = st.energyMax;
+  P.shield = st.maxShield; P.energy = st.energyMax; P.shOff = false; // the dock crew restart switched-off shields
   if (!UI.tether) G.p.lastDock = l.id;
   const n = learnNews(l.sys); if (n) UI.notes.push(`${n} news item${n > 1 ? 's' : ''} picked up from the local feeds.`);
   G.codex[l.owner] = 1; G.codex[l.sp] = 1;
@@ -343,7 +343,7 @@ ACT.buyship = id => {
   while (p.mods.length > h.bays - (h.cap ? (p.side ? 1 : 0) + (p.retro ? 1 : 0) : 0)) refund += FAC[p.mods.pop()].price * 0.5;
   folk(p);
   p.credits += Math.round(refund);
-  p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.cd = [];
+  p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.shOff = false; p.cd = [];
   fitHull(id); if (h.cap) p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length);
   syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield;
   note(`You take the helm of your new ${h.name}.${refund ? ` Fittings that didn't fit were sold for ${fmt(refund)} cr.` : ''}`);
@@ -524,7 +524,7 @@ ACT.respawn = () => {
   if (mut) { p.crew = []; p.hands = 0; p.grumble = 0; }
   if (covered && p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); } }
   p.magSize = launcher(p.hull).size;
-  p.armor = null; p.shield = null; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
+  p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
   UI.close(); G.mode = 'fly';
   enterSystem(l.sys); const lp = locPos(l, G.day); P.x = lp.x + 150; P.y = lp.y; syncP();
   F.ents = F.ents.filter(e => !hostileTo(e, P) || hyp(e.x - P.x, e.y - P.y) > 2500); // the hauler drops you somewhere quiet
@@ -661,7 +661,7 @@ ACT.difficulty = () => { const ks = Object.keys(DIFFICULTY); setDifficulty(ks[(k
 ACT.newgame = () => UI.intro(true);
 ACT.help = () => UI.help();
 UI.help = function () {
-  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn (with mouse aim, A D strafe)'], ['Q E', 'Strafe (needs strafe engines)'], ['S / ↓', 'Hold: flip and burn, or fire a forward engine'], ['Shift', 'Afterburner (drains power)'], ['Space / left click', 'Fire all weapons'], ['X', 'Fire a missile salvo'], ['B', 'Choose the missile to fire'], ['V', 'Toggle mouse aim'], ['F', 'Dock, land, or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly, or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['M', 'Gate map (Tab: Whole Galaxy and back)'], ['Map: drag, arrows, Q E', 'Turn the map any way round your system; Home levels it'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates'], ['Esc', 'Menu / close']];
+  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn (with mouse aim, A D strafe)'], ['Q E', 'Strafe (needs strafe engines)'], ['S / ↓', 'Hold: flip and burn, or fire a forward engine'], ['Shift', 'Afterburner (drains power)'], ['K', 'Shields off and on (costs power to start)'], ['Space / left click', 'Fire all weapons'], ['X', 'Fire a missile salvo'], ['B', 'Choose the missile to fire'], ['V', 'Toggle mouse aim'], ['F', 'Dock, land, or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly, or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['M', 'Gate map (Tab: Whole Galaxy and back)'], ['Map: drag, arrows, Q E', 'Turn the map any way round your system; Home levels it'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates'], ['Esc', 'Menu / close']];
   const pad = [['Left stick', 'Turn; push up to thrust (harder the further), pull down to flip and burn'], ['LB RB', 'Strafe'], ['Right trigger', 'Fire all weapons'], ['Left trigger', 'Afterburner'],
     ['A', 'Dock, land, board, or jump; hyperdrive with nothing in reach'], ['B', 'Hail'], ['X', 'Missile salvo'], ['Y / right stick click', 'Next target / nearest hostile'],
     ['D-pad', 'Up autopilot, down nav target, left missile kind, right scan'], ['Right stick', 'Zoom'], ['Left stick click', 'Captain\'s console'], ['View / Menu', 'Gate map / menu'],

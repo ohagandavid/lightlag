@@ -35,6 +35,12 @@ Feature: Shields draw power
     When she holds W and Shift until her power runs out
     Then her shields have not climbed while the afterburner burned
 
+  Scenario: A sputtering afterburner still comes before the shields
+    Given her shields are down to nothing and her power is full
+    When she holds W and Shift for 4 seconds
+    Then her shields have not climbed while she held the afterburner
+    And the afterburner fires again each time the reactor has made 5 power
+
   Scenario: A star crossing leaves her slow to recover
     Given her shield emitters are at the top level
     When she flies through the edge of the star until her shields are gone
