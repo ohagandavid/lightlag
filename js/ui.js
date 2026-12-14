@@ -27,7 +27,7 @@ UI.dock = function (l) {
   UI.drones = st.env < l.hazard && !UI.tether;
   G.mode = 'dock'; UI.loc = l; UI.tab = 'overview'; UI.notes = [];
   P.vx = P.vy = 0; F.auto = false;
-  P.shield = st.maxShield; P.energy = st.energyMax;
+  P.shield = st.maxShield; P.energy = st.energyMax; P.shOff = false; // the dock crew restart switched-off shields
   if (!UI.tether) G.p.lastDock = l.id;
   const n = learnNews(l.sys); if (n) UI.notes.push(`${n} news item${n > 1 ? 's' : ''} picked up from the local feeds.`);
   G.codex[l.owner] = 1; G.codex[l.sp] = 1;
@@ -343,7 +343,7 @@ ACT.buyship = id => {
   while (p.mods.length > h.bays - (h.cap ? (p.side ? 1 : 0) + (p.retro ? 1 : 0) : 0)) refund += FAC[p.mods.pop()].price * 0.5;
   folk(p);
   p.credits += Math.round(refund);
-  p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.cd = [];
+  p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.shOff = false; p.cd = [];
   fitHull(id); if (h.cap) p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length);
   syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield;
   note(`You take the helm of your new ${h.name}.${refund ? ` Fittings that didn't fit were sold for ${fmt(refund)} cr.` : ''}`);
@@ -391,7 +391,7 @@ TAB.outfit = (l, st) => {
   const wl = Object.entries(WEAPONS).map(([k, w]) => `<li><b>${w.name}</b><small>${w.dmg} dmg · ${(1 / w.rate).toFixed(1)}/s · range ${w.range}${w.homing ? ' · homing' : ''}${w.mine > 2 ? ' · mining' : ''}${w.sm > 1.5 ? ' · shield-breaker' : ''}${w.am > 1.3 ? ' · armor-piercing' : ''} · ${w.energy} power/shot</small>${btn('buyw', k, `${fmt(w.price)} cr`, p.weapons.length >= h.ws || p.credits < w.price)}</li>`).join('');
   const fac = Object.entries(FAC).filter(([k, f]) => !f.cap || h.cap).map(([k, f]) => f.stack ? `<li data-fac="${k}"><b>${f.name}</b>${p.mods.includes(k) ? ` <i class="t ex">${p.mods.filter(x => x === k).length} installed</i>` : ''}<small>${f.desc}</small>${btn('buyf', k, `${fmt(f.price)} cr`, p.mods.length >= freeBays(p) || p.credits < f.price)}${p.mods.includes(k) ? btn('unf', k, `Remove one (+${fmt(f.price / 2)})`) : ''}${f.people && folk(p).some(x => x.k === k && !x.sp) ? btn('recruit', k, k === 'habitat' ? 'Invite residents' : 'Recruit marines') : ''}</li>` : p.mods.includes(k) ? `<li><b>${f.name}</b> <i class="t ex">installed</i><small>${f.desc}</small>${btn('unf', k, `Remove (+${fmt(f.price / 2)})`)}</li>` : `<li><b>${f.name}</b><small>${f.desc}</small>${btn('buyf', k, `${fmt(f.price)} cr`, p.mods.length >= freeBays(p) || p.credits < f.price)}</li>`).join('');
   const podP = 900 * (p.pods + 1), qP = 1200 * (p.quarters + 1);
-  return `<div class="pw"><b>Power</b> output ${pw.out.toFixed(1)} · draw ${pw.draw.toFixed(1)} · <span class="${pw.eff < 1 ? 'bad' : 'good'}">${Math.round(pw.eff * 100)}% efficiency</span><small>Below 100%, shields and weapon capacitors recharge slower. Upgrade the reactor to feed more systems.</small></div>
+  return `<div class="pw"><b>Power</b> output ${pw.out.toFixed(1)} · draw ${pw.draw.toFixed(1)} · <span class="${pw.eff < 1 ? 'bad' : 'good'}">${Math.round(pw.eff * 100)}% efficiency</span><small>Below 100%, shields and weapon capacitors recharge slower. Charging shields also spends ${shieldPower()} power for each point, from the same store as the guns and the afterburner. Upgrade the reactor to feed more systems.</small></div>
   <div class="cols"><div><h3>Systems</h3><ul class="shop">${up}
     <li><b>Cargo pods</b> <span class="pips">${p.pods}/8</span><small>+10 cargo each</small>${p.pods < 8 ? btn('pod', '', `${fmt(podP)} cr`, p.credits < podP) : '<em>Maxed</em>'}</li>
     <li><b>Crew quarters</b> <span class="pips">${p.quarters}/5</span><small>+2 berths each</small>${p.quarters < 5 ? btn('quart', '', `${fmt(qP)} cr`, p.credits < qP) : '<em>Maxed</em>'}</li></ul>
@@ -524,7 +524,7 @@ ACT.respawn = () => {
   if (mut) { p.crew = []; p.hands = 0; p.grumble = 0; }
   if (covered && p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); } }
   p.magSize = launcher(p.hull).size;
-  p.armor = null; p.shield = null; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
+  p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
   UI.close(); G.mode = 'fly';
   enterSystem(l.sys); const lp = locPos(l, G.day); P.x = lp.x + 150; P.y = lp.y; syncP();
   F.ents = F.ents.filter(e => !hostileTo(e, P) || hyp(e.x - P.x, e.y - P.y) > 2500); // the hauler drops you somewhere quiet
@@ -580,7 +580,7 @@ UI.ship = function (sub = 'ship') {
   let body = '';
   if (sub === 'ship') body = `<div class="cols"><div><canvas class="shipc" data-hull="${p.hull}" width="160" height="110"></canvas><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name} · ${HCLASS[hullClass(h)]} class</p><p>${esc(h.desc)}</p>
     <h3>Weapons</h3><p>${p.weapons.map(w => WEAPONS[w].name).join(', ') || 'None'}</p><h3>Missiles</h3><p class="mis-mag">${(() => { const L = launcher(h); return `${L.tubes} × ${MSIZE[L.size].name.toLowerCase()} tube${L.tubes > 1 ? 's' : ''}, ${magCount(p)}/${L.mag} aboard${magCount(p) ? `: ${MKINDS.filter(k => p.mag[k]).map(k => `${p.mag[k]} ${kindName(k)}`).join(', ')}` : ''}.${flakCount(p) ? ` ${flakCount(p)} flak turret${flakCount(p) > 1 ? 's' : ''}.` : ''}`; })()}</p><h3>Facilities</h3><p>${p.mods.map(f => FAC[f].name).join(', ') || 'None'}</p>${h.cap ? capitalPanel(p, h) : ''}</div>
-    <dl><dt>Hull</dt><dd>${Math.round(P.armor)}/${Math.round(st.maxArmor)}</dd><dt>Shields</dt><dd>${Math.round(st.maxShield)} (+${st.shieldRegen.toFixed(1)}/s)</dd><dt>Power</dt><dd>${pw.out.toFixed(0)} out / ${pw.draw.toFixed(1)} draw (${Math.round(pw.eff * 100)}%)</dd>
+    <dl><dt>Hull</dt><dd>${Math.round(P.armor)}/${Math.round(st.maxArmor)}</dd><dt>Shields</dt><dd>${Math.round(st.maxShield)} (+${st.shieldRegen.toFixed(1)}/s, drawing ${(st.shieldRegen * shieldPower()).toFixed(1)} power/s while charging)</dd><dt>Power</dt><dd>${pw.out.toFixed(0)} out / ${pw.draw.toFixed(1)} draw (${Math.round(pw.eff * 100)}%)</dd>
     <dt>Thrust / top speed</dt><dd>${Math.round(st.acc)} / ${Math.round(st.vmax)}</dd><dt>Strafe engines</dt><dd class="eng-side">${st.side ? `${pctOf(st.side)} of main drive` : h.strafe ? 'Not fitted' : 'No mount'}</dd><dt>Forward engine</dt><dd class="eng-retro">${st.retro ? `${pctOf(st.retro)} of main drive` : h.fwd ? 'Not fitted: S flips and burns' : 'No mount: S flips and burns'}</dd><dt>Insurance</dt><dd class="ins">${riderOn() ? 'Basic policy with mutiny rider' : 'Basic policy (excludes mutiny)'}</dd><dt>Radar / scan</dt><dd>${Math.round(st.radar)} / ${Math.round(st.scan)}</dd><dt>Cargo</dt><dd>${cargoUsed()}/${st.cargo}</dd><dt>Berths</dt><dd>${crewCount()} crew + ${paxCount()} passengers / ${st.berths}</dd>
     <dt>Environment tolerance</dt><dd>${st.env}</dd><dt>Translation</dt><dd>${Math.round(st.xlat * 100)}%</dd><dt>Exploration data</dt><dd>${fmt(p.data || 0)} cr</dd>
     <dt>Transit wards</dt><dd>${p.wards || 0}</dd><dt>Systems charted</dt><dd>${G.stats.systems} of ${fmtBig(U.cfg.stars)} stars</dd><dt>Kills · contracts · surveys</dt><dd>${G.stats.kills} · ${G.stats.jobs} · ${G.stats.surveys}</dd></dl></div>`;
@@ -661,7 +661,7 @@ ACT.difficulty = () => { const ks = Object.keys(DIFFICULTY); setDifficulty(ks[(k
 ACT.newgame = () => UI.intro(true);
 ACT.help = () => UI.help();
 UI.help = function () {
-  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn (with mouse aim, A D strafe)'], ['Q E', 'Strafe (needs strafe engines)'], ['S / ↓', 'Hold: flip and burn, or fire a forward engine'], ['Shift', 'Afterburner (drains power)'], ['Space / left click', 'Fire all weapons'], ['X', 'Fire a missile salvo'], ['B', 'Choose the missile to fire'], ['V', 'Toggle mouse aim'], ['F', 'Dock, land, or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly, or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['M', 'Gate map (Tab: Whole Galaxy and back)'], ['Map: drag, arrows, Q E', 'Turn the map any way round your system; Home levels it'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates, and closer to your neighbours'], ['Esc', 'Menu / close']];
+  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn (with mouse aim, A D strafe)'], ['Q E', 'Strafe (needs strafe engines)'], ['S / ↓', 'Hold: flip and burn, or fire a forward engine'], ['Shift', 'Afterburner (drains power)'], ['K', 'Shields off and on (costs power to start)'], ['Space / left click', 'Fire all weapons'], ['X', 'Fire a missile salvo'], ['B', 'Choose the missile to fire'], ['V', 'Toggle mouse aim'], ['F', 'Dock, land, or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly, or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['M', 'Gate map (Tab: Whole Galaxy and back)'], ['Map: drag, arrows, Q E', 'Turn the map any way round your system; Home levels it'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates, and closer to your neighbours'], ['Esc', 'Menu / close']];
   const pad = [['Left stick', 'Turn; push up to thrust (harder the further), pull down to flip and burn'], ['LB RB', 'Strafe'], ['Right trigger', 'Fire all weapons'], ['Left trigger', 'Afterburner'],
     ['A', 'Dock, land, board, or jump; hyperdrive with nothing in reach'], ['B', 'Hail'], ['X', 'Missile salvo'], ['Y / right stick click', 'Next target / nearest hostile'],
     ['D-pad', 'Up autopilot, down nav target, left missile kind, right scan'], ['Right stick', 'Zoom'], ['Left stick click', 'Captain\'s console'], ['View / Menu', 'Gate map / menu'],
