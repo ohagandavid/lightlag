@@ -127,8 +127,8 @@ addEventListener('keydown', e => {
     }
     if (e.code === 'Home') mapHome();
     if (e.code === 'KeyJ' && MAP.sel && MAP.sel !== G.sys) { hyperTarget(MAP.sel); UI.mapSide(); }
-    if (e.code === 'Equal' || e.code === 'NumpadAdd') { MAP.goal = null; MAP.u = clamp(MAP.u + 0.08, 0, 1); }
-    if (e.code === 'Minus' || e.code === 'NumpadSubtract') { MAP.goal = null; MAP.u = clamp(MAP.u - 0.08, 0, 1); }
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') mapZoomStep(+1, 0.08);
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') mapZoomStep(-1, 0.08);
     return;
   }
   if (e.code === 'KeyI' && (G.mode === 'fly' || UI.open === 'ship')) { UI.open === 'ship' ? UI.close() : UI.ship('ship'); return; }
@@ -182,7 +182,7 @@ addEventListener('mouseup', e => {
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => {
   if (G && G.mode === 'fly') { CAM.z = clamp(CAM.z * (e.deltaY > 0 ? 0.9 : 1.1), 0.2, 1.6); e.preventDefault(); }
-  else if (G && G.mode === 'map') { MAP.goal = null; MAP.u = clamp(MAP.u + (e.deltaY > 0 ? -0.05 : 0.05), 0, 1); e.preventDefault(); }
+  else if (G && G.mode === 'map') { mapZoomStep(e.deltaY > 0 ? -1 : +1, 0.05); e.preventDefault(); }
 }, { passive: false });
 
 // ================= loop =================
