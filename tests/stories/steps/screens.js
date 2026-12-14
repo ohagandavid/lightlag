@@ -123,7 +123,7 @@ When('{captain} docks/dock at a Kesh settlement in the Kesh capital', function (
 // ---------- worlds ----------
 When('{captain} travels/travel to the nearest world with a primitive people and lands/land', function (c) {
   return this.play(() => {
-    let l = null; for (const s of nearSystems(14, 2000)) { l = s.locs.find(x => x.primitive); if (l) break; }
+    let l = null; for (const s of nearSystems(14, 2000)) { l = s.locs.find(x => x.primitive && PK[x.kind].hz < 5); if (l) break; } // a world a ship can land on
     if (!l) throw new Error('no primitive people within fourteen jumps');
     STORY.visit(l.sys); F.ents = []; STORY.dockAt(l);
   });

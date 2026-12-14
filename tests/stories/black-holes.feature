@@ -6,8 +6,9 @@ Feature: Black holes
   afterburner lit can climb out, and inside the event horizon nothing comes back at all. The
   gravitic-assist HUD (G) rings the no-go zone for the ship you fly: the distance at which
   your own engines, without the afterburner, can no longer hold you against the pull (about
-  3.7 AU for a Wren Skiff, 5.3 AU for an Atlas Freighter). Between that ring and the deep well
-  only the afterburner can drag you out, while its power lasts.
+  3.7 AU for a Wren Skiff, 5.3 AU for an Atlas Freighter). Just inside that ring the
+  afterburner can still drag you out, but its power lasts only a second or two, so a little
+  deeper in, nothing can.
 
   Background:
     Given Ines Carvalho, a new captain in galaxy 21
@@ -40,12 +41,13 @@ Feature: Black holes
     And she thrusts directly away from the black hole for ten seconds
     Then she has climbed farther from it
 
-  Scenario: Inside the ring only the afterburner can drag her out
+  Scenario: Just inside the ring only the afterburner can drag her out
     When she enters the cheat code "goto blackhole"
-    And she is placed at rest halfway between the no-go ring and the deep well
-    And she thrusts directly away from the black hole for five seconds
+    And she is placed at rest a little inside the no-go ring
+    And she thrusts directly away from the black hole for two seconds
     Then she has been dragged closer, her engines losing to the pull
-    When she thrusts away again with her afterburner lit
+    When she is placed at rest a little inside the no-go ring again
+    And she thrusts directly away from the black hole with her afterburner lit
     Then she climbs out past the no-go ring
 
   Scenario: Nothing climbs out of the deep well
