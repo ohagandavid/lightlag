@@ -427,3 +427,11 @@ Feature: Screens
     When she enters the cheat code "goto ternary-system"
     And she flies in until the close pair is in view
     Then the screen reads cleanly
+
+  @map-close
+  Scenario: The gate map zoomed right in, on a large screen
+    Given a 2560 by 1440 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she opens the map and zooms it all the way in
+    Then the screen reads cleanly

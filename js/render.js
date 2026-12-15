@@ -339,6 +339,9 @@ function drawGroupMini(s, fars, st) {
   ctx.fillStyle = '#ffe2aa'; ctx.textAlign = 'left'; ctx.fillText('Between the stars', mx + 6, my + ms - 6);
   ctx.restore();
 }
+// The Power bar's label says when the shields are drawing on it.
+const shieldsLabel = () => P.shOff ? 'Shields off' : 'Shields';
+const powerLabel = () => P.charging ? 'Power · Shields charging' : 'Power';
 function bar(x, y, w, h, v, max, col, label) {
   ctx.fillStyle = 'rgba(10,14,28,0.7)'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(v / max, 0, 1), h);
@@ -400,9 +403,9 @@ function drawHUD() {
   ctx.globalAlpha = 1;
   // bottom-left bars
   const bx = 18, by = VH - 128, bw = Math.min(280, VW * 0.35);
-  bar(bx, by, bw, 18, P.shield, st.maxShield, '#3d8fd6', 'Shields');
+  bar(bx, by, bw, 18, P.shield, st.maxShield, '#3d8fd6', shieldsLabel());
   bar(bx, by + 22, bw, 18, P.armor, st.maxArmor, '#d6763d', 'Hull');
-  bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', 'Power');
+  bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', powerLabel());
   ctx.fillStyle = '#dfe6f5'; ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
   { const L = launcher(), n = magCount(), k = G.p.mag[G.p.msel] ? G.p.msel : MKINDS.find(x => G.p.mag[x]);
@@ -472,11 +475,14 @@ function wrapClip(t, x, y, w) { if (ctx.measureText(t).width <= w) { ctx.fillTex
 // (MAP.u = 0) you see the whole galaxy with your gate network as a speck in it; close in
 // (MAP.u = 1) you see the gate network itself. Between them the two cross-fade, so the
 // network stays connected to the galaxy it sits in. Wheel or + − moves along the scale;
-// Tab glides to either end.
+// Tab glides to either end. Past the Gate Network the wheel and + − keep zooming in (MAP.zoom,
+// a quarter closer a notch) until the view reaches a quarter beyond your farthest gate
+// neighbour, never closer than 5 ly round you: a limit in light-years, so it is the same
+// neighbourhood on every screen.
 // sens: radians turned per pixel dragged (halved from 0.008 so a sliver view turns slowly).
 // R: the map's orientation, a rotation matrix whose rows are the screen's right, down and
 // toward-the-viewer axes in galaxy coordinates. It turns freely about the captain's own system.
-const MAP = { sel: null, hover: null, u: 1, goal: null, R: null, turned: [0, 0, 0], drag: null, proj: [], cache: null, sens: 0.002 };
+const MAP = { sel: null, hover: null, u: 1, zoom: 1, goal: null, R: null, turned: [0, 0, 0], drag: null, proj: [], cache: null, sens: 0.002 };
 // The starting view: turned half a radian, tipped 0.75 radians from straight down on the galactic plane.
 function mapOrient(yaw = -0.5, pitch = 0.75) {
   const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -513,7 +519,8 @@ function mapData() {
     for (let k = Math.min(3, poisson(r, rho * CELL ** 3 * 0.02)); k > 0; k--) field.push({ x: (cx + r.f()) * CELL, y: (cy + r.f()) * CELL, z: (cz + r.f()) * CELL, b: r.range(0.15, 0.5) });
   }
   if (!U.galPts) U.galPts = sampleGalaxy(U.gal, 9000, RNG(hash32(U.seed, 'pts')));
-  return (MAP.cache = { sys: G.sys, u: U, nodes, set: new Set(nodes), maxD, near, field });
+  let nbD = 0; for (const e of links(G.sys)) nbD = Math.max(nbD, dist3(stub(e.to), o));
+  return (MAP.cache = { sys: G.sys, u: U, nodes, set: new Set(nodes), maxD, nbD, near, field });
 }
 const isNear = sid => mapData().near.has(sid) || sid === G.sys;
 function mapXf() {
@@ -526,7 +533,22 @@ function proj3(dx, dy, dz, k, cx, cy) {
 }
 const mapSmooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // Pixels per light-year, interpolated on a log scale from the whole galaxy (u = 0) to the gate network (u = 1).
-function mapK(t, D) { const kG = t.s / (U.gal.R * 1.15), kL = t.s / D.maxD; return kG * Math.pow(kL / kG, MAP.u); }
+function mapK(t, D) { const kG = t.s / (U.gal.R * 1.15), kL = t.s / D.maxD; return kG * Math.pow(kL / kG, MAP.u) * MAP.zoom; }
+// How much closer than the Gate Network the map may zoom: until it shows a quarter beyond
+// your farthest gate neighbour, and never closer than 5 ly round you.
+const MAP_STEP = 1.25;
+function mapZoomMax(D = mapData()) { return Math.max(1, D.maxD / Math.max(5, D.nbD * 1.25)); }
+// One notch of the wheel or one press of + −: dir +1 in, -1 out; du, the step along the scale
+// from the galaxy to the Gate Network. In from the Gate Network zooms closer; out from close
+// in comes back to the Gate Network before it fades out to the galaxy.
+function mapZoomStep(dir, du) { mapZoomBy(dir, du); }
+// The same, by part of a notch (n notches, + in), for a stick held over several frames.
+function mapZoomBy(n, du) {
+  MAP.goal = null;
+  if (n > 0 && MAP.u >= 1) MAP.zoom = Math.min(mapZoomMax(), MAP.zoom * Math.pow(MAP_STEP, n));
+  else if (n < 0 && MAP.zoom > 1) { MAP.zoom /= Math.pow(MAP_STEP, -n); if (MAP.zoom < 1 + 1e-6) MAP.zoom = 1; }
+  else MAP.u = clamp(MAP.u + n * du, 0, 1);
+}
 // The view the map is in, or gliding to: 1 the Gate Network, 0 the Whole Galaxy. Tab turns
 // back from where the map is heading, so a quick second press reverses the glide.
 function mapView() { return MAP.goal != null ? MAP.goal : MAP.u > 0.5 ? 1 : 0; }
@@ -574,8 +596,11 @@ function drawMap() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH);
   UI.mapViewButton();
-  if (MAP.goal != null) { MAP.u += (MAP.goal - MAP.u) * 0.12; if (Math.abs(MAP.goal - MAP.u) < 0.003) { MAP.u = MAP.goal; MAP.goal = null; } }
-  const D = mapData(), t = mapXf(), o = stub(G.sys), k = mapK(t, D);
+  // a glide either way starts from the whole Gate Network, so any extra zoom eases off with it
+  if (MAP.goal != null) { MAP.u += (MAP.goal - MAP.u) * 0.12; MAP.zoom = 1 + (MAP.zoom - 1) * 0.8; if (Math.abs(MAP.goal - MAP.u) < 0.003) { MAP.u = MAP.goal; MAP.zoom = 1; MAP.goal = null; } }
+  const D = mapData();
+  MAP.zoom = clamp(MAP.zoom, 1, mapZoomMax(D)); // a new system may have nearer neighbours
+  const t = mapXf(), o = stub(G.sys), k = mapK(t, D);
   const P3 = p => proj3(p.x - o.x, p.y - o.y, p.z - o.z, k, t.cx, t.cy);
   const cloudA = 1 - mapSmooth((MAP.u - 0.5) / 0.4), netA = mapSmooth((MAP.u - 0.3) / 0.4);
   MAP.proj = [];
@@ -650,7 +675,7 @@ function drawMap() {
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
   if (MAP.u > 0.5) {
-    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.');
+    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel in to look closer or out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.');
   } else {
     const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
     mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
