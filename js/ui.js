@@ -27,7 +27,7 @@ UI.dock = function (l) {
   UI.drones = st.env < l.hazard && !UI.tether;
   G.mode = 'dock'; UI.loc = l; UI.tab = 'overview'; UI.notes = [];
   P.vx = P.vy = 0; F.auto = false;
-  P.shield = st.maxShield; P.energy = st.energyMax;
+  P.shield = st.maxShield; P.energy = st.energyMax; P.shOff = false; // the dock crew restart switched-off shields
   if (!UI.tether) G.p.lastDock = l.id;
   const n = learnNews(l.sys); if (n) UI.notes.push(`${n} news item${n > 1 ? 's' : ''} picked up from the local feeds.`);
   G.codex[l.owner] = 1; G.codex[l.sp] = 1;
@@ -46,6 +46,7 @@ UI.dock = function (l) {
   // rumours for this visit
   UI.rumors = makeRumors(l, 2);
   if (l.cold) UI.notes.push(coldGreeting(l));
+  if (l.stype === 'elderhold') UI.notes.push(`${l.sname}: "${R.pick(SP.vesper.greet)}"`);
   if (UI.drones) UI.notes.push(`Interior conditions here (${SP[l.sp].hazText}) would kill your crew, so they stay aboard: your drones go in for them, carrying the cargo and the talking.`);
   if (UI.tether) UI.notes.push(`Interior conditions here (${SP[l.sp].hazText}) exceed your environment tolerance (${st.env} of ${l.hazard} needed). You can only trade through a cargo tether, at worse prices.`);
   sfx('dock'); autosave();
@@ -85,7 +86,8 @@ TAB.overview = (l, st) => {
     outpost: 'Prefab domes bolted onto a hollowed rock. Everyone here is either mining or drinking.',
     concourse: 'A shirt-sleeve visitor ring built for oxygen-breathers, with viewports looking into the native habitat.',
     reef: 'Living gas-bladders lashed into a reef, drifting through storm decks at forty atmospheres.',
-    rimehold: 'Halls cut deep in the ice of a world with no sun, lit only by starlight and the slow heat of its core.'
+    rimehold: 'Halls cut deep in the ice of a world with no sun, lit only by starlight and the slow heat of its core.',
+    elderhold: 'Warm, dim halls turned toward a small white sun, older than most stars in the sky. Nothing here is hurried.'
   }[l.stype] || '';
   const items = [['Population', fmt(l.pop)], ['Peoples', peoplesHTML(l.pops || s.peoples)], ['Run by', `<span style="color:${o.color}">${esc(o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', ECON[l.econ].name], ['Exports', ECON[l.econ].prod.map(g => GOOD[g].name).join(', ')], ['Imports', ECON[l.econ].cons.map(g => GOOD[g].name).join(', ')], ['Interior', `${esc(l.stype === 'concourse' ? 'Shirt-sleeve concourse' : sp.hazText)} · ${hz(l.hazard)}`], ['Your standing', repLabel(rep(l.owner))]];
   const evs = G.events.filter(e => e.sys === l.sys && evtActive(e) && knows(e, l.sys));
@@ -240,7 +242,7 @@ TAB.jobs = (l, st) => {
   const free = st.cargo - cargoUsed(), berths = st.berths - crewCount() - paxCount();
   return `<div class="cols"><div><h3>Contract board</h3>
     ${jobs.length ? `<ul class="jobs">${jobs.map(j => {
-      const blocked = G.jobs.length >= 6 ? 'Too many contracts' : j.type === 'deliver' && free < j.qty ? `Needs ${j.qty} free hold` : j.type === 'passenger' && berths < j.pax ? `Needs ${j.pax} free berths` : '';
+      const blocked = G.jobs.length >= 6 ? 'Too many contracts' : j.type === 'deliver' && free < j.qty ? `Needs ${j.qty} free hold` : j.pax && berths < j.pax ? `Needs ${j.pax} free berths` : '';
       return `<li><b>${cap(j.type)}</b> <span class="n">${fmt(j.pay)} cr</span><p>${esc(j.desc)}</p><small>Deadline: day ${Math.floor(j.deadline)} (${Math.round(j.deadline - G.day)} days)${j.hops ? ` · ${j.hops} jump${j.hops > 1 ? 's' : ''}, ${j.days} days in transit` : ''}</small>${blocked ? `<em>${blocked}</em>` : btn('accept', j.id, 'Accept')}</li>`;
     }).join('')}</ul>` : '<p class="muted">The board is empty. New postings every few days.</p>'}</div>
     <div><h3>Your contracts</h3>${activeJobs()}</div></div>`;
@@ -343,7 +345,7 @@ ACT.buyship = id => {
   while (p.mods.length > h.bays - (h.cap ? (p.side ? 1 : 0) + (p.retro ? 1 : 0) : 0)) refund += FAC[p.mods.pop()].price * 0.5;
   folk(p);
   p.credits += Math.round(refund);
-  p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.cd = [];
+  p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.shOff = false; p.cd = [];
   fitHull(id); if (h.cap) p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length);
   syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield;
   note(`You take the helm of your new ${h.name}.${refund ? ` Fittings that didn't fit were sold for ${fmt(refund)} cr.` : ''}`);
@@ -523,13 +525,13 @@ UI.death = function () {
 };
 ACT.respawn = () => {
   const l = locById(G.p.lastDock), p = G.p, cost = deathCost();
-  p.cargo = {}; G.jobs = G.jobs.filter(j => j.type !== 'deliver' && j.type !== 'passenger');
+  p.cargo = {}; G.jobs = G.jobs.filter(j => j.type !== 'deliver' && !j.pax);
   p.mag = {}; // the missiles went with the ship
   const mut = F.mutiny, covered = !mut || riderOn();
   if (mut) { p.crew = []; p.hands = 0; p.grumble = 0; }
   if (covered && p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); } }
   p.magSize = launcher(p.hull).size;
-  p.armor = null; p.shield = null; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
+  p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
   p.xpdr = true; // the new ship leaves port under its own name
   UI.close(); G.mode = 'fly';
   enterSystem(l.sys); const lp = locPos(l, G.day); P.x = lp.x + 150; P.y = lp.y; syncP();
@@ -553,7 +555,7 @@ UI.mapSide = function () {
   const jobs = G.jobs.filter(j => j.sys === s.id || (j.to && locById(j.to).sys === s.id));
   const owner = s.owner && (vis || near) ? `<span style="color:${orgColor(s.owner)}">${esc(orgName(s.owner))}${s.capital ? ' (capital)' : ''}</span>` : s.owner ? 'Unknown' : (vis ? STATUSN[s.status] : 'Unknown');
   const gl = vis || near ? links(s.id).map(e => { const c = linkCond(e.key); if (e.crawl) return `<li>${esc(SYS(e.to).name)} <small>same map, a crawl of ${e.days} days on your own engines</small></li>`; return `<li>${esc(SYS(e.to).name)} <small>${e.ly.toFixed(1)} ly · ${e.days} days · <span class="${c < 0.55 ? 'bad' : ''}">${condLabel(c)} ${Math.round(c * 100)}%</span>${e.cls > 1 ? ' · ' + GATECLS[e.cls].n.toLowerCase() : ''}</small></li>`; }).join('') : '';
-  $side.innerHTML = `<h2>${esc(s.name)}</h2><p>${owner} · ${vis ? (s.star ? s.star.n : s.deep ? 'Deep space, no star' : 'Rogue planet') : 'uncharted'}${vis && s.nebName ? ' · ' + esc(s.nebName) : ''}${s.owner && (vis || near) ? `<small>${alignName(ORG(s.owner))}</small>` : ''}</p>
+  $side.innerHTML = `<h2>${esc(s.name)}</h2><p>${owner} · ${vis ? (s.star ? starLabel(s) : s.deep ? 'Deep space, no star' : 'Rogue planet') : 'uncharted'}${vis && s.nebName ? ' · ' + esc(s.nebName) : ''}${s.owner && (vis || near) ? `<small>${alignName(ORG(s.owner))}</small>` : ''}</p>${vis && s.lore ? `<p class="hint lore">${esc(s.lore)}</p>` : ''}
     <p>${sbtn('mapview', '', mapViewLabel())}</p>
     <dl><dt>Jumps from here</dt><dd>${hp}</dd><dt>Distance</dt><dd>${ly.toFixed(1)} ly, ${Math.abs(dz) < 0.5 ? 'level with you' : `${Math.abs(dz).toFixed(1)} ly ${dz > 0 ? 'above' : 'below'} your plane`}</dd><dt>Transit</dt><dd>${Math.round(trip)} days in gates by the fastest route</dd><dt>Lightlag</dt><dd>${Math.round(lg)} days for news to travel here from ${esc(SYS(G.sys).name)}</dd>${s.id !== G.sys ? `<dt>Hyperdrive</dt><dd>${hyperDays(G.sys, s.id)} days at hyperlight${capOf() ? '' : ' (capital ships only)'}</dd>` : ''}${s.deep && (vis || near) ? '<dt>Deep space</dt><dd>A giant O\'Neill cylinder, far from any star</dd>' : ''}
     ${vis || near ? `<dt>Status</dt><dd>${STATUSN[s.status]}${s.govs.length > 1 ? `, ${s.govs.length} governments` : ''}</dd>` : ''}
@@ -598,7 +600,7 @@ UI.ship = function (sub = 'ship') {
     const met = Object.keys(SP).filter(k => G.codex[k] || k === 'raider' || k === 'fauna'), unmet = EMPIRES.filter(k => !G.codex[k]).length;
     const orgs = Object.keys(G.codex).filter(k => !SP[k]).map(ORG).filter(o => o.name !== 'Unknown').sort((a, b) => a.name.localeCompare(b.name));
     body = `<h3>Species</h3><ul class="codex">${met.map(k => `<li style="--sp:${SP[k].color}"><h3>${esc(SP[k].gen ? SP[k].name : SP[k].polity || SP[k].name)}</h3><p>${esc(SP[k].desc)}</p>${SP[k].hazText && !['raider', 'fauna'].includes(k) ? `<small>Habitat: ${esc(SP[k].hazText)}</small>` : ''}${SP[k].etiq ? `<p class="${G.etiqKnown[k] ? 'tip' : 'muted'}">${G.etiqKnown[k] ? esc(SP[k].etiqText) : 'Etiquette: unknown. Ask around in cantinas, or learn the hard way.'}</p>` : ''}${EMPIRES.includes(k) ? `<small>Standing: ${repLabel(rep(k))}</small>` : ''}</li>`).join('')}${unmet ? `<li class="muted"><h3>${unmet} known species not yet contacted</h3><p>And more out in the dark.</p></li>` : ''}</ul>
-      ${Object.keys(G.met).length ? `<h3>Meetings</h3><ul class="codex">${Object.entries(G.met).map(([id, d]) => { const l = locById(id); return `<li style="--sp:${SP[l.sp].color}"><h3>${esc(SP[l.sp].name)} of ${esc(l.sname)}</h3><p>Hosted aboard in a chilled hold on day ${d.toFixed(1)}.</p></li>`; }).join('')}</ul>` : ''}
+      ${Object.keys(G.met).length ? `<h3>Meetings</h3><ul class="codex">${Object.entries(G.met).map(([id, d]) => { const l = locById(id); return `<li style="--sp:${SP[l.sp].color}"><h3>${esc(SP[l.sp].name)} of ${esc(l.sname)}</h3><p>${l.stype === 'elderhold' ? `Heard their histories in the dim white light, day ${d.toFixed(1)}.` : `Hosted aboard in a chilled hold on day ${d.toFixed(1)}.`}</p></li>`; }).join('')}</ul>` : ''}
       <h3>Organisations</h3><ul class="codex">${orgs.map(o => `<li style="--sp:${o.color}"><h3>${esc(cap(o.name))}</h3><p>${ORGKIND[o.kind] || ''} · ${alignName(o)} · ${esc(ORGSIZE[o.size] || '')}${o.sp && SP[o.sp] ? ` · mostly ${esc(SP[o.sp].name)}` : ''}</p><small>Standing: ${repLabel(rep(o.id))}</small></li>`).join('') || '<li class="muted">None met yet.</li>'}</ul>`;
   }
   if (sub === 'log') body = `<ul class="gossip">${G.log.map(l => `<li${l.kind ? ` class="${l.kind}"` : ''}>${esc(l.text)}<small>day ${l.d.toFixed(1)}</small></li>`).join('') || '<li class="muted">Empty.</li>'}</ul>`;
@@ -667,7 +669,7 @@ ACT.difficulty = () => { const ks = Object.keys(DIFFICULTY); setDifficulty(ks[(k
 ACT.newgame = () => UI.intro(true);
 ACT.help = () => UI.help();
 UI.help = function () {
-  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn (with mouse aim, A D strafe)'], ['Q E', 'Strafe (needs strafe engines)'], ['S / ↓', 'Hold: flip and burn, or fire a forward engine'], ['Shift', 'Afterburner (drains power)'], ['Space / left click', 'Fire all weapons'], ['X', 'Fire a missile salvo'], ['B', 'Choose the missile to fire'], ['V', 'Toggle mouse aim'], ['F', 'Dock, land, or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly, or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['T / O', 'Tactical HUD / mining HUD on and off (once fitted)'], ['P', 'Transponder on and off'], ['M', 'Gate map (Tab: Whole Galaxy and back)'], ['Map: drag, arrows, Q E', 'Turn the map any way round your system; Home levels it'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates, and closer to your neighbours'], ['Esc', 'Menu / close']];
+  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn (with mouse aim, A D strafe)'], ['Q E', 'Strafe (needs strafe engines)'], ['S / ↓', 'Hold: flip and burn, or fire a forward engine'], ['Shift', 'Afterburner (drains power)'], ['K', 'Shields off and on (costs power to start)'], ['Space / left click', 'Fire all weapons'], ['X', 'Fire a missile salvo'], ['B', 'Choose the missile to fire'], ['V', 'Toggle mouse aim'], ['F', 'Dock, land, or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly, or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['T / O', 'Tactical HUD / mining HUD on and off (once fitted)'], ['P', 'Transponder on and off'], ['M', 'Gate map (Tab: Whole Galaxy and back)'], ['Map: drag, arrows, Q E', 'Turn the map any way round your system; Home levels it'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates, and closer to your neighbours'], ['Esc', 'Menu / close']];
   const pad = [['Left stick', 'Turn; push up to thrust (harder the further), pull down to flip and burn'], ['LB RB', 'Strafe'], ['Right trigger', 'Fire all weapons'], ['Left trigger', 'Afterburner'],
     ['A', 'Dock, land, board, or jump; hyperdrive with nothing in reach'], ['B', 'Hail'], ['X', 'Missile salvo'], ['Y / right stick click', 'Next target / nearest hostile'],
     ['D-pad', 'Up autopilot, down nav target, left missile kind, right scan'], ['Right stick', 'Zoom'], ['Left stick click', 'Captain\'s console'], ['View / Menu', 'Gate map / menu'], ['View held + D-pad', 'Up tactical HUD, right mining HUD, down transponder'],

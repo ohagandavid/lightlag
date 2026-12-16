@@ -34,7 +34,7 @@ function placeDeep(r) {
     // carve the dark: those systems were never there
     U.void = { x: p.x, y: p.y, z: p.z, R: DEEP_GAP };
     for (const n of inside) n.voided = true;
-    for (const c of U.cells.values()) for (const n of c) { for (const k of ['nn', 'links', 'glinks', 'sn', 'isH', 'hubId', 'mem', 'anch', 'lay']) delete n[k]; }
+    for (const c of U.cells.values()) for (const n of c) { for (const k of ['nn', 'links', 'glinks', 'rlinks', 'nsKeep', 'sn', 'isH', 'hubId', 'mem', 'anch', 'lay']) delete n[k]; }
     U.bfsC.clear(); U.lagC.clear(); U.newsC = null; U.sys.clear();
     const id = 'deep.0', name = genName(r) + ' Deep';
     const a = { id, deep: true, x: p.x, y: p.y, z: p.z, cell: null, rogue: false, cls: 1, cap: DEEP_GAP + 26, k: 10, seed: r.int(1, 2e9), star: null, name, cylName: `${genName(r)} Cylinder`, halfAng: r.range(0, TAU), ten: beyond.map(b => b.id) };

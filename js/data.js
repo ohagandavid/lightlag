@@ -127,6 +127,17 @@ const SP = {
     greet: ['Cut your engines and open your holds.', 'Nice ship. Be a shame if it were ours.', 'Heh. Fresh meat.'],
     names: ['Cinder Debt', 'Ashen Ghast', 'Grudge', 'Bad Weather', 'No Refunds', 'Widowmaker', 'Smokeskull'], etiq: null
   },
+  // The oldest people in the galaxy, living on in the waning light of their own white dwarf
+  // (universe.js, addElders). Never picked for anywhere else.
+  vesper: {
+    name: 'Vesperi', polity: 'The Vesper Remnant', color: '#f0e6c8', reach: 0, nopick: true, home: ['barren', 'frozen'], hab: 1, hazText: 'Warm, dim halls under a white sun',
+    etiq: null, temper: 0.05,
+    desc: 'An ancient people who watched their sun swell, burn, and shrink to a white ember. They stayed with it, and have lived in its waning light for billions of years, patient, courteous, and unhurried.',
+    greet: ['Be welcome, quick one. Sit in the light while it lasts.', 'Our sun remembers being young. So do we.', 'You came a long way to see an old fire.'],
+    calm: ['No matter. We have time.', 'Forgiven, before you asked.'],
+    names: ['Ember Vigil', 'Last Warmth', 'Slow Morning'], crewNames: [], food: [['Sun-dried lichen cake', 40, 6]], drink: [['Warm still-water', 20, 4]],
+    likes: ['artifact', 'data'], corps: []
+  },
   fauna: { nopick: true, name: 'Void Fauna', color: '#c6f06a', desc: 'Space-adapted life: void-rays graze on starlight; lithovores chew through asteroid belts.', etiq: null, greet: ['(a low, vibrating moan)'] }
 };
 // The hand-written polities. Each is an empire whose id is also its species key.
@@ -333,10 +344,12 @@ const STARCLASS = {
   RG: { n: 'Red giant', c: '#ff5a3c', r: 560, m: 1.2, L: 300, w: 3, wy: 0.4, pl: [1, 4] },
   WD: { n: 'White dwarf', c: '#e8f0ff', r: 80, m: 0.6, L: 0.003, w: 10, wy: 0.8, pl: [0, 3] },
   NS: { n: 'Neutron star', c: '#b8f0ff', r: 45, m: 1.4, L: 0, w: 0.6, wy: 0.3, pl: [0, 2] },
-  BD: { n: 'Brown dwarf', c: '#b0583a', r: 130, m: 0.05, L: 0.0001, w: 5, wy: 4, pl: [0, 3] }
+  BD: { n: 'Brown dwarf', c: '#b0583a', r: 130, m: 0.05, L: 0.0001, w: 5, wy: 4, pl: [0, 3] },
+  // never drawn by weight: a quarter of the neutron-star picks collapse further, into black holes
+  BH: { n: 'Black hole', c: '#ffb070', r: 60, m: 10, L: 0, w: 0, wy: 0, pl: [0, 2] }
 };
 // How welcoming each star class is to civilisations (multiplies the chance a gated system is inhabited).
-const STARHAB = { O: 0.35, A: 0.75, F: 0.97, G: 1, K: 1, M: 0.96, RG: 0.65, WD: 0.6, NS: 0.3, BD: 0.65 };
+const STARHAB = { O: 0.35, A: 0.75, F: 0.97, G: 1, K: 1, M: 0.96, RG: 0.65, WD: 0.6, NS: 0.15, BD: 0.65, BH: 0.12 };
 
 // ---------- galaxy generation options ----------
 const GALTYPE = {
@@ -421,7 +434,7 @@ const PK = {
   icegiant: { n: 'Ice giant', c: ['#8cc4e0', '#5a8fc0'], hz: 5, ht: 'Methane winds, no surface' }
 };
 const HAZ = ['Safe', 'Suit needed', 'Hostile', 'Severe', 'Extreme', 'Lethal'];
-const LOCT = { ruin: 'Ruin', city: 'Surface city', colony: 'Lunar colony', station: 'Orbital station', oneill: 'O\'Neill cylinder', carrier: 'Carrier-ship', outpost: 'Asteroid outpost', derelict: 'Derelict', anomaly: 'Anomaly', node: 'Quiet node', gate: 'Gate', concourse: 'Visitor concourse', reef: 'Cloud-reef', rimehold: 'Ice-hold', gatehalf: 'Unfinished gate', farstar: 'Neighbouring star' };
+const LOCT = { ruin: 'Ruin', city: 'Surface city', colony: 'Lunar colony', station: 'Orbital station', oneill: 'O\'Neill cylinder', carrier: 'Carrier-ship', outpost: 'Asteroid outpost', derelict: 'Derelict', anomaly: 'Anomaly', node: 'Quiet node', gate: 'Gate', concourse: 'Visitor concourse', reef: 'Cloud-reef', rimehold: 'Ice-hold', elderhold: 'Elder hall', gatehalf: 'Unfinished gate', farstar: 'Neighbouring star' };
 
 // ---------- events / news ----------
 const EVT = {

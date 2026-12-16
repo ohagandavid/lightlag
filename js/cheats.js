@@ -18,8 +18,27 @@ const CHEATS = {
   hud: ['hud tactical | hud mining', 'Fit a Tactical HUD or a Mining HUD, free.'],
   crew: ['crew ROLE', 'Sign on a crew member (gunner, engineer, pilot, linguist, tactician, medic), free.'],
   sensors: ['sensors N', 'Set your sensors to Mk N (0 to 5). Mk 3 or better counts as superior.'],
-  goto: ['goto ice-hold | goto cylinder', 'Dock at the nearest ice-hold on a rogue planet, or appear beside the giant O\'Neill cylinder in the dark, with no days passing.']
+  goto: ['goto ice-hold | cylinder | blackhole | neutron-star | white-dwarf | binary-system | ternary-system', 'Dock at the nearest ice-hold on a rogue planet, appear beside the giant O\'Neill cylinder in the dark, or appear beside a gate of the nearest black hole, neutron star, white dwarf, binary system, or ternary system, with no days passing.']
 };
+// goto targets that are kinds of star: the name used in messages, and a test on a system's stub.
+const GOTO_STAR = {
+  blackhole: ['black hole', a => starOf(a) && starOf(a).cls === 'BH'],
+  'neutron-star': ['neutron star', a => starOf(a) && starOf(a).cls === 'NS'],
+  'white-dwarf': ['white dwarf', a => starOf(a) && starOf(a).cls === 'WD'],
+  'binary-system': ['binary system', a => sunCount(a) === 2],
+  'ternary-system': ['ternary system', a => sunCount(a) === 3]
+};
+// The nearest system over the gate network whose stub passes pred, searched outward jump by jump.
+function nearestSystem(pred, cap = 60000) {
+  const seen = new Set([G.sys]); let front = [G.sys];
+  if (pred(stub(G.sys))) return G.sys;
+  while (front.length && seen.size < cap) {
+    const nx = [];
+    for (const u of front) for (const e of links(u)) if (!seen.has(e.to)) { seen.add(e.to); if (pred(stub(e.to))) return e.to; nx.push(e.to); }
+    front = nx;
+  }
+  return null;
+}
 const cheat = () => G.cheat || (G.cheat = { god: false, ghost: false });
 const findIn = (list, word, name) => list.find(x => x.id === word) || list.find(x => name(x).toLowerCase().split(/\s+/).includes(word)) || list.find(x => name(x).toLowerCase().includes(word));
 const cheatFaction = w => EMPIRES.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || (SP[k].polity || '').toLowerCase() === w);
@@ -112,6 +131,15 @@ function runCheat(code) {
     F.ents = F.ents.filter(e => !hostileTo(e, P));
     const pos = locPos(l, G.day), v = locVel(l, G.day); P.x = pos.x + (l.radius || 30) + 25; P.y = pos.y; P.vx = v.x; P.vy = v.y;
     UI.dock(l); text = `Docked at ${l.sname}.`;
+  } else if (k === 'goto' && GOTO_STAR[a]) {
+    const [what, pred] = GOTO_STAR[a], sid = nearestSystem(pred);
+    if (!sid) return { ok: false, text: `No ${what} within reach of the gate network.` };
+    if (UI.open) UI.close(); G.mode = 'fly'; UI.loc = null;
+    if (G.sys !== sid) enterSystem(sid);
+    F.ents = F.ents.filter(e => !hostileTo(e, P));
+    const s = SYS(sid), g = s.locs.find(l => l.type === 'gate') || s.locs.find(l => l.type === 'farstar'), gp = g ? locPos(g, G.day) : polar(s.extent, 0), d = hyp(gp.x, gp.y) || 1;
+    P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = 0; P.vy = 0; P.a = Math.atan2(-gp.y, -gp.x);
+    text = `You are beside ${g ? g.name : 'the edge of the system'}, at the ${what} ${s.name}.`;
   } else return fail();
   G.log.unshift({ d: G.day, text: `Cheat code used: ${words.join(' ')}.` }); G.cheated = true;
   return { ok: true, text };

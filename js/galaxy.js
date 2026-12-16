@@ -257,7 +257,24 @@ function knn(a) {
 // own nearest few, so they stay leaves (or, rarely, small hubs). The rule is symmetric.
 function gateLinks(a) {
   if (a.glinks) return a.glinks;
-  if (a.deep || !isHub(a)) return (a.glinks = []);
+  // A neutron star lost its gates in the supernova; the one or two set down since are its
+  // nearest links. Its neighbours keep a link to it only if it is one of those (or it is the
+  // only link they have).
+  const raw = rawGateLinks(a), keep = b => !gatePoor(b) || keptIds(b).has(a.id);
+  let out = raw.filter(e => keep(stub(e.to)));
+  if (gatePoor(a)) { const k = keptIds(a); out = out.filter(e => k.has(e.to)); }
+  return (a.glinks = out);
+}
+// Lone neutron stars (not in a multiple-star group) keep only one or two gate links.
+const gatePoor = a => !a.rogue && !a.deep && starOf(a) && starOf(a).cls === 'NS' && isHub(a) && members(a).length === 1;
+function keptIds(a) {
+  if (a.nsKeep) return a.nsKeep;
+  const raw = rawGateLinks(a), n = RNG(hash32(a.seed, 'nsgates')).chance(0.6) ? 1 : 2;
+  return (a.nsKeep = new Set(raw.filter((e, i) => i < n || rawGateLinks(stub(e.to)).length === 1).map(e => e.to)));
+}
+function rawGateLinks(a) {
+  if (a.rlinks) return a.rlinks;
+  if (a.deep || !isHub(a)) return (a.rlinks = []);
   const set = new Map(), cap = reach(a);
   for (const b of knn(a)) if (dist3(a, b) <= reach(b)) set.set(b.id, b);
   if (!a.rogue) for (let ring = 0, maxR = Math.ceil(cap / CELL); ring <= maxR; ring++) forShell(a.cell[0], a.cell[1], a.cell[2], ring, b => {
@@ -265,14 +282,14 @@ function gateLinks(a) {
     const d = dist3(a, b);
     if (d <= cap && d <= reach(b) && knn(b).some(x => x.id === a.id)) set.set(b.id, b);
   });
-  return (a.glinks = [...set.values()].map(b => mkLink(a, b, Math.max(a.cls, b.cls))).sort((p, q) => p.ly - q.ly));
+  return (a.rlinks = [...set.values()].map(b => mkLink(a, b, Math.max(a.cls, b.cls))).sort((p, q) => p.ly - q.ly));
 }
 // The member of hub h's group whose star faces the far group: the group's gate to it stands there.
 // Gates crowd toward the host star: a member gets one only when it lies well toward the far group.
 function anchorOf(h, far) {
   const m = h.anch || (h.anch = new Map()); let id = m.get(far); if (id) return id;
   const f = stub(far); let bd = Infinity;
-  for (const x of members(h)) { const b = stub(x), d = dist3(b, f) + dist3(b, h); if (d < bd) { bd = d; id = x; } }
+  for (const x of members(h)) { const b = stub(x), d = (dist3(b, f) + dist3(b, h)) * (starOf(b) && starOf(b).cls === 'NS' ? 3 : 1); if (d < bd) { bd = d; id = x; } } // gates were moved away from a neutron star
   m.set(far, id); return id;
 }
 // Where a group's stars lie in its shared map, in-system units from the hub's star: toward
@@ -332,9 +349,25 @@ function starOf(a) {
   if (a.rogue) return (a.star = null);
   const inf = info(a), r = RNG(hash32(a.seed, 'star')), A = U.gal.A, w = {};
   for (const k in STARCLASS) { const S = STARCLASS[k]; w[k] = S.w * (k === 'RG' || k === 'WD' || k === 'NS' ? A.oldMul : 1) * (1 - inf.young) + S.wy * inf.young; }
-  const cls = r.wpick(w);
-  return (a.star = Object.assign({ cls }, STARCLASS[cls]));
+  let cls = r.wpick(w);
+  // Each roll below has its own random stream, so no other star or system changes with it.
+  if (cls === 'NS' && RNG(hash32(a.seed, 'hole')).chance(BH_SHARE)) cls = 'BH';
+  const st = Object.assign({ cls }, STARCLASS[cls]);
+  // bound companions: a second sun (a binary), or a second and a third (a ternary), each no
+  // heavier than the primary
+  if (ORDINARY.includes(cls) && !a.deep) {
+    const q = RNG(hash32(a.seed, 'suns')), u = q.f(), n = u < TERNARY_P ? 2 : u < TERNARY_P + BINARY_P ? 1 : 0;
+    if (n) {
+      const cw = {}; for (const k of ['F', 'G', 'K', 'M', 'WD', 'BD']) if (STARCLASS[k].m <= st.m) cw[k] = { F: 1, G: 2, K: 3, M: 6, WD: 1.5, BD: 1 }[k];
+      st.comps = Array.from({ length: n }, () => { const k = q.wpick(cw); return Object.assign({ cls: k }, STARCLASS[k]); });
+    }
+  }
+  return (a.star = st);
 }
+// Multiple suns: about one ordinary star in seven has a bound companion, one in thirty two.
+const BINARY_P = 1 / 7, TERNARY_P = 1 / 30, ORDINARY = ['O', 'A', 'F', 'G', 'K', 'M'];
+const BH_SHARE = 0.3; // of the neutron-star picks: black holes are the rarer cinders
+const sunCount = a => { const st = starOf(a); return st ? 1 + (st.comps ? st.comps.length : 0) : 0; };
 const fehOf = a => a.feh != null ? a.feh : (a.feh = info(a).feh + gauss(RNG(hash32(a.seed, 'feh'))) * 0.15);
 const sysName = a => a.name || (a.name = genName(RNG(hash32(a.seed, 'name'))));
 

@@ -1,7 +1,7 @@
 'use strict';
 // ================= player ship stats =================
 function crewCount() { return G.p.crew.length + G.p.hands; }
-function paxCount() { return G.jobs.filter(j => j.type === 'passenger').reduce((a, j) => a + j.pax, 0); }
+function paxCount() { return G.jobs.filter(j => j.pax).reduce((a, j) => a + j.pax, 0); }
 function nRole(r) { return G.p.crew.filter(c => c.role === r).length; }
 function hasFac(f) { return G.p.mods.includes(f) || (HULL[G.p.hull].works || []).includes(f); }
 function cargoUsed() { let n = 0; for (const k in G.p.cargo) n += G.p.cargo[k]; for (const j of G.jobs) if (j.type === 'deliver') n += j.qty; return n; }
@@ -84,6 +84,7 @@ function enterSystem(sid, from) {
   if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the codex (${keyName('I')}).`, orgColor(s.owner), true); }
   for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; if (SP[p.sp].gen) msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
+  tourEnter(sid, from);
   if (G.route.length && G.route[0] === sid) G.route.shift();
   if (G.route.length) { const g = navFor(s, G.route[0]); if (g) F.nav = g; } else G.route = [];
   // traffic: governments, local companies and lone captains, raiders, fauna
@@ -417,6 +418,7 @@ function jump(g, to) {
   const gp = locPos(g, G.day);
   F.transit = { t: 0, from, to, days, d0: G.day, gx: gp.x, gy: gp.y, sx: P.x, sy: P.y, crossed: false, col: dest.owner ? orgColor(dest.owner) : '#8899aa', c, cls: link.cls, fail, rough, scrape: scrapes(linkRing(link)) };
   F.auto = false; INPUT.k = {}; INPUT.mdown = false;
+  tourLeave(to);
   sfx('jump');
   const need = Math.ceil((crewCount() + paxCount()) / 4 * (hasFac('galley') ? 0.5 : 1)) * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
   if (food < need) msg(`Warning: the crossing takes ${days} days and the galley holds ${food} of the ${need} rations the crew will eat.`, '#ffcf7a');
@@ -555,6 +557,7 @@ function scanTick(dt) {
     else { P.shield = 0; extra = 'A surge drains your shields.'; }
     msg(`Anomaly studied: ${t.name}. Data +${v} cr. ${extra}`, '#ffe28a', true);
   } else if (t.type === 'derelict') {
+    if (G.jobs.some(j => j.type === 'inspect' && j.loc === t.id)) return inspectScan(t);
     msg(`${t.name}: ${G.looted[t.id] != null ? 'already stripped.' : 'life support dead, cargo bay sealed. Board with E.'}`, '#bde');
     G.hints[t.id] = 1;
   }
@@ -625,9 +628,25 @@ const AFTERBURN_DRAIN = 78; // power a second while the afterburner fires
 // more than the reactor makes.
 const SHIELD_POWER = 2;
 const shieldPower = (p = G.p) => SHIELD_POWER * (HULL[p.hull].cap ? 0.25 : 1);
+const SHIELD_START = 30; // shield points' worth of power to start the emitters after switching them off
+const shieldStart = (p = G.p) => SHIELD_START * shieldPower(p);
+// K: switched off, the shields drop to nothing and draw no power; switching them on costs a
+// lump of power to start the emitters, and they won't start without it.
+function toggleShields() {
+  if (F.spool || F.dead) return;
+  if (!P.shOff) { P.shOff = true; P.shield = 0; P.charging = false; msg('Shields off: the reactor\'s power is all for the guns and the drive.', '#9cf'); return; }
+  const cost = shieldStart();
+  if (P.energy < cost) { msg(`The shields need ${cost} power to start; you have ${Math.floor(P.energy)}.`, '#ff9a7a'); return; }
+  P.energy -= cost; P.shOff = false; msg(`Shields on: starting the emitters took ${cost} power.`, '#9cf');
+}
 function chargeShields(dt, st) {
   P.charging = false;
-  if (P.burn || F.spool || F.t - (P.lastHit || -9) <= 1.5 || P.shield >= st.maxShield) return;
+  if (P.shOff) { P.shield = 0; return; }
+  if (P.burnHeld) return; // the afterburner comes first, even while it sputters for want of power
+  // the save keeps the last hit by the old session's clock, which restarts at nought on loading:
+  // a hit seemingly still to come was long ago
+  const since = F.t - (P.lastHit || -9);
+  if (P.burn || F.spool || (since >= 0 && since <= 1.5) || P.shield >= st.maxShield) return;
   const cost = shieldPower(), got = Math.min(st.maxShield - P.shield, st.shieldRegen * dt, Math.max(0, P.energy) / cost);
   if (got <= 0) return;
   P.shield += got; P.energy -= got * cost; F.shieldDraw = (F.shieldDraw || 0) + got * cost; P.charging = true;
@@ -664,16 +683,16 @@ function updateFlight(dt) {
     if (manual && F.auto) { F.auto = false; msg('Autopilot off.', '#9cf'); }
     let thr = false;
     if (F.auto && F.nav) {
-      const p = locPos(F.nav, G.day), v = locVel(F.nav, G.day);
-      const dx = p.x - P.x, dy = p.y - P.y, d = hyp(dx, dy), stopAt = (F.nav.radius || 40) + (F.nav.type === 'gate' ? 60 : 70);
-      const vd = Math.min(st.vmax, Math.sqrt(2 * st.acc * 0.55 * Math.max(0, d - stopAt)));
+      const p0 = locPos(F.nav, G.day), p = avoidWell(p0), detour = p !== p0, v = detour ? { x: 0, y: 0 } : locVel(F.nav, G.day);
+      const dx = p.x - P.x, dy = p.y - P.y, d = hyp(dx, dy), d0 = hyp(p0.x - P.x, p0.y - P.y), stopAt = (F.nav.radius || 40) + (F.nav.type === 'gate' ? 60 : 70);
+      const vd = Math.min(st.vmax, Math.sqrt(2 * st.acc * 0.55 * Math.max(0, d0 - stopAt))); // the detour round a black hole doesn't stop at its waypoints
       const nearV = F.ents.some(e => e.fac === 'vashti' && !e.hostP && hyp(e.x - P.x, e.y - P.y) < 700);
       const vlim = nearV ? Math.min(vd, 150) : vd;
       const wvx = v.x + dx / (d || 1) * vlim, wvy = v.y + dy / (d || 1) * vlim;
       const ex = wvx - P.vx, ey = wvy - P.vy, ed = hyp(ex, ey);
       turnTo(P, Math.atan2(ey, ex), dt, st.turn);
       if (ed > 8) { const m = Math.min(ed, st.acc * dt); P.vx += ex / ed * m; P.vy += ey / ed * m; thr = true; }
-      if (d < stopAt + 20 && ed < 30) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? `Press ${keyName('J')} to jump.` : F.nav.type === 'waypoint' ? '' : `Press ${keyName('F')} to dock.`}`, '#9cf'); }
+      if (d0 < stopAt + 20 && ed < 30 && !detour) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? `Press ${keyName('J')} to jump.` : F.nav.type === 'waypoint' ? '' : `Press ${keyName('F')} to dock.`}`, '#9cf'); }
       if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 1100)) { F.auto = false; msg('Autopilot off: hostile contact.', '#ff9a7a'); }
     } else {
       // S: a forward engine backs the ship off along its nose; without one, flip and burn
@@ -702,7 +721,9 @@ function updateFlight(dt) {
       if (push) { const a = st.acc * (burn ? 1.8 : 1) * push; P.vx += Math.cos(P.a) * a * dt; P.vy += Math.sin(P.a) * a * dt; thr = true; }
       if (F.flip && F.flip.burn) { P.vx += Math.cos(P.a) * st.acc * dt; P.vy += Math.sin(P.a) * st.acc * dt; thr = true; }
     }
+    gravityTick(dt); // a black hole's or neutron star's pull
     P.thr = thr; P.burn = burn && thr;
+    P.burnHeld = !!(K.ShiftLeft || K.ShiftRight || pad.burn) && thr;
     if (P.burn) P.energy -= AFTERBURN_DRAIN * dt;
     // top speed: thrust can't push past it, but speed the afterburner already built up is kept
     // after letting go (never above the afterburner's own limit), and only thrust sheds it
@@ -723,9 +744,9 @@ function updateFlight(dt) {
     P.energy = Math.min(st.energyMax, P.energy + st.energyRegen * dt);
     chargeShields(dt, st);
     if (P.hull === 'sclerite') P.armor = Math.min(st.maxArmor, P.armor + 0.8 * dt);
-    // star heat
-    const star = SYS(G.sys).star, sr = star ? star.r : 0, ds = hyp(P.x, P.y);
-    if (star && ds < sr * 1.7) { P.shield = Math.max(0, P.shield - 30 * dt); if (P.shield <= 0) P.armor -= 12 * dt; if (F.t % 1 < dt) msg('Hull temperature critical!', '#ff6a5a'); if (P.armor <= 0) playerDie(null); }
+    // the suns: heat, degenerate matter, neutronium, and event horizons (stellar.js)
+    const ds = hyp(P.x, P.y);
+    sunContact(dt); tourTick();
     // crawling across a multiple-star group's shared map: nearer another sun than this one, the
     // ship is in that star's system now
     for (const l of SYS(G.sys).locs) if (l.type === 'farstar' && hyp(P.x - l.centre.x, P.y - l.centre.y) < ds) { crawlInto(l.to, l.centre); break; }
@@ -852,6 +873,7 @@ function dailyTick() {
 }
 function completeJob(j, text) {
   const i = G.jobs.indexOf(j); if (i < 0) return;
+  if (j.quest && j.to && UI.loc && UI.loc.id === j.to) questArrive(j, UI.loc);
   G.jobs.splice(i, 1);
   let pay = j.pay;
   G.p.credits += pay; G.stats.jobs++; G.stats.earned += pay;
