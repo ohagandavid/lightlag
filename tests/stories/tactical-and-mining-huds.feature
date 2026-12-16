@@ -10,7 +10,8 @@ Feature: Tactical and mining HUDs
   never light theirs, and smugglers (one trader in six, carrying Dreamspore) fly dark to escape
   detection, so a dark ship counts as a threat. The captain can switch the transponder off too:
   hostile ships then notice the ship at half their usual range, but a lawful patrol within
-  1,500 m challenges a dark ship, and after 10 seconds still dark treats it as hostile.
+  1,500 m challenges a dark ship, and after 10 seconds still dark treats it as hostile. A ship that
+  Halvorsen Mutual replaces, after a battle or a mutiny, leaves port with its transponder on.
 
   The Mining HUD (5,000 cr) tags isotope-rich and crystal asteroids and unlooted derelicts. One
   asteroid in 25, other than plain ore, hides a xeno-artifact, which it always yields when broken;
@@ -133,3 +134,19 @@ Feature: Tactical and mining HUDs
     Then her transponder is off
     And the map did not open
     And the key strip names View with the D-pad for the HUDs and the transponder
+
+  Scenario: A ship lost in battle is replaced with its transponder on
+    Given she has cast off from the capital
+    And she presses P
+    When her ship is destroyed
+    And she accepts the payout
+    Then her transponder is on
+
+  Scenario: A ship taken by mutineers is replaced with its transponder on
+    Given she has 2 deckhands, no food in the hold, and a crew morale of 10
+    And she has cast off from the capital
+    And she presses P
+    When 3 days pass
+    And the insurer's offer comes up
+    And she accepts
+    Then her transponder is on
