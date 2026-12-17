@@ -1,0 +1,26 @@
+'use strict';
+// Catalogue: alignments, the kinds and sizes of organisation, and what they call themselves.
+const LAW = { L: 'Lawful', N: 'Neutral', C: 'Chaotic' }, MORAL = { G: 'Good', N: 'Neutral', E: 'Evil' };
+const alignName = o => o.law === 'N' && o.moral === 'N' ? 'True Neutral' : `${LAW[o.law]} ${MORAL[o.moral]}`;
+const ORGSIZE = { lone: 'A single ship working part of one system', local: 'One system', cluster: 'A few neighbouring systems', regional: 'A dozen or so systems', empire: 'Dozens to hundreds of systems' };
+const ORGKIND = { empire: 'Empire', govt: 'System government', alliance: 'Alliance', clan: 'Raider clan', league: 'Trade league', mercs: 'Mercenary company', smugglers: 'Smuggling ring', pilgrims: 'Pilgrim order', guild: 'Explorers\' guild', company: 'Company', lone: 'Independent captain', pirate: 'Pirate crew' };
+const GOVNAMES = {
+  LG: ['Republic Of %S', 'Commonwealth Of %S', '%S Concord'], LN: ['%S Directorate', '%S Authority', 'Syndics Of %S'], LE: ['%S Dominion', 'Hegemony Of %S', '%S Iron Synod'],
+  NG: ['%S Assembly', 'Free Communes Of %S', '%S Stewardship'], NN: ['%S Compact', '%S Council', 'Federated %S'], NE: ['%S Cartel', 'Oligarchy Of %S', '%S Combine'],
+  CG: ['%S Free Fellowship', 'Commune Of %S', '%S Open Moot'], CN: ['Freeholds Of %S', '%S Free Port', '%S Anarchate'], CE: ['Warlords Of %S', '%S Reaver Throne', 'Tyranny Of %S']
+};
+const EMPNAMES = { G: ['%N Federation', 'Grand %N Republic', '%N Star Union'], N: ['%N Collective', '%N Ascendancy', '%N Concordat'], E: ['%N Dominion', '%N Imperium', '%N Hegemony'] };
+const ADJ = ['Red', 'Hollow', 'Iron', 'Silent', 'Ember', 'Bright', 'Grey', 'Seventh', 'Broken', 'Pale', 'Gilded', 'Black', 'Long', 'Drowned', 'Burning', 'Last'];
+// Organisations spanning a handful of systems: raider clans, trade leagues, mercenaries...
+const RGKIND = {
+  clan: { w: 1, names: ['The %A Wake', '%A Lantern Clan', 'Sons Of %N', '%N Reavers', 'The %A Fang'], al: [['C', 'E'], ['N', 'E'], ['C', 'E']] },
+  smugglers: { w: 0.5, names: ['The %A Hand', '%N Runners', 'The Quiet %N Trade'], al: [['C', 'N'], ['N', 'E']] },
+  league: { w: 0.7, names: ['%N Trade League', '%N Mercantile', 'Guild Of %N Haulers'], al: [['L', 'N'], ['N', 'N'], ['N', 'G']] },
+  mercs: { w: 0.4, names: ['%N Free Company', 'The %A Blades', '%N Lances'], al: [['N', 'N'], ['L', 'N'], ['N', 'E']] },
+  pilgrims: { w: 0.3, names: ['Pilgrims Of The %A Gate', 'Order Of %N', 'The %A Procession'], al: [['L', 'G'], ['N', 'G'], ['C', 'G']] },
+  guild: { w: 0.3, names: ['%N Wayfinders', '%A Cartographers', 'Society Of %N Surveyors'], al: [['N', 'G'], ['C', 'G']] }
+};
+const STATUSN = { core: 'Capital', settled: 'Inhabited', colony: 'New colony', claimed: 'Claimed, uninhabited', abandoned: 'Abandoned', primitive: 'Pre-spaceflight world', outpost: 'Hideaway', wild: 'Unclaimed' };
+// Who lives here: natives that evolved on these worlds, the government's people,
+// settlers, conquerors and peaceful migrants.
+const ORIGIN = { natives: 'evolved here', settlers: 'settled here', migrants: 'migrated here peacefully', conquerors: 'arrived as conquerors', subjugated: 'natives, under conquest', refugees: 'arrived as refugees', citizens: 'natives, joined peacefully' };

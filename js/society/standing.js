@@ -1,0 +1,10 @@
+'use strict';
+// The living galaxy: what each organisation thinks of the captain.
+function repDefault(id) {
+  if (AUTH[id]) return AUTH[id].rep;
+  const o = ORG(id);
+  if (o.kind === 'clan' || o.kind === 'pirate') return -100;
+  return o.moral === 'G' ? 5 : o.moral === 'E' ? -12 : 0;
+}
+const rep = id => G.rep[id] != null ? G.rep[id] : repDefault(id);
+function addRep(id, d) { if (!id || id === 'fauna') return; G.rep[id] = clamp(rep(id) + d, -100, 100); }

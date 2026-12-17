@@ -27,8 +27,8 @@ test('pause on gate exit is on by default and listed under Settings in the menu'
 test('the stored setting is read at startup; anything but "0" means on', () => {
   for (const [v, want] of [['0', false], ['1', true], [null, true]]) {
     const g = load();
-    // re-run main.js's own startup read against a store holding v
-    const line = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8').split('\n').find(l => l.includes("'lightlag.gatepause'"));
+    // re-run the settings script's own startup read against a store holding v
+    const line = fs.readFileSync(path.join(ROOT, 'js', 'gui', 'settings.js'), 'utf8').split('\n').find(l => l.includes("'lightlag.gatepause'"));
     if (v != null) g.store['lightlag.gatepause'] = v;
     g.run(line);
     assert.equal(g.run('GATEPAUSE.on'), want, `stored ${v}`);

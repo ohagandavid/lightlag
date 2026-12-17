@@ -50,9 +50,10 @@ command -v "$CUKE" >/dev/null || { echo "${R}cucumber-js not found${N}: run npm 
 
 if [ $SHOTS_ONLY = 0 ]; then
   step "Syntax"
-  ok=1; for f in js/*.js tests/*.js tests/unit/*.js tests/stories/*.js tests/stories/*/*.js tests/fixtures/*/*.js cucumber.js docs/*.js; do
+  SCRIPTS="$(find js -name '*.js' | sort) $(ls tests/*.js tests/unit/*.js tests/stories/*.js tests/stories/*/*.js tests/fixtures/*/*.js cucumber.js docs/*.js)"
+  ok=1; for f in $SCRIPTS; do
     node --check "$f" 2>"$OUT/syntax.err" || { ok=0; echo "${R}FAIL${N} $f"; cat "$OUT/syntax.err"; FAILS+=("syntax: $f"); }
-  done; n=$(ls js/*.js tests/*.js tests/unit/*.js tests/stories/*.js tests/stories/*/*.js tests/fixtures/*/*.js cucumber.js docs/*.js | wc -l)
+  done; n=$(echo $SCRIPTS | wc -w)
   if [ $ok = 1 ]; then if [ $QUIET = 1 ]; then echo "Syntax: ${G}ok${N}, all $n scripts parse"; else echo "${G}ok${N} all scripts parse"; fi; fi
   # every script the page loads must exist
   for s in $(grep -o 'src="js/[^"]*"' index.html | cut -d'"' -f2); do [ -f "$s" ] || { echo "${R}FAIL${N} index.html loads missing $s"; FAILS+=("missing $s"); }; done

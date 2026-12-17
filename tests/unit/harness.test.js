@@ -6,7 +6,7 @@ const { load, badText, EPOCH, SCRIPTS } = require('../harness');
 
 test('the game loads the scripts index.html names, in order, and shows the title screen', () => {
   const g = load();
-  assert.deepEqual(SCRIPTS.slice(0, 1), ['js/data.js']); assert.equal(SCRIPTS.at(-1), 'js/main.js');
+  assert.ok(SCRIPTS[0].startsWith('js/core/')); assert.equal(SCRIPTS.at(-1), 'js/main.js');
   assert.equal(g.run('UI.open'), 'intro');
   assert.ok(g.els.panel.textContent.includes('Lightlag'));
   assert.deepEqual(g.errors, []);

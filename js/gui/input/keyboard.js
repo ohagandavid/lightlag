@@ -1,0 +1,64 @@
+'use strict';
+// GUI: the keyboard.
+addEventListener('keydown', e => {
+  initAudio();
+  if (!e.fromPad && PAD.last) padUsed(false);
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (!G) return;
+  if (F.transit || F.spool) { INPUT.k = {}; return; } // nothing to steer inside a gate or while the hyperdrive spools; no menu either
+  if (UI.open === 'transit' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { if (!e.repeat) UI.close(); return; }
+  if (e.code === 'Escape') {
+    if (UI.open === 'dock') return ACT.undock();
+    if (UI.open === 'land') return ACT.leave();
+    if (UI.open === 'death' || UI.open === 'intro') return;
+    if (G.mode === 'map') return UI.mapClose();
+    if (UI.open) return UI.close();
+    return UI.menu();
+  }
+  if (UI.open === 'dock' && /^Digit[1-7]$/.test(e.code)) { const b = $panel.querySelectorAll('.tabs button')[+e.code.slice(5) - 1]; if (b) b.click(); return; }
+  if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
+  if (G.mode === 'map' && !UI.open) {
+    if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
+    // [screen axis, radians]: arrows and WASD swing your viewpoint round your system (so the map
+    // turns the other way, as before), Q and E roll the map; Home levels the map again
+    const rot = { ArrowLeft: [1, 0.03], KeyA: [1, 0.03], ArrowRight: [1, -0.03], KeyD: [1, -0.03], ArrowUp: [0, 0.02], KeyW: [0, 0.02], ArrowDown: [0, -0.02], KeyS: [0, -0.02], KeyQ: [2, 0.03], KeyE: [2, -0.03] }[e.code];
+    if (rot) { // holding a key speeds up: each repeat adds to the gain, up to 4x
+      if (!e.repeat) MAP.holdN = 0;
+      const g = 1 + Math.min(3, 0.15 * (MAP.holdN = (MAP.holdN || 0) + 1));
+      mapTurn(rot[0], rot[1] * g);
+    }
+    if (e.code === 'Home') mapHome();
+    if (e.code === 'KeyJ' && MAP.sel && MAP.sel !== G.sys) { hyperTarget(MAP.sel); UI.mapSide(); }
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') mapZoomStep(+1, 0.08);
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') mapZoomStep(-1, 0.08);
+    return;
+  }
+  if (e.code === 'KeyI' && (G.mode === 'fly' || UI.open === 'ship')) { UI.open === 'ship' ? UI.close() : UI.ship('ship'); return; }
+  if (UI.open || G.mode !== 'fly' || F.dead) { INPUT.k = {}; return; }
+  INPUT.k[e.code] = true;
+  if (e.repeat) return;
+  switch (e.code) {
+    case 'KeyF': interact(); break;
+    case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else if (G.hyper) startHyper(); else msg(capOf() ? `No gate in range. Set a hyperdrive target on the gate map (${keyName('M')}).` : 'No gate in range.', '#889'); break; }
+    case 'KeyH': hail(); break;
+    case 'KeyK': toggleShields(); break;
+    case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist on: gates marked.' : 'Gravitic assist off. Good luck finding the gates.', '#9cf'); break;
+    case 'KeyC': scanStart(); break;
+    case 'KeyT': toggleHud('tactical'); break;
+    case 'KeyO': toggleHud('mining'); break;
+    case 'KeyP': setTransponder(!xpdrOn()); break;
+    case 'Tab': cycleTarget(false); break;
+    case 'KeyR': cycleTarget(true); break;
+    case 'KeyX': fireSalvo(); break;
+    case 'KeyB': cycleMissile(); break;
+    case 'KeyN': cycleNav(); break;
+    case 'KeyZ': if (F.nav) { F.auto = !F.auto; msg(F.auto ? `Autopilot: ${locName(F.nav)}` : 'Autopilot off.', '#9cf'); } else msg('Set a nav target first (N, or plot a route on the map).', '#889'); break;
+    case 'KeyV': INPUT.mouseAim = !INPUT.mouseAim; msg(INPUT.mouseAim ? 'Mouse aim on: the ship turns toward the cursor.' : 'Mouse aim off.', '#9cf'); break;
+    case 'Equal': case 'NumpadAdd': CAM.z = clamp(CAM.z * 1.15, 0.2, 1.6); break;
+    case 'Minus': case 'NumpadSubtract': CAM.z = clamp(CAM.z / 1.15, 0.2, 1.6); break;
+  }
+});
+addEventListener('keyup', e => { INPUT.k[e.code] = false; });
+addEventListener('blur', () => { INPUT.k = {}; INPUT.mdown = false; });
