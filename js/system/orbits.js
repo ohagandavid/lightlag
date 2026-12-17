@@ -25,6 +25,7 @@ function contrail(l, day) {
 }
 function locVel(l, day) { const a = locPos(l, day), b = locPos(l, day + 0.01); return { x: (b.x - a.x) / (0.01 * DAY_SEC), y: (b.y - a.y) / (0.01 * DAY_SEC) }; }
 const locName = l => l.settle ? l.sname : l.name;
-const locType = l => l.giant ? 'Giant O\'Neill cylinder' : l.settle ? LOCT[l.stype] : l.type === 'planet' ? (l.moon ? 'Moon' : l.rogue ? 'Rogue planet' : PK[l.kind].n) : l.ruin ? LOCT.ruin : l.type === 'gate' ? GATECLS[l.cls].n : LOCT[l.type];
+const locKind = l => l.giant ? LOCT.giant : l.settle ? LOCT[l.stype] : l.type === 'planet' ? (l.moon ? LOCT.moon : l.rogue ? LOCT.rogue : PK[l.kind]) : l.ruin ? LOCT.ruin : l.type === 'gate' ? GATECLS[l.cls] : LOCT[l.type];
+const locType = l => locKind(l).name;
 const locById = id => { const i = id.lastIndexOf(':'); return SYS(id.slice(0, i)).locs[+id.slice(i + 1)]; };
 const settlements = sid => SYS(sid).locs.filter(l => l.settle && l.dock);

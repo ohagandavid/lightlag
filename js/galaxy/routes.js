@@ -18,7 +18,7 @@ const LAG_MAX = 60;     // days of lightlag computed exactly over the gate graph
 function newsWait(sid) { const p = polOf(sid); return p.owner === 'quiet' ? 3 : p.status === 'core' ? 0.5 : p.status === 'settled' ? 1.5 : p.status === 'colony' || p.status === 'outpost' ? 2.5 : 4; }
 // Gate days along the cheapest route (lagFrom), and the news delay (lagFrom(src, true)):
 // news rides ordinary ships, so at every system on the way it waits for the next departure
-// (newsWait, in universe.js). A captain who leaves at once skips those waits.
+// (newsWait, above). A captain who leaves at once skips those waits.
 function lagFrom(src, news) {
   const C = news ? (U.newsC || (U.newsC = new Map())) : U.lagC;
   let m = C.get(src); if (m) return m;

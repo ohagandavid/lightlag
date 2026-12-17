@@ -125,7 +125,7 @@ function drawMap() {
     mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel in to look closer or out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.');
   } else {
     const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
-    mapTitle(`${GALTYPE[g.cfg.type].n} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
+    mapTitle(`${GALTYPE[g.cfg.type].name} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
   }
 }
 function mapTitle(a, b, c) {

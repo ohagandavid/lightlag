@@ -25,7 +25,7 @@ function pstats() {
     side: p.side ? h.strafe : 0, retro: p.retro ? h.fwd : 0, // shares of acc
     radar: 2600 + (lv.sensor + (h.sensor || 0)) * 700, scan: 380 + (lv.sensor + (h.sensor || 0)) * 160,
     reach: (45 + lv.sensor * 12) * (hasFac('tractor') ? 3 : 1),
-    cargo: h.cargo + p.pods * 10, berths: h.crew + p.quarters * 2,
+    cargo: h.cargo + p.pods * ROOM.pod.cargo, berths: h.crew + p.quarters * ROOM.quarters.berths,
     env: h.env + (hasFac('env1') ? 1 : 0) + (hasFac('env2') ? 2 : 0),
     dmg: (1 + 0.12 * Math.min(4, nRole('gunner'))) * mf,
     xlat: clamp(0.25 + (hasFac('xlat') ? 0.25 : 0) + 0.12 * nRole('linguist'), 0, 0.9),

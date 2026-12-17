@@ -51,7 +51,7 @@ function drawWorld() {
     const p = w2s(r.x, r.y), rr = r.r * CAM.z; if (p.x < -rr || p.y < -rr || p.x > VW + rr || p.y > VH + rr) continue;
     ctx.beginPath(); r.shape.forEach((m, i) => { const a = r.a + i / r.shape.length * TAU, X = p.x + Math.cos(a) * rr * m, Y = p.y + Math.sin(a) * rr * m; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath();
     ctx.fillStyle = r.type === 'ore' ? '#5d544b' : r.type === 'ice' ? '#7d97a8' : r.type === 'crystal' ? '#4b3d6e' : '#6e5434'; ctx.fill();
-    ctx.strokeStyle = ROIDC[r.type]; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = ROID[r.type].col; ctx.lineWidth = 1; ctx.stroke();
   }
   // pickups
   for (const k of F.picks) { const p = w2s(k.x, k.y); ctx.fillStyle = k.g === 'artifact' ? '#ffe28a' : '#bff'; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(F.t * 2); ctx.fillRect(-3, -3, 6, 6); ctx.restore(); }

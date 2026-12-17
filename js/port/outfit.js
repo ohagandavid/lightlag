@@ -1,8 +1,8 @@
 'use strict';
 // In port: the outfitter: systems, cargo pods, quarters, weapons, facilities, engines, HUDs,
 // and missiles. Each returns nothing: the captain's purse and ship show what happened.
-const podPrice = () => 900 * (G.p.pods + 1);
-const quartersPrice = () => 1200 * (G.p.quarters + 1);
+const podPrice = () => ROOM.pod.base * (G.p.pods + 1);
+const quartersPrice = () => ROOM.quarters.base * (G.p.quarters + 1);
 PORT.upgrade = function (k) {
   if (G.p.lv[k] < 5 && spend(upgPrice(k, G.p.lv[k]))) { G.p.lv[k]++; syncP(); P.shield = P.st.maxShield; if (k === 'armor') P.armor = P.st.maxArmor; }
 };

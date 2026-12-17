@@ -84,6 +84,6 @@ function firstDay(st) {
   G.p.hands = 1;
   const g = U.gal;
   msg(`Day 0. ${SYS(G.sys).name}, heart of the ${SP.human.polity}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
-  msg(`A ${GALAGE[g.cfg.age].n.toLowerCase()} ${GALTYPE[g.cfg.type].n.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
+  msg(`A ${GALAGE[g.cfg.age].name.toLowerCase()} ${GALTYPE[g.cfg.type].name.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
   msg(`Dock (${keyName('F')}) to trade, find contracts, and hear the news. Press ${keyName('M')} for the gate map, ${keyName('I')} for your ship.`, '#9cf');
 }

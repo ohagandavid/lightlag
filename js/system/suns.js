@@ -22,10 +22,10 @@ const sunPos = (u, day) => u.r ? { x: Math.cos(u.a0 + u.w * day) * u.r, y: Math.
 // The suns named for a panel: "Yellow dwarf", or "Binary: Yellow dwarf and Red dwarf".
 function starLabel(s) {
   if (!s.star) return s.deep ? 'Deep space, no star' : 'Rogue planet, no star';
-  const n = s.suns.map(u => u.st.n.toLowerCase());
+  const n = s.suns.map(u => u.st.name.toLowerCase());
   if (n.length === 2) return `Binary: ${cap(n[0])} and ${n[1]}`;
   if (n.length === 3) return `Ternary: ${cap(n[0])}, ${n[1]}, and ${n[2]}`;
-  return s.star.n;
+  return s.star.name;
 }
 
 const wellOf = s => s && s.star && WELL[s.star.cls] || null;

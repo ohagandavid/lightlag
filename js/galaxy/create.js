@@ -15,7 +15,7 @@ function genUniverse(cfgOrSeed) {
   U.start = findStart(r).id;
   pinEmpires(r);
   placeSpeciesOrigins(r);
-  placeDeep(RNG(hash32(U.seed, 'deep'))); // capital.js: the giant cylinder in the dark
+  placeDeep(RNG(hash32(U.seed, 'deep'))); // deep.js: the giant cylinder in the dark
   rebuildLinks([]);
   return U;
 }

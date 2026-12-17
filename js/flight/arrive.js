@@ -69,7 +69,7 @@ function spawnNPC(org, role, where) {
     weapon: fac === 'fauna' ? 'spit' : fac === 'quiet' ? 'ion' : role === 'trader' ? 'pulse' : R.pick(role === 'raider' ? ['pulse', 'driver', 'ion', 'pulse', 'seeker'] : ['driver', 'plasma', 'pulse']),
     cargo: role === 'trader' ? R.pick(GOODS.filter(g => !g.illegal)).id : null
   };
-  if (fac === 'fauna') e.name = e.h === NPCH.ray ? 'Void-ray' : 'Lithovore';
+  if (fac === 'fauna') e.name = e.h.name;
   e.armor = e.maxArmor; e.shield = e.maxShield;
   if (role === 'raider' && R.chance(0.3)) e.mag = 2; // a light launcher with two guided missiles
   if (role === 'patrol') e.flak = 1;

@@ -62,8 +62,9 @@ const hasWorks = (h = G.p.hull) => ((typeof h === 'string' ? HULL[h] : h).works 
 // Hangar craft: escorts launched against raiders. Class order: light < medium < large.
 const CRAFT = { light: { name: 'Kestrel escort', hull: 'kestrel' }, medium: { name: 'Sclerite escort', hull: 'sclerite' }, large: { name: 'Atlas gunship', hull: 'atlas' } };
 const CRAFTORDER = ['light', 'medium', 'large'];
+// Hulls nobody sells: the Quiet's own ships, and the two beasts that live in the dark.
 const NPCH = {
-  quiet: { size: 17, shape: 'quiet', col: '#e4e4ea', armor: 220, shield: 280, acc: 260, turn: 3, vmax: 420 },
-  ray: { size: 34, shape: 'ray', col: '#c6f06a', armor: 170, shield: 0, acc: 150, turn: 2.0, vmax: 250 },
-  worm: { size: 24, shape: 'worm', col: '#c2a878', armor: 120, shield: 0, acc: 210, turn: 2.8, vmax: 300 }
+  quiet: { name: 'Quiet vessel', size: 17, shape: 'quiet', col: '#e4e4ea', armor: 220, shield: 280, acc: 260, turn: 3, vmax: 420 },
+  ray: { name: 'Void-ray', size: 34, shape: 'ray', col: '#c6f06a', armor: 170, shield: 0, acc: 150, turn: 2.0, vmax: 250 },
+  worm: { name: 'Lithovore', size: 24, shape: 'worm', col: '#c2a878', armor: 120, shield: 0, acc: 210, turn: 2.8, vmax: 300 }
 };

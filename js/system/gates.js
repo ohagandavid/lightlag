@@ -2,7 +2,7 @@
 // The in-system map generator: where the gates stand.
 // Gates sit a couple of AU or more clear of every gravity well (the star, and the
 // orbits of its planets). Every gate pairs with exactly one far gate; in crowded regions
-// neighbouring systems share bigger gates sited farther out (galaxy.js, shared gates).
+// neighbouring systems share bigger gates sited farther out (js/galaxy/gates.js, shared gates).
 function placeGates(s) {
   const a = stub(s.id);
   const well = s.rogue || !s.star ? 1.6 * AU : Math.min(11 * AU, 2 * AU * Math.max(1, Math.sqrt(s.star.m)) * (s.cls === 3 ? 1.8 : s.cls === 2 ? 1.3 : 1) + s.star.r);

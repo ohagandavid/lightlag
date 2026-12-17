@@ -1,0 +1,86 @@
+# The game's code, and where things go
+
+Lightlag is plain scripts: no build step, no modules. `index.html` loads every script below with
+an ordinary `<script>` tag, and they all share one scope, so a name declared at the top of one
+script (`HULL`, `SYS`, `PORT`, `UI`) is known to every script loaded after it. That is why the
+game still starts from a double-click on `index.html`.
+
+What keeps it in order is the folders. Each part of the game has one, the page loads them in the
+order below, and **a script may use only what its own folder and the folders above it declare**.
+Nothing reaches down the table for a name.
+
+| Folder       | Holds                                                                             | May build on                                              |
+|--------------|-----------------------------------------------------------------------------------|-----------------------------------------------------------|
+| `js/core`    | the toolbox: maths, seeded random numbers, names, and the notice board            | nothing                                                   |
+| `js/catalog` | every kind of thing in the game, as data                                          | core                                                      |
+| `js/galaxy`  | the galaxy creator: its shape, gated systems, gate network, and peoples           | core, catalog                                             |
+| `js/system`  | the in-system map generator: suns, worlds, settlements, and gates                 | core, catalog, galaxy                                     |
+| `js/society` | the living galaxy: news and wars, markets, contract boards, and gate upkeep       | core, catalog, galaxy, system                             |
+| `js/flight`  | the captain's ship and the space round it: crew, combat, gates, and capital ships | core, catalog, galaxy, system, society                    |
+| `js/port`    | what happens in port and on the ground: trade, hiring, yards, and expeditions     | core, catalog, galaxy, system, society, flight            |
+| `js/render`  | drawing space on the canvas                                                       | core, catalog, galaxy, system, society, flight, port      |
+| `js/gui`     | all the player reads and presses: HUDs, gate map, panels, controls, and sound     | core, catalog, galaxy, system, society, flight, port, render |
+
+`js/main.js` comes last: the main loop, and the title screen.
+
+## The rules
+
+1. **One direction.** A script uses names from its own folder and the folders above it in the
+   table, never from below. The galaxy creator runs with only `core` and `catalog` loaded; the
+   in-system map generator with `galaxy` added; the whole game, played from code, with everything
+   but `render` and `gui`.
+2. **Only `render`, `gui`, and `main.js` touch the browser.** No `document`, canvas, sound,
+   `localStorage`, or timers anywhere else.
+3. **The game does not call the GUI; it posts a notice.** `announce('docked', place)` in the
+   game, `listen('docked', place => ...)` in the GUI (`js/core/notices.js` lists the notices).
+   The game never names a panel (`UI`, `ACT`), the gate map (`MAP`), or the camera (`CAM`).
+4. **The GUI holds no rules.** A button's handler in `js/gui` calls one function that does the
+   work (`PORT.buy`, `PORT.hire`, `jump`) and then redraws. Prices, limits, and what changes
+   belong in `js/port`, `js/flight`, or `js/society`, where they can be played without a page.
+5. **Kinds of thing are data, in `js/catalog`.** A new ship, item, world, or crew role is a new
+   entry in its table there; see the catalogue below.
+6. **No script is longer than 300 lines.** When one grows past that, split it by subject.
+7. **A new script** goes in the folder for its part of the game, starts with `'use strict';` and
+   a comment saying what it holds, and gets a `<script>` tag in `index.html` among its folder's
+   tags (after any script of that folder whose names it uses as it loads).
+
+The story `tests/stories/a-place-for-everything.feature` checks all of this on every test run.
+
+## The catalogue
+
+`CATALOG` (`js/catalog/index.js`) gathers the tables of this folder into four families. Every
+entry has an `id` and a `name`; `catalogued('ships', 'kestrel')` finds one by id.
+
+| Family               | Shelves                                                                                                    | Tables                                                                                   |
+|----------------------|------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| `CATALOG.ships`      | builders, hulls, capitals, wild, craft                                                                     | `CORPS`, `HULLS` and `HULL`, `NPCH`, `CRAFT` (`ships.js`), outlines in `ship-outlines.js` |
+| `CATALOG.items`      | goods, weapons, upgrades, rooms, facilities, engines, missiles, warheads, huds, wards, policies, gatekits  | `GOOD` (`goods.js`), `WEAPONS`, `MSIZE`, `WARHEAD` (`weapons.js`), the rest in `fittings.js` |
+| `CATALOG.celestial`  | galaxies, stars, wells, planets, asteroids, gates, settlements, structures                                 | `GALTYPE` (`galaxies.js`), `STARCLASS`, `WELL`, `PK`, `ROID`, `GATECLS`, `SETTLEMENTS`, `STRUCTURES` (`celestial.js`) |
+| `CATALOG.crew`       | hired, aboard                                                                                              | `ROLES`, `ABOARD` (`crew.js`); a crew member aboard is made by `crewMember(name, people, role)` |
+
+Peoples (`SP`), organisations, economies, and events are catalogue data too (`species.js`,
+`organisations.js`, `goods.js`, `events.js`).
+
+## Where to look
+
+- **A galaxy from a seed:** `genUniverse(seed)` in `js/galaxy/create.js`; the result is `U`.
+- **A system's map:** `SYS(id)` in `js/system/generate.js`: suns, worlds, settlements, gates.
+- **The career:** `G` (saved) and `F` (this flight only), declared in `js/core/state.js` and
+  `js/flight/state.js`; `newGame`, `firstDay`, and `applySave` in `js/flight/career.js`.
+- **In port:** `PORT` (`js/flight/state.js`) holds where the ship is docked and the visit's
+  notes; `js/port/*.js` add what can be done there (`PORT.buy`, `PORT.hire`, `PORT.buyShip`).
+  `arrive(place)` docks, lands, or boards; `beginCareer(seed)` starts a game docked at the capital.
+- **The screens:** one script per panel in `js/gui/panels`, the gate map in `js/gui/map`, the
+  HUDs in `js/gui/hud`, and the keyboard, mouse, and gamepad in `js/gui/input`.
+
+## Trying a part on its own
+
+`tests/harness.js` loads the whole page with `load()`, or just some folders into a bare
+JavaScript context, with no page at all, with `bare()`:
+
+```js
+const { bare } = require('./tests/harness');
+const g = bare(['core', 'catalog', 'galaxy', 'system']);
+g.run('genUniverse(21)');
+g.play(() => SYS(U.start).locs.map(l => l.name));
+```

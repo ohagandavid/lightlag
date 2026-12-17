@@ -85,7 +85,7 @@ function updateFlight(dt) {
     P.energy = Math.min(st.energyMax, P.energy + st.energyRegen * dt);
     chargeShields(dt, st);
     if (P.hull === 'sclerite') P.armor = Math.min(st.maxArmor, P.armor + 0.8 * dt);
-    // the suns: heat, degenerate matter, neutronium, and event horizons (stellar.js)
+    // the suns: heat, degenerate matter, neutronium, and event horizons (gravity.js)
     const ds = hyp(P.x, P.y);
     sunContact(dt); tourTick();
     // crawling across a multiple-star group's shared map: nearer another sun than this one, the
@@ -139,7 +139,7 @@ function updateFlight(dt) {
     if (s.life <= 0) continue;
     for (const r of F.roids) {
       if (Math.abs(r.x - s.x) > r.r + 4 || Math.abs(r.y - s.y) > r.r + 4) continue;
-      if (hyp(r.x - s.x, r.y - s.y) < r.r) { s.life = 0; r.hp -= s.dmg * (s.w.mine || 1); burst(s.x, s.y, ROIDC[r.type], 4, 90, 0.3); if (r.hp <= 0) breakRoid(r, s.own === P); break; }
+      if (hyp(r.x - s.x, r.y - s.y) < r.r) { s.life = 0; r.hp -= s.dmg * (s.w.mine || 1); burst(s.x, s.y, ROID[r.type].col, 4, 90, 0.3); if (r.hp <= 0) breakRoid(r, s.own === P); break; }
     }
   }
   F.shots = F.shots.filter(s => s.life > 0);

@@ -15,7 +15,7 @@ function tourTick() {
   for (const j of G.jobs) if (j.type === 'tour' && j.sys === G.sys) s.suns.forEach((u, i) => {
     if (j.seen.includes(i)) return;
     const c = sunPos(u, G.day);
-    if (hyp(P.x - c.x, P.y - c.y) < SUN_VIEW) { j.seen.push(i); msg(MARVEL[j.seen.length - 1].replace('%S', `the ${u.st.n.toLowerCase()}`) + ` (${j.seen.length} of ${j.suns} suns)`, '#ffe28a', true); }
+    if (hyp(P.x - c.x, P.y - c.y) < SUN_VIEW) { j.seen.push(i); msg(MARVEL[j.seen.length - 1].replace('%S', `the ${u.st.name.toLowerCase()}`) + ` (${j.seen.length} of ${j.suns} suns)`, '#ffe28a', true); }
   });
 }
 // Quests that end on docking: the researcher joins the station, the historian meets the elders.

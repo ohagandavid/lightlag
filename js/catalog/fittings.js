@@ -1,6 +1,6 @@
 'use strict';
-// Catalogue of items: upgrades, facilities and modules, engines, HUDs, transit wards, and gate
-// kits.
+// Catalogue of items: upgrades, room, facilities and modules, engines, HUDs, transit wards,
+// insurance, and gate kits.
 const UPG = {
   armor: { name: 'Armor Plating', base: 1500, desc: '+35% hull integrity per level' },
   shield: { name: 'Shield Emitters', base: 2000, desc: '+40% shield capacity and faster regeneration' },
@@ -9,6 +9,12 @@ const UPG = {
   sensor: { name: 'Sensors', base: 1300, desc: '+radar range, scan range, and pickup reach' }
 };
 const upgPrice = (k, lv) => Math.round(UPG[k].base * Math.pow(lv + 1, 1.7) / 50) * 50;
+// Room added to a hull at an outfitter. Each one costs more than the last (base times the
+// count once it is fitted), and none of it moves to the next hull.
+const ROOM = {
+  pod: { name: 'Cargo pods', base: 900, max: 8, cargo: 10, desc: '+10 cargo each' },
+  quarters: { name: 'Crew quarters', base: 1200, max: 5, berths: 2, desc: '+2 berths each' }
+};
 const FAC = {
   refinery: { name: 'Ore Refinery', price: 8000, desc: 'Turns raw ore into refined metals while you fly (2 ore to 1 metal, about one batch a day).' },
   galley: { name: 'Galley', price: 4000, desc: 'Halves food use and lifts crew morale every day.' },
@@ -47,7 +53,10 @@ const HUDS = {
   tactical: { name: 'Tactical HUD', price: 7500, key: 'T', desc: 'The target readout lists the target, the three nearest enemies, and every ally running a transponder, coloured by side, out to radar range. A Tactician reads enemy power and weapons.' },
   mining: { name: 'Mining HUD', price: 5000, key: 'O', desc: 'Tags isotope-rich and crystal asteroids and unlooted derelicts. With superior sensors (Mk 3 or better) it finds the asteroids hiding xeno-artifacts.' }
 };
-const WARD = { price: 6500, max: 3, desc: 'A one-use field cage from a high-tech dealer. If a gate link fails mid-transit, it burns out holding the ship together: you arrive badly damaged instead of not at all. It does nothing for ordinary rough transits.' };
+const WARD = { name: 'Transit ward', price: 6500, max: 3, desc: 'A one-use field cage from a high-tech dealer. If a gate link fails mid-transit, it burns out holding the ship together: you arrive badly damaged instead of not at all. It does nothing for ordinary rough transits.' };
+// Halvorsen Mutual's mutiny rider, sold at shipyards: the basic policy excludes mutiny, and the
+// rider covers one hull for a share of that hull's price.
+const RIDER = { name: 'Mutiny rider', share: 0.05 };
 // Gates a capital ship can carry: units of its gate cradle (HULL.gates), and the ring it makes.
 const GATEKIT = {
   small: { name: 'Small gate', price: 220000, units: 1, ring: 1, desc: 'A whole standard gate, folded. Set it down anywhere clear of other gates to open a small link back to the system where it was bought.' },

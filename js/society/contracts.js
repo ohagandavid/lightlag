@@ -38,7 +38,7 @@ function boardJobs(l) {
     j.pay = Math.round(j.pay / 10) * 10;
     jobs.push(j);
   }
-  const q = questJob(l, bucket, reach); if (q) jobs.push(q); // stellar.js
+  const q = questJob(l, bucket, reach); if (q) jobs.push(q); // a quest to a stellar cinder or a multiple star
   return jobs;
 }
 

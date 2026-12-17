@@ -14,7 +14,7 @@ function cellNodes(cx, cy, cz) {
     c.push({ id: key + '.' + i, cell: [cx, cy, cz], x: (cx + r.f()) * CELL, y: (cy + r.f()) * CELL, z: (cz + r.f()) * CELL, rogue, rho, cls: rogue ? Math.min(cls, 2) : cls, seed: r.int(1, 2e9), cap: lcap, sp: Math.pow(Math.max(gd, 1e-9), -1 / 3),
       k: rogue ? (r.chance(0.07) ? r.int(4, 6) : r.int(1, 2)) : cls === 3 ? r.int(5, 6) : cls === 2 ? 4 : r.chance(0.3) ? 2 : 3 });
   }
-  if (U.void) for (const n of c) if (dist3(n, U.void) < U.void.R) n.voided = true; // the dark round the deep cylinder (capital.js)
+  if (U.void) for (const n of c) if (dist3(n, U.void) < U.void.R) n.voided = true; // the dark round the deep cylinder (deep.js)
   if (U.cells.size > 60000) U.cells.clear(); // stubs keep their own data; cells regenerate identically
   U.cells.set(key, c); return c;
 }

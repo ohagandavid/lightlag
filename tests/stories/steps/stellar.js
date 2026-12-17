@@ -86,7 +86,7 @@ Then('the system\'s description tells of the supernova that made it', async func
   assert.match(t, /supernova/);
 });
 Then(/^the system shows (two|three) suns, and the system panel names (?:both|all three)$/, async function (n) {
-  const r = await this.play(() => { const s = SYS(G.sys); STORY.press('KeyM'); MAP.sel = G.sys; UI.mapSide(); const t = document.getElementById('side').textContent; STORY.press('KeyM'); return { n: s.suns.length, names: s.suns.map(u => u.st.n.toLowerCase()), t: t.toLowerCase() }; });
+  const r = await this.play(() => { const s = SYS(G.sys); STORY.press('KeyM'); MAP.sel = G.sys; UI.mapSide(); const t = document.getElementById('side').textContent; STORY.press('KeyM'); return { n: s.suns.length, names: s.suns.map(u => u.st.name.toLowerCase()), t: t.toLowerCase() }; });
   assert.equal(r.n, n === 'two' ? 2 : 3);
   for (const x of r.names) assert.ok(r.t.includes(x), `${x} missing from "${r.t.slice(0, 200)}"`);
   assert.match(r.t, n === 'two' ? /binary/ : /ternary/);

@@ -32,7 +32,7 @@ full list.
 | Path | Contents |
 | --- | --- |
 | `index.html`, `style.css` | The page |
-| `js/` | Game code: data, universe generation, flight and combat, rendering, UI, main loop |
+| `js/` | Game code, a folder for each part of the game: toolbox, catalogue, galaxy creator, in-system map generator, society, flight, port, drawing, GUI. [`js/README.md`](js/README.md) is the map |
 | `tests/` | Automated tests: stories in Gherkin, screens photographed in Firefox, unit tests |
 | `run-tests.sh` | Runs every test; exit code 0 means all passed |
 | `docker-test.sh`, `.devcontainer/` | Runs the same tests in a Docker container (nothing else to install) |

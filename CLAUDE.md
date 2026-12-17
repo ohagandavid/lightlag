@@ -3,6 +3,15 @@
 Several Claude sessions may work on this repo at the same time. Every task follows
 this workflow so they never collide.
 
+## 0. The code has a plan: read it before adding to it
+
+- [`js/README.md`](js/README.md) is the map of the code: a folder for each part of the game, what
+  each may build on, and the catalogue every ship, item, celestial object, and crew role lives in.
+  Read it before you add a script or a new kind of thing, and put the code where it says. A
+  script may use only its own folder and the folders loaded before it; the game posts notices
+  and never calls the GUI; the GUI holds no rules; no script is longer than 300 lines.
+- `tests/stories/a-place-for-everything.feature` fails any run that breaks the plan.
+
 ## 1. One task = one git worktree + branch
 
 - The main checkout is `/mnt/dump/lightlag`. Start each task in its own worktree beside it,

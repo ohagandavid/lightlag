@@ -6,7 +6,7 @@ UI.intro = function (fromMenu = false) {
     <p>Gates thread the galaxy, a couple of AU out from every gravity well. Crossing one takes days, held in the throat of the gate while the universe moves on.</p>
     <p>No signal is faster than a ship, so news crawls between stars in cargo holds, waiting at every station for the next ride out. Leave the moment you hear something and you'll arrive ahead of it.</p>
     <div class="row">${has && !fromMenu ? btn('continue', '', 'Continue', false, 'big') : ''}${btn('start', '', 'New game', false, has && !fromMenu ? '' : 'big')}${btn('worldgen', '', 'Advanced World Generation')}<label>Galaxy seed <input id="seed" inputmode="numeric" placeholder="random"></label>${btn('help', '', 'How to play')}${fromMenu ? btn('closeany', '', 'Cancel') : ''}</div>
-    <p class="hint">New game: a ${GALTYPE[GEN_DEFAULT.type].n.toLowerCase()} galaxy of ${fmtBig(GEN_DEFAULT.stars)} stars. Advanced World Generation lets you choose the galaxy's type, age, size, and more.</p>
+    <p class="hint">New game: a ${GALTYPE[GEN_DEFAULT.type].name.toLowerCase()} galaxy of ${fmtBig(GEN_DEFAULT.stars)} stars. Advanced World Generation lets you choose the galaxy's type, age, size, and more.</p>
     ${has && fromMenu ? '<p class="bad">Starting a new game overwrites your autosave when you next dock or jump.</p>' : ''}</div>`, 'intro');
 };
 const seedOf = v => v ? (/^\d+$/.test(v) ? +v : hashStr(v)) : (Math.random() * 1e9) >>> 0;
@@ -17,7 +17,7 @@ ACT.introback = () => UI.intro();
 UI.gen = null;
 UI.worldgen = function () {
   const c = UI.gen || (UI.gen = Object.assign({}, GEN_DEFAULT, { seedText: '' }));
-  const opts = (key, table) => `<div class="opts">${Object.entries(table).map(([k, v]) => `<button data-a="wgset" data-v="${key}:${k}" class="${c[key] === k ? 'on' : ''}">${esc(v.n || v[0])}</button>`).join('')}</div>`;
+  const opts = (key, table) => `<div class="opts">${Object.entries(table).map(([k, v]) => `<button data-a="wgset" data-v="${key}:${k}" class="${c[key] === k ? 'on' : ''}">${esc(v.name || v[0])}</button>`).join('')}</div>`;
   UI.show(`<div class="dock wg"><header class="dh"><div><h2>Advanced World Generation</h2><p>Shape the galaxy before you fly it. Everything is generated as you explore, so size costs nothing.</p></div></header>
     <section class="body"><div class="cols"><div>
       <h3>Galaxy type</h3>${opts('type', GALTYPE)}<p class="hint">${esc(GALTYPE[c.type].desc)}</p>
@@ -54,7 +54,7 @@ function drawGenPreview() {
     for (const kk in STARCLASS) { const S = STARCLASS[kk]; w[kk] = (w[kk] || 0) + S.w * (kk === 'RG' || kk === 'WD' || kk === 'NS' ? g.A.oldMul : 1) * (1 - young) + S.wy * young; }
     feh += g.A.feh + (c.type === 'elliptical' ? 0.25 - 0.5 * Math.hypot(p.x, p.y, p.z) / g.R : 0.2 - 0.6 * Math.hypot(p.x, p.y) / g.R) + 0.1 * q.bulge / tot - 0.9 * q.halo / tot; n++;
   }
-  const tw = Object.values(w).reduce((a, b) => a + b, 0), mix = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k2, v]) => `${STARCLASS[k2].n} ${(v / tw * 100).toFixed(v / tw < 0.01 ? 1 : 0)}%`).join(' · ');
+  const tw = Object.values(w).reduce((a, b) => a + b, 0), mix = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k2, v]) => `${STARCLASS[k2].name} ${(v / tw * 100).toFixed(v / tw < 0.01 ? 1 : 0)}%`).join(' · ');
   const el = $panel.querySelector('#wgstats');
   if (el) el.innerHTML = `<dl><dt>Diameter</dt><dd>about ${fmt(g.R * 2)} light-years</dd><dt>Stars</dt><dd>${fmtBig(c.stars)}</dd><dt>Mean metallicity</dt><dd>[Fe/H] ${(feh / n >= 0 ? '+' : '') + (feh / n).toFixed(2)} ${feh / n < -0.4 ? '(metal-poor: fewer planets)' : feh / n > 0.05 ? '(metal-rich: many planets)' : ''}</dd><dt>Star mix</dt><dd>${mix}</dd></dl>`;
 }

@@ -44,7 +44,7 @@ ACT.buygate = k => { PORT.buyGate(k); UI.render(); };
 ACT.buycraft = () => { if (PORT.buyCraft()) UI.render(); };
 function riderShop() {
   const h = HULL[G.p.hull], pr = riderPrice();
-  return `<h3>Insurance</h3><ul class="shop"><li><b>Mutiny rider</b><small>Halvorsen Mutual's basic policy excludes mutiny. The rider covers your ${h.name} if its crew take it, for the usual deductible. It covers this hull only.</small>${riderOn() ? '<em>Covered</em>' : btn('rider', '', `${fmt(pr)} cr`, G.p.credits < pr)}</li></ul>`;
+  return `<h3>Insurance</h3><ul class="shop"><li><b>${RIDER.name}</b><small>Halvorsen Mutual's basic policy excludes mutiny. The rider covers your ${h.name} if its crew take it, for the usual deductible. It covers this hull only.</small>${riderOn() ? '<em>Covered</em>' : btn('rider', '', `${fmt(pr)} cr`, G.p.credits < pr)}</li></ul>`;
 }
 ACT.rider = () => { if (PORT.buyRider()) UI.render(); };
 ACT.buyship = id => { if (PORT.buyShip(id)) UI.render(); };

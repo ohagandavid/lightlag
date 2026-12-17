@@ -103,7 +103,7 @@ const SP = {
     names: ['Cinder Debt', 'Ashen Ghast', 'Grudge', 'Bad Weather', 'No Refunds', 'Widowmaker', 'Smokeskull'], etiq: null
   },
   // The oldest people in the galaxy, living on in the waning light of their own white dwarf
-  // (universe.js, addElders). Never picked for anywhere else.
+  // (js/system/specials.js). Never picked for anywhere else.
   vesper: {
     name: 'Vesperi', polity: 'The Vesper Remnant', color: '#f0e6c8', reach: 0, nopick: true, home: ['barren', 'frozen'], hab: 1, hazText: 'Warm, dim halls under a white sun',
     etiq: null, temper: 0.05,

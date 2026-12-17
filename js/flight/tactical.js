@@ -87,7 +87,7 @@ function mineTags() {
   for (const r of F.roids) {
     if (hyp(r.x - P.x, r.y - P.y) > range) continue;
     if (sup && r.art) out.push({ roid: r, label: 'Artifact', col: TAC.col.art, art: true });
-    else if (MINE_TAG[r.type]) out.push({ roid: r, label: MINE_TAG[r.type], col: ROIDC[r.type] });
+    else if (MINE_TAG[r.type]) out.push({ roid: r, label: MINE_TAG[r.type], col: ROID[r.type].col });
   }
   for (const l of SYS(G.sys).locs) if (l.type === 'derelict' && G.looted[l.id] == null) {
     const p = locPos(l, G.day), d = hyp(p.x - P.x, p.y - P.y);

@@ -126,6 +126,31 @@ function load(opts = {}) {
   };
 }
 
+// Loads only some of the game's folders (js/<folder>/, in the page's order) into a bare JavaScript
+// context: no window, no document, no canvas, no storage, no frames. A part of the game that runs
+// here stands on its own. opts.seed seeds Math.random and fixes Date.now() as load() does, so a
+// run plays out the same way every time.
+//   scripts            the scripts that were loaded
+//   run(code), play(fn, ...args)   as load()
+function bare(folders, opts = {}) {
+  const seed = opts.seed != null ? opts.seed : (+process.env.TEST_SEED || 1);
+  const ctx = vm.createContext({});
+  vm.runInContext(`(${seedRandom})(${seed}); Date.now = () => ${EPOCH + seed};`, ctx, { filename: 'prelude' });
+  const scripts = SCRIPTS.filter(f => folders.some(d => f.startsWith(`js/${d}/`)));
+  for (const f of scripts) compile(f).runInContext(ctx);
+  const parseInGame = vm.runInContext('JSON.parse', ctx);
+  return {
+    scripts,
+    run(code) { try { return plain(vm.runInContext(code, ctx, { filename: 'test-snippet' })); } catch (e) { rethrow(e); } },
+    play(fn, ...args) {
+      try { return plain(vm.runInContext(`(${fn})`, ctx, { filename: 'story-step' })(...parseInGame(JSON.stringify(args)))); }
+      catch (e) { rethrow(e); }
+    }
+  };
+}
+// The game's folders, in the order the page loads them.
+const FOLDERS = [...new Set(SCRIPTS.map(f => f.split('/').slice(0, 2).join('/')).filter(f => !f.endsWith('.js')))].map(f => f.slice(3));
+
 // Text a player would see in the current overlay panel.
 const panelHTML = g => g.els.panel ? g.els.panel.innerHTML : '';
 // Flags rendering slips like "undefined", "NaN" or "[object Object]" in visible HTML.
@@ -134,4 +159,4 @@ function badText(html) {
   const m = text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Infinity/);
   return m ? text.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\s+/g, ' ') : null;
 }
-module.exports = { load, prelude, panelHTML, badText, seedRandom, anyFn, canvasSlips, EPOCH, SCRIPTS, ROOT };
+module.exports = { load, bare, prelude, panelHTML, badText, seedRandom, anyFn, canvasSlips, EPOCH, SCRIPTS, FOLDERS, ROOT };

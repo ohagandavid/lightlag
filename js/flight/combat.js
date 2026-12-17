@@ -72,9 +72,9 @@ function burst(x, y, col, n, sp, life = 0.6) { for (let i = 0; i < n; i++) { con
 function explode(x, y, size, col) { burst(x, y, col, 30 + size, 220, 1.1); burst(x, y, '#fff', 10, 90, 0.4); F.parts.push({ x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, col: '#fff', s: size * 2.5, ring: true }); }
 function nearestHostile() { let b = null, bd = 1500; for (const e of F.ents) { const d = hyp(e.x - P.x, e.y - P.y); if (d < bd && hostileTo(e, P)) { bd = d; b = e; } } return b; }
 function breakRoid(r, byP) {
-  burst(r.x, r.y, ROIDC[r.type], 14, 150, 0.7); sfx('crack');
+  burst(r.x, r.y, ROID[r.type].col, 14, 150, 0.7); sfx('crack');
   if (r.r > 22) for (let i = 0; i < 2; i++) { const n = mkRoid(r.x + R.range(-8, 8), r.y + R.range(-8, 8), r.r * 0.55, r.type); n.art = false; n.vx = R.range(-40, 40); n.vy = R.range(-40, 40); F.roids.push(n); }
   const q = Math.max(1, Math.round(r.r / 12 * (r.type === 'rich' || r.type === 'crystal' ? 0.6 : 1)));
-  dropPick(r.x, r.y, ROIDG[r.type], q);
+  dropPick(r.x, r.y, ROID[r.type].gives, q);
   if (r.art) { r.art = false; dropPick(r.x, r.y, 'artifact', 1); if (byP) msg('Something odd was embedded in that rock...', '#ffe28a'); }
 }

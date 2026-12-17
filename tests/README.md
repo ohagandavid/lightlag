@@ -85,6 +85,7 @@ changes how many systems each restless captain crosses in the long haul.
 | [jsdom](https://github.com/jsdom/jsdom) | A standard DOM in Node: `index.html` is parsed for real and its scripts run in order |
 | [Playwright](https://playwright.dev) | Drives headless Firefox for the screens and photographs them |
 | [pixelmatch](https://github.com/mapbox/pixelmatch) and [pngjs](https://github.com/pngjs/pngjs) | Compare each screen with its approved baseline |
+| [acorn](https://github.com/acornjs/acorn) and `acorn-walk` | Read the game's scripts as a plan (`tests/layout.js`), to hold the folders to their order |
 | `node:test` and `node:assert` | Node's own test runner, for the low-level invariants in `tests/unit/` |
 
 Versions are pinned in `package-lock.json`, and all of them run on Node 20, the Node that
@@ -97,6 +98,12 @@ drawing accepts any call (noting slips), and the clock stands still until a test
 `requestAnimationFrame` queues the game's main loop, and `__frames(n)` runs it n times.
 `Math.random` is seeded, so a story plays out the same way every time. Firefox gets the
 same clock and seed, so a screen looks the same on every run.
+
+`harness.bare(['core', 'catalog', 'galaxy'])` loads only some of the game's folders, into a bare
+JavaScript context with no page at all: a part of the game that runs there stands on its own.
+`tests/layout.js` reads the scripts without running them: the names each declares and uses,
+so a story can say that no folder reaches for a name from a folder loaded after it
+(`js/README.md` has the plan).
 
 Each scenario gets a fresh game page. Step definitions in `tests/stories/steps/` reach into
 it with `this.play(fn, ...args)`. The source of `fn` runs inside the page, next to the
