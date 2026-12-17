@@ -10,7 +10,7 @@ const PB = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 
 const PAD = { id: null, last: false, held: [], focus: null, focusAt: 0, rep: { dir: null, t: 0 } };
 // The key a hint names, or the gamepad button that does the same once the pad is in use.
 const PAD_NAMES = { F: 'A', J: 'A', H: 'B', X: 'X', B: 'D-pad left', M: 'View', I: 'left stick click', N: 'D-pad down', Z: 'D-pad up', C: 'D-pad right', Esc: 'Menu', S: 'left stick down', Tab: 'Y', T: 'View+↑', O: 'View+→', P: 'View+↓' };
-function keyName(k) { return PAD.last && PAD_NAMES[k] ? PAD_NAMES[k] : k; }
+keyName = k => PAD.last && PAD_NAMES[k] ? PAD_NAMES[k] : k;
 function padFind() {
   let list = [];
   try { list = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch (e) { }

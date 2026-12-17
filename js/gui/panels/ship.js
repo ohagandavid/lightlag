@@ -11,7 +11,7 @@ UI.ship = function (sub = 'ship') {
     <dt>Environment tolerance</dt><dd>${st.env}</dd><dt>Translation</dt><dd>${Math.round(st.xlat * 100)}%</dd><dt>Exploration data</dt><dd>${fmt(p.data || 0)} cr</dd>
     <dt>Transit wards</dt><dd>${p.wards || 0}</dd><dt>Systems charted</dt><dd>${G.stats.systems} of ${fmtBig(U.cfg.stars)} stars</dd><dt>Kills · contracts · surveys</dt><dd>${G.stats.kills} · ${G.stats.jobs} · ${G.stats.surveys}</dd></dl></div>`;
   if (sub === 'cargo') { const ks = Object.keys(p.cargo); body = ks.length ? `<ul class="shop">${ks.map(g => `<li><b>${GOOD[g].name}</b> <span class="n">${p.cargo[g]}</span>${btn('jet', g, 'Jettison all')}</li>`).join('')}</ul>` : '<p class="muted">Hold empty.</p>'; body += `<p class="hint">Food staples, synth-protein, and delicacies in the hold feed your crew: about one unit per four people a day.</p>`; }
-  if (sub === 'crew') body = `<p>Morale ${Math.round(p.morale)}. Low morale weakens everything; feed them, pay them, treat them at cantinas. A crew left at rock bottom for days will mutiny.${p.grumble ? ` <b class="bad">They are talking mutiny (${p.grumble} of ${MUTINY.days} days).</b>` : ''}</p><ul class="crew">${p.crew.map((c, i) => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc} · ${ROLES[c.role].wage} cr/day</small>${btn('dismiss', i, 'Dismiss')}</li>`).join('')}<li><b>${p.hands} deckhand${p.hands === 1 ? '' : 's'}</b><small>5 cr/day each. Minimum crew for this hull: ${h.minCrew}, counting you.</small>${btn('dismisshand', '', 'Dismiss one', !p.hands)}</li></ul>`;
+  if (sub === 'crew') body = `<p>Morale ${Math.round(p.morale)}. Low morale weakens everything; feed them, pay them, treat them at cantinas. A crew left at rock bottom for days will mutiny.${p.grumble ? ` <b class="bad">They are talking mutiny (${p.grumble} of ${MUTINY.days} days).</b>` : ''}</p><ul class="crew">${p.crew.map((c, i) => `<li><b>${esc(c.name)}</b> <span style="color:${SP[c.sp].color}">${SP[c.sp].name}</span> · ${ROLES[c.role].name}<small>${ROLES[c.role].desc} · ${ROLES[c.role].wage} cr/day</small>${btn('dismiss', i, 'Dismiss')}</li>`).join('')}<li><b>${p.hands} deckhand${p.hands === 1 ? '' : 's'}</b><small>${ROLES.hand.wage} cr/day each. Minimum crew for this hull: ${h.minCrew}, counting you.</small>${btn('dismisshand', '', 'Dismiss one', !p.hands)}</li></ul>`;
   if (sub === 'jobs') body = activeJobs(true);
   if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id] != null).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived with ships, with you, or (from far off) by the slow hyperlight signal. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${esc(e.text)}<small>${SYS(e.sys).name} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
   if (sub === 'codex') {
@@ -28,9 +28,9 @@ UI.ship = function (sub = 'ship') {
   drawShipCanvases();
 };
 ACT.stab = v => UI.ship(v);
-ACT.jet = g => { const q = G.p.cargo[g]; delete G.p.cargo[g]; if (G.mode === 'fly') dropPick(P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, g, q); UI.ship('cargo'); };
-ACT.dismiss = i => { G.p.crew.splice(+i, 1); syncP(); UI.ship('crew'); };
-ACT.dismisshand = () => { if (G.p.hands) G.p.hands--; UI.ship('crew'); };
+ACT.jet = g => { jettison(g); UI.ship('cargo'); };
+ACT.dismiss = i => { dismissCrew(+i); UI.ship('crew'); };
+ACT.dismisshand = () => { dismissHand(); UI.ship('crew'); };
 function drawShipCanvases() {
   for (const c of $panel.querySelectorAll('canvas.shipc')) {
     const h = HULL[c.dataset.hull], g = c.getContext('2d'), sc = Math.min(c.width, c.height) * 0.32;

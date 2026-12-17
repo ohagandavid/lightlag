@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 Given('the contract board at the capital offers a delivery or a courier run', async function () {
   const job = await this.play(() => {
     let j = null;
-    for (let d = 0; d <= 60 && !j; d += 5) { G.day = d; j = boardJobs(UI.loc).find(x => x.type === 'deliver' || x.type === 'courier'); }
+    for (let d = 0; d <= 60 && !j; d += 5) { G.day = d; j = boardJobs(PORT.loc).find(x => x.type === 'deliver' || x.type === 'courier'); }
     if (j) { STORY.mem.job = j; STORY.click('tab', 'jobs'); }
     return j;
   });

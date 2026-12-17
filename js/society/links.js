@@ -17,3 +17,5 @@ function linkCond(key, day = G ? G.day : 0) {
   return clamp(L.base - L.decay * Math.max(0, day) - wear, 0, 1);
 }
 const condLabel = c => c <= 0.02 ? 'collapsed' : c < 0.3 ? 'failing' : c < 0.55 ? 'unstable' : c < 0.8 ? 'worn' : 'sound';
+// A link's condition in words, from this system: 'worn 62%'.
+function gateLine(to) { const l = linkBetween(G.sys, to), c = linkCond(l.key); return `${condLabel(c)} ${Math.round(c * 100)}%`; }

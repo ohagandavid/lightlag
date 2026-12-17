@@ -1,7 +1,7 @@
 'use strict';
 // GUI: the panel every window opens in, its buttons, and toasts.
 const $panel = document.getElementById('panel'), $toast = document.getElementById('toast');
-const UI = { open: null, loc: null, tab: 'overview', notes: [], rumors: [], tether: false, sub: null };
+const UI = { open: null, tab: 'overview', sub: null };
 UI.show = function (html, kind) { $panel.innerHTML = html; $panel.classList.remove('hide'); UI.open = kind; const f = $panel.querySelector('[autofocus]'); if (f) f.focus(); };
 UI.close = function () { $panel.classList.add('hide'); $panel.innerHTML = ''; UI.open = null; };
 UI.toast = function (text) { const d = document.createElement('div'); d.textContent = text; $toast.appendChild(d); setTimeout(() => d.remove(), 5200); };
@@ -11,5 +11,4 @@ $panel.addEventListener('change', e => { const fn = ACT[e.target.dataset && e.ta
 const ACT = {};
 const btn = (a, v, label, dis = false, cls = '') => `<button data-a="${a}" data-v="${esc(v)}" ${dis ? 'disabled' : ''} class="${cls}">${label}</button>`;
 const hz = n => `<span class="hz hz${Math.min(n, 5)}">${n >= 9 ? 'No access' : HAZ[n]} (${n >= 9 ? '?' : n})</span>`;
-const ago = d => { d = Math.round(d); return d <= 0 ? 'today' : d === 1 ? '1 day ago' : `${d} days ago`; };
 ACT.closeany = () => { UI.close(); };

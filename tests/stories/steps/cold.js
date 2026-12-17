@@ -67,7 +67,7 @@ When('{captain} travels/travel there gate by gate in her/his/their {hull} and do
 When('{captain} travels/travel there gate by gate and docks/dock', async function (c) { await travelThere(this); });
 
 Then('the cold aliens greet her/him/them', async function () {
-  const r = await this.play(() => { const l = locById(STORY.mem.place); return { notes: UI.notes.join(' | '), name: l.sname }; });
+  const r = await this.play(() => { const l = locById(STORY.mem.place); return { notes: PORT.notes.join(' | '), name: l.sname }; });
   assert.ok(r.notes.includes(`${r.name}: "`), `no greeting: ${r.notes}`);
 });
 Then(/^they decline to meet (?:her|him|them), because (?:her|his|their) ship is too small to host them$/, async function () {

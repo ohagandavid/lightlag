@@ -46,3 +46,7 @@ function peopleDaily(p) {
   const cap = droneCap(p);
   if (dronesAboard(p) < cap) { p.drones++; if (G.mode === 'fly' && !F.quiet) msg(`The drone factory has built a replacement drone (${p.drones}/${cap}).`, '#9cf'); }
 }
+// Orders from the captain's console: cargo over the side, and crew put ashore.
+function jettison(g) { const q = G.p.cargo[g]; delete G.p.cargo[g]; if (G.mode === 'fly') dropPick(P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, g, q); }
+function dismissCrew(i) { G.p.crew.splice(i, 1); syncP(); }
+function dismissHand() { if (G.p.hands) G.p.hands--; }

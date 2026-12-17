@@ -1,10 +1,7 @@
 'use strict';
 // GUI: docked: the shipyard.
 TAB.yard = (l, st) => {
-  const corps = (SP[l.sp].corps || []).slice();
-  if (l.stype === 'concourse' || l.stype === 'oneill') corps.push('halvorsen');
-  if (l.sp === 'free' || ORG(l.owner).law === 'C') corps.push('halvorsen', 'wake');
-  const list = HULLS.filter(h => corps.includes(h.corp) && h.id !== G.p.hull && !h.cap);
+  const list = hullsForSale(l).filter(h => h.id !== G.p.hull);
   const trade = tradeIn();
   return `${riderShop()}<p class="hint">Your ${HULL[G.p.hull].name} is worth ${fmt(trade)} cr in trade (hull plus fittings that don't transfer). Upgrade levels, weapons, and facilities move to the new hull if they fit.</p>
   <div class="ships">${[...new Set(list)].map(h => `<article><canvas class="shipc" data-hull="${h.id}" width="120" height="80"></canvas><div><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name}: ${esc(CORPS[h.corp].blurb)}</p><p>${esc(h.desc)}</p>
@@ -15,7 +12,7 @@ TAB.yard = (l, st) => {
 // wherever there is a shipyard, to captains of ships that can carry them.
 function capitalYard(l, trade) {
   const p = G.p, here = HULL[p.hull], out = [];
-  if (SYS(l.sys).capital) out.push(`<h3>Capital ships</h3><p class="hint">Too big for small gates: they cross open space by hyperdrive, at hyperlight (${HYPERLIGHT} days a light-year), or squeeze through medium and large gates.</p><div class="ships capships">${HULLS.filter(h => h.cap && h.id !== p.hull).map(h => `<article><canvas class="shipc" data-hull="${h.id}" width="120" height="80"></canvas><div><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name}: ${esc(CORPS[h.corp].blurb)}</p><p>${esc(h.desc)}</p>
+  if (capitalsForSale(l).length) out.push(`<h3>Capital ships</h3><p class="hint">Too big for small gates: they cross open space by hyperdrive, at hyperlight (${HYPERLIGHT} days a light-year), or squeeze through medium and large gates.</p><div class="ships capships">${capitalsForSale(l).filter(h => h.id !== p.hull).map(h => `<article><canvas class="shipc" data-hull="${h.id}" width="120" height="80"></canvas><div><h3>${h.name}</h3><p class="corp">${CORPS[h.corp].name}: ${esc(CORPS[h.corp].blurb)}</p><p>${esc(h.desc)}</p>
     <ul class="stats"><li class="hcls">${HCLASS[hullClass(h)]} class</li><li>Mass ${fmt(h.mass)} kt</li><li>Hull ${h.armor}</li><li>Shields ${h.shield}</li><li>Cargo ${h.cargo}</li><li>Berths ${h.crew}</li><li>Hardpoints ${h.ws}</li><li>Power plant +${h.power}</li>${engineStats(h)}${missileStatsLi(h)}<li>Hyperdrive</li><li>Hangar: ${h.hangar[1]} ${h.hangar[0] === 'light' ? 'light' : h.hangar[0] === 'medium' ? 'light or medium' : 'any size of'} craft</li><li>${h.works.map(w => WORKS[w].name).join(', ')}</li><li>${h.gates ? `Gate cradle: ${h.gates === 1 ? 'one small gate' : 'two small gates or half of a medium gate'}` : 'No gate cradle'}</li></ul>
     <p class="n">${fmt(h.price)} cr · after trade-in ${fmt(Math.max(0, h.price - trade))} cr</p>${btn('buyship', h.id, 'Buy', p.credits < h.price - trade)}</div></article>`).join('')}</div>`);
   if (here.gates) {
@@ -43,34 +40,14 @@ function capitalPanel(p, h) {
     ${h.gates ? `<h3>Gate cradle (${gateUnits(kits)}/${h.gates})</h3>${kits.length ? `<ul class="shop">${kits.map((k, i) => `<li><b>${GATEKIT[k.kit].name}</b><small>Tied to ${esc(SYS(k.from).name)}</small>${GATEKIT[k.kit].ring === 1 ? btn('setgate', i, 'Set it down here', G.mode !== 'fly' || k.from === G.sys) : `<em>${half ? 'Fly up to the unfinished gate and press F' : 'Needs a waiting half'}</em>`}</li>`).join('')}</ul>` : '<p class="muted">Empty.</p>'}` : ''}`;
 }
 ACT.setgate = i => { const e = setDownGate(+i, null); if (e) UI.toast(e); UI.close(); };
-ACT.buygate = k => { const e = buyGateKit(k, UI.loc); note(e || `${GATEKIT[k].name} loaded into your gate cradle, tied to ${SYS(UI.loc.sys).name}.`); if (!e) sfx('cash'); UI.render(); };
-ACT.buycraft = () => { const h = HULL[G.p.hull]; if (!h.hangar || (G.p.craft || 0) >= h.hangar[1]) return; if (spend(HULL[CRAFT[h.hangar[0]].hull].price)) G.p.craft = (G.p.craft || 0) + 1; UI.render(); };
+ACT.buygate = k => { PORT.buyGate(k); UI.render(); };
+ACT.buycraft = () => { if (PORT.buyCraft()) UI.render(); };
 function riderShop() {
   const h = HULL[G.p.hull], pr = riderPrice();
   return `<h3>Insurance</h3><ul class="shop"><li><b>Mutiny rider</b><small>Halvorsen Mutual's basic policy excludes mutiny. The rider covers your ${h.name} if its crew take it, for the usual deductible. It covers this hull only.</small>${riderOn() ? '<em>Covered</em>' : btn('rider', '', `${fmt(pr)} cr`, G.p.credits < pr)}</li></ul>`;
 }
-ACT.rider = () => { if (riderOn()) return; if (spend(riderPrice())) { G.p.rider = G.p.hull; note(`Halvorsen Mutual now covers your ${HULL[G.p.hull].name} against mutiny.`); G.log.unshift({ d: G.day, text: `Bought a mutiny rider for the ${HULL[G.p.hull].name}.` }); } UI.render(); };
-ACT.buyship = id => {
-  const h = HULL[id], p = G.p, cost = h.price - tradeIn();
-  if (p.credits < cost) return;
-  const used = Object.values(p.cargo).reduce((a, b) => a + b, 0) + G.jobs.filter(j => j.type === 'deliver').reduce((a, j) => a + j.qty, 0);
-  if (used > h.cargo) { note(`Your cargo (${used}) won't fit in the ${h.name} (${h.cargo}). Sell some first.`); return UI.render(); }
-  if (crewCount() + paxCount() > h.crew) { note(`Your crew and passengers won't fit in ${h.crew} berths.`); return UI.render(); }
-  p.credits -= cost;
-  let refund = 0;
-  while (p.weapons.length > h.ws) refund += WEAPONS[p.weapons.pop()].price * 0.5;
-  const was = HULL[p.hull];
-  for (const k of Object.keys(THRUST)) if (p[k] && !h[THRUST[k].mount]) { p[k] = false; if (!was.stock) refund += thrustPrice(k, was) * 0.5; }
-  if (!h.cap) { for (const m of p.mods) if (FAC[m].cap) refund += FAC[m].price * 0.5; p.mods = p.mods.filter(m => !FAC[m].cap); }
-  while (p.mods.length > h.bays - (h.cap ? (p.side ? 1 : 0) + (p.retro ? 1 : 0) : 0)) refund += FAC[p.mods.pop()].price * 0.5;
-  folk(p);
-  p.credits += Math.round(refund);
-  p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.shOff = false; p.cd = [];
-  fitHull(id); if (h.cap) p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length);
-  syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield;
-  note(`You take the helm of your new ${h.name}.${refund ? ` Fittings that didn't fit were sold for ${fmt(refund)} cr.` : ''}`);
-  G.log.unshift({ d: G.day, text: `Bought a ${h.name}.` }); sfx('cash'); UI.render();
-};
+ACT.rider = () => { if (PORT.buyRider()) UI.render(); };
+ACT.buyship = id => { if (PORT.buyShip(id)) UI.render(); };
 // Strafe and forward engine mounts, as the shipyard and outfitter describe them.
 const pctOf = v => `${Math.round(v * 100)}%`;
 const engineStats = h => `<li class="eng">Strafe engines ${h.strafe ? pctOf(h.strafe) : 'none'} · forward engine ${h.fwd ? pctOf(h.fwd) : 'none'}${h.stock ? ' · fitted' : ''}</li>`;
@@ -93,11 +70,4 @@ function missileShop(p, h) {
   }).join('');
   return `<h3>Missiles (${n}/${L.mag})</h3><p class="hint">Your launcher fires ${S.name.toLowerCase()} missiles from ${L.tubes} tube${L.tubes > 1 ? 's' : ''}: X fires a salvo, B picks the kind. They take ${S.hits} hit${S.hits > 1 ? 's' : ''} to shoot down.</p><ul class="shop">${rows}</ul>`;
 }
-ACT.buymis = v => {
-  const [k, q] = v.split(':'), p = G.p, L = launcher(), pr = missilePrice(k, L.size);
-  if (!fitsWarhead(kindOf(k).wh, L.size)) return;
-  let got = 0;
-  for (let i = 0; i < +q && magCount() < L.mag && spend(pr); i++) { p.mag[k] = (p.mag[k] || 0) + 1; got++; }
-  if (got) { p.magSize = L.size; if (!p.mag[p.msel]) p.msel = k; }
-  UI.render();
-};
+ACT.buymis = v => { const [k, q] = v.split(':'); PORT.buyMissiles(k, +q); UI.render(); };

@@ -318,13 +318,13 @@ When(/^(?:she|he|they) docks? at (?:the research station|the ancient race's sett
 const paidFor = w => w.play(() => ({ paid: STORY.mem.paidNow != null ? STORY.mem.paidNow : G.p.credits - STORY.mem.c0, pay: STORY.mem.pay, open: G.jobs.some(j => j.id === STORY.mem.job.id) }));
 Then('the researcher goes aboard the station, and she is paid', async function () {
   const r = await paidFor(this); assert.ok(!r.open); assert.ok(r.paid >= r.pay, JSON.stringify(r));
-  assert.match(await this.play(() => UI.notes.join(' | ')), /goes aboard/);
+  assert.match(await this.play(() => PORT.notes.join(' | ')), /goes aboard/);
 });
 Then('the station\'s people think better of her', async function () {
   const r = await this.play(() => ({ now: rep(locById(STORY.mem.place).owner), was: STORY.mem.rep0 })); assert.ok(r.now > r.was, JSON.stringify(r));
 });
 Then('the elders receive the historian and tell of their sun when it was young', async function () {
-  assert.match(await this.play(() => UI.notes.join(' | ')), /sun when it was young/);
+  assert.match(await this.play(() => PORT.notes.join(' | ')), /sun when it was young/);
 });
 Then('she is paid, and her codex records the meeting with the ancient race', async function () {
   const r = await paidFor(this); assert.ok(!r.open); assert.ok(r.paid >= r.pay, JSON.stringify(r));

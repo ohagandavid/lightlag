@@ -79,7 +79,7 @@ Given('{captain} has/have cast off from the capital, which saves the game', asyn
 });
 When('{captain} press(es) {key}', function (c, code) { return this.play(code => STORY.press(code), code); });
 Then('{captain} is/are docked at the capital', async function (c) {
-  const s = await this.play(() => ({ open: UI.open, loc: UI.loc && UI.loc.id, home: SYS(U.homes.human).locs.filter(l => l.settle).map(l => l.id) }));
+  const s = await this.play(() => ({ open: UI.open, loc: PORT.loc && PORT.loc.id, home: SYS(U.homes.human).locs.filter(l => l.settle).map(l => l.id) }));
   assert.equal(s.open, 'dock'); assert.ok(s.home.includes(s.loc), `docked at ${s.loc}`);
 });
 Then('{captain} is/are flying', async function (c) {

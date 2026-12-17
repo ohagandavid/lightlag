@@ -10,7 +10,7 @@ function enterSystem(sid, from) {
     const gp = g ? locPos(g, G.day) : polar(s.gateR, Math.atan2(fa.y - sa.y, fa.x - sa.x)), d = hyp(gp.x, gp.y) || 1;
     P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = -gp.x / d * 120; P.vy = -gp.y / d * 120; P.a = Math.atan2(-gp.y, -gp.x);
   }
-  genRoids(s);
+  F.roids = genRoids(s);
   if (G.visited[sid] == null) {
     G.visited[sid] = G.day; G.stats.systems++;
     const v = Math.round((INHABITED.includes(s.status) ? 200 : s.rogue ? 900 : 600) * (hasFac('lab') ? 1.5 : 1));
@@ -41,7 +41,7 @@ function enterSystem(sid, from) {
     for (let i = 0; i < j.count; i++) { const e = spawnNPC(j.target || 'raider', 'raider', { x: Math.cos(a) * rr + R.range(-300, 300), y: Math.sin(a) * rr + R.range(-300, 300) }); e.bounty = j.id; e.name = `${e.name} [bounty]`; }
     msg(`Bounty target located in ${s.name}. Marked red on radar.`, '#ff9a7a');
   }
-  autosave();
+  announce('save');
 }
 // A trader turned smuggler: Dreamspore in the hold, transponder off.
 function smuggle(e) { e.smuggler = true; e.cargo = 'narc'; return e; }

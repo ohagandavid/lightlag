@@ -11,10 +11,10 @@ function jump(g, to) {
   if (!g || g.type !== 'gate' || F.transit || F.dead) return;
   if (to == null) {
     // a capital ship always gets the list, to pick a gate it fits or a hyperdrive target
-    if (capOf() && !(g.links.length === 1 && fitsRing(linkRing(linkBetween(G.sys, g.links[0]))))) return UI.gatePick(g);
+    if (capOf() && !(g.links.length === 1 && fitsRing(linkRing(linkBetween(G.sys, g.links[0]))))) return announce('gate-choice', g);
     if (g.links.length === 1) to = g.links[0];
     else if (G.route.length && g.links.includes(G.route[0])) to = G.route[0];
-    else return UI.gatePick(g);
+    else return announce('gate-choice', g);
   }
   const from = G.sys, link = linkBetween(from, to); if (!link) return;
   if (!fitsRing(linkRing(link))) { msg(`Your ${HULL[G.p.hull].name} is too big for this ${GATECLS[linkRing(link)].sz} gate.`, '#ffcf7a'); hyperTarget(to); return; }
@@ -93,7 +93,7 @@ function transitTick(dt) {
   }
   if (tr.t >= TRANSIT.IN + TRANSIT.TUN + TRANSIT.OUT) {
     F.transit = null; P.thr = false; P.burn = false; F.flash = 0.35;
-    if (GATEPAUSE.on && tr.sum && !UI.open) UI.gatePause(tr.sum); // the main loop holds the world while it is open
+    if (tr.sum) announce('gate-exit', tr.sum); // if the GUI shows it, the main loop holds the world meanwhile
   }
 }
 // Completes any transit at once (tests, and anything that must not wait for the animation). Never pauses.

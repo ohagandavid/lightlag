@@ -55,7 +55,7 @@ Then('a Seeker Missiles launcher is fitted alongside the Plasma Lance', async fu
 
 // ---------- places ----------
 Then('{captain} is/are docked at the nearest ice-hold on a rogue planet', async function (c) {
-  const r = await this.play(() => ({ open: UI.open, cold: !!(UI.loc && UI.loc.cold), rogue: !!(UI.loc && UI.loc.rogue), sys: G.sys, loc: UI.loc && UI.loc.id }));
+  const r = await this.play(() => ({ open: UI.open, cold: !!(PORT.loc && PORT.loc.cold), rogue: !!(PORT.loc && PORT.loc.rogue), sys: G.sys, loc: PORT.loc && PORT.loc.id }));
   assert.equal(r.open, 'dock'); assert.ok(r.cold && r.rogue, 'not an ice-hold');
   await this.play(l => { STORY.mem.place = l; }, r.loc);
 });

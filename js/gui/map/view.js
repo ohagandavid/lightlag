@@ -83,3 +83,4 @@ function mapZoomBy(n, du) {
 function mapView() { return MAP.goal != null ? MAP.goal : MAP.u > 0.5 ? 1 : 0; }
 function mapToggle() { MAP.goal = 1 - mapView(); }
 function mapPick(mx, my) { let b = null, bd = 18; for (const p of MAP.proj) { const d = hyp(p.x - mx, p.y - my); if (d < bd) { bd = d; b = p.id; } } return b; }
+listen('links-changed', () => { MAP.cache = null; });

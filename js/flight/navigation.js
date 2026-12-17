@@ -17,3 +17,8 @@ function plotRoute(to) {
   if (G.mode !== 'dock' && path.length) { const g = navFor(SYS(G.sys), path[0]); if (g) F.nav = g; }
   if (!path.length && to === G.sys) { const j = G.jobs.find(j => j.to && locById(j.to).sys === to); if (j) F.nav = locById(j.to); }
 }
+// Plots a route to a system, and in port leaves a note of how long it is.
+function chartRoute(sid) {
+  plotRoute(sid);
+  if (G.mode === 'dock') note(G.route.length ? `Route plotted to ${SYS(sid).name}: ${G.route.length} jump${G.route.length === 1 ? '' : 's'}, ${routeDays()} days in transit.` : `No safe route to ${SYS(sid).name} found within reach.`);
+}

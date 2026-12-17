@@ -21,7 +21,7 @@ function interact() {
     const e = setDownGate(i, l); if (e) msg(e, '#ffcf7a'); return;
   }
   if (relSpeed(l) > 170) { msg('Too fast to dock. Match speed first (S: flip and burn, or your forward engine).', '#ffcf7a'); return; }
-  UI.dock(l);
+  announce('alongside', l);
 }
 function hail() {
   if (F.hailCD > 0) return; F.hailCD = 1.5;

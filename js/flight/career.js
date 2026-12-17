@@ -49,10 +49,41 @@ function dailyTick() {
 }
 function completeJob(j, text) {
   const i = G.jobs.indexOf(j); if (i < 0) return;
-  if (j.quest && j.to && UI.loc && UI.loc.id === j.to) questArrive(j, UI.loc);
+  if (j.quest && j.to && PORT.loc && PORT.loc.id === j.to) questArrive(j, PORT.loc);
   G.jobs.splice(i, 1);
   let pay = j.pay;
   G.p.credits += pay; G.stats.jobs++; G.stats.earned += pay;
   addRep(j.owner, 4);
   msg(`${text} +${fmt(pay)} cr.`, '#ffe28a', true); sfx('cash');
+}
+// Walks away from a contract: the client remembers.
+function abandonJob(id) {
+  const i = G.jobs.findIndex(j => j.id === id); if (i < 0) return false;
+  const j = G.jobs[i]; G.jobs.splice(i, 1); addRep(j.owner, -3);
+  return true;
+}
+// Takes up a saved career where it left off.
+function applySave(g) {
+  if (!g || !g.p || g.v !== 2 || !g.gen) throw new Error('bad save');
+  genUniverse(g.gen); G = g; rebuildLinks(G.gates || []);
+  const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {}, gates: [] };
+  if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0; if (G.p.craft == null) G.p.craft = HULL[G.p.hull].hangar ? HULL[G.p.hull].hangar[1] : 0; if (!G.p.gatekits) G.p.gatekits = []; if (!G.p.mag) { G.p.mag = {}; G.p.magSize = launcher(G.p.hull).size; }
+  for (const k in d) if (G[k] == null) G[k] = d[k];
+  G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
+  const x = G.p.x, y = G.p.y, a = G.p.a;
+  enterSystem(G.sys);
+  G.p.x = x; G.p.y = y; G.p.a = a; G.p.vx = 0; G.p.vy = 0; G.p.cd = [];
+  syncP();
+  msg(`Welcome back, captain. Day ${G.day.toFixed(1)}, ${SYS(G.sys).name}.`, '#9cf');
+}
+// The first morning of a career: the Wren Skiff lies beside the capital, with one deckhand aboard.
+function firstDay(st) {
+  F.msgs = []; F.dead = false; F.mutiny = false; F.pod = null;
+  enterSystem(G.sys);
+  const p = locPos(st, G.day); P.x = p.x + 200; P.y = p.y; syncP();
+  G.p.hands = 1;
+  const g = U.gal;
+  msg(`Day 0. ${SYS(G.sys).name}, heart of the ${SP.human.polity}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
+  msg(`A ${GALAGE[g.cfg.age].n.toLowerCase()} ${GALTYPE[g.cfg.type].n.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
+  msg(`Dock (${keyName('F')}) to trade, find contracts, and hear the news. Press ${keyName('M')} for the gate map, ${keyName('I')} for your ship.`, '#9cf');
 }

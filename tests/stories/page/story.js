@@ -193,7 +193,7 @@ var STORY = (function () {
   function state() {
     return {
       mode: G && G.mode, open: UI.open, sys: G && G.sys, day: G && G.day, dead: !!F.dead, transit: !!F.transit,
-      loc: UI.loc && UI.loc.id, credits: G && G.p.credits, cargo: G && Object.assign({}, G.p.cargo), hull: G && G.p.hull,
+      loc: PORT.loc && PORT.loc.id, credits: G && G.p.credits, cargo: G && Object.assign({}, G.p.cargo), hull: G && G.p.hull,
       wards: G && G.p.wards, armor: P && P.armor, maxArmor: P && P.st && P.st.maxArmor, last: lastMsg()
     };
   }

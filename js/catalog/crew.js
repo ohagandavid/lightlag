@@ -19,3 +19,5 @@ const rentOf = sp => sp in RENT ? RENT[sp] : [0, 15, 20, 30][hashStr(sp) % 4];
 // A crew whose morale stays under MUTINY.low for MUTINY.days days running takes the ship, the
 // first moment the captain is out in open space. Morale back up to MUTINY.calm calms them.
 const MUTINY = { low: 10, calm: 25, days: 3 };
+// A crew member aboard: a name, a people (a species key), and a role. Their wage is the role's.
+const crewMember = (name, sp, role) => ({ name, sp, role });

@@ -27,7 +27,7 @@ Then('at least one piece of news is listed there', function () {
 
 // ---------- where a career begins ----------
 Then('{captain} is/are docked, aboard the station and not on a cargo tether', async function (c) {
-  const r = await this.play(() => ({ open: UI.open, tether: UI.tether, settle: !!(UI.loc && UI.loc.settle), name: UI.loc && UI.loc.sname, hazard: UI.loc && UI.loc.hazard, env: P.st.env }));
+  const r = await this.play(() => ({ open: UI.open, tether: PORT.tether, settle: !!(PORT.loc && PORT.loc.settle), name: PORT.loc && PORT.loc.sname, hazard: PORT.loc && PORT.loc.hazard, env: P.st.env }));
   assert.equal(r.open, 'dock');
   assert.ok(r.settle, 'not docked at a settlement');
   assert.equal(r.tether, false, `${r.name} has hazard ${r.hazard}, more than the ship's tolerance of ${r.env}: only a cargo tether`);
@@ -60,7 +60,7 @@ Given('the difficulty is {difficulty}', function (d) {
 });
 Given('{captain} has/have seen the price of a good at another station', async function (c) {
   this.seen = await this.play(() => {
-    const here = UI.loc, have = goodsAt(here);
+    const here = PORT.loc, have = goodsAt(here);
     const other = nearSystems(3, 40).flatMap(s => settlements(s.id)).find(l => l.id !== here.id && goodsAt(l).some(g => have.includes(g) && !GOOD[g].illegal));
     if (!other) throw new Error('no other station within three jumps');
     const g = goodsAt(other).find(g => have.includes(g) && !GOOD[g].illegal);

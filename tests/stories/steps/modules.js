@@ -131,7 +131,7 @@ When('{captain} docks/dock at a station whose interior exceeds her/his/their env
   assert.ok(found, 'no harsh station within eight jumps');
 });
 Then('{captain} trades/trade at full prices, with no cargo tether, because the drones carry the cargo', async function (c) {
-  const r = await this.play(() => ({ open: UI.open, tether: UI.tether, drones: UI.drones, tabs: STORY.tabs(), notes: STORY.panelText() }));
+  const r = await this.play(() => ({ open: UI.open, tether: PORT.tether, drones: PORT.drones, tabs: STORY.tabs(), notes: STORY.panelText() }));
   assert.equal(r.open, 'dock'); assert.equal(r.tether, false); assert.equal(r.drones, true);
   assert.ok(r.tabs.includes('market'), JSON.stringify(r.tabs));
   assert.match(r.notes, /drones go in for them/); assert.doesNotMatch(r.notes, /cargo tether/);

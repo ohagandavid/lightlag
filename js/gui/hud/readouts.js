@@ -1,21 +1,5 @@
 'use strict';
-// GUI: HUD readouts: the target box, the no-go ring, and the map of a multiple-star group.
-// The gravitic-assist HUD's no-go ring round a black hole or neutron star: where the pull beats
-// this ship's own engines without the afterburner. F.ring holds its radius while it is shown.
-function drawWellRing(s) {
-  const w = wellOf(s); F.ring = null;
-  if (!w || !G.grav || !P.st) return;
-  const r = noGoR(w, P.st.acc), c = w2s(0, 0), rr = r * CAM.z; F.ring = r;
-  ctx.strokeStyle = 'rgba(255,90,80,0.75)'; ctx.lineWidth = 2; ctx.setLineDash([14, 10]);
-  ctx.beginPath(); ctx.arc(c.x, c.y, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-  ctx.strokeStyle = 'rgba(255,90,80,0.22)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c.x, c.y, w.deep * CAM.z, 0, TAU); ctx.stroke();
-  // the label sits on the ring where it is nearest the ship
-  const a = Math.atan2(P.y, P.x), lx = c.x + Math.cos(a) * rr, ly = c.y + Math.sin(a) * rr;
-  if (lx > -40 && ly > -20 && lx < VW + 40 && ly < VH + 20) {
-    ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,140,120,0.9)';
-    ctx.fillText(`NO-GO · ${(r / AU).toFixed(1)} AU · your engines can't climb out`, lx, ly - 8);
-  }
-}
+// GUI: HUD readouts: the target box, and the map of a multiple-star group.
 // The minimap while crawling between the suns of a multiple-star group: every sun of the group,
 // the ship out between them, and where the autopilot is taking it.
 function drawGroupMini(s, fars, st) {
@@ -55,4 +39,3 @@ function drawTargetBox(s, st) {
   // gravitic assist: gates are invisible to the eye, so mark them off-screen too
   if (G.grav) for (const l of s.locs) if (l.type === 'gate' && l !== F.nav) { const p = locPos(l, G.day); if (hyp(p.x - P.x, p.y - P.y) < st.radar * 2.2) edgeArrow(p.x, p.y, 'rgba(201,182,255,0.55)', ''); }
 }
-function gateLine(to) { const l = linkBetween(G.sys, to), c = linkCond(l.key); return `${condLabel(c)} ${Math.round(c * 100)}%`; }

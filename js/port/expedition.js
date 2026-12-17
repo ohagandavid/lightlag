@@ -1,6 +1,12 @@
 'use strict';
-// On the ground: expeditions to worlds with no settlement.
-function expedition(id, drones) {
+// On the ground: landing on worlds with no settlement, and the expeditions sent out there.
+// Sets the ship down: the engines stop and the world waits.
+PORT.land = function (l) { G.mode = 'dock'; PORT.loc = null; P.vx = P.vy = 0; F.auto = false; };
+PORT.liftOff = function () { G.mode = 'fly'; };
+// A site gives nothing more for 20 days after an expedition.
+const pickedOver = l => G.expo[l.id] != null && G.day - G.expo[l.id] <= 20;
+// Half a day on the surface, by the crew or by drones. Returns the report, line by line.
+PORT.expedition = function (id, drones) {
   const l = locById(id), st = pstats(), r = R, who = drones ? 'The drones' : 'The party';
   G.expo[id] = G.day; G.day += 0.5;
   const risk = clamp(0.08 + l.hazard * 0.07 - (st.env - l.hazard) * 0.05, 0.03, 0.5) * (st.medic ? 0.5 : 1);
@@ -12,6 +18,5 @@ function expedition(id, drones) {
   if (r.chance(0.05 + l.hazard * 0.02) && free() > 0) { G.p.cargo.artifact = (G.p.cargo.artifact || 0) + 1; out.push(`${who} found something buried that nobody here made. 1 xeno-artifact.`); }
   if (G.surveyed[id] == null) { G.surveyed[id] = G.day; const v = Math.round((100 + l.hazard * 70) * (hasFac('lab') ? 1.5 : 1)); G.p.data = (G.p.data || 0) + v; out.push(`Ground survey data +${v} cr.`); for (const j of G.jobs) if (j.type === 'survey' && j.sys === l.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled.'); } }
   sfx('pick');
-  $panel.querySelector('#expo').innerHTML = `<h3>Expedition report</h3>${out.map(t => `<p>${esc(t)}</p>`).join('')}`;
-  for (const b of $panel.querySelectorAll('[data-a=expedition], [data-a=droneexpo], .drones')) b.remove();
-}
+  return out;
+};

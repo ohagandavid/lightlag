@@ -20,10 +20,10 @@ function tourTick() {
 }
 // Quests that end on docking: the researcher joins the station, the historian meets the elders.
 function questArrive(j, l) {
-  if (j.quest === 'well') { addRep(l.owner, 6); UI.notes.push(`${j.who} goes aboard ${l.sname}, already arguing about tidal data. The station's people thank you.`); }
+  if (j.quest === 'well') { addRep(l.owner, 6); note(`${j.who} goes aboard ${l.sname}, already arguing about tidal data. The station's people thank you.`); }
   if (j.quest === 'elders') {
     G.met[l.id] = G.day; G.codex.vesper = 1; G.codex[l.owner] = 1; addRep(l.owner, 8);
-    UI.notes.push(`The elders of ${l.sname} receive ${j.who} in the dim white light. They tell of their sun when it was young: a yellow star, and green worlds round it, long before it swelled and burned and shrank to an ember. They stayed. The codex records the meeting.`);
+    note(`The elders of ${l.sname} receive ${j.who} in the dim white light. They tell of their sun when it was young: a yellow star, and green worlds round it, long before it swelled and burned and shrank to an ember. They stayed. The codex records the meeting.`);
   }
 }
 function inspectScan(t) {

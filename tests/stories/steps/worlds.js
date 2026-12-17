@@ -53,7 +53,7 @@ Then('there is nothing left to take', async function () {
   assert.equal(r.gain, 0); assert.match(r.text, /Stripped to the frames/);
 });
 Then('{captain} can only trade through a cargo tether', async function (c) {
-  const r = await this.play(() => ({ tether: UI.tether, tabs: STORY.tabs() }));
+  const r = await this.play(() => ({ tether: PORT.tether, tabs: STORY.tabs() }));
   assert.deepEqual(r, { tether: true, tabs: ['overview', 'market'] });
 });
 Then('there is no cantina to visit', async function () {

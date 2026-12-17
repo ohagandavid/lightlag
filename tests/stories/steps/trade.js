@@ -4,7 +4,7 @@ const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
 
 Given('{captain} docks/dock at the capital\'s O\'Neill cylinder', async function (c) {
-  const s = await this.play(() => { STORY.dockAt(STORY.cylinder()); return { open: UI.open, loc: UI.loc && UI.loc.id, cyl: STORY.cylinder().id, tether: UI.tether }; });
+  const s = await this.play(() => { STORY.dockAt(STORY.cylinder()); return { open: UI.open, loc: PORT.loc && PORT.loc.id, cyl: STORY.cylinder().id, tether: PORT.tether }; });
   assert.deepEqual(s, { open: 'dock', loc: s.cyl, cyl: s.cyl, tether: false });
 });
 
@@ -41,20 +41,20 @@ Then('{captain} gets/get no {good} and is/are not in debt', async function (c, g
 });
 
 Given('the market has sold out of {good}', function (g) {
-  return this.play(g => { market(UI.loc).s[g] = 1; (STORY.mem.price = {})[g] = priceOf(UI.loc, g); }, g);
+  return this.play(g => { market(PORT.loc).s[g] = 1; (STORY.mem.price = {})[g] = priceOf(PORT.loc, g); }, g);
 });
 When('the market has {int} days to recover', function (n) { return this.play(n => { G.day += n; }, n); });
 Then('{good} are/is cheaper again', async function (g) {
-  const r = await this.play(g => ({ was: STORY.mem.price[g], now: priceOf(STORY.mem.plague ? STORY.mem.plague.at : UI.loc, g) }), g);
+  const r = await this.play(g => ({ was: STORY.mem.price[g], now: priceOf(STORY.mem.plague ? STORY.mem.plague.at : PORT.loc, g) }), g);
   assert.ok(r.now < r.was, `${r.was} cr then, ${r.now} cr now`);
 });
 Then('the stock of {good} is back near its usual level', async function (g) {
-  const r = await this.play(g => ({ stock: market(UI.loc).s[g], usual: eqStock(UI.loc, g) }), g);
+  const r = await this.play(g => ({ stock: market(PORT.loc).s[g], usual: eqStock(PORT.loc, g) }), g);
   assert.ok(Math.abs(r.stock - r.usual) < r.usual * 0.1, `stock ${r.stock.toFixed(1)}, usual ${r.usual}`);
 });
 When('a ten-day plague breaks out in the capital system', function () {
   return this.play(() => {
-    const l = UI.loc, other = nearSystems(4, 100).find(s => s.id !== l.sys && settlements(s.id).length), ol = settlements(other.id)[0];
+    const l = PORT.loc, other = nearSystems(4, 100).find(s => s.id !== l.sys && settlements(s.id).length), ol = settlements(other.id)[0];
     STORY.mem.plague = { at: l, there: ol, before: priceOf(l, 'meds'), elsewhere: priceOf(ol, 'meds') };
     STORY.breakNews('plague', l.sys, { dur: 10 });
   });

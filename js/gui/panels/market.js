@@ -17,13 +17,5 @@ TAB.market = (l, st) => {
   <div class="scroll"><table class="mk"><thead><tr><th>Goods</th><th>Buy</th><th>Sell</th><th>Stock</th><th>Hold</th><th></th><th>Best known sale elsewhere</th></tr></thead><tbody>${rows}</tbody></table></div>
   ${unsellable.length ? `<p class="hint">Not traded here: ${unsellable.map(g => GOOD[g].name).join(', ')}.</p>` : ''}`;
 };
-ACT.buy = v => {
-  const [g, n] = v.split(':'), l = UI.loc, st = pstats(), m = market(l); let k = 0, spent = 0;
-  for (let i = 0; i < +n; i++) { const p = buyP(l, g); if (G.p.credits < p || cargoUsed() >= st.cargo || m.s[g] < 1) break; G.p.credits -= p; spent += p; m.s[g]--; G.p.cargo[g] = (G.p.cargo[g] || 0) + 1; k++; }
-  if (k) sfx('cash'); UI.render();
-};
-ACT.sell = v => {
-  const [g, n] = v.split(':'), l = UI.loc, m = market(l); let k = 0, got = 0;
-  for (let i = 0; i < +n; i++) { if (!G.p.cargo[g]) break; const p = sellP(l, g); G.p.credits += p; got += p; m.s[g]++; G.p.cargo[g]--; k++; if (!G.p.cargo[g]) delete G.p.cargo[g]; }
-  if (k) { sfx('cash'); G.stats.earned += got; } UI.render();
-};
+ACT.buy = v => { const [g, n] = v.split(':'); PORT.buy(g, +n); UI.render(); };
+ACT.sell = v => { const [g, n] = v.split(':'); PORT.sell(g, +n); UI.render(); };

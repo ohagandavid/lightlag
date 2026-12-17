@@ -36,6 +36,4 @@ function politics(a) {
   return (a.pol = pol);
 }
 const polOf = id => politics(stub(id));
-// Systems within maxH jumps of the captain (or the start), nearest first.
-const nearSystems = (maxH = 8, capN = 300, from = G ? G.sys : U.start) => region(from, maxH, capN).map(SYS);
 const INHABITED = ['core', 'settled', 'colony'];

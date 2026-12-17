@@ -36,3 +36,9 @@ function genSystem(a) {
   s.locs.forEach((l, i) => { l.id = s.id + ':' + i; l.sys = s.id; l.idx = i; });
   return s;
 }
+// Organisations that exist only inside one system: its special settlements' keepers, and its locals.
+ORG_SOURCES.unshift(
+  id => { if (!(id.startsWith('g:') && /:(rime|well|elders|hermits)$/.test(id))) return false; SYS(id.slice(2).split(':')[0]); return true; },
+  id => { if (!id.startsWith('l:')) return false; SYS(id.split(':')[1]); return true; });
+// Systems within maxH jumps of the captain (or the start), nearest first.
+const nearSystems = (maxH = 8, capN = 300, from = G ? G.sys : U.start) => region(from, maxH, capN).map(SYS);

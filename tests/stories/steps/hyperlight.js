@@ -77,7 +77,7 @@ Then('the cantina will not buy it, because the news is too old to be worth anyth
     const c0 = G.p.credits; STORY.click('tab', 'cantina');
     const id = STORY.mem.event.id, btn = document.getElementById('panel').querySelector(`[data-a="share"][data-v="${id}"]`);
     if (btn) btn.click();
-    return { btn: !!btn, paid: G.p.credits - c0, text: STORY.panelText(), knows: knows(STORY.mem.event, UI.loc.sys) };
+    return { btn: !!btn, paid: G.p.credits - c0, text: STORY.panelText(), knows: knows(STORY.mem.event, PORT.loc.sys) };
   });
   assert.equal(r.btn, false, 'the cantina offers to buy it');
   assert.equal(r.paid, 0);

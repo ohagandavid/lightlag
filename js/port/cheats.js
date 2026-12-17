@@ -1,5 +1,5 @@
 'use strict';
-// Flight: cheat codes, for staging a test quickly.
+// In port and out: cheat codes, for staging a test quickly.
 // Typed into the box in the pause menu (Esc). They stage conditions for trying things out:
 // money, a hull, a weapon, standing, invincibility, invisibility, ships, asteroids, HUDs, crew, sensors,
 // or a jump straight to an ice-hold. A career that uses one is marked in its log for good.
@@ -70,7 +70,7 @@ function runCheat(code) {
     p.mag[key] = (p.mag[key] || 0) + n; p.magSize = L.size; p.msel = key;
     text = `${n} ${kindName(key)} missile${n === 1 ? '' : 's'} loaded (${magCount()}/${L.mag}).`;
   } else if (k === 'salvo' && /^\d+$/.test(a || '')) {
-    if (G.mode !== 'fly' || UI.open === 'dock') return { ok: false, text: 'Cast off first: a salvo needs open space.' };
+    if (G.mode !== 'fly') return { ok: false, text: 'Cast off first: a salvo needs open space.' };
     const wh = b ? Object.keys(WARHEAD).find(w => w === b || WARHEAD[w].name.toLowerCase() === b) : 'conv'; if (!wh) return fail();
     const e = spawnNPC('raider', 'raider', 'gate'), ang = R.range(0, TAU), n = Math.min(+a, 40);
     e.x = P.x + Math.cos(ang) * 900; e.y = P.y + Math.sin(ang) * 900; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.a = ang + Math.PI;
@@ -106,7 +106,7 @@ function runCheat(code) {
     if (p.hudOff) delete p.hudOff[a];
     text = `${HUDS[a].name} fitted and on (${HUDS[a].key}).`;
   } else if (k === 'crew' && ROLES[a] && a !== 'hand') {
-    const sp = SP.human; p.crew.push({ name: R.pick(sp.crewNames), sp: 'human', role: a }); syncP();
+    const sp = SP.human; p.crew.push(crewMember(R.pick(sp.crewNames), 'human', a)); syncP();
     text = `A ${ROLES[a].name.toLowerCase()} signs on, at ${ROLES[a].wage} cr a day.`;
   } else if (k === 'sensors' && /^[0-5]$/.test(a || '')) {
     p.lv.sensor = +a; syncP(); text = `Sensors set to Mk ${a}: radar ${fmt(P.st.radar)} m${superiorSensors() ? ', superior' : ''}.`;
@@ -117,7 +117,7 @@ function runCheat(code) {
     text = `${K.name} loaded into your gate cradle, tied to ${SYS(G.sys).name}.`;
   } else if (k === 'goto' && a === 'cylinder') {
     const d = deepNode(); if (!d) return { ok: false, text: 'This galaxy has no cylinder in the dark.' };
-    if (UI.open) UI.close(); G.mode = 'fly'; UI.loc = null;
+    PORT.away();
     if (G.sys !== d.id) enterSystem(d.id);
     const l = SYS(d.id).locs.find(x => x.giant), pos = locPos(l, G.day);
     P.x = pos.x + l.radius + 260; P.y = pos.y; P.vx = 0; P.vy = 0;
@@ -126,15 +126,15 @@ function runCheat(code) {
     let l = null;
     for (const s of nearSystems(16, 4000)) if (s.rogue && (l = s.locs.find(x => x.cold))) break;
     if (!l) return { ok: false, text: 'No ice-hold within sixteen jumps.' };
-    if (UI.open) UI.close(); G.mode = 'fly'; UI.loc = null;
+    PORT.away();
     if (G.sys !== l.sys) enterSystem(l.sys);
     F.ents = F.ents.filter(e => !hostileTo(e, P));
     const pos = locPos(l, G.day), v = locVel(l, G.day); P.x = pos.x + (l.radius || 30) + 25; P.y = pos.y; P.vx = v.x; P.vy = v.y;
-    UI.dock(l); text = `Docked at ${l.sname}.`;
+    arrive(l); text = `Docked at ${l.sname}.`;
   } else if (k === 'goto' && GOTO_STAR[a]) {
     const [what, pred] = GOTO_STAR[a], sid = nearestSystem(pred);
     if (!sid) return { ok: false, text: `No ${what} within reach of the gate network.` };
-    if (UI.open) UI.close(); G.mode = 'fly'; UI.loc = null;
+    PORT.away();
     if (G.sys !== sid) enterSystem(sid);
     F.ents = F.ents.filter(e => !hostileTo(e, P));
     const s = SYS(sid), g = s.locs.find(l => l.type === 'gate') || s.locs.find(l => l.type === 'farstar'), gp = g ? locPos(g, G.day) : polar(s.extent, 0), d = hyp(gp.x, gp.y) || 1;

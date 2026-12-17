@@ -32,7 +32,7 @@ Then('{captain} is/are still in flight', async function (c) {
   assert.equal(s.open, null); assert.equal(s.mode, 'fly');
 });
 Then('{captain} is/are docked at the O\'Neill cylinder', async function (c) {
-  const s = await this.play(() => ({ open: UI.open, loc: UI.loc && UI.loc.id, cyl: STORY.cylinder().id }));
+  const s = await this.play(() => ({ open: UI.open, loc: PORT.loc && PORT.loc.id, cyl: STORY.cylinder().id }));
   assert.equal(s.open, 'dock'); assert.equal(s.loc, s.cyl);
 });
 Then('the controls list shows {string} for {string} and {string} for {string}', async function (k1, v1, k2, v2) {

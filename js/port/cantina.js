@@ -39,3 +39,31 @@ function newsPay(e, sid) {
   const k = age <= NEWS_FRESH ? 1 : 1 - (age - NEWS_FRESH) / (NEWS_STALE - NEWS_FRESH);
   return Math.max(10, Math.round(clamp(120 + ahead * 28, 100, 1200) * k / 10) * 10);
 }
+
+// Everything below returns whether it happened: false when the captain can't pay or there is
+// nothing to do.
+// Treats the crew to dish i of the local kitchen: morale up, unless it disagrees with them.
+PORT.eat = function (i) {
+  const l = PORT.loc, f = cuisine(l)[i], n = Math.max(1, crewCount()), cost = f[1] * n;
+  if (G.p.credits < cost) return false; G.p.credits -= cost;
+  if (f[3] && !pstats().medic && R.chance(0.35)) { G.p.morale = clamp(G.p.morale - f[2], 0, 100); note(R.pick([`The ${f[0].toLowerCase()} did not agree with human biology. Morale −${f[2]}. A medic would have helped.`, `Two of the crew spent the night in the head. The ${f[0].toLowerCase()} was "an experience". Morale −${f[2]}.`])); }
+  else { G.p.morale = clamp(G.p.morale + f[2], 0, 100); note(`The crew enjoy ${f[0].toLowerCase()}. Morale +${f[2]}.`); PORT.rumors.push(...makeRumors(l, 1).slice(-1)); }
+  sfx('cash');
+  return true;
+};
+// Buys a stranger a drink, for one more piece of gossip.
+PORT.drink = function () { if (G.p.credits < 20) return false; G.p.credits -= 20; const r = makeRumors(PORT.loc, 1).slice(-1); PORT.rumors.push(...r); return true; };
+// Sells the locals a piece of news that has not reached them yet. They believe it from now on.
+PORT.share = function (id) {
+  const e = G.events.find(x => x.id === id), l = PORT.loc; if (!e) return false;
+  const pay = newsPay(e, l.sys); if (!pay) return false;
+  (G.told[l.sys] = G.told[l.sys] || {})[e.id] = G.day;
+  G.p.credits += pay; G.stats.news++; G.stats.earned += pay; addRep(l.owner, 1.5);
+  note(`They pay ${fmt(pay)} cr for the news${e.type === 'peace' ? ' and immediately signal the border fleets to stand down' : e.type === 'war' ? ' and put their fleets on alert' : ''}.`);
+  sfx('cash');
+  return true;
+};
+// Signs on one of the cantina's candidates, for their fee.
+PORT.hire = function (id) { const c = crewCands(PORT.loc).find(c => c.id === id); if (!c || G.p.credits < c.fee) return false; G.p.credits -= c.fee; G.taken[id] = 1; G.p.crew.push(crewMember(c.name, c.sp, c.role)); note(`${c.name} signs on as ${ROLES[c.role].name.toLowerCase()}.`); syncP(); return true; };
+// Signs on a deckhand.
+PORT.hireHand = function () { if (G.p.credits < ROLES.hand.fee) return false; G.p.credits -= ROLES.hand.fee; G.p.hands++; syncP(); return true; };

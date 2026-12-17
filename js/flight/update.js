@@ -42,7 +42,7 @@ function updateFlight(dt) {
       else if (st.retro) { const a = st.acc * st.retro; P.vx -= Math.cos(P.a) * a * dt; P.vy -= Math.sin(P.a) * a * dt; P.retroOn = true; }
       else flipTick(dt, st);
       const flipping = F.flip && F.flip.t >= FLIP_HOLD; // the helm belongs to the flip
-      if (!flipping && INPUT.mouseAim && INPUT.mx != null) { const w = screenToWorld(INPUT.mx, INPUT.my); turnTo(P, Math.atan2(w.y - P.y, w.x - P.x), dt, st.turn); }
+      if (!flipping && INPUT.mouseAim && INPUT.mx != null) { const w = INPUT.aimAt(); turnTo(P, Math.atan2(w.y - P.y, w.x - P.x), dt, st.turn); }
       // with mouse aim the mouse turns the ship, so A and D strafe like Q and E
       const left = !!(K.KeyQ || (INPUT.mouseAim && K.KeyA) || pad.strafe < 0), right = !!(K.KeyE || (INPUT.mouseAim && K.KeyD) || pad.strafe > 0); // !!: a key never pressed is undefined, one let go is false
       if (!flipping && pad.turn) P.a += st.turn * pad.turn * dt; // the stick: turns as fast as the keys, pushed all the way
@@ -96,7 +96,7 @@ function updateFlight(dt) {
   } else {
     F.deadT += dt;
     if (F.pod) { F.pod.x += F.pod.vx * dt; F.pod.y += F.pod.vy * dt; F.pod.a += 0.6 * dt; P.x = F.pod.x; P.y = F.pod.y; P.vx = F.pod.vx; P.vy = F.pod.vy; }
-    if (F.deadT > 2.2 && !UI.open) UI.death();
+    if (F.deadT > 2.2) announce('ship-lost');
   }
   if (P.hitT) P.hitT -= dt;
   if (F.transit) return; // the hyperdrive just fired

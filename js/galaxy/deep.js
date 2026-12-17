@@ -49,6 +49,6 @@ function rebuildLinks(gates) {
   U.xl = xl;
   U.bfsC.clear(); U.lagC.clear(); U.newsC = null;
   for (const id of touched) if (!G || id !== G.sys) U.sys.delete(id);
-  if (typeof MAP !== 'undefined') MAP.cache = null;
+  announce('links-changed');
 }
 const deepHalfDone = a => ((U.xl && U.xl.get(a.id)) || []).some(e => e.half);

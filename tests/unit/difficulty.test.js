@@ -8,7 +8,7 @@ test('difficulty defaults to medium, and medium is the original balance', () => 
   const g = game();
   assert.equal(g.run('difficulty'), 'medium');
   assert.deepEqual(g.run('diff()'), { name: 'Medium', dmgTaken: 1, raiders: 1, deductible: 0.12, sellRatio: 0.9 });
-  const r = g.run(`(() => { const l = UI.loc, gd = goodsAt(l)[0];
+  const r = g.run(`(() => { const l = PORT.loc, gd = goodsAt(l)[0];
     const sell = sellPrice(l, gd), orig = Math.max(1, Math.round(priceOf(l, gd) * 0.9));
     ACT.undock(); F.ents = []; G.p.armor = null; G.p.shield = null; syncP(); P.shield = 0; const a0 = P.armor;
     damage(P, 10, { sm: 1, am: 1 }, null);

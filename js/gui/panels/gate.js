@@ -24,3 +24,5 @@ UI.gatePause = function (t) {
     <p class="hint">Paused. This can be turned off in the menu (Esc), under Settings.</p></section>
     <footer>${btn('closeany', '', 'Continue (Enter)', false, 'big')}</footer></div>`, 'transit');
 };
+listen('gate-choice', g => UI.gatePick(g));
+listen('gate-exit', sum => { if (GATEPAUSE.on && !UI.open) UI.gatePause(sum); });

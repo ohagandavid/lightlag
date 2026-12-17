@@ -47,7 +47,7 @@ When('{captain} docks/dock at the capital\'s O\'Neill cylinder and tells/tell th
   });
 });
 Then('the capital knows about the festival', async function () {
-  assert.ok(await this.play(() => knows(STORY.mem.event, UI.loc.sys)));
+  assert.ok(await this.play(() => knows(STORY.mem.event, PORT.loc.sys)));
 });
 Then('{captain} is/are paid at least {amount} credits for it', function (c, n) {
   assert.ok(this.paid >= n, `paid ${this.paid} credits`);

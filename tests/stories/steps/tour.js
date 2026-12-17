@@ -18,7 +18,7 @@ When('{captain} docks/dock at every port within five jumps and opens/open every 
       G.p.cargo.food = Math.max(G.p.cargo.food || 0, 200); G.p.morale = Math.max(G.p.morale, 60);
       STORY.visit(l.sys); G.rep[l.owner] = 10; F.ents = [];
       try { STORY.dockAt(l); } catch (e) { out.push(`${name}: ${e.message}`); continue; }
-      if (!UI.loc || UI.loc.id !== l.id) { out.push(`${name}: E docked at ${UI.loc ? locName(UI.loc) : 'nothing'} instead`); continue; }
+      if (!PORT.loc || PORT.loc.id !== l.id) { out.push(`${name}: E docked at ${PORT.loc ? locName(PORT.loc) : 'nothing'} instead`); continue; }
       for (const t of STORY.tabs()) { STORY.click('tab', t); for (const s of STORY.slips()) out.push(`${name}, ${t}: ${s}`); }
     }
     STORY.undock();

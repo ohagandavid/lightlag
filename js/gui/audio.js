@@ -17,7 +17,7 @@ const SFX = {
   boom: 'n0.7', hit: 'n0.08', crack: 'n0.2'
 };
 const sfxLast = {};
-function sfx(name) {
+function playSound(name) {
   const a = AUDIO.ctx; if (!a || AUDIO.muted) return;
   const now = a.currentTime; if (sfxLast[name] && now - sfxLast[name] < 0.04) return; sfxLast[name] = now;
   const d = SFX[name]; if (!d) return;
@@ -33,3 +33,4 @@ function sfx(name) {
   g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   o.connect(g); o.start(now); o.stop(now + dur + 0.02);
 }
+listen('sound', playSound);

@@ -1,5 +1,6 @@
 'use strict';
 // GUI: the mouse.
+INPUT.aimAt = () => screenToWorld(INPUT.mx, INPUT.my);
 cv.addEventListener('mousemove', e => {
   INPUT.mx = e.clientX; INPUT.my = e.clientY;
   if (G && G.mode === 'map') {

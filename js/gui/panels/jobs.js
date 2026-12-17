@@ -14,10 +14,6 @@ TAB.jobs = (l, st) => {
 function activeJobs(abandon = false) {
   return G.jobs.length ? `<ul class="jobs">${G.jobs.map(j => `<li><b>${cap(j.type)}</b> <span class="n">${fmt(j.pay)} cr</span><p>${esc(j.desc)}</p><small>To: ${esc(jobTarget(j))} · ${Math.max(0, Math.round(j.deadline - G.day))} days left${j.type === 'survey' ? ` · ${j.done}/${j.need} surveyed` : ''}${j.type === 'bounty' && j.spawned ? ` · ${j.left} left` : ''}</small>${btn('route', j.sys != null ? j.sys : locById(j.to).sys, 'Plot route')}${abandon ? btn('abandon', j.id, 'Abandon') : ''}</li>`).join('')}</ul>` : '<p class="muted">None.</p>';
 }
-ACT.accept = id => {
-  const j = boardJobs(UI.loc).find(j => j.id === id); if (!j) return;
-  G.taken[id] = 1; G.jobs.push(j);
-  note(`Accepted: ${j.desc}`); UI.render();
-};
-ACT.abandon = id => { const i = G.jobs.findIndex(j => j.id === id); if (i < 0) return; const j = G.jobs[i]; G.jobs.splice(i, 1); addRep(j.owner, -3); UI.renderAny(); };
-ACT.route = sid => { plotRoute(sid); if (G.mode === 'dock') { note(G.route.length ? `Route plotted to ${SYS(sid).name}: ${G.route.length} jump${G.route.length === 1 ? '' : 's'}, ${routeDays()} days in transit.` : `No safe route to ${SYS(sid).name} found within reach.`); } UI.renderAny(); };
+ACT.accept = id => { if (PORT.accept(id)) UI.render(); };
+ACT.abandon = id => { if (abandonJob(id)) UI.renderAny(); };
+ACT.route = sid => { chartRoute(sid); UI.renderAny(); };

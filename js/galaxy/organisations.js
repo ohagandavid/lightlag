@@ -1,17 +1,19 @@
 'use strict';
 // The galaxy creator: empires, alliances, and the smaller organisations of each region.
 function regOrg(o) { if (!U.orgs[o.id]) U.orgs[o.id] = o; return U.orgs[o.id]; }
+// How to regenerate whatever created an organisation, from its id: each takes the id and says
+// whether it was its kind. The in-system map generator puts its own first (system/generate.js),
+// for the organisations that exist only inside one system.
+const ORG_SOURCES = [
+  id => { if (!id.startsWith('g:')) return false; politics(stub(id.slice(2).split(':')[0])); return true; },
+  id => { if (id[0] !== 'E') return false; const [x, y, z] = id.slice(1).split(',').map(Number); empCell(x, y, z); return true; },
+  id => { if (id[0] !== 'A') return false; const [x, y, z] = id.slice(1).split(',').map(Number); allyCell(x, y, z); return true; },
+  id => { if (id[0] !== 'R') return false; const [x, y, z] = id.slice(1).split(':')[0].split(',').map(Number); rgnCell(x, y, z); return true; }
+];
 // Resolves any organisation id, regenerating whatever created it if needed.
 function ORG(id) {
   if (U.orgs[id]) return U.orgs[id];
-  try {
-    if (id.startsWith('g:') && /:(rime|well|elders|hermits)$/.test(id)) SYS(id.slice(2).split(':')[0]);
-    else if (id.startsWith('g:')) politics(stub(id.slice(2).split(':')[0]));
-    else if (id.startsWith('l:')) SYS(id.split(':')[1]);
-    else if (id[0] === 'E') { const [x, y, z] = id.slice(1).split(',').map(Number); empCell(x, y, z); }
-    else if (id[0] === 'A') { const [x, y, z] = id.slice(1).split(',').map(Number); allyCell(x, y, z); }
-    else if (id[0] === 'R') { const [x, y, z] = id.slice(1).split(':')[0].split(',').map(Number); rgnCell(x, y, z); }
-  } catch (e) { }
+  try { ORG_SOURCES.some(source => source(id)); } catch (e) { }
   return U.orgs[id] || { id, name: 'Unknown', kind: 'company', sp: 'free', law: 'N', moral: 'N', size: 'local', color: '#9aa3b5' };
 }
 const orgName = id => ORG(id).name, orgColor = id => ORG(id).color;
