@@ -31,7 +31,8 @@ this workflow so they never collide.
   screens in both Firefox (`tests/out/`) and Chromium (`tests/out/chromium/`);
   `SCREEN_BROWSER=firefox ./docker-test.sh ...` for just one while iterating on a look.
 - `--quick` after each change (`--story <regex>` while working on one story); the full
-  run (a few minutes) before every commit you hand back. Exit code 0 = all passed. Output you
+  run (a few minutes) before every commit you hand back: it is the `test-runner`'s job
+  (section 4). Exit code 0 = all passed. Output you
   run is quiet (totals and failures only); don't add `--verbose` unless a failure needs it. Screens are
   compared with approved baselines: an unchanged screen needs no look. For a changed one, open
   only `tests/out/diffs/<name>.png` (the changed area, before and after); if the change is
@@ -66,4 +67,36 @@ this workflow so they never collide.
   `./docker-test.sh` there, then remove the worktree (`git worktree remove`) and
   delete the branch.
 - When republishing the game as an artifact, leave out `tests/`, `docs/`,
-  `.devcontainer/`, `docker-test.sh` and `CLAUDE.md`.
+  `.devcontainer/`, `.claude/`, `docker-test.sh`, and `CLAUDE.md`.
+
+## 4. A model for every job
+
+David has chosen a Claude model for each kind of work. The session that owns the task
+coordinates it and hands the other jobs to the agents in `.claude/agents/`. Each agent's file
+names its model, so handing a job over is what puts it on that model.
+
+| Job | Who does it | Model |
+| --- | --- | --- |
+| Coordinating: the plan, the briefs, checking what comes back, merging, and talking to David | the session that owns the task | Opus 5.5, `claude-opus-5-5` |
+| The story for a request, before any code | `story-writer` | Fable 5.2, `claude-fable-5-2` |
+| The unit tests for the story's rules, before the code | `unit-tester` | Sonnet 5.5, `claude-sonnet-5-5` |
+| Code generation: the game's code and the stories' steps | `coder` | Sonnet 5.5, `claude-sonnet-5-5` |
+| Test runs: the full run and its report | `test-runner` | Haiku 5.5, `claude-haiku-5-5` |
+| The review of a branch before it is handed back | `reviewer` | Fable 5.2, `claude-fable-5-2` |
+
+- A task goes round in this order: story, David's OK, unit tests, code, full run, review, and
+  then the commit. Start each agent by name with the Agent tool (`subagent_type: "coder"`). If
+  a session does not offer an agent by name, start a general-purpose one with the `model` the
+  table gives (`fable`, `sonnet`, or `haiku`), and tell it to read this file and then follow
+  `.claude/agents/<name>.md`.
+- An agent has seen none of your conversation: it knows its own file and your brief. The brief
+  gives the worktree, the branch, the story's path, and what David said in his own words.
+  Point at files instead of retyping them.
+- Agents hand nothing on. Only the coordinator starts an agent, merges, pushes, publishes,
+  accepts a changed screen, or asks David anything. The `unit-tester` and the `coder` run
+  `--story` and `--quick` themselves while they work; the full run goes to the `test-runner`,
+  and a failure it reports goes back to the `coder`.
+- A session already running on a job's model does that job itself instead of handing it over.
+  No session changes its own model to fit this table: the coordinator's model is David's to set.
+- To move a job to another model, change the agent's file and this table together:
+  `tests/stories/a-model-for-every-job.feature` fails any run in which the two differ.
