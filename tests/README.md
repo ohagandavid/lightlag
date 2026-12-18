@@ -101,6 +101,28 @@ the screens.
 Runs are reproducible: `TEST_SEED=n` changes the in-game randomness, and `SOAK_JUMPS=n`
 changes how many systems each restless captain crosses in the long haul.
 
+## The catalogue checks itself
+
+Every ship, item, world, crew role, people, economy, and news event is a row in a table in
+`js/catalog`, and one mistyped figure there would reach the game quietly. The story
+`the-catalogue-adds-up.feature` reads every one of those tables on its own, with only
+`js/core` loaded beside it and no page:
+
+- every figure is a real number, none below zero, and every colour one a browser draws;
+- every price, fee, and wage is a whole number of credits, and so is every price worked out
+  from them (`upgPrice`, `thrustPrice`, `missilePrice`);
+- sizes and classes run in order: missiles, warheads, gates, and the three classes of capital ship;
+- wherever one table names a row of another (`corp: 'halvorsen'`, `gives: 'ore'`), that row
+  is there, and no row is left without the rows that should go with it.
+
+A slip fails the run with one line naming the row, such as
+`HULLS.pelican.corp names "halvorsn", which is not one of the builders`. The rules run inside
+the bare game as `AUDIT` (`tests/stories/page/catalogue.js`), one rule to a step of the story;
+the last scenario plants fourteen slips in a copy of the catalogue, one at a time, and each must
+be caught by name. A new table is read as soon as `js/catalog` declares it. A new field that
+names a row of another table needs a row in the story's table and in `REFS`: the step fails
+when the two lists differ.
+
 ## The libraries
 
 | Library | Job |

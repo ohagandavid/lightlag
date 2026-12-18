@@ -41,7 +41,9 @@ const PK = {
   icegiant: { name: 'Ice giant', c: ['#8cc4e0', '#5a8fc0'], hz: 5, ht: 'Methane winds, no surface' }
 };
 const HAZ = ['Safe', 'Suit needed', 'Hostile', 'Severe', 'Extreme', 'Lethal'];
-const EXPO = { icegiant: ['water', 'iso'], barren: ['ore', 'iso'], frozen: ['water', 'crystal'], desert: ['ore', 'crystal'], volcanic: ['iso', 'metal'], toxic: ['iso', 'data'], temperate: ['food', 'delic', 'protein'], ocean: ['food', 'protein', 'water'] };
+// What an expedition brings back from each kind of world. No ship can land on a giant yet, so
+// the two giants' rows wait for the day one can.
+const EXPO = { gas: ['iso', 'water'], icegiant: ['water', 'iso'], barren: ['ore', 'iso'], frozen: ['water', 'crystal'], desert: ['ore', 'crystal'], volcanic: ['iso', 'metal'], toxic: ['iso', 'data'], temperate: ['food', 'delic', 'protein'], ocean: ['food', 'protein', 'water'] };
 // Asteroid kinds: the colour of the rock, and the trade good it breaks up into.
 const ROID = {
   ore: { name: 'Ore asteroid', col: '#8b7d6e', gives: 'ore' },
