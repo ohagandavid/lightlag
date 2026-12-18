@@ -115,9 +115,7 @@ const breakOrbit = () => { STORY.press('Escape'); if (G.mode !== 'fly' || UI.ope
 When('{captain} breaks/break orbit and a day passes', function (c) {
   return this.play(`() => { (${breakOrbit})(); STORY.days(1); }`);
 });
-Then('the drone factory has built a replacement', async function () {
-  assert.deepEqual(await this.play(() => ({ drones: dronesAboard(), of: droneCap() })), { drones: 4, of: 4 });
-});
+// "the drone factory has built a replacement" is the small print's step (steps/small-print-ground.js).
 
 // ---------- the same giant again ----------
 When('{captain} breaks/break orbit and takes/take station over the giant again', async function (c) {
