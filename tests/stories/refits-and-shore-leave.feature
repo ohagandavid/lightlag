@@ -8,8 +8,11 @@ Feature: Refits, repairs, and shore leave
   filled at any outfitter from that port's people, at no charge, and a lost escort is
   replaced at a shipyard for the price of its hull.
 
-  Nothing about how the game plays changes. A captain could already do all of this in port;
-  no story played it until now.
+  People who live aboard are named as a captain would say it: Human marines and Freeholder
+  residents, not "Humans marines".
+
+  Nothing else about how the game plays changes. A captain could already do all of this in
+  port; no story played it until now.
 
   Background:
     Given Vera Lindholm, a new captain in galaxy 21
@@ -129,6 +132,19 @@ Feature: Refits, repairs, and shore leave
     Then 5,000 Human residents move aboard, at no charge
     When ten days pass
     Then her residents have paid 1,000 credits in rent
+
+  Scenario Outline: People aboard are named as a captain would say it
+    Given she flies a Concord Fleet Carrier
+    When she fits a Barracks module and a Habitat module at a <people> port
+    Then the outfitter tells her that 100 <people> marines report aboard and 5,000 <people> residents move aboard
+    And her ship's record lists 100 <people> marines and 5,000 <people> residents
+    And it gives their rent as <rent> credits per thousand a day, by <people> custom
+
+    Examples:
+      | people     | rent |
+      | Human      | 20   |
+      | Freeholder | 25   |
+      | Kesh       | 30   |
 
   Scenario: A Habitat module sold back takes its residents with it
     Given she flies a Concord Fleet Carrier
