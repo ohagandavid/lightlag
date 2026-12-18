@@ -4,8 +4,10 @@ Feature: Rules checked one at a time
   numbers. Each test plays its rule directly, with no page and no career round it: the contract
   board with only the folders up to js/society loaded, everything else with those up to
   js/flight. So a wrong number fails the test named for its rule at once, instead of surfacing
-  days into a captain's story. The stories of whole careers stay as they are, and nothing about
-  how the game plays changes: this adds tests, not rules.
+  days into a captain's story. The stories of whole careers stay as they are. One rule changes,
+  because its test found it broken: a board that had a contract taken used to offer the same work
+  again under the next number, and drop its last contract instead. Now the contract taken leaves
+  the board, and the others stay as they were.
 
   Scenario: Combat damage, shot by shot
     When the unit tests in tests/unit/rules-combat.test.js are run
@@ -102,6 +104,12 @@ Feature: Rules checked one at a time
       | A quest pays 1,500 cr and 380 a jump to carry a researcher to a black hole's station, 1,300 and 340 to carry a historian to the Vesperi, 1,700 and 300 to inspect a derelict, and 600, 450 a sun, and 260 a jump for a tour of a multiple star |
       | A completed contract pays in full, earns 4 standing with its client, and is counted among the contracts done |
       | A contract past its deadline is struck off at the next day's reckoning, and costs 4 standing with its client |
+
+  Scenario: A contract taken leaves the board, and the others stay as they were
+    Given Ilse Varga, a new captain in galaxy 21
+    When she signs for the first courier run on the capital's board
+    Then the board no longer offers that work
+    And every other contract on the board is as it was
 
   Scenario Outline: A wrong number fails the test named for its rule, and only that one
     Given a copy of the game's rules in which <the number> is <wrong> instead of <right>
