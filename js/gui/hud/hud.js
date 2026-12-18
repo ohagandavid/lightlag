@@ -3,6 +3,8 @@
 // The Power bar's label says when the shields are drawing on it.
 const shieldsLabel = () => P.shOff ? 'Shields off' : 'Shields';
 const powerLabel = () => P.charging ? 'Power · Shields charging' : 'Power';
+// Who is flying: the ship's computer, or the pilot by name.
+const helmLabel = () => F.auto ? `AUTOPILOT${helmsman() ? `: ${helmsman().name}` : ''}` : '';
 function bar(x, y, w, h, v, max, col, label) {
   ctx.fillStyle = 'rgba(10,14,28,0.7)'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(v / max, 0, 1), h);
@@ -75,7 +77,7 @@ function drawHUD() {
     ctx.fillStyle = n ? '#ffcf8a' : '#7d8597';
     ctx.fillText(`Missiles ${n}/${L.mag}${k ? `: ${G.p.mag[k]} ${kindName(k)} (${keyName('X')} fire, ${keyName('B')} choose)${F.mcd > 0 ? ' · reloading' : ''}` : ''}${flakCount() ? `   ·   Flak ×${flakCount()}` : ''}`, bx, by + 116);
     ctx.fillStyle = '#dfe6f5'; }
-  ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? '   ·   AUTOPILOT' : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}${F.flip ? (F.flip.burn ? '   ·   REVERSE BURN' : F.flip.t >= FLIP_HOLD ? '   ·   FLIPPING' : '') : ''}`, bx, by + 98);
+  ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? `   ·   ${helmLabel()}` : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}${F.flip ? (F.flip.burn ? '   ·   REVERSE BURN' : F.flip.t >= FLIP_HOLD ? '   ·   FLIPPING' : '') : ''}`, bx, by + 98);
   // prompt
   const t = hudPrompt();
   if (t) {

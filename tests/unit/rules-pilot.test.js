@@ -15,6 +15,8 @@ g.run(`const DT = 1 / 60, STOP = 110; // a mark's stopping place: its radius of 
   function signOn() { G.p.crew.push(crewMember('Tamsin Okoro', 'human', 'pilot')); syncP(); }
   function openSpace() { P.x = 4e5; P.y = 4e5; P.vx = 0; P.vy = 0; P.a = 0; P.energy = P.st.energyMax; }
   function mark(d, a = 0) { return { type: 'waypoint', name: 'Mark', fixed: { x: P.x + d * Math.cos(a), y: P.y + d * Math.sin(a) }, radius: 40 }; }
+  // a mark that far out from the sun past the ship, crossing the bow at so many m/s as a port in its orbit does
+  function drifting(d, across) { const r = hyp(P.x, P.y) + d; return { type: 'waypoint', name: 'Mark', sys: G.sys, orbit: { p: -1, r, a0: Math.atan2(P.y, P.x) - across * DAY_SEC / r * G.day, w: across * DAY_SEC / r }, radius: 40 }; }
   const runTo = l => { const p = locPos(l, G.day); return hyp(p.x - P.x, p.y - P.y) - STOP; };
   function fly(max, each) {
     const log = { t: 0, lit: 0, burns: 0, phases: [], top: 0 };
@@ -102,25 +104,32 @@ rule('With a pilot aboard the autopilot pushes the ship along its nose and no ot
 });
 
 rule('A pilot\'s run through open space is one burn out, a coast, a flip, and one burn to brake: the drive is lit twice', () => {
-  const r = g.play(() => {
-    signOn(); openSpace();
-    F.nav = mark(6000); F.auto = true;
-    const out = { coast: 0, flipLit: 0, flip: 0, order: [] };
-    const log = fly(600, (was, log) => {
-      const ph = F.helm ? F.helm.phase : 'done', sp = hyp(P.vx, P.vy);
-      if (ph === 'out' && !P.thr && sp > 300) out.coast++;
-      if (ph === 'flip') { out.flip++; if (P.thr) out.flipLit++; }
-      const doing = P.thr ? 'burn' : ph === 'flip' ? 'flip' : sp > 300 ? 'coast' : 'dark';
-      if (out.order[out.order.length - 1] !== doing) out.order.push(doing);
-    });
-    return Object.assign(out, { lit: log.lit, phases: log.phases, auto: log.auto, said: log.said.pop() });
-  });
-  assert.equal(r.lit, 2, 'times the drive was lit');
-  assert.deepEqual(r.phases, ['out', 'flip', 'brake']);
-  assert.deepEqual(r.order.filter(x => x !== 'dark'), ['burn', 'coast', 'flip', 'burn']);
-  assert.ok(r.coast > 120, `coasted for ${r.coast} frames`);
-  assert.ok(r.flip > 20 && r.flipLit === 0, `the flip took ${r.flip} frames, ${r.flipLit} of them with the drive lit`);
-  assert.deepEqual([r.auto, r.said], [false, 'Arrived: Mark. ']);
+  // to a mark that lies still, and to one crossing the bow at 40 m/s, as a port in its orbit does
+  for (const across of [0, 40]) {
+    const r = g.play(across => {
+      KIT.fresh(); signOn(); openSpace();
+      F.nav = across ? drifting(6000, across) : mark(6000); F.auto = true;
+      const v = locVel(F.nav, G.day), out = { coast: 0, flipLit: 0, flip: 0, order: [], across: hyp(v.x, v.y) };
+      const log = fly(600, (was, log) => {
+        const ph = F.helm ? F.helm.phase : 'done', sp = hyp(P.vx, P.vy);
+        if (ph === 'out' && !P.thr && sp > 300) out.coast++;
+        if (ph === 'flip') { out.flip++; if (P.thr) out.flipLit++; }
+        const doing = P.thr ? 'burn' : ph === 'flip' ? 'flip' : sp > 300 ? 'coast' : 'dark';
+        if (out.order[out.order.length - 1] !== doing) out.order.push(doing);
+      });
+      const w = locVel(F.nav, G.day);
+      return Object.assign(out, { lit: log.lit, phases: log.phases, auto: log.auto, said: log.said.pop(), left: runTo(F.nav), past: hyp(P.vx - w.x, P.vy - w.y) });
+    }, across);
+    const what = across ? 'to a mark crossing the bow: ' : 'to a mark that lies still: ';
+    close(r.across, across, what + 'the speed of the mark');
+    assert.equal(r.lit, 2, what + 'times the drive was lit');
+    assert.deepEqual(r.phases, ['out', 'flip', 'brake'], what);
+    assert.deepEqual(r.order.filter(x => x !== 'dark'), ['burn', 'coast', 'flip', 'burn'], what);
+    assert.ok(r.coast > 120, what + `coasted for ${r.coast} frames`);
+    assert.ok(r.flip > 20 && r.flipLit === 0, what + `the flip took ${r.flip} frames, ${r.flipLit} of them with the drive lit`);
+    assert.deepEqual([r.auto, r.said], [false, 'Arrived: Mark. '], what);
+    assert.ok(Math.abs(r.left) < 20 && r.past < 30, what + `stopped ${r.left.toFixed(1)} m from its place, passing it at ${r.past.toFixed(1)} m/s`);
+  }
 });
 
 rule('A pilot lights the afterburner once on a run of more than 2,500 m, on the way out, with at least half the reactor\'s power in hand, and lets go with a quarter left or at the afterburner\'s top speed', () => {
@@ -251,13 +260,19 @@ rule('A pilot slows to 150 m/s before coming within 700 m of a peaceful Vashti s
       const v = KIT.ship({ fac: 'vashti', x: P.x + 5000, y: P.y + 250, hostP: mood === 'hostile', acc: 0, vmax: 0, think: 1e9, cd: 1e9 });
       const rep0 = rep(v.org);
       F.nav = mark(12000); F.auto = true;
-      const o = out[mood] = { fastest: 0, near: 0, before: 0, after: 0 };
+      const o = out[mood] = { fastest: 0, near: 0, before: 0, after: 0, slowed: null, past: null };
       const log = fly(mood === 'hostile' ? 8 : 600, was => {
         v.x = F.nav.fixed.x - 7000; v.y = F.nav.fixed.y + 250; v.vx = 0; v.vy = 0; // it lies still
         const d = hyp(v.x - P.x, v.y - P.y), sp = hyp(P.vx, P.vy);
         if (d < 700) { o.near++; o.fastest = Math.max(o.fastest, sp); }
         else if (P.x < v.x) o.before = Math.max(o.before, sp); else o.after = Math.max(o.after, sp);
+        // where it turned about to slow down, and how fast it was going; and where it sped up again
+        if (!o.slowed && F.helm && F.helm.shed) o.slowed = { from: hyp(v.x - was.x, v.y - was.y), speed: hyp(was.vx, was.vy) };
+        if (o.slowed && !o.past && P.x > v.x && sp > 151) o.past = hyp(v.x - was.x, v.y - was.y);
       });
+      // the room the pilot's own sums say the ship needs to turn about and come down to 150 m/s
+      const sp = o.slowed ? o.slowed.speed : 0;
+      o.sheds = sp * (Math.PI / P.st.turn + PILOT.slack) + (sp * sp - 150 * 150) / (2 * PILOT.margin * P.st.acc);
       Object.assign(o, { offended: !!v.hostP, standing: rep(v.org) - rep0, arrived: !log.auto && !log.lost, vmax: P.st.vmax });
     }
     return out;
@@ -265,6 +280,9 @@ rule('A pilot slows to 150 m/s before coming within 700 m of a peaceful Vashti s
   const p = r.peaceful;
   assert.ok(p.before > p.vmax, `made ${p.before} m/s on the way there`);
   assert.ok(p.near > 60 && p.fastest <= 150 + 1e-6, `passed within 700 m at up to ${p.fastest} m/s`);
+  // it began to slow 700 m and its slowing room away, and picked up speed again 700 m past
+  assert.ok(p.slowed.from < 700 + p.sheds && p.slowed.from > 700 + p.sheds - p.slowed.speed * DT * 1.5, `turned about ${p.slowed.from} m away at ${p.slowed.speed} m/s; its slowing room is ${p.sheds} m`);
+  assert.ok(p.past >= 700 - 150 * DT * 1.5 && p.past < 700 + 150 * DT * 1.5, `sped up again ${p.past} m past`);
   assert.ok(p.after > 300, `made ${p.after} m/s once past`);
   assert.deepEqual([p.offended, p.standing, p.arrived], [false, 0, true]);
   // a hostile one is owed no manners: the autopilot is off at 1,100 m, long before

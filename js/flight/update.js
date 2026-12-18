@@ -18,14 +18,17 @@ function updateFlight(dt) {
   else if (!F.dead) {
     const K = INPUT.k;
     const pad = INPUT.pad || {};
-    const burn = (K.ShiftLeft || K.ShiftRight || pad.burn) && P.energy > 5;
+    let burn = (K.ShiftLeft || K.ShiftRight || pad.burn) && P.energy > 5;
     const manual = K.KeyW || K.ArrowUp || K.KeyS || K.ArrowDown || K.KeyA || K.KeyD || K.ArrowLeft || K.ArrowRight || K.KeyQ || K.KeyE || pad.turn || pad.thrust || pad.back || pad.strafe;
     P.sideOn = 0; P.retroOn = false;
+    if (manual) F.watch = null; // the captain's hand on the helm: no pilot keeps the autopilot through a gate
     if (manual && F.auto) { F.auto = false; msg('Autopilot off.', '#9cf'); }
     let thr = false;
-    if (F.auto && F.nav) {
+    const flown = F.auto && F.nav; // the autopilot has the ship this frame
+    if (flown && helmsman()) { const o = pilotHelm(dt, st); thr = o.thr; burn = o.burn; } // a pilot flies it (pilot.js)
+    else if (flown) {
       const p0 = locPos(F.nav, G.day), p = avoidWell(p0), detour = p !== p0, v = detour ? { x: 0, y: 0 } : locVel(F.nav, G.day);
-      const dx = p.x - P.x, dy = p.y - P.y, d = hyp(dx, dy), d0 = hyp(p0.x - P.x, p0.y - P.y), stopAt = (F.nav.radius || 40) + (F.nav.type === 'gate' ? 60 : 70);
+      const dx = p.x - P.x, dy = p.y - P.y, d = hyp(dx, dy), d0 = hyp(p0.x - P.x, p0.y - P.y), stopAt = stopShort(F.nav);
       const vd = Math.min(st.vmax, Math.sqrt(2 * st.acc * 0.55 * Math.max(0, d0 - stopAt))); // the detour round a black hole doesn't stop at its waypoints
       const nearV = F.ents.some(e => e.fac === 'vashti' && !e.hostP && hyp(e.x - P.x, e.y - P.y) < 700);
       const vlim = nearV ? Math.min(vd, 150) : vd;
@@ -33,9 +36,9 @@ function updateFlight(dt) {
       const ex = wvx - P.vx, ey = wvy - P.vy, ed = hyp(ex, ey);
       turnTo(P, Math.atan2(ey, ex), dt, st.turn);
       if (ed > 8) { const m = Math.min(ed, st.acc * dt); P.vx += ex / ed * m; P.vy += ey / ed * m; thr = true; }
-      if (d0 < stopAt + 20 && ed < 30 && !detour) { F.auto = false; msg(`Arrived: ${locName(F.nav)}. ${F.nav.type === 'gate' ? `Press ${keyName('J')} to jump.` : F.nav.type === 'waypoint' ? '' : `Press ${keyName('F')} to dock.`}`, '#9cf'); }
-      if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 1100)) { F.auto = false; msg('Autopilot off: hostile contact.', '#ff9a7a'); }
+      if (d0 < stopAt + 20 && ed < 30 && !detour) autopilotArrived();
     } else {
+      F.helm = null;
       // S: a forward engine backs the ship off along its nose; without one, flip and burn
       const back = K.KeyS || K.ArrowDown || pad.back;
       if (!back) F.flip = null;
@@ -62,6 +65,7 @@ function updateFlight(dt) {
       if (push) { const a = st.acc * (burn ? 1.8 : 1) * push; P.vx += Math.cos(P.a) * a * dt; P.vy += Math.sin(P.a) * a * dt; thr = true; }
       if (F.flip && F.flip.burn) { P.vx += Math.cos(P.a) * st.acc * dt; P.vy += Math.sin(P.a) * st.acc * dt; thr = true; }
     }
+    if (flown && F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 1100)) { F.auto = false; msg('Autopilot off: hostile contact.', '#ff9a7a'); }
     gravityTick(dt); // a black hole's or neutron star's pull
     P.thr = thr; P.burn = burn && thr;
     P.burnHeld = !!(K.ShiftLeft || K.ShiftRight || pad.burn) && thr;

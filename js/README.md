@@ -76,6 +76,9 @@ and in `tests/stories/page/catalogue.js`.
 - **In port:** `PORT` (`js/flight/state.js`) holds where the ship is docked and the visit's
   notes; `js/port/*.js` add what can be done there (`PORT.buy`, `PORT.hire`, `PORT.buyShip`).
   `arrive(place)` docks, lands, or boards; `beginCareer(seed)` starts a game docked at the capital.
+- **The autopilot:** `toggleAutopilot` (Z) and a hired pilot's flying, `pilotHelm`, in
+  `js/flight/pilot.js`, with its numbers in `PILOT`; the ship's own computer flies in
+  `js/flight/update.js`, and the way round a gravity well is `avoidWell` in `js/flight/gravity.js`.
 - **The screens:** one script per panel in `js/gui/panels`, the gate map in `js/gui/map`, the
   HUDs in `js/gui/hud`, and the keyboard, mouse, and gamepad in `js/gui/input`.
 

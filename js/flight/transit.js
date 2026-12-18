@@ -26,7 +26,7 @@ function jump(g, to) {
   const pDmg = clamp(0.03 + (1 - c) * 0.7 + (link.cls - 1) * 0.06, 0, 0.97), pLoss = c < 0.55 ? (0.55 - c) * 0.9 * (1 + (link.cls - 1) * 0.3) : 0;
   const fail = R.chance(pLoss), rough = !fail && R.chance(pDmg);
   const gp = locPos(g, G.day);
-  F.transit = { t: 0, from, to, days, d0: G.day, gx: gp.x, gy: gp.y, sx: P.x, sy: P.y, crossed: false, col: dest.owner ? orgColor(dest.owner) : '#8899aa', c, cls: link.cls, fail, rough, scrape: scrapes(linkRing(link)) };
+  F.transit = { t: 0, from, to, days, d0: G.day, gx: gp.x, gy: gp.y, sx: P.x, sy: P.y, crossed: false, col: dest.owner ? orgColor(dest.owner) : '#8899aa', c, cls: link.cls, fail, rough, scrape: scrapes(linkRing(link)), watch: keepsWatch(g) };
   F.auto = false; INPUT.k = {}; INPUT.mdown = false;
   tourLeave(to);
   sfx('jump');
@@ -70,6 +70,7 @@ function crossGate(tr) {
     damage = `Rough transit: the ${condLabel(tr.c)} link shook the hull (−${Math.round(d * 0.6)} hull).`;
     msg(damage, '#ffcf7a');
   }
+  if (tr.watch) resumeWatch(); // a pilot who had the helm at the gate flies on to the next (pilot.js)
   // What happened in the gate, for the gate-exit panel (and anything else that reports on it).
   const last = G.route.length ? G.route[G.route.length - 1] : null;
   tr.sum = F.lastTransit = {
