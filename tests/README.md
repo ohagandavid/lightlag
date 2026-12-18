@@ -157,3 +157,26 @@ Some checks are about the code rather than a career, such as an invariant over e
 or every galaxy type. Put those in a `*.test.js` file in `tests/unit/`. There, `load()`
 gives a fresh game, `g.run(code)` evaluates code in it, and `g.play(fn, ...args)` runs a
 function in it.
+
+### A rule of flight or society
+
+A rule of the game with a number in it (what a shot takes from a shield, when a warhead arms,
+what a courier is paid) gets a unit test of its own, named for the rule in a plain sentence that
+holds the number. It goes in the rules file for its subject, `tests/unit/rules-<subject>.test.js`:
+so far combat, missiles (with flak), mutiny, hyperdrive, and contracts. The story
+`rules-one-at-a-time.feature` lists every rule, and fails if a rule has no passing test of exactly
+that name, or if a rules file holds a test the story does not list. So a new rule means a new
+line in the story, and a test whose title is that line.
+
+`tests/rules.js` sets the scene without a page: `flight()` is a ship in open space with the
+folders up to `js/flight` loaded, and `society()` is the galaxy alone with those up to
+`js/society`. Each makes one galaxy for the file, and `rule(name, fn)` gives every test a fresh
+start in it. In the game, `KIT` has the pieces a test needs, such as `KIT.ship()` for another
+ship off the bow and `KIT.posted()` for every contract on the boards nearby. Check each number
+in one test only, so that a wrong number fails the test named for its rule and no other.
+
+The last scenario of the story proves that: it runs a rules file on a copy of the game with one
+number changed as it loads, and expects exactly one test to fail. To try a number by hand:
+
+    RULES_EDIT='[{"file":"js/flight/missiles.js","from":"ARM_DIST = 300","to":"ARM_DIST = 200"}]' \
+      node --test tests/unit/rules-missiles.test.js
