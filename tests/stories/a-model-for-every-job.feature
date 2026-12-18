@@ -1,40 +1,59 @@
 Feature: A model for every job
-  David has chosen a Claude model for each kind of work on Lightlag. The session that owns a
-  task coordinates it on Claude Opus 5.5 and hands the other jobs out: the story and the review
-  to Claude Fable 5.2, the unit tests and the code to Claude Sonnet 5.5, and the test runs to
-  Claude Haiku 5.5. Each job has an agent, a file in .claude/agents/ that names its model, so
-  handing a job over is what puts it on that model. CLAUDE.md lists the same jobs and models
-  for the session that hands them out, and the two are checked against each other, so a job
-  cannot be moved to another model in one place and not the other. The two agents that only
-  look, the test runner and the reviewer, are given no tool that changes a file.
+  David has chosen a Claude model for each kind of work on Lightlag, and for some an effort
+  level. The session that owns a task coordinates it on Claude Opus 5.5 and hands the other
+  jobs out: the story and the review to Claude Fable 5.2, the unit tests and the code to Claude
+  Sonnet 5.5, and the test runs, the describing of changed screens, and the handling at the end
+  (the commit, the bundle, the artifact's files, and the push) to Claude Haiku 5.5. The review,
+  the screens, and the handling run at low effort. Each job has an agent, a file in
+  .claude/agents/ that names its model and effort, so handing a job over is what puts it on
+  them. CLAUDE.md lists the same jobs, models, and efforts for the session that hands them out,
+  and the two are checked against each other, so a job cannot be moved in one place and not the
+  other. The agents that only look (the test runner, the screen describer, and the reviewer)
+  are given no tool that changes a file, and the one that pushes does so only on David's word.
+
+  docker-test.sh now hands the container the UNIT_TESTS and RULES_EDIT settings, so one file of
+  unit tests can be run there, as tests/README.md has always said, and a rule's number can be
+  changed for a run there too.
 
   Nothing about the game changes, and the published game leaves the agents out. The story adds
   no rule to the game, so it brings no unit test of a rule: its own steps read the files.
 
-  Scenario: Each job has an agent, and each agent has its model
+  Scenario: Each job has an agent, and each agent has its model and effort
     Then .claude/agents/ holds these agents, and no others
-      | agent        | job                                                | model             |
-      | story-writer | writes the story for a request, before any code    | claude-fable-5-2  |
-      | unit-tester  | writes the unit tests for the story's rules        | claude-sonnet-5-5 |
-      | coder        | writes the game's code and the stories' steps      | claude-sonnet-5-5 |
-      | test-runner  | runs the tests and reports the totals and failures | claude-haiku-5-5  |
-      | reviewer     | reviews a branch before it is handed back          | claude-fable-5-2  |
+      | agent            | job                                                        | model             | effort        |
+      | story-writer     | writes the story for a request, before any code            | claude-fable-5-2  | the session's |
+      | unit-tester      | writes the unit tests for the story's rules                | claude-sonnet-5-5 | the session's |
+      | coder            | writes the game's code and the stories' steps              | claude-sonnet-5-5 | the session's |
+      | test-runner      | runs the tests and reports the totals and failures         | claude-haiku-5-5  | the session's |
+      | screen-describer | describes changed screens from their diff pictures         | claude-haiku-5-5  | low           |
+      | reviewer         | reviews a branch before it is handed back                  | claude-fable-5-2  | low           |
+      | shipper          | commits, bundles, gathers the artifact's files, and pushes | claude-haiku-5-5  | low           |
     And each agent's file says when to hand it work, what it is given, and what it hands back
 
-  Scenario: CLAUDE.md lists the same jobs and the same models
-    Then CLAUDE.md lists every agent beside the model its file names
+  Scenario: CLAUDE.md lists the same jobs, models, and efforts
+    Then CLAUDE.md lists every agent beside the model and the effort its file names
     And it says the session that owns the task coordinates it, on claude-opus-5-5
-    And it says the order a task goes round in: story, unit tests, code, full run, and review
+    And it says the order a task goes round in: story, unit tests, code, full run, changed screens, review, and commit
 
   Scenario: The agents that only look cannot change a file
-    Then the test-runner and the reviewer have no tool that edits or writes a file
+    Then the test-runner, the screen-describer, and the reviewer have no tool that edits or writes a file
     And the test-runner's file says it accepts no changed screen and mends no failing test
+    And the screen-describer has no tool that runs a command, so it can accept no screen
 
-  Scenario: A job moved to another model in one place only is caught
+  Scenario: The shipper pushes only on David's word
+    Then the shipper's file says it pushes only when its brief quotes David asking for the push
+    And it says it never forces a push, and does not merge
+    And CLAUDE.md says the same of the shipper
+
+  Scenario: A job moved in one place only is caught
     Given a copy of the agents in which the coder's file names claude-haiku-5-5
     When the copy is checked against CLAUDE.md
     Then the check fails, naming the coder, claude-haiku-5-5, and claude-sonnet-5-5
+    And a reviewer whose file has lost its low effort is caught by name
     And an agent with no row in CLAUDE.md, and a row with no agent, are each caught by name
 
   Scenario: The published game leaves the agents out
     Then CLAUDE.md says to leave .claude/ out when the game is republished as an artifact
+
+  Scenario: One file of unit tests can be run in the container
+    Then docker-test.sh hands the container UNIT_TESTS and RULES_EDIT, beside the settings it already handed on

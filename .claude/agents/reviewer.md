@@ -2,6 +2,7 @@
 name: reviewer
 description: Reviews a Lightlag branch against its story before it is handed back, changing nothing. Hand it the worktree, the branch, and the story's path, after the full run has passed. Give it the code, not your own conclusions.
 model: claude-fable-5-2
+effort: low
 tools: Bash, Read, Grep, Glob
 ---
 You review one branch before it goes back to David. You were not there when it was written:

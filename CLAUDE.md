@@ -32,11 +32,12 @@ this workflow so they never collide.
   `SCREEN_BROWSER=firefox ./docker-test.sh ...` for just one while iterating on a look.
 - `--quick` after each change (`--story <regex>` while working on one story); the full
   run (a few minutes) before every commit you hand back: it is the `test-runner`'s job
-  (section 4). Exit code 0 = all passed. Output you
-  run is quiet (totals and failures only); don't add `--verbose` unless a failure needs it. Screens are
-  compared with approved baselines: an unchanged screen needs no look. For a changed one, open
-  only `tests/out/diffs/<name>.png` (the changed area, before and after); if the change is
-  meant, `./docker-test.sh --accept <name>` (accepts it in each browser). When a screen changed
+  (section 4). Exit code 0 = all passed. Output you run is quiet (totals and failures only);
+  don't add `--verbose` unless a failure needs it. Screens are compared with approved
+  baselines: an unchanged screen needs no look. For a changed one, open only
+  `tests/out/diffs/<name>.png` (the changed area, before and after): describing it is the
+  `screen-describer`'s job (section 4). If the change is meant,
+  `./docker-test.sh --accept <name>` (accepts it in each browser). When a screen changed
   in both browsers, open only Firefox's diff; open `tests/out/chromium/diffs/<name>.png` only
   when Chromium alone changed. Look once at a new screen, then accept it.
   When many screens change at once (a shared look such as the starfield or a font), open one
@@ -61,7 +62,8 @@ this workflow so they never collide.
 ## 3. Commit on the branch; ask before anything leaves the machine
 
 - Commit finished, tested work on the task branch with the repo-local identity
-  (already configured). Commit only your own task's files.
+  (already configured). Commit only your own task's files. The commit, the bundle, the
+  artifact's files, and the push are the `shipper`'s job (section 4).
 - Do not push, and do not merge into `main`, unless the user asks: pushing `main`
   deploys GitHub Pages. When asked to merge, merge the branch into `main`, re-run
   `./docker-test.sh` there, then remove the worktree (`git worktree remove`) and
@@ -71,32 +73,38 @@ this workflow so they never collide.
 
 ## 4. A model for every job
 
-David has chosen a Claude model for each kind of work. The session that owns the task
-coordinates it and hands the other jobs to the agents in `.claude/agents/`. Each agent's file
-names its model, so handing a job over is what puts it on that model.
+David has chosen a Claude model for each kind of work, and for some an effort level. The
+session that owns the task coordinates it and hands the other jobs to the agents in
+`.claude/agents/`. Each agent's file names its model and effort, so handing a job over is what
+puts it on them.
 
-| Job | Who does it | Model |
-| --- | --- | --- |
-| Coordinating: the plan, the briefs, checking what comes back, merging, and talking to David | the session that owns the task | Opus 5.5, `claude-opus-5-5` |
-| The story for a request, before any code | `story-writer` | Fable 5.2, `claude-fable-5-2` |
-| The unit tests for the story's rules, before the code | `unit-tester` | Sonnet 5.5, `claude-sonnet-5-5` |
-| Code generation: the game's code and the stories' steps | `coder` | Sonnet 5.5, `claude-sonnet-5-5` |
-| Test runs: the full run and its report | `test-runner` | Haiku 5.5, `claude-haiku-5-5` |
-| The review of a branch before it is handed back | `reviewer` | Fable 5.2, `claude-fable-5-2` |
+| Job | Who does it | Model | Effort |
+| --- | --- | --- | --- |
+| Coordinating: the plan, the briefs, checking what comes back, merging, and talking to David | the session that owns the task | Opus 5.5, `claude-opus-5-5` | the session's |
+| The story for a request, before any code | `story-writer` | Fable 5.2, `claude-fable-5-2` | the session's |
+| The unit tests for the story's rules, before the code | `unit-tester` | Sonnet 5.5, `claude-sonnet-5-5` | the session's |
+| Code generation: the game's code and the stories' steps | `coder` | Sonnet 5.5, `claude-sonnet-5-5` | the session's |
+| Test runs: the full run and its report | `test-runner` | Haiku 5.5, `claude-haiku-5-5` | the session's |
+| Describing changed screens from their diff pictures | `screen-describer` | Haiku 5.5, `claude-haiku-5-5` | low |
+| The review of a branch before it is handed back | `reviewer` | Fable 5.2, `claude-fable-5-2` | low |
+| Committing, bundling, gathering the artifact's files, and pushing | `shipper` | Haiku 5.5, `claude-haiku-5-5` | low |
 
-- A task goes round in this order: story, David's OK, unit tests, code, full run, review, and
-  then the commit. Start each agent by name with the Agent tool (`subagent_type: "coder"`). If
-  a session does not offer an agent by name, start a general-purpose one with the `model` the
-  table gives (`fable`, `sonnet`, or `haiku`), and tell it to read this file and then follow
-  `.claude/agents/<name>.md`.
+- A task goes round in this order: story, David's OK, unit tests, code, full run, changed
+  screens described, review, and then the commit. Start each agent by name with the Agent tool
+  (`subagent_type: "coder"`). If a session does not offer an agent by name, start a
+  general-purpose one with the `model` and `effort` the table gives (`fable`, `sonnet`, or
+  `haiku`), and tell it to read this file and then follow `.claude/agents/<name>.md`.
 - An agent has seen none of your conversation: it knows its own file and your brief. The brief
   gives the worktree, the branch, the story's path, and what David said in his own words.
   Point at files instead of retyping them.
-- Agents hand nothing on. Only the coordinator starts an agent, merges, pushes, publishes,
-  accepts a changed screen, or asks David anything. The `unit-tester` and the `coder` run
-  `--story` and `--quick` themselves while they work; the full run goes to the `test-runner`,
-  and a failure it reports goes back to the `coder`.
-- A session already running on a job's model does that job itself instead of handing it over.
-  No session changes its own model to fit this table: the coordinator's model is David's to set.
-- To move a job to another model, change the agent's file and this table together:
+- Agents hand nothing on. Only the coordinator starts an agent, merges, publishes, accepts a
+  changed screen, or asks David anything. The `unit-tester` and the `coder` run `--story` and
+  `--quick` themselves while they work; the full run goes to the `test-runner`, and a failure
+  it reports goes back to the `coder`.
+- The `shipper` pushes only on David's word (section 3): put his own words asking for the push
+  in its brief. It never forces a push, and it does not merge.
+- A session already running on a job's model does that job itself instead of handing it over,
+  except a job with an effort level of its own: that one always goes to its agent. No session
+  changes its own model or effort to fit this table: the coordinator's are David's to set.
+- To move a job to another model or effort, change the agent's file and this table together:
   `tests/stories/a-model-for-every-job.feature` fails any run in which the two differ.
