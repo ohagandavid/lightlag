@@ -462,3 +462,11 @@ Feature: Screens
     When she enters the cheat codes "hud mining" and "sensors 3"
     And a field of asteroids drifts in, one hiding a xeno-artifact
     Then the screen reads cleanly
+
+  @pilot
+  Scenario: A pilot at the helm, burning out of the capital
+    Given Kit Ashby, a new captain in galaxy 424242
+    And a pilot, Tamsin Okoro, has signed on
+    And she has cast off from the capital
+    When she sets course for the port farthest from her and engages the autopilot for one second
+    Then the screen reads cleanly
