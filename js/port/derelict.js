@@ -14,9 +14,15 @@ PORT.board = function (l) {
   const story = l.ruin ? r.pick([`Empty corridors, ${SYS(l.sys).formerly ? 'built by ' + SP[SYS(l.sys).formerly].name + ' hands' : 'built by someone'}. Whoever lived here left in a hurry, or didn't leave at all.`, 'The gate beacon still pings a schedule nobody keeps. The last arrival was logged two centuries ago.', 'Murals on every wall, all of the same star. It isn\'t this one.']) : r.pick(DERELICT_STORIES);
   let trap = '';
   if (r.chance(0.3)) { trap = 'Proximity alarm: it was bait. Raiders closing in!'; for (let i = 0; i < 2 + t; i++) spawnNPC('raider', 'raider', { x: P.x + R.range(-900, 900), y: P.y + R.range(800, 1200) }); }
-  else if (r.chance(0.25)) { trap = 'Something was nesting in the hull. It is awake now.'; for (let i = 0; i < 2; i++) { const e = spawnNPC('fauna', 'fauna', { x: P.x + R.range(-300, 300), y: P.y + R.range(300, 600) }); e.angry = 40; } }
+  else if (r.chance(0.25)) { trap = 'Something was nesting in the hull. It is awake now.'; for (let i = 0; i < 2; i++) wakeNest(); }
   G.log.unshift({ d: G.day, text: `Boarded ${l.name} in ${SYS(l.sys).name}.` });
   sfx('pick');
   return { story, salvage: out, trap };
 };
+// What was nesting in a wreck wakes angry, 300 to 600 from the ship. (Ships that arrive are kept
+// well clear of the captain; these were here all along.)
+function wakeNest() {
+  const e = spawnNPC('fauna', 'fauna'), a = R.range(0, TAU), d = R.range(300, 600);
+  e.x = P.x + Math.cos(a) * d; e.y = P.y + Math.sin(a) * d; e.wp = { x: e.x, y: e.y }; e.angry = 40;
+}
 const DERELICT_STORIES = ['The log ends mid-sentence: "the gate is taking longer than it should—"', 'Every seat on the bridge is occupied by a suit. Every suit is empty.', 'A Kesh brood-pod, hatched and abandoned. The young left on their own.', 'The crew died of old age. The ship was still in gate transit when it happened.', 'Scratched into the airlock: WE HEARD THE WAR ENDED. TOO LATE.', 'Someone left a meal on the table, half eaten, sixty years ago.'];

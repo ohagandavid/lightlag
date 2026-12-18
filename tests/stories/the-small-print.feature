@@ -2,7 +2,7 @@ Feature: The small print
   Rules a captain runs into sooner or later, which no story had ever played: cargo over the
   side, crew put ashore, contracts dropped or paid off, customs, a berth refused, a landing gone
   wrong, a wreck that bites, and a shipyard that won't take the trade. The game plays as before,
-  except where a scenario is marked "Fix": six slips that playing these rules turned up.
+  except where a scenario is marked "Fix": six slips that playing these rules turned up, mended.
 
   Background:
     Given Ilse Varga, a new captain in galaxy 21
@@ -10,8 +10,8 @@ Feature: The small print
   # ---------- from the captain's console ----------
 
   Scenario: Cargo put over the side stays over the side
-    # Fix: today the ship's own scoop draws the crates straight back in within a second, unless
-    # she is flying flat out. Jettisoned crates will be pushed clear astern; the tractor never
+    # Fix: the ship's own scoop used to draw the crates straight back in within a second, unless
+    # she was flying flat out. Now jettisoned crates are pushed clear astern; the tractor never
     # draws them back, and the scoop leaves them alone for 10 seconds. After that she can fly
     # over them to take them back, until they are lost after 90 seconds like any loose cargo.
     Given Ilse has cast off from the capital
@@ -52,8 +52,8 @@ Feature: The small print
     And the route plotted is the fastest chain of gates there
 
   Scenario: A contract that ends in this system needs no route
-    # Fix: today the note reads "No safe route to <this system> found within reach."
-    # It will read "No jump needed: you are already in the <this system> system."
+    # Fix: the note used to read "No safe route to <this system> found within reach."
+    # It now reads "No jump needed: you are already in the <this system> system."
     Given Ilse holds a mining contract that ends at the capital
     When she plots a route to it from the Jobs tab
     Then a note says no jump is needed, as she is already in that system
@@ -150,8 +150,8 @@ Feature: The small print
     Then the survey fee is paid, and she has no contracts left
 
   Scenario: A world surveyed on foot counts toward a survey contract, and in her tally
-    # Fix: today a world surveyed by a landing party is left out of the console's count of
-    # surveys, though one scanned from orbit is counted.
+    # Fix: a world surveyed by a landing party used to be left out of the console's count of
+    # surveys, though one scanned from orbit was counted.
     Given Ilse flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
     And she has signed a contract to survey 1 world in a nearby system
     When she casts off and travels there
@@ -160,7 +160,7 @@ Feature: The small print
     And her console counts 1 survey
 
   Scenario: Two survey contracts for one system are both paid by the same scans
-    # Fix: today the second contract misses the scan that pays off the first, and needs a
+    # Fix: the second contract used to miss the scan that paid off the first, and needed a
     # third world scanned.
     Given Ilse has signed two contracts to survey 2 worlds in a nearby system
     When she casts off and travels there
@@ -228,7 +228,7 @@ Feature: The small print
   Scenario Outline: Drones are lost as often as a crew would come to grief, medic or no medic
     A Concord Fleet Carrier's crew can stand hazard 2. Where the hazard is beyond the crew,
     each level beyond adds 5 to the risk instead of taking it off.
-    # Fix: today a medic or a medbay halves the chance of losing a drone, as it does the
+    # Fix: a medic or a medbay used to halve the chance of losing a drone, as it does the
     # chance of an accident to the crew.
 
     Given Ilse flies a Concord Fleet Carrier with a Drone factory
@@ -246,8 +246,8 @@ Feature: The small print
   # ---------- aboard a wreck ----------
 
   Scenario: Something was nesting in the wreck
-    # Fix: the trap means to wake its two creatures 300 to 600 from the ship. Today the rule
-    # that keeps newly arrived ships clear of the captain moves them 1,200 further off, often
+    # Fix: the trap means to wake its two creatures 300 to 600 from the ship. The rule that
+    # keeps newly arrived ships clear of the captain used to move them 1,200 further off, often
     # too far for them to notice her at all.
     Given Ilse has cast off from the capital
     And a derelict drifts within eight jumps
