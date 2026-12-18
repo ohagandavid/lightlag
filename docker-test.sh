@@ -2,6 +2,7 @@
 # Run ./run-tests.sh inside the Lightlag test container (.devcontainer/Dockerfile: Debian's own
 # Node, the npm packages pinned in package-lock.json, and Playwright's Firefox).
 # Takes the same options:  ./docker-test.sh --quick | --soak | --shots | --only market,map | --story <text> | --accept market
+#                          | --coverage | --no-coverage | --plan
 # Or runs any other command in the container:  ./docker-test.sh node docs/make-design-doc.js
 # Each git worktree mounts only itself, so several worktrees can test at once, plus the screens'
 # approved baselines, which all worktrees share: ../lightlag-baselines (or BASELINES=<dir>).

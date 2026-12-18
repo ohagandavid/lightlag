@@ -20,13 +20,15 @@ Scenario: A captain who leaves at once arrives ahead of the news
 Run everything from the project folder, in the test container (Docker is the only thing
 the host needs):
 
-    ./docker-test.sh                  # syntax, unit tests, stories, screens photographed in Firefox (~1.5 min)
+    ./docker-test.sh                  # syntax, unit tests, stories, screens photographed in Firefox, coverage (~2 min)
     ./docker-test.sh --quick          # syntax, unit tests, stories; screens staged without pictures (~1 min)
     ./docker-test.sh --soak           # adds the long haul: 10 galaxies, 60 systems each
     ./docker-test.sh --shots          # the screens only
     ./docker-test.sh --only market,map
     ./docker-test.sh --story "news"   # just the stories whose scenario name matches (a regex)
     ./docker-test.sh --accept market  # make the last run's market picture its approved baseline (all: every screen)
+    ./docker-test.sh --quick --coverage  # a quick run that also measures coverage (a full run does by itself)
+    ./docker-test.sh --plan --quick   # say which stages a run would have, and stop
 
 In a terminal a run lists every check. When its output goes anywhere else (a file, a pipe,
 or Claude) it is quiet: one line per stage with its totals, and the full details of anything
@@ -37,8 +39,8 @@ either way. The full record is in `tests/out/` whichever you choose.
 `npx playwright install firefox` for the screens). Exit code 0 means everything passed.
 Output lands in `tests/out/`: `stories.html` and `screens.html` (Cucumber's reports, with
 every step), `unit.log`, one PNG per screen with a `.json` verdict beside it, `diffs/` for
-the screens that changed, and `index.html`, a contact sheet of every screen, changed ones
-first.
+the screens that changed, `index.html`, a contact sheet of every screen, changed ones
+first, and `coverage.txt` with `coverage.json`, how much of the game the tests ran.
 
 ## Screens check themselves
 
@@ -65,6 +67,28 @@ baselines. `--accept` accepts the named screens in every browser the last run us
 machine without Playwright's Chromium, `CHROMIUM_PATH` (or `/usr/bin/chromium`, found without
 it) is used instead; such a Chrome draws a little differently, so its baselines are kept apart
 as `chromium-host`.
+
+## How much of the game the tests ran
+
+A full run ends with a coverage stage (`tests/coverage.js`). It reports the share of the game's
+code that the unit tests and stories ran, folder by folder, and never fails a run:
+
+    Coverage: 93.6% of the game's code ran (core 96, catalog 99, galaxy 97, ...); 72 functions never ran (every script: tests/out/coverage.txt)
+
+In a terminal the line is a table instead: a row per folder with its share for all the tests,
+for each stage alone (unit tests, stories, the long haul), and its functions that never ran.
+`tests/out/coverage.txt` has that table and every script with its share, the functions no test
+called, and the lines holding code that never ran; `coverage.json` holds the same as data.
+
+- **The game's code** is every script `index.html` loads, counted in characters, leaving out
+  comments and blank space. A function "never ran" when no test called it though the code
+  around it ran.
+- **Node keeps the record itself** (`NODE_V8_COVERAGE`), so no package is involved. Only
+  tests that run in Node count: the screens photographed in a browser do not, which is why
+  every run also stages the screens in jsdom, without pictures.
+- **Measuring makes the stories about a quarter slower**, so a `--quick` or `--story` run
+  leaves it out. `--coverage` adds it (marked as narrowed when only some tests ran, since its
+  shares then say little about the rest), and `--no-coverage` drops it from a full run.
 
 ## The canvas notices slips
 

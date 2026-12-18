@@ -55,7 +55,7 @@ Scenario: A famine at home is not yet news six jumps away
 Run them, and everything else, in the dev container (`.devcontainer/`, also usable from
 VS Code "Reopen in Container"), with nothing but Docker installed:
 
-    ./docker-test.sh          # everything (~1.5 min)
+    ./docker-test.sh          # everything, and how much of the game's code the tests ran (~2 min)
     ./docker-test.sh --quick  # everything but the screenshots (~1 min)
 
 `./run-tests.sh` takes the same options without Docker, after `npm ci`. See

@@ -25,7 +25,7 @@ this workflow so they never collide.
 ## 2. Test in Docker, not on the host
 
 - Run tests only with `./docker-test.sh` (same options as `run-tests.sh`:
-  `--quick`, `--soak`, `--shots`, `--only market,map`, `--story <regex>`, `--accept market`). It builds the
+  `--quick`, `--soak`, `--shots`, `--only market,map`, `--story <regex>`, `--accept market`, `--coverage`). It builds the
   image from `.devcontainer/Dockerfile` on first use and mounts only the current
   worktree, with no network, so parallel worktrees can test at once. It photographs the
   screens in both Firefox (`tests/out/`) and Chromium (`tests/out/chromium/`);
@@ -40,6 +40,10 @@ this workflow so they never collide.
   when Chromium alone changed. Look once at a new screen, then accept it.
   When many screens change at once (a shared look such as the starfield or a font), open one
   or two diffs and judge the rest from the `change` share and box in `tests/out/<name>.json`.
+- The full run ends with a `Coverage` line: the share of the game's code that the unit tests and
+  stories ran, folder by folder. It reports and never fails. After adding code, look in
+  `tests/out/coverage.txt` for your scripts: it names each script's functions and lines that no test
+  ran. `--coverage` adds the stage to a `--quick` or `--story` run (the stories run a quarter slower).
 - New feature → add a story in `tests/stories/*.feature`, or a screen in
   `tests/stories/screens.feature` (see `tests/README.md`).
 - If a tool is missing from the container, add it to `.devcontainer/Dockerfile`, and an

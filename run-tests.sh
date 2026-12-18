@@ -2,19 +2,26 @@
 # Lightlag test runner. ./docker-test.sh runs it in a container that has everything it needs;
 # to run it directly you need node >= 20.19 and `npm ci` (and `npx playwright install firefox`
 # for the screens).
-#   ./run-tests.sh                    syntax, unit tests, stories, screens photographed in Firefox
+#   ./run-tests.sh                    syntax, unit tests, stories, screens photographed in Firefox, coverage
 #   ./run-tests.sh --quick            syntax, unit tests, stories (screens staged in jsdom, no pictures)
 #   ./run-tests.sh --soak             also the long haul: 10 galaxies, 60 systems each
 #   ./run-tests.sh --shots            the screens only
 #   ./run-tests.sh --only market,map  just these screens
 #   ./run-tests.sh --story <text>     just the stories whose scenario name matches <text> (a regex)
 #   ./run-tests.sh --accept market,map  make the last run's pictures of these screens their baselines (all: every one)
+#   --coverage / --no-coverage  measure how much of the game's code the unit tests and stories ran, folder
+#                        by folder, or don't. A full run measures by itself; a --quick or --story run only
+#                        when asked (the stories run a quarter slower), marked as narrowed when it ran only
+#                        some tests; --shots never does, for a browser's photographs are not measured.
+#                        The stage reports and never fails a run.
+#   --plan               say which stages this run would have, and stop
 #   --quiet / --verbose  only failures and one line of totals per stage, or every check. The default is
 #                        verbose in a terminal and quiet otherwise (piped, or run by Claude)
 # UNIT_TESTS="<files>" runs just these unit test files, even alongside --story.
 # LIGHTLAG_OUT=<dir> writes the logs and reports there instead of tests/out (not the screens).
 # Results: tests/out/ (unit.log, stories.html, screens.html, <screen>.png and .json, diffs/<screen>.png
-# for screens that changed from their baselines, index.html contact sheet). Exit code 0 = all passed.
+# for screens that changed from their baselines, index.html contact sheet, coverage.txt with every script's
+# share and the functions and lines that never ran, coverage.json the same as data). Exit code 0 = all passed.
 # Screens are compared with approved baselines in ../lightlag-baselines/<browser>/ (BASELINES=<dir>
 # to move them). Screens use Playwright's Firefox; SCREEN_BROWSER=chromium uses Chromium instead, and a
 # list ("firefox chromium", the default in ./docker-test.sh) photographs in each: the first browser's
@@ -22,13 +29,16 @@
 # Chromium is Playwright's own build or, when that is missing, CHROMIUM_PATH=/path/to/chrome or
 # /usr/bin/chromium, whose baselines are kept as chromium-host.
 set -u
+# a run that a story of another run starts keeps its own record, and adds nothing to that run's coverage
+unset NODE_V8_COVERAGE
 cd "$(dirname "$0")"
 ROOT=$PWD OUT=${LIGHTLAG_OUT:-$ROOT/tests/out}; export LIGHTLAG_OUT=$OUT
-QUICK=0 SOAK=0 SHOTS_ONLY=0 ONLY="" STORY="" ACCEPT=""
+QUICK=0 SOAK=0 SHOTS_ONLY=0 ONLY="" STORY="" ACCEPT="" COVER="" PLAN=0
 QUIET=1; [ -t 1 ] && QUIET=0
 while [ $# -gt 0 ]; do case $1 in
   --quick) QUICK=1 ;; --soak) SOAK=1 ;; --shots) SHOTS_ONLY=1 ;; --only) ONLY=$2; shift ;; --story) STORY=$2; shift ;; --accept) ACCEPT=$2; shift ;; --quiet) QUIET=1 ;; --verbose) QUIET=0 ;;
-  -h|--help) sed -n '2,23p' "$0"; exit 0 ;; *) echo "unknown option $1"; exit 2 ;; esac; shift; done
+  --coverage) COVER=1 ;; --no-coverage) COVER=0 ;; --plan) PLAN=1 ;;
+  -h|--help) sed -n '2,30p' "$0"; exit 0 ;; *) echo "unknown option $1"; exit 2 ;; esac; shift; done
 [ -n "$ONLY" ] && SHOTS_ONLY=1
 if [ -n "$ACCEPT" ]; then
   # the first browser's photographs are in tests/out/, any other browser's in tests/out/<browser>/
@@ -39,7 +49,24 @@ if [ -n "$ACCEPT" ]; then
   done
   exit $rc
 fi
+# The stages this run has. Coverage: a full run measures unless told not to, a quick or narrowed run when
+# asked, and the photographs never (a browser takes them, and only Node keeps the record).
+NARROW=0; { [ -n "$STORY" ] || [ -n "${UNIT_TESTS:-}" ]; } && NARROW=1
+CHECKS=$((1 - SHOTS_ONLY)) UNIT=0 SCREENS=0
+[ $CHECKS = 1 ] && { [ -z "$STORY" ] || [ -n "${UNIT_TESTS:-}" ]; } && UNIT=1
+[ $QUICK = 0 ] && [ -z "$STORY" ] && SCREENS=1
+if [ $CHECKS = 0 ]; then COVER=0; elif [ -z "$COVER" ]; then COVER=0; [ $QUICK = 0 ] && [ $NARROW = 0 ] && COVER=1; fi
+if [ $PLAN = 1 ]; then
+  s=(); [ $CHECKS = 1 ] && s+=(syntax); [ $UNIT = 1 ] && s+=("unit tests"); [ $CHECKS = 1 ] && s+=(stories)
+  [ $CHECKS = 1 ] && [ $SOAK = 1 ] && s+=("the long haul"); [ $SCREENS = 1 ] && s+=("screens (${SCREEN_BROWSER:-firefox})")
+  if [ $COVER = 1 ]; then if [ $NARROW = 1 ]; then s+=("coverage (narrowed)"); else s+=(coverage); fi; fi
+  printf 'Stages: %s' "${s[0]:-none}"; [ ${#s[@]} -gt 1 ] && printf ', %s' "${s[@]:1}"; echo; exit 0
+fi
 mkdir -p "$OUT"
+# Node's own record of the code each stage ran, one folder per stage, while the run lasts
+RAW=$OUT/coverage-raw; rm -rf "$RAW"
+# Runs a command of the named stage: in a run that measures, every Node process it starts keeps that record
+measured() { local stage=$1; shift; if [ $COVER = 1 ]; then NODE_V8_COVERAGE="$RAW/$stage" "$@"; else "$@"; fi; }
 B=$'\e[1m' G=$'\e[32m' R=$'\e[31m' Y=$'\e[33m' N=$'\e[0m'
 [ -t 1 ] || { B= G= R= Y= N=; }
 FAILS=()
@@ -48,9 +75,9 @@ export LIGHTLAG_QUIET=$QUIET
 CUKE=cucumber-js; [ -x node_modules/.bin/cucumber-js ] && CUKE=node_modules/.bin/cucumber-js
 command -v "$CUKE" >/dev/null || { echo "${R}cucumber-js not found${N}: run npm ci, or use ./docker-test.sh"; exit 2; }
 
-if [ $SHOTS_ONLY = 0 ]; then
+if [ $CHECKS = 1 ]; then
   step "Syntax"
-  SCRIPTS="$(find js -name '*.js' | sort) $(ls tests/*.js tests/unit/*.js tests/stories/*.js tests/stories/*/*.js tests/fixtures/*/*.js cucumber.js docs/*.js)"
+  SCRIPTS="$(find js -name '*.js' | sort) $(ls tests/*.js tests/unit/*.js tests/stories/*.js tests/stories/*/*.js tests/fixtures/*/*.js tests/fixtures/*/js/*/*.js cucumber.js docs/*.js)"
   ok=1; for f in $SCRIPTS; do
     node --check "$f" 2>"$OUT/syntax.err" || { ok=0; echo "${R}FAIL${N} $f"; cat "$OUT/syntax.err"; FAILS+=("syntax: $f"); }
   done; n=$(echo $SCRIPTS | wc -w)
@@ -58,9 +85,9 @@ if [ $SHOTS_ONLY = 0 ]; then
   # every script the page loads must exist
   for s in $(grep -o 'src="js/[^"]*"' index.html | cut -d'"' -f2); do [ -f "$s" ] || { echo "${R}FAIL${N} index.html loads missing $s"; FAILS+=("missing $s"); }; done
 
-  if [ -z "$STORY" ] || [ -n "${UNIT_TESTS:-}" ]; then
+  if [ $UNIT = 1 ]; then
     step "Unit tests"
-    node --test --test-reporter=spec ${UNIT_TESTS:-tests/unit/*.js} >"$OUT/unit.log" 2>&1; rc=$?
+    measured unit node --test --test-reporter=spec ${UNIT_TESTS:-tests/unit/*.js} >"$OUT/unit.log" 2>&1; rc=$?
     if [ $QUIET = 1 ]; then
       echo "Unit tests: $(grep -oE '^ℹ pass [0-9]+' "$OUT/unit.log" | grep -oE '[0-9]+') passed, $(grep -oE '^ℹ fail [0-9]+' "$OUT/unit.log" | grep -oE '[0-9]+') failed (every test: tests/out/unit.log)"
     else grep -E '^[[:space:]]*(✔|✖)' "$OUT/unit.log" | grep -v 'failing tests' | sed -E 's/ \([0-9.]+ms\)$//' | awk '!seen[$0]++' \
@@ -73,17 +100,17 @@ if [ $SHOTS_ONLY = 0 ]; then
   fi
 
   step "Stories"
-  # a full run photographs the screens in Firefox below, so here they run only in a quick run
-  tags='not @long'; [ $QUICK = 0 ] && [ -z "$STORY" ] && tags='not @long and not @screen'
-  args=(--profile stories --tags "$tags"); [ -n "$STORY" ] && args+=(--name "$STORY")
-  LIGHTLAG_STAGE=Stories "$CUKE" "${args[@]}" || FAILS+=("stories (report: tests/out/stories.html)")
+  # the screens are staged here too, in jsdom and without pictures, in every run: a full run photographs
+  # them in a browser below, but only what runs in Node counts towards coverage
+  args=(--profile stories --tags 'not @long'); [ -n "$STORY" ] && args+=(--name "$STORY")
+  LIGHTLAG_STAGE=Stories measured stories "$CUKE" "${args[@]}" || FAILS+=("stories (report: tests/out/stories.html)")
   if [ $SOAK = 1 ]; then
     step "The long haul"
-    LIGHTLAG_STAGE="The long haul" "$CUKE" --profile soak || FAILS+=("the long haul (report: tests/out/soak.html)")
+    LIGHTLAG_STAGE="The long haul" measured soak "$CUKE" --profile soak || FAILS+=("the long haul (report: tests/out/soak.html)")
   fi
 fi
 
-if [ $QUICK = 0 ] && [ -z "$STORY" ]; then
+if [ $SCREENS = 1 ]; then
   # Playwright's own build of a browser is installed (for Chromium, its headless shell is enough)
   has_pw() { node -e "const fs = require('fs'), p = require('path'), x = require('playwright')['$1'].executablePath();
     const dir = p.join(x, '..', '..', '..'), shell = '$1' === 'chromium' && fs.existsSync(dir) && fs.readdirSync(dir).some(d => d.startsWith('chromium_headless_shell-'));
@@ -121,6 +148,12 @@ if [ $QUICK = 0 ] && [ -z "$STORY" ]; then
       echo "Contact sheet: file://$SO/index.html"
     fi
   done
+fi
+
+if [ $COVER = 1 ]; then
+  step "Coverage"
+  # the share of the game's code that the stages above ran, folder by folder: reported, never a failure
+  node tests/coverage.js report "$RAW" --out "$OUT" $([ $NARROW = 1 ] && echo --narrowed); rm -rf "$RAW"
 fi
 
 step "Result"
