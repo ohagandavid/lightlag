@@ -61,6 +61,12 @@ entry has an `id` and a `name`; `catalogued('ships', 'kestrel')` finds one by id
 Peoples (`SP`), organisations, economies, and events are catalogue data too (`species.js`,
 `organisations.js`, `goods.js`, `events.js`).
 
+The story `tests/stories/the-catalogue-adds-up.feature` reads every table in this folder on every
+test run: figures must be sensible numbers, prices whole credits, and sizes and classes must run
+in order, and wherever one table names a row of another (`corp: 'halvorsen'`, `gives: 'ore'`)
+that row must be there. A new field that names a row of another table gets a line in that story
+and in `tests/stories/page/catalogue.js`.
+
 ## Where to look
 
 - **A galaxy from a seed:** `genUniverse(seed)` in `js/galaxy/create.js`; the result is `U`.
