@@ -8,7 +8,6 @@ function boardJobs(l) {
   const near = (min, max, pred) => [...reach].filter(([id, h]) => h >= min && h <= max && pred(SYS(id))).map(([id]) => SYS(id));
   for (let i = 0; i < n; i++) {
     const id = `${l.id}/${bucket}/${i}`;
-    if (G.taken[id]) continue;
     const type = r.wpick({ deliver: 3, courier: 2.2, bounty: 1.4, mining: l.econ === 'industrial' || l.econ === 'refinery' || l.econ === 'hightech' ? 1.5 : 0.4, survey: 1, passenger: 1.2 });
     const j = { id, type, from: l.id, owner: l.owner };
     if (type === 'deliver' || type === 'courier' || type === 'passenger') {
@@ -36,7 +35,7 @@ function boardJobs(l) {
       j.desc = `Survey ${j.need} unscanned worlds in ${ts.name}${ts.owner ? '' : ' (unclaimed space)'}. Scan with C.`;
     }
     j.pay = Math.round(j.pay / 10) * 10;
-    jobs.push(j);
+    if (!G.taken[id]) jobs.push(j); // a contract taken is still drawn, so those after it stay as they were
   }
   const q = questJob(l, bucket, reach); if (q) jobs.push(q); // a quest to a stellar cinder or a multiple star
   return jobs;

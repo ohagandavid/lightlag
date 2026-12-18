@@ -230,6 +230,11 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `markets.test.js` | `flight` | The price of every good at a station (a career's books are opened in `js/flight`) |
 | `transit.test.js` | `flight` | A gate transit from end to end, and its summary |
 | `difficulty.test.js` | `port` | What Easy, Medium, and Hard change: damage, raiders, insurance, and prices |
+| `core.test.js` | `core` | The toolbox on its own: seeded dice, hashes, number wording, escaping, and the notice board |
+| `refits.test.js` | `port` | Refits, repairs, and shore leave: the refusals a greyed-out button hides, and what a fitting sells back for |
+| `giants.test.js` | `port` | Who may go down into a gas giant or an ice giant, and what a dive brings back |
+| `small-print.test.js` | `flight` and `port` | The six rules the small print changed, each in the part that holds it |
+| `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, and contracts (see below) |
 | `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, and the sound button |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
@@ -238,3 +243,26 @@ whole page, with `load()`, and its file is named `gui-<subject>.test.js`. The st
 `tests/stories/one-part-at-a-time.feature` fails a run in which any other file of unit tests
 loads the whole page. `UNIT_TESTS=tests/unit/galaxy.test.js ./docker-test.sh --quick` runs one
 file's tests.
+
+### A rule of flight or society
+
+A rule of the game with a number in it (what a shot takes from a shield, when a warhead arms,
+what a courier is paid) gets a unit test of its own, named for the rule in a plain sentence that
+holds the number. It goes in the rules file for its subject, `tests/unit/rules-<subject>.test.js`:
+so far combat, missiles (with flak), mutiny, hyperdrive, and contracts. The story
+`rules-one-at-a-time.feature` lists every rule, and fails if a rule has no passing test of exactly
+that name, or if a rules file holds a test the story does not list. So a new rule means a new
+line in the story, and a test whose title is that line.
+
+`tests/rules.js` sets the scene without a page: `flight()` is a ship in open space with the
+folders up to `js/flight` loaded, and `society()` is the galaxy alone with those up to
+`js/society`. Each makes one galaxy for the file, and `rule(name, fn)` gives every test a fresh
+start in it. In the game, `KIT` has the pieces a test needs, such as `KIT.ship()` for another
+ship off the bow and `KIT.posted()` for every contract on the boards nearby. Check each number
+in one test only, so that a wrong number fails the test named for its rule and no other.
+
+The last scenario of the story proves that: it runs a rules file on a copy of the game with one
+number changed as it loads, and expects exactly one test to fail. To try a number by hand:
+
+    RULES_EDIT='[{"file":"js/flight/missiles.js","from":"ARM_DIST = 300","to":"ARM_DIST = 200"}]' \
+      node --test tests/unit/rules-missiles.test.js
