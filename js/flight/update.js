@@ -161,8 +161,9 @@ function updateFlight(dt) {
   for (const k of F.picks) {
     k.life -= dt; k.x += k.vx * dt; k.y += k.vy * dt; k.vx *= 0.99; k.vy *= 0.99;
     if (F.dead) continue;
+    if (k.wait > 0) { k.wait -= dt; continue; } // just put over the side: the scoop leaves it alone
     const d = hyp(P.x - k.x, P.y - k.y);
-    if (d < st.reach * 2.5) { k.vx += (P.x - k.x) / d * 500 * dt; k.vy += (P.y - k.y) / d * 500 * dt; }
+    if (!k.dumped && d < st.reach * 2.5) { k.vx += (P.x - k.x) / d * 500 * dt; k.vy += (P.y - k.y) / d * 500 * dt; }
     if (d < P.size + 10) {
       const free = st.cargo - cargoUsed();
       if (free <= 0) { if (!k.warned) { msg('Cargo hold full.', '#ffcf7a'); k.warned = true; } continue; }

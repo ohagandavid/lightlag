@@ -80,7 +80,7 @@ function scanTick(dt) {
     const v = Math.round((140 + t.hazard * 90 + (SYS(G.sys).owner ? 0 : 120) + (t.primitive ? 600 : 0) + (t.rogue ? 400 : 0)) * lab);
     G.p.data = (G.p.data || 0) + v;
     msg(`Survey complete: ${t.name}. ${locType(t)}, hazard ${t.hazard}: ${PK[t.kind].ht}.${prim} Data +${v} cr.`, '#ffe28a', !!prim);
-    for (const j of G.jobs) if (j.type === 'survey' && j.sys === G.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled; data transmitted.'); }
+    for (const j of G.jobs.slice()) if (j.type === 'survey' && j.sys === G.sys) { j.done++; if (j.done >= j.need) completeJob(j, 'Survey contract fulfilled; data transmitted.'); }
   } else if (t.type === 'anomaly') {
     if (G.scanned[t.id] != null) { msg(`${t.name}: already studied. It hums at you, reproachfully.`, '#bde'); return; }
     G.scanned[t.id] = G.day;

@@ -68,6 +68,8 @@ var STORY = (function () {
 
   // ---------- places ----------
   const here = () => SYS(G.sys);
+  // The worlds of a system that nobody has surveyed yet and a ship can set down on.
+  const unsurveyed = (s = here()) => s.locs.filter(p => p.type === 'planet' && !p.settle && !p.primitive && PK[p.kind].hz < 5 && G.surveyed[p.id] == null);
   // Leaves a dock or a world's surface for open space.
   function undock() { if (UI.open === 'dock' || UI.open === 'land') press('Escape'); }
   // Travels to another system along the fastest chain of gates. The days of the crossings pass
@@ -117,7 +119,9 @@ var STORY = (function () {
   // crowd each other: a station circling a moon can pass behind the moon's planet, another can
   // sweep past just as the ship arrives. Then the ship holds station, for up to a couple of
   // months, until E would reach the place it came for.
-  function dockAt(l) {
+  // around(go), when given, presses the key itself by calling go(): a step can load the dice for
+  // just that moment.
+  function dockAt(l, around) {
     undock();
     const reachable = !(l.type === 'anomaly' || l.type === 'node');
     for (let i = 0; i < 600; i++) {
@@ -126,7 +130,8 @@ var STORY = (function () {
       frames(30);
       if (!reachable || reaches(l)) break;
     }
-    mem.c0 = G.p.credits; press('KeyF');
+    mem.c0 = G.p.credits;
+    if (around) around(() => press('KeyF')); else press('KeyF');
     if (UI.open !== 'dock' && UI.open !== 'land') throw new Error(`pressing F beside ${locName(l)} did nothing: "${lastMsg()}"`);
     return l;
   }
@@ -173,11 +178,26 @@ var STORY = (function () {
     e.x = P.x + dx; e.y = P.y + dy; return e;
   }
 
+  // ---------- luck ----------
+  // Loads the game's dice while act() runs, the way a story says "and the worst happens":
+  // o.f is what every R.f() roll comes up as, and o.chance(p) answers R.chance(p) (answering
+  // nothing leaves that roll to the real dice). Returns the odds R.chance was asked about.
+  function dice(o, act) {
+    const f = R.f, chance = R.chance, asked = [];
+    if (o.f != null) R.f = () => o.f;
+    if (o.chance) R.chance = p => { asked.push(p); const a = o.chance(p); return a == null ? chance(p) : a; };
+    try { act(); } finally { R.f = f; R.chance = chance; }
+    return asked;
+  }
+
   // ---------- reading the game ----------
   const lastMsg = () => F.msgs.length ? F.msgs[F.msgs.length - 1].text : '';
   const msgs = () => F.msgs.map(m => m.text);
   const panelText = () => $('panel').textContent.replace(/\s+/g, ' ').trim();
   const tabs = () => [...$('panel').querySelectorAll('.tabs button')].map(b => b.dataset.v);
+  // The notes a port shows above its tabs, and the lines of an expedition's report.
+  const notes = () => [...$('panel').querySelectorAll('.notes p')].map(p => p.textContent);
+  const report = () => [...$('panel').querySelectorAll('#expo p')].map(p => p.textContent);
   // Flags rendering slips like "undefined", "NaN" or "[object Object]" in visible HTML.
   function badText(html) {
     const text = html.replace(/<[^>]*>/g, ' ');
@@ -199,5 +219,5 @@ var STORY = (function () {
     };
   }
 
-  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, newCareer, designGalaxy, here, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, lineUpFor, crossing, jumpTo, breakNews, near, lastMsg, msgs, panelText, tabs, badText, slips, state };
+  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, newCareer, designGalaxy, here, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, lineUpFor, crossing, jumpTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, badText, slips, state };
 })();

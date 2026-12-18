@@ -47,6 +47,14 @@ function peopleDaily(p) {
   if (dronesAboard(p) < cap) { p.drones++; if (G.mode === 'fly' && !F.quiet) msg(`The drone factory has built a replacement drone (${p.drones}/${cap}).`, '#9cf'); }
 }
 // Orders from the captain's console: cargo over the side, and crew put ashore.
-function jettison(g) { const q = G.p.cargo[g]; delete G.p.cargo[g]; if (G.mode === 'fly') dropPick(P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, g, q); }
+// Jettisoned crates are pushed clear astern. The ship's own tractor never draws them back, and
+// its scoop leaves them alone for JETTISON.wait seconds; after that, flying over them takes
+// them aboard again, until they are lost like any loose cargo.
+const JETTISON = { push: 240, wait: 10 };
+function jettison(g) {
+  const q = G.p.cargo[g]; delete G.p.cargo[g]; if (G.mode !== 'fly' || !q) return;
+  const ax = -Math.cos(P.a), ay = -Math.sin(P.a), k = dropPick(P.x + ax * (P.size + 30), P.y + ay * (P.size + 30), g, q);
+  k.vx = P.vx + ax * JETTISON.push; k.vy = P.vy + ay * JETTISON.push; k.dumped = true; k.wait = JETTISON.wait;
+}
 function dismissCrew(i) { G.p.crew.splice(i, 1); syncP(); }
 function dismissHand() { if (G.p.hands) G.p.hands--; }

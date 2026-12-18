@@ -20,5 +20,5 @@ function plotRoute(to) {
 // Plots a route to a system, and in port leaves a note of how long it is.
 function chartRoute(sid) {
   plotRoute(sid);
-  if (G.mode === 'dock') note(G.route.length ? `Route plotted to ${SYS(sid).name}: ${G.route.length} jump${G.route.length === 1 ? '' : 's'}, ${routeDays()} days in transit.` : `No safe route to ${SYS(sid).name} found within reach.`);
+  if (G.mode === 'dock') note(sid === G.sys ? `No jump needed: you are already in the ${SYS(sid).name} system.` : G.route.length ? `Route plotted to ${SYS(sid).name}: ${G.route.length} jump${G.route.length === 1 ? '' : 's'}, ${routeDays()} days in transit.` : `No safe route to ${SYS(sid).name} found within reach.`);
 }

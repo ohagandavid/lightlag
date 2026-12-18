@@ -67,7 +67,8 @@ function playerDie(src) {
   msg('Hull breach. Escape pods away.', '#ff6a5a', true);
 }
 
-function dropPick(x, y, g, q) { F.picks.push({ x, y, vx: R.range(-60, 60), vy: R.range(-60, 60), g, q, life: 90 }); }
+// Loose cargo: it drifts for 90 seconds, and a ship that comes close scoops it up.
+function dropPick(x, y, g, q) { const k = { x, y, vx: R.range(-60, 60), vy: R.range(-60, 60), g, q, life: 90 }; F.picks.push(k); return k; }
 function burst(x, y, col, n, sp, life = 0.6) { for (let i = 0; i < n; i++) { const a = R.range(0, TAU), v = R.range(0.2, 1) * sp; F.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * R.range(0.5, 1.2), max: life, col, s: R.range(1, 3) }); } }
 function explode(x, y, size, col) { burst(x, y, col, 30 + size, 220, 1.1); burst(x, y, '#fff', 10, 90, 0.4); F.parts.push({ x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, col: '#fff', s: size * 2.5, ring: true }); }
 function nearestHostile() { let b = null, bd = 1500; for (const e of F.ents) { const d = hyp(e.x - P.x, e.y - P.y); if (d < bd && hostileTo(e, P)) { bd = d; b = e; } } return b; }

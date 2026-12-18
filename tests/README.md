@@ -164,6 +164,8 @@ person live in the page as `STORY` (`tests/stories/page/story.js`):
 - `frames`, `framesUntil`, `days`: time.
 - `dockAt`, `lineUpFor`, `jumpTo`, `visit`: places.
 - `breakNews`, `near`: things happening.
+- `dice`: loads the game's dice for one action, when a story says "and the worst happens".
+- `notes`, `report`: what a port or a landing party tells the captain.
 - `slips`: finds "undefined", "NaN" and the like on screen.
 
 Travel takes its real gate days in a story, as it does in play.
