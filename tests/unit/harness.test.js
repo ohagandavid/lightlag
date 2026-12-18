@@ -1,8 +1,9 @@
 'use strict';
 // The harness itself: the game loads as index.html loads it, randomness and time are under the
-// test's control, and data and errors cross from the page as ordinary Node values.
+// test's control, and data and errors cross from the page as ordinary Node values; and a part
+// of the game loads on its own, with no page.
 const test = require('node:test'), assert = require('node:assert/strict');
-const { load, badText, EPOCH, SCRIPTS } = require('../harness');
+const { load, bare, part, badText, EPOCH, SCRIPTS, FOLDERS } = require('../harness');
 
 test('the game loads the scripts index.html names, in order, and shows the title screen', () => {
   const g = load();
@@ -57,4 +58,26 @@ test('the canvas notes drawing slips: NaN or Infinity numbers, negative radii an
     c.createRadialGradient(0, 0, 1, 0, 0, 5).addColorStop(0, 'rgba(NaN,0,0,1)'); c.arc(0, 0, -2, 0, NaN)`);
   assert.deepEqual(g.slips, ['arc: argument 4 is NaN', 'arc: radius -2 is negative', 'fillText: text "Day undefined"',
     'lineWidth set to Infinity', 'addColorStop: colour "rgba(NaN,0,0,1)"']);
+});
+
+test('part() loads a folder and the folders it builds on, in the page\'s order, and no page', () => {
+  const folders = g => [...new Set(g.scripts.map(f => f.split('/')[1]))];
+  const RULES = FOLDERS.filter(d => d !== 'render' && d !== 'gui');
+  assert.deepEqual(RULES, FOLDERS.slice(0, RULES.length), 'the drawing and the GUI are loaded last');
+  RULES.forEach((name, i) => assert.deepEqual(folders(part(name)), FOLDERS.slice(0, i + 1), name));
+  const g = part('system');
+  assert.deepEqual(g.scripts, SCRIPTS.filter(f => /^js\/(core|catalog|galaxy|system)\//.test(f)), 'every script of those folders, in the page\'s order');
+  assert.deepEqual(['document', 'window', 'localStorage', 'requestAnimationFrame', 'PORT', 'UI'].filter(n => g.run(`typeof ${n}`) !== 'undefined'), []);
+  assert.equal(g.run('typeof SYS'), 'function');
+  assert.throws(() => part('bridge'), e => /no part "bridge"/.test(e.message) && FOLDERS.every(d => e.message.includes(d)));
+  for (const name of ['render', 'gui']) assert.throws(() => part(name), e => e.message.includes(`"${name}" needs the page`) && /load\(\)/.test(e.message));
+});
+
+test('a part is seeded and dated as the page is, and carries data and errors the same way', () => {
+  const draw = seed => part('core', { seed }).run('[Math.random(), Math.random(), Date.now()]');
+  assert.deepEqual(draw(5), load({ seed: 5 }).run('[Math.random(), Math.random(), Date.now()]').slice(0, 2).concat(EPOCH + 5));
+  assert.notDeepEqual(draw(5).slice(0, 2), draw(6).slice(0, 2));
+  const g = bare(['core']);
+  assert.deepEqual(g.play((a, b) => ({ sum: a.n + b }), { n: 2 }, 3), { sum: 5 });
+  assert.throws(() => g.run('nosuchthing.x'), e => e instanceof Error && /nosuchthing/.test(e.message));
 });

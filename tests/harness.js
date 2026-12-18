@@ -6,7 +6,8 @@
 // jsdom leaves out two things a game needs, and they are stubbed here, nothing else:
 //   - canvas drawing: getContext('2d') returns an object that accepts any call;
 //   - the clock: see prelude() below, which the browser engine uses too.
-// The stories (tests/stories) and the unit tests (tests/unit) both load the game through here.
+// The stories (tests/stories) load the game through here, and so do the unit tests (tests/unit):
+// those of the GUI as a page with load(), those of the rules a part at a time with part().
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
@@ -134,7 +135,9 @@ function load(opts = {}) {
 //   run(code), play(fn, ...args)   as load()
 function bare(folders, opts = {}) {
   const seed = opts.seed != null ? opts.seed : (+process.env.TEST_SEED || 1);
-  const ctx = vm.createContext({});
+  // an ordinary global object, as jsdom's own is: a context wrapped round a sandbox object looks
+  // every global name up through it, and the galaxy creator ran at half the speed there
+  const ctx = vm.createContext(vm.constants.DONT_CONTEXTIFY);
   vm.runInContext(`(${seedRandom})(${seed}); Date.now = () => ${EPOCH + seed};`, ctx, { filename: 'prelude' });
   const scripts = SCRIPTS.filter(f => folders.some(d => f.startsWith(`js/${d}/`)));
   for (const f of scripts) compile(f).runInContext(ctx);
@@ -150,6 +153,18 @@ function bare(folders, opts = {}) {
 }
 // The game's folders, in the order the page loads them.
 const FOLDERS = [...new Set(SCRIPTS.map(f => f.split('/').slice(0, 2).join('/')).filter(f => !f.endsWith('.js')))].map(f => f.slice(3));
+// One part of the game, by name: its folder and the folders that one builds on (those the page
+// loads before it; js/README.md has the plan), in a bare context as bare() makes it.
+// part('galaxy') is the galaxy creator with the toolbox and the catalogue, and nothing else.
+// A unit test of the rules loads its part this way (tests/unit; tests/README.md). The drawing
+// and the GUI are parts too, but they need the page, so they are refused here: load() runs them.
+const PAGED = ['render', 'gui'];
+function part(name, opts) {
+  const i = FOLDERS.indexOf(name);
+  if (i < 0) throw new Error(`The game has no part "${name}". Its parts are ${FOLDERS.join(', ')}.`);
+  if (PAGED.includes(name)) throw new Error(`The part "${name}" needs the page (its canvas, keys, and storage). Load the whole page with load().`);
+  return bare(FOLDERS.slice(0, i + 1), opts);
+}
 
 // Text a player would see in the current overlay panel.
 const panelHTML = g => g.els.panel ? g.els.panel.innerHTML : '';
@@ -159,4 +174,4 @@ function badText(html) {
   const m = text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Infinity/);
   return m ? text.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\s+/g, ' ') : null;
 }
-module.exports = { load, bare, prelude, panelHTML, badText, seedRandom, anyFn, canvasSlips, EPOCH, SCRIPTS, FOLDERS, ROOT };
+module.exports = { load, bare, part, prelude, panelHTML, badText, seedRandom, anyFn, canvasSlips, EPOCH, SCRIPTS, FOLDERS, ROOT };

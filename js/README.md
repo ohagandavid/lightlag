@@ -76,11 +76,13 @@ Peoples (`SP`), organisations, economies, and events are catalogue data too (`sp
 ## Trying a part on its own
 
 `tests/harness.js` loads the whole page with `load()`, or just some folders into a bare
-JavaScript context, with no page at all, with `bare()`:
+JavaScript context, with no page at all, with `bare()`. `part()` asks for one folder and the
+folders it builds on by name, and is how the unit tests of the rules load the game
+(`tests/README.md`):
 
 ```js
-const { bare } = require('./tests/harness');
-const g = bare(['core', 'catalog', 'galaxy', 'system']);
+const { part } = require('./tests/harness');
+const g = part('system'); // the same as bare(['core', 'catalog', 'galaxy', 'system'])
 g.run('genUniverse(21)');
 g.play(() => SYS(U.start).locs.map(l => l.name));
 ```
