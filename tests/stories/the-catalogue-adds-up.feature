@@ -8,9 +8,10 @@ Feature: The catalogue adds up
   that row is there. A slip fails the test run, naming the row and what is wrong with it.
 
   Reading the tables this way found one gap. Gas giants were missing from the table of what an
-  expedition brings back, though ice giants were in it. No ship can land on a giant, so nothing
-  in play hung on it; the row is filled in, with rare isotopes and water ice, so that the table
-  is whole. Nothing about how the game plays changes.
+  expedition brings back, though ice giants were in it. The row is filled in, with rare isotopes
+  and water ice. No ship can land on a giant, so nothing in play hung on the row until a capital
+  ship's drones learnt to dive into the clouds (see Into the giants), and they now bring back
+  what it lists.
 
   Scenario: The catalogue as it stands passes every check
     Given the toolbox and the catalogue, with nothing else and no page

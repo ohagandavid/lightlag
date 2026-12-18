@@ -26,7 +26,7 @@ function hudPrompt() {
   let t;
   if (it.type === 'gate') t = it.links.length > 1 ? `[${keyName('J')}] ${it.name}: choose a destination` : `[${keyName('J')}] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
   else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
-  else t = `[${keyName('F')}] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : 'Land on'} ${locName(it)}`;
+  else t = `[${keyName('F')}] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : groundless(it) ? 'Orbit' : 'Land on'} ${locName(it)}`;
   return t;
 }
 function drawHUD() {

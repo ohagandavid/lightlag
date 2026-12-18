@@ -27,5 +27,7 @@ function locVel(l, day) { const a = locPos(l, day), b = locPos(l, day + 0.01); r
 const locName = l => l.settle ? l.sname : l.name;
 const locKind = l => l.giant ? LOCT.giant : l.settle ? LOCT[l.stype] : l.type === 'planet' ? (l.moon ? LOCT.moon : l.rogue ? LOCT.rogue : PK[l.kind]) : l.ruin ? LOCT.ruin : l.type === 'gate' ? GATECLS[l.cls] : LOCT[l.type];
 const locType = l => locKind(l).name;
+// A world with no ground to land on: a gas giant or an ice giant.
+const groundless = l => l.type === 'planet' && !!PK[l.kind].clouds;
 const locById = id => { const i = id.lastIndexOf(':'); return SYS(id.slice(0, i)).locs[+id.slice(i + 1)]; };
 const settlements = sid => SYS(sid).locs.filter(l => l.settle && l.dock);

@@ -28,7 +28,7 @@ const FAC = {
   // Capital ships only (cap): people and drones. Residents and marines come from the port's people.
   habitat: { name: 'Habitat module', price: 60000, stack: true, cap: true, people: 5000, desc: 'Homes for 5,000 civilians from the port where it is fitted. They pay rent by their own civilisation\'s custom; post-scarcity peoples pay none.' },
   barracks: { name: 'Barracks module', price: 50000, stack: true, cap: true, people: 100, desc: '100 marines from the port where it is fitted, paid 2 cr a day each (post-scarcity marines serve for free). They hold the bridge against a mutiny, and walk off if payday is missed.' },
-  drones: { name: 'Drone factory', price: 80000, stack: true, cap: true, drones: 4, desc: 'Builds and keeps 4 drones, piloted from inside the ship. They land on worlds too harsh for the crew and carry cargo into habitats the crew can\'t enter. Lost drones are rebuilt, one a day.' }
+  drones: { name: 'Drone factory', price: 80000, stack: true, cap: true, drones: 4, desc: 'Builds and keeps 4 drones, piloted from inside the ship. They land on worlds too harsh for the crew, dive into gas giants and ice giants, where nothing can land, and carry cargo into habitats the crew can\'t enter. Lost drones are rebuilt, one a day.' }
 };
 // Built-in works of capital hulls: what they make each day.
 const WORKS = {

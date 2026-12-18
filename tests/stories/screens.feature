@@ -400,6 +400,16 @@ Feature: Screens
     And she flies a Concord Fleet Carrier
     When she looks over the modules at an outfitter
 
+  @giant
+  Scenario: Drones come back from a gas giant
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    And she flies an Ironside Cruiser with a Drone factory
+    And a gas giant with nobody living there lies within eight jumps
+    When she takes station over the giant
+    And she sends the drones down
+    Then the screen reads cleanly
+
   @blackhole
   Scenario: Beside a black hole, its no-go ring marked
     Given Kit Ashby, a new captain in galaxy 424242
