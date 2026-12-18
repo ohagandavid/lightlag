@@ -99,4 +99,17 @@ function loads(file) {
   return out;
 }
 
-module.exports = { files, folderOf, lineCount, read, plan, loads, LANGUAGE };
+// Every call of one of these functions by its bare name, anywhere under js/: where it is, and
+// the texts its first argument names outright. A choice between texts (a ? 'x' : 'y') gives
+// each of them; an argument that is not plain text gives null in their place.
+function calls(names) {
+  const texts = n => !n ? [null] : n.type === 'Literal' && typeof n.value === 'string' ? [n.value]
+    : n.type === 'ConditionalExpression' ? [...texts(n.consequent), ...texts(n.alternate)] : [null];
+  return files().flatMap(file => {
+    const out = [], ast = acorn.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'), { ecmaVersion: 'latest', sourceType: 'script', locations: true });
+    walk.simple(ast, { CallExpression(n) { if (n.callee.type === 'Identifier' && names.includes(n.callee.name)) out.push({ file, line: n.loc.start.line, fn: n.callee.name, texts: texts(n.arguments[0]) }); } });
+    return out;
+  });
+}
+
+module.exports = { files, folderOf, lineCount, read, plan, loads, calls, LANGUAGE };

@@ -127,6 +127,8 @@ same clock and seed, so a screen looks the same on every run.
 JavaScript context with no page at all: a part of the game that runs there stands on its own.
 `harness.part('galaxy')` asks for the same thing by name: a folder and the folders it builds on.
 The unit tests of the rules load the game this way (see "Adding a unit test").
+The toolbox is tested that way, alone (`tests/unit/core.test.js` and `the-toolbox.feature`): a
+tool added to `js/core` fails the first of those tests until it is listed and tested there.
 `tests/layout.js` reads the scripts without running them: the names each declares and uses,
 so a story can say that no folder reaches for a name from a folder loaded after it
 (`js/README.md` has the plan).
