@@ -2,7 +2,7 @@ Feature: The small print
   Rules a captain runs into sooner or later, which no story had ever played: cargo over the
   side, crew put ashore, contracts dropped or paid off, customs, a berth refused, a landing gone
   wrong, a wreck that bites, and a shipyard that won't take the trade. The game plays as before,
-  except where a scenario is marked "Fix": four slips that playing these rules turned up.
+  except where a scenario is marked "Fix": six slips that playing these rules turned up.
 
   Background:
     Given Ilse Varga, a new captain in galaxy 21
@@ -149,12 +149,15 @@ Feature: The small print
     When she scans another unsurveyed world from orbit
     Then the survey fee is paid, and she has no contracts left
 
-  Scenario: A world surveyed on foot counts toward a survey contract
+  Scenario: A world surveyed on foot counts toward a survey contract, and in her tally
+    # Fix: today a world surveyed by a landing party is left out of the console's count of
+    # surveys, though one scanned from orbit is counted.
     Given Ilse flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
     And she has signed a contract to survey 1 world in a nearby system
     When she casts off and travels there
     And she lands on an unsurveyed world and sends a landing party
     Then the survey fee is paid, and she has no contracts left
+    And her console counts 1 survey
 
   Scenario: Two survey contracts for one system are both paid by the same scans
     # Fix: today the second contract misses the scan that pays off the first, and needs a
@@ -190,7 +193,8 @@ Feature: The small print
     The risk is 8 in 100, plus 7 for each level of hazard, less 5 for each level of tolerance
     the crew have to spare, and never less than 3. A medic or a medbay halves it.
 
-    Given Ilse flies a Guild Pathfinder fitted to stand hazard <tolerance>, with <medic>
+    Given Ilse flies a Guild Pathfinder fitted to stand hazard <tolerance>
+    And she has <medic> aboard
     And an uninhabited world of hazard <hazard> lies within eight jumps
     When Ilse flies there and lands
     Then a landing party there comes to grief <risk> times in 100
@@ -220,6 +224,24 @@ Feature: The small print
     And she is one drone short
     When she lifts off and a day passes
     Then the drone factory has built a replacement
+
+  Scenario Outline: Drones are lost as often as a crew would come to grief, medic or no medic
+    A Concord Fleet Carrier's crew can stand hazard 2. Where the hazard is beyond the crew,
+    each level beyond adds 5 to the risk instead of taking it off.
+    # Fix: today a medic or a medbay halves the chance of losing a drone, as it does the
+    # chance of an accident to the crew.
+
+    Given Ilse flies a Concord Fleet Carrier with a Drone factory
+    And she has <medic> aboard
+    And an uninhabited world of hazard <hazard> lies within eight jumps
+    When Ilse flies there and lands
+    Then drones sent down there are lost <risk> times in 100
+
+    Examples:
+      | hazard | medic    | risk |
+      | 3      | no medic | 34   |
+      | 4      | no medic | 46   |
+      | 4      | a medic  | 46   |
 
   # ---------- aboard a wreck ----------
 
