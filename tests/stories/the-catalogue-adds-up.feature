@@ -7,10 +7,10 @@ Feature: The catalogue adds up
   credits, sizes and classes run in order, and wherever one table names a row of another,
   that row is there. A slip fails the test run, naming the row and what is wrong with it.
 
-  Reading the tables this way found one slip already. Gas giants were missing from the table
-  of what an expedition brings back, so a party sent into one came home with raw ore from a
-  world with no surface. It now brings back rare isotopes and water ice, as it does from an
-  ice giant. Nothing else about how the game plays changes.
+  Reading the tables this way found one gap. Gas giants were missing from the table of what an
+  expedition brings back, though ice giants were in it. No ship can land on a giant, so nothing
+  in play hung on it; the row is filled in, with rare isotopes and water ice, so that the table
+  is whole. Nothing about how the game plays changes.
 
   Scenario: The catalogue as it stands passes every check
     Given the toolbox and the catalogue, with nothing else and no page
@@ -113,15 +113,6 @@ Feature: The catalogue adds up
     And every missile size and every hangar class has its place in its running order
     And every empire has its people, its law, and its morals
     And every pairing of law and morals has names for a government, and every moral has names for an empire
-
-  Scenario: Drones sent into a gas giant bring back what a gas giant has
-    Given Ilse Varga, a new captain in galaxy 21
-    And she flies an Ironside Cruiser with a Drone factory
-    And she has cast off from the capital
-    And an uninhabited gas giant lies within eight jumps
-    When she flies there and lands
-    And she sends the drones down
-    Then they bring back rare isotopes and water ice, and no raw ore
 
   Scenario Outline: A slip in the catalogue fails the run, and is named
     Given the toolbox and the catalogue, with nothing else and no page
