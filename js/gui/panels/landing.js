@@ -1,15 +1,30 @@
 'use strict';
-// GUI: landed on a world with no settlement, or aboard a derelict.
-// The ship has landed (port/expedition.js): the GUI shows the ground, and what could be done there.
+// GUI: landed on a world with no settlement, holding station over a giant, or aboard a derelict.
+// The ship has landed (port/expedition.js): the GUI shows the ground, or the cloud tops of a world
+// with none, and what could be done there.
 UI.land = function (l) {
-  const st = pstats(), ok = st.env >= l.hazard, ready = !pickedOver(l);
-  const prim = l.primitive;
+  const st = pstats(), g = PORT.ground(l), prim = l.primitive, n = g.drones;
+  const flown = `Your ${n} drone${n > 1 ? 's' : ''} can`, lost = 'A drone may be lost; the factory rebuilds it.', send = btn('droneexpo', l.id, 'Send the drones down', false, 'big');
+  // what the crew may do (who may go is the game's rule: PORT.ground), then what drones may do instead
+  let crew, drones = '';
+  if (g.groundless) {
+    crew = prim ? `<p class="bad">A ${esc(prim.era)} civilisation of ${esc(SP[prim.sp].name)} lives in the clouds below. Every spacefaring power observes non-interference here; drones would be seen.</p>`
+      : g.picked ? '<p class="muted">Your drones already picked these clouds over recently.</p>'
+        : '<p>There is no surface to land on: the ship holds station above the cloud tops. No landing party can go down, in any suit or hull.</p>';
+    if (n) drones = `<p class="drones">${flown} dive into the clouds, piloted from aboard: nobody leaves the ship. It takes half a day. ${lost}</p>${send}`;
+    else if (!prim && !g.picked) drones = `<p class="bad">Only drones can dive into the clouds. ${droneCap() ? 'Your drone factory has none ready: it builds one a day.' : 'A Drone factory, fitted to a capital ship at an outfitter, builds and keeps them.'}</p>`;
+  } else {
+    crew = prim ? `<p class="bad">A ${esc(prim.era)} civilisation of ${esc(SP[prim.sp].name)} lives below. Every spacefaring power observes non-interference here; a landing party would be seen.</p>`
+      : g.party ? `<p>Send a landing party to prospect the surface. It takes half a day. ${st.medic ? 'Your medical staff will stand by.' : 'Without a medic or medbay, injuries are more likely.'}</p>${btn('expedition', l.id, 'Send landing party', false, 'big')}`
+        : g.picked ? '<p class="muted">Your crew already picked this site over recently.</p>'
+          : `<p class="bad">Surface conditions exceed your environment tolerance (${st.env} of ${l.hazard} needed). Env-suit lockers, hardsuit bays, and pressure-rated hulls raise it.</p>`;
+    if (n) drones = `<p class="drones">${flown} go down instead, piloted from aboard: ${st.env >= l.hazard ? 'nobody leaves the ship' : 'the surface can\'t hurt the crew'}. ${lost}</p>${send}`;
+  }
   UI.show(`<div class="dock small" style="--sp:#9fb3c8"><header class="dh"><div><h2>${esc(l.name)}</h2><p>${locType(l)} · ${esc(SYS(l.sys).name)} system · ${prim ? 'pre-spaceflight natives' : 'uninhabited'}</p></div></header>
     <section class="body"><p class="lead">${esc(PK[l.kind].ht)}${l.rogue ? '. No sun: only starlight and the heat of its own core' : ''}.</p><dl><dt>Hazard</dt><dd>${hz(l.hazard)}</dd><dt>Your tolerance</dt><dd>${st.env}</dd><dt>Surveyed</dt><dd>${G.surveyed[l.id] != null ? 'Yes' : 'No: scan from orbit with C'}</dd></dl>
-    ${prim ? `<p class="bad">A ${esc(prim.era)} civilisation of ${esc(SP[prim.sp].name)} lives below. Every spacefaring power observes non-interference here; a landing party would be seen.</p>` : ok ? (ready ? `<p>Send a landing party to prospect the surface. It takes half a day. ${st.medic ? 'Your medical staff will stand by.' : 'Without a medic or medbay, injuries are more likely.'}</p>${btn('expedition', l.id, 'Send landing party', false, 'big')}` : '<p class="muted">Your crew already picked this site over recently.</p>')
-      : `<p class="bad">Surface conditions exceed your environment tolerance (${st.env} of ${l.hazard} needed). Env-suit lockers, hardsuit bays, and pressure-rated hulls raise it.</p>`}
-    ${!prim && ready && dronesAboard() ? `<p class="drones">Your ${dronesAboard()} drone${dronesAboard() > 1 ? 's' : ''} can go down instead, piloted from aboard: ${ok ? 'nobody leaves the ship' : 'the surface can\'t hurt the crew'}. A drone may be lost; the factory rebuilds it.</p>${btn('droneexpo', l.id, 'Send the drones down', false, 'big')}` : ''}
-    <div id="expo"></div></section><footer>${btn('leave', '', 'Lift off (Esc)', false, 'big')}</footer></div>`, 'land');
+    ${crew}
+    ${drones}
+    <div id="expo"></div></section><footer>${btn('leave', '', g.groundless ? 'Break orbit (Esc)' : 'Lift off (Esc)', false, 'big')}</footer></div>`, 'land');
 };
 function expedition(id, drones) {
   const out = PORT.expedition(id, drones);

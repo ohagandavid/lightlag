@@ -29,6 +29,8 @@ const WELL = {
   BH: { name: 'Black hole well', gm: 230 * 3700 * 3700, deep: 2 * AU, planets: 7600, clear: 6200, gate: 12 * AU },
   NS: { name: 'Neutron star well', gm: 230 * 1300 * 1300, deep: 0.5 * AU, planets: 2600, clear: 2200, gate: 5.5 * AU }
 };
+// hz: how hostile the ground is (see HAZ); ht: what that is like. clouds: a giant, with no ground
+// at all: nothing lands there, a ship can only hold station above it, and only drones go down.
 const PK = {
   temperate: { name: 'Temperate world', c: ['#5aa36f', '#3e7fb8'], hz: 0, ht: 'Breathable air, mild' },
   ocean: { name: 'Ocean world', c: ['#2a6fb8', '#5ab4e0'], hz: 1, ht: 'Planet-wide ocean and storm belts' },
@@ -37,11 +39,12 @@ const PK = {
   frozen: { name: 'Frozen world', c: ['#dcecf5', '#9fc3d8'], hz: 2, ht: '-190°C nitrogen snow' },
   toxic: { name: 'Toxic world', c: ['#c4bf4f', '#8a7a2a'], hz: 3, ht: 'Corrosive sulfuric clouds' },
   volcanic: { name: 'Volcanic world', c: ['#5a2a22', '#f0642a'], hz: 4, ht: 'Lava plains, 480°C' },
-  gas: { name: 'Gas giant', c: ['#e0b07a', '#a8704a'], hz: 5, ht: 'Crushing pressure, no surface' },
-  icegiant: { name: 'Ice giant', c: ['#8cc4e0', '#5a8fc0'], hz: 5, ht: 'Methane winds, no surface' }
+  gas: { name: 'Gas giant', c: ['#e0b07a', '#a8704a'], hz: 5, clouds: true, ht: 'Crushing pressure, no surface' },
+  icegiant: { name: 'Ice giant', c: ['#8cc4e0', '#5a8fc0'], hz: 5, clouds: true, ht: 'Methane winds, no surface' }
 };
 const HAZ = ['Safe', 'Suit needed', 'Hostile', 'Severe', 'Extreme', 'Lethal'];
-const EXPO = { icegiant: ['water', 'iso'], barren: ['ore', 'iso'], frozen: ['water', 'crystal'], desert: ['ore', 'crystal'], volcanic: ['iso', 'metal'], toxic: ['iso', 'data'], temperate: ['food', 'delic', 'protein'], ocean: ['food', 'protein', 'water'] };
+// What an expedition brings back from each kind of world, first find first.
+const EXPO = { gas: ['iso', 'water'], icegiant: ['water', 'iso'], barren: ['ore', 'iso'], frozen: ['water', 'crystal'], desert: ['ore', 'crystal'], volcanic: ['iso', 'metal'], toxic: ['iso', 'data'], temperate: ['food', 'delic', 'protein'], ocean: ['food', 'protein', 'water'] };
 // Asteroid kinds: the colour of the rock, and the trade good it breaks up into.
 const ROID = {
   ore: { name: 'Ore asteroid', col: '#8b7d6e', gives: 'ore' },

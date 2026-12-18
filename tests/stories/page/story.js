@@ -111,14 +111,15 @@ var STORY = (function () {
     P.x = p.x + dx; P.y = p.y + dy; P.vx = v.x; P.vy = v.y;
     return l;
   }
-  // Flies to a place and presses E: docks at a settlement, lands on a world, boards a derelict.
+  // Flies to a place and presses E: docks at a settlement, lands on a world, takes station over a
+  // giant, boards a derelict.
   // The last half second of the approach runs in real frames, so the clock moves. Places can
   // crowd each other: a station circling a moon can pass behind the moon's planet, another can
   // sweep past just as the ship arrives. Then the ship holds station, for up to a couple of
   // months, until E would reach the place it came for.
   function dockAt(l) {
     undock();
-    const reachable = !(l.type === 'anomaly' || l.type === 'node' || (l.type === 'planet' && PK[l.kind].hz >= 5 && !l.settle));
+    const reachable = !(l.type === 'anomaly' || l.type === 'node');
     for (let i = 0; i < 600; i++) {
       parkBeside(l);
       if (reachable && !reaches(l)) { frames(120); continue; }

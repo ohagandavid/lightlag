@@ -1,10 +1,11 @@
 'use strict';
 // Flight: what the captain does: dock, hail, scan, mind their manners, and pick targets.
+// The nearest place in reach that F (or J, at a gate) does something at. A giant nobody lives on
+// counts: there is no landing on it, but a ship can hold station above its clouds.
 function nearestInteract() {
   const s = SYS(G.sys); let best = null, bd = Infinity;
   for (const l of s.locs) {
-    if (l.type === 'anomaly' || (l.type === 'planet' && PK[l.kind].hz >= 5 && !l.settle)) continue;
-    if (l.type === 'node' || l.type === 'farstar') continue;
+    if (l.type === 'anomaly' || l.type === 'node' || l.type === 'farstar') continue;
     const p = locPos(l, G.day), d = hyp(p.x - P.x, p.y - P.y) - (l.radius || 30);
     const reach = l.type === 'gate' ? 170 : 110;
     if (d < reach && d < bd) { bd = d; best = l; }
