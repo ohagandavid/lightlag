@@ -101,6 +101,8 @@ same clock and seed, so a screen looks the same on every run.
 
 `harness.bare(['core', 'catalog', 'galaxy'])` loads only some of the game's folders, into a bare
 JavaScript context with no page at all: a part of the game that runs there stands on its own.
+`harness.part('galaxy')` asks for the same thing by name: a folder and the folders it builds on.
+The unit tests of the rules load the game this way (see "Adding a unit test").
 `tests/layout.js` reads the scripts without running them: the names each declares and uses,
 so a story can say that no folder reaches for a name from a folder loaded after it
 (`js/README.md` has the plan).
@@ -154,6 +156,35 @@ window size, start with `Given a 420 by 860 pixel window`. The picture lands in
 ## Adding a unit test
 
 Some checks are about the code rather than a career, such as an invariant over every good
-or every galaxy type. Put those in a `*.test.js` file in `tests/unit/`. There, `load()`
-gives a fresh game, `g.run(code)` evaluates code in it, and `g.play(fn, ...args)` runs a
-function in it.
+or every galaxy type. Put those in a `*.test.js` file in `tests/unit/`.
+
+A unit test loads only the part of the game it is about. `part('galaxy')` gives the galaxy
+creator and the folders it builds on (`js/README.md` has the order), in a bare JavaScript
+context with no page; `g.run(code)` evaluates code there, and `g.play(fn, ...args)` runs a
+function there. So a failing test points at its own part, and nothing in the GUI can cause the
+failure or hide it.
+
+```js
+const { part } = require('../harness');
+const g = part('port');   // the whole game but its drawing and its GUI
+g.run('beginCareer(21)'); // a new career, docked at the capital
+```
+
+A career needs no page either: `PORT.castOff()` and `arrive(place)` stand in for the Undock
+button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panels' buttons.
+
+| Unit tests | Part | What they check |
+| --- | --- | --- |
+| `galaxy.test.js` | `galaxy` | The galaxy creator: the same galaxy from the same seed, and its gate network |
+| `system.test.js` | `system` | The in-system map generator: suns, worlds, settlements, and gates |
+| `markets.test.js` | `flight` | The price of every good at a station (a career's books are opened in `js/flight`) |
+| `transit.test.js` | `flight` | A gate transit from end to end, and its summary |
+| `difficulty.test.js` | `port` | What Easy, Medium, and Hard change: damage, raiders, insurance, and prices |
+| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, and the sound button |
+| `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
+
+Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the
+whole page, with `load()`, and its file is named `gui-<subject>.test.js`. The story
+`tests/stories/one-part-at-a-time.feature` fails a run in which any other file of unit tests
+loads the whole page. `UNIT_TESTS=tests/unit/galaxy.test.js ./docker-test.sh --quick` runs one
+file's tests.

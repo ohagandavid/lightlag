@@ -7,12 +7,15 @@ const fs = require('fs'), path = require('path'), { spawnSync } = require('child
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const ONE = 'An unchanged screen passes without anyone looking at it';
+// The one file of unit tests these runs use, and how many tests it holds.
+const UNIT = 'tests/unit/harness.test.js';
+const UNIT_TESTS = (fs.readFileSync(path.join(ROOT, UNIT), 'utf8').match(/^test\(/gm) || []).length;
 const plain = s => s.replace(/\x1b\[[0-9;]*m/g, '').replace(/\r/g, '');
 // Runs a command in the repo, piped, or in a pretend terminal (script(1)); returns its output.
 // The run writes to a scratch tests/out so the real one is left alone.
 function run(world, args, { tty = false, env = {} } = {}) {
   const out = world.scratch = fs.mkdtempSync(path.join(require('os').tmpdir(), 'lightlag-quiet-'));
-  const e = { ...process.env, UNIT_TESTS: 'tests/unit/harness.test.js', LIGHTLAG_OUT: out, ...env };
+  const e = { ...process.env, UNIT_TESTS: UNIT, LIGHTLAG_OUT: out, ...env };
   delete e.LIGHTLAG_QUIET; delete e.LIGHTLAG_STAGE;
   const cmd = ['./run-tests.sh', ...args];
   const r = tty
@@ -47,7 +50,8 @@ When('the market screen has changed from its baseline', function () { fixtures(t
 
 Then('the output has one line per stage, with its count: syntax, unit tests, stories', function () {
   assert.match(this.out, /^Syntax: ok, all \d+ scripts parse$/m);
-  assert.match(this.out, /^Unit tests: 7 passed, 0 failed \(every test: tests\/out\/unit.log\)$/m);
+  assert.ok(UNIT_TESTS >= 7, `${UNIT} holds only ${UNIT_TESTS} tests`);
+  assert.match(this.out, new RegExp(`^Unit tests: ${UNIT_TESTS} passed, 0 failed \\(every test: tests/out/unit.log\\)$`, 'm'));
   assert.match(this.out, /^Stories: 1 passed \(\d+ s\)$/m);
   assert.ok(!/==/.test(this.out), 'no stage headings');
 });
@@ -89,7 +93,7 @@ Then('{string} lists only failures and totals even in a terminal', function (fla
 });
 Then('tests\\/out\\/unit.log lists every unit test', function () {
   this.unitLog = fs.readFileSync(path.join(this.scratch, 'unit.log'), 'utf8');
-  assert.equal((this.unitLog.match(/^✔ /gm) || []).length, 7, this.unitLog);
+  assert.equal((this.unitLog.match(/^✔ /gm) || []).length, UNIT_TESTS, this.unitLog);
 });
 Then('tests\\/out\\/stories.html reports every story', function () {
   assert.ok(fs.readFileSync(path.join(this.scratch, 'stories.html'), 'utf8').includes(ONE));

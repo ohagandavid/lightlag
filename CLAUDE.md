@@ -42,6 +42,9 @@ this workflow so they never collide.
   or two diffs and judge the rest from the `change` share and box in `tests/out/<name>.json`.
 - New feature → add a story in `tests/stories/*.feature`, or a screen in
   `tests/stories/screens.feature` (see `tests/README.md`).
+- A unit test (`tests/unit/`) loads only the part of the game it is about, with `part('port')`
+  and no page. Only a test of the GUI itself loads the whole page, in a file named
+  `gui-<subject>.test.js`; `tests/stories/one-part-at-a-time.feature` fails any other that does.
 - If a tool is missing from the container, add it to `.devcontainer/Dockerfile`, and an
   npm package to `package.json` with `package-lock.json` (the image tag follows those
   files' hash, so it rebuilds automatically).

@@ -1,6 +1,7 @@
 'use strict';
-// "Pause on gate exit" setting: after the transit animation the game holds on a summary
-// panel until the player continues. finishTransit() never pauses.
+// "Pause on gate exit" setting (js/gui, so the whole page is loaded): after the transit animation
+// the game holds on a summary panel until the player continues. finishTransit() never pauses.
+// The transit itself, with no page, is tests/unit/transit.test.js.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
 const { load, panelHTML, badText, ROOT } = require('../harness');

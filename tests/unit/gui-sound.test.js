@@ -1,5 +1,6 @@
 'use strict';
-// Sound setting in the Esc menu: on by default, toggles, persists in localStorage.
+// Sound setting in the Esc menu (js/gui, so the whole page is loaded): on by default, toggles,
+// persists in localStorage.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { load, panelHTML } = require('../harness');
 
