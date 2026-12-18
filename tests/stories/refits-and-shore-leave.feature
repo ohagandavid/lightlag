@@ -121,7 +121,8 @@ Feature: Refits, repairs, and shore leave
     And she has 0 credits
     When a day passes
     Then the marines quit
-    When she recruits marines at an Oru port
+    When she has 1,000,000 credits
+    And she recruits marines at an Oru port
     Then 100 Oru marines report aboard, at no charge
     When ten days pass
     Then she has paid her Oru marines nothing, as they serve for free

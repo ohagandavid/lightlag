@@ -5,7 +5,7 @@ const riderPrice = () => Math.round(HULL[G.p.hull].price * RIDER.share);
 const riderOn = () => G.p.rider === G.p.hull;
 function tradeIn() { const p = G.p; return Math.round(HULL[p.hull].price * 0.6 + p.pods * ROOM.pod.base / 2 + p.quarters * ROOM.quarters.base / 2); }
 function movedIn(k, sp, n = 1) {
-  const who = SP[sp].name, r = rentOf(sp), many = FAC[k].people * n;
+  const who = peopleAdj(sp), r = rentOf(sp), many = FAC[k].people * n;
   return k === 'habitat' ? `${fmt(many)} ${who} residents move aboard. ${r ? `They pay ${r} cr per thousand a day in rent.` : `Theirs is a post-scarcity civilisation: they live aboard for free and pay no rent.`}`
     : `${fmt(many)} ${who} marines report aboard. ${r ? `They draw ${MARINE_PAY} cr a day each.` : `Post-scarcity volunteers: they serve for free.`}`;
 }
