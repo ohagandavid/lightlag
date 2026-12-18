@@ -92,11 +92,11 @@ puts it on them.
 - A task goes round in this order: story, David's OK, unit tests, code, full run, changed
   screens described, review, and then the commit. Start each agent by name with the Agent tool
   (`subagent_type: "coder"`). If a session does not offer an agent by name, start a
-  general-purpose one with the `model` and `effort` the table gives (`fable`, `sonnet`, or
-  `haiku`), and tell it to read this file and then follow `.claude/agents/<name>.md`.
+  general-purpose one with the `model` (`fable`, `sonnet`, or `haiku`) and the `effort` the
+  table gives, and tell it to read this file and then follow `.claude/agents/<name>.md`.
 - An agent has seen none of your conversation: it knows its own file and your brief. The brief
-  gives the worktree, the branch, the story's path, and what David said in his own words.
-  Point at files instead of retyping them.
+  gives the worktree, the branch and the commit it started from, the story's path, and what
+  David said in his own words. Point at files instead of retyping them.
 - Agents hand nothing on. Only the coordinator starts an agent, merges, publishes, accepts a
   changed screen, or asks David anything. The `unit-tester` and the `coder` run `--story` and
   `--quick` themselves while they work; the full run goes to the `test-runner`, and a failure
@@ -106,5 +106,6 @@ puts it on them.
 - A session already running on a job's model does that job itself instead of handing it over,
   except a job with an effort level of its own: that one always goes to its agent. No session
   changes its own model or effort to fit this table: the coordinator's are David's to set.
-- To move a job to another model or effort, change the agent's file and this table together:
-  `tests/stories/a-model-for-every-job.feature` fails any run in which the two differ.
+- To move a job to another model or effort, change the agent's file, this table, and the table
+  in `tests/stories/a-model-for-every-job.feature` together: the story fails any run in which
+  they differ.

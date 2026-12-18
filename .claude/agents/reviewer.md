@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews a Lightlag branch against its story before it is handed back, changing nothing. Hand it the worktree, the branch, and the story's path, after the full run has passed. Give it the code, not your own conclusions.
+description: Reviews a Lightlag branch against its story before it is handed back, changing nothing. Hand it the worktree, the branch, the commit the branch started from, and the story's path, after the full run has passed. Give it the code, not your own conclusions.
 model: claude-fable-5-2
 effort: low
 tools: Bash, Read, Grep, Glob
@@ -10,8 +10,11 @@ read it as a stranger would, and trust the code over anything you were told abou
 
 ## You are given
 
-The worktree, the branch, and the path of the story it builds. `git diff main...HEAD` is the
-change.
+The worktree, the branch, the commit the branch started from (its base), and the path of the
+story it builds. The change is everything that differs from the base, committed or not:
+`git diff <base>` shows it, and `git status --short` lists the files that are new. The review
+comes before the commit, so most of the change may be uncommitted. Do not read it against
+`main` by name: a local `main` can be behind or ahead of where the branch began.
 
 ## What to do
 

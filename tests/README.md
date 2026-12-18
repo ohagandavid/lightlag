@@ -123,6 +123,36 @@ be caught by name. A new table is read as soon as `js/catalog` declares it. A ne
 names a row of another table needs a row in the story's table and in `REFS`: the step fails
 when the two lists differ.
 
+## A model for every job
+
+Each kind of work on Lightlag has an agent, a file in `.claude/agents/` that names its model and
+its effort, and CLAUDE.md (section 4) lists the same jobs in a table for the session that hands
+them out. The story `a-model-for-every-job.feature` reads those files and holds them to each
+other and to its own table, without playing the game (`tests/agents.js` reads them, and
+`tests/stories/steps/agents.js` has the steps):
+
+- `.claude/agents/` (and any sub-folder of it) holds exactly the story's agents, one for each job
+  in the story's table, each naming the model and the effort the story gives it, and each saying
+  when to hand it work, what it is given, and what it hands back;
+- CLAUDE.md lists each of the story's jobs in the same words, beside the same agent, model, and
+  effort, has no agent the story's table lacks, and says in what order a task goes round, so the
+  story's table, CLAUDE.md's table, and the agents' files are held to each other; the check also
+  holds each row's model name to its id ("Sonnet 5.5" goes with `claude-sonnet-5-5`), the
+  coordinating session's row too;
+- the agents that only look (the test runner, the screen describer, and the reviewer) have a
+  `tools:` line with no tool that edits or writes a file, and the screen describer has no `Bash`;
+  the test runner and the reviewer keep `Bash` to run the tests and read the diff, and are told in
+  their files to change nothing;
+- the shipper pushes only on David's word, never forces a push, and does not merge, in its file
+  and in the shipper's bullet of CLAUDE.md;
+- six planted slips, held in memory and never written to the agents' files, are each caught by
+  name: a coder moved to another model, a reviewer without its effort, an agent with no row, a
+  row with no agent, an agent listed twice, and a model whose name and id disagree.
+
+So moving a job to another model or effort, or adding an agent, means changing three things
+together: the agent's file, the table in CLAUDE.md, and the story's table. The run fails until
+all three agree.
+
 ## The libraries
 
 | Library | Job |
@@ -266,3 +296,5 @@ number changed as it loads, and expects exactly one test to fail. To try a numbe
 
     RULES_EDIT='[{"file":"js/flight/missiles.js","from":"ARM_DIST = 300","to":"ARM_DIST = 200"}]' \
       node --test tests/unit/rules-missiles.test.js
+
+`./docker-test.sh` hands `RULES_EDIT` (and `UNIT_TESTS`) on to the container, so the same edit works there.

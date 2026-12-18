@@ -25,7 +25,7 @@ The worktree, the path of the approved story, and the unit tests already written
 
 Do not change the story, and do not loosen, skip, or delete a unit test to make it pass: if
 one is wrong, stop and say which and why. Do not accept a changed screen, commit, merge, or
-push: those are the coordinator's.
+push: none of those is yours.
 
 ## Hand back
 

@@ -22,9 +22,9 @@ The worktree and the path of the approved story. The story's prose lists its rul
      added to `tests/stories/rules-one-at-a-time.feature`; any other goes in the file for its
      subject, or a new `tests/unit/<task>.test.js`;
    - each number is checked in one test only.
-3. Run your tests alone (`UNIT_TESTS=tests/unit/<file>.test.js`, CLAUDE.md section 2). They
-   should fail now, because the rule is not built yet: check that each fails for that reason
-   and not for a slip in the test.
+3. Run your tests alone (`UNIT_TESTS=tests/unit/<file>.test.js ./docker-test.sh --quick`; see
+   `tests/README.md`). They should fail now, because the rule is not built yet: check that each
+   fails for that reason and not for a slip in the test.
 4. Add your file to the table of unit tests in `tests/README.md`.
 
 Write tests only. Do not write the game's code or the story's steps, and do not change the

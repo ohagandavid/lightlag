@@ -7,9 +7,10 @@ Feature: A model for every job
   the screens, and the handling run at low effort. Each job has an agent, a file in
   .claude/agents/ that names its model and effort, so handing a job over is what puts it on
   them. CLAUDE.md lists the same jobs, models, and efforts for the session that hands them out,
-  and the two are checked against each other, so a job cannot be moved in one place and not the
-  other. The agents that only look (the test runner, the screen describer, and the reviewer)
-  are given no tool that changes a file, and the one that pushes does so only on David's word.
+  and the two are checked against each other and against the table below, so a job cannot be
+  moved in one place and not the others. The agents that only look (the test runner, the
+  screen describer, and the reviewer) are given no tool for editing a file and are told to
+  change nothing, and the one that pushes does so only on David's word.
 
   docker-test.sh now hands the container the UNIT_TESTS and RULES_EDIT settings, so one file of
   unit tests can be run there, as tests/README.md has always said, and a rule's number can be
@@ -18,24 +19,28 @@ Feature: A model for every job
   Nothing about the game changes, and the published game leaves the agents out. The story adds
   no rule to the game, so it brings no unit test of a rule: its own steps read the files.
 
+  Background:
+    Given these jobs, each with its agent, its model, and its effort
+      | job                                                               | agent            | model             | effort        |
+      | The story for a request, before any code                          | story-writer     | claude-fable-5-2  | the session's |
+      | The unit tests for the story's rules, before the code             | unit-tester      | claude-sonnet-5-5 | the session's |
+      | Code generation: the game's code and the stories' steps           | coder            | claude-sonnet-5-5 | the session's |
+      | Test runs: the full run and its report                            | test-runner      | claude-haiku-5-5  | the session's |
+      | Describing changed screens from their diff pictures               | screen-describer | claude-haiku-5-5  | low           |
+      | The review of a branch before it is handed back                   | reviewer         | claude-fable-5-2  | low           |
+      | Committing, bundling, gathering the artifact's files, and pushing | shipper          | claude-haiku-5-5  | low           |
+
   Scenario: Each job has an agent, and each agent has its model and effort
-    Then .claude/agents/ holds these agents, and no others
-      | agent            | job                                                        | model             | effort        |
-      | story-writer     | writes the story for a request, before any code            | claude-fable-5-2  | the session's |
-      | unit-tester      | writes the unit tests for the story's rules                | claude-sonnet-5-5 | the session's |
-      | coder            | writes the game's code and the stories' steps              | claude-sonnet-5-5 | the session's |
-      | test-runner      | runs the tests and reports the totals and failures         | claude-haiku-5-5  | the session's |
-      | screen-describer | describes changed screens from their diff pictures         | claude-haiku-5-5  | low           |
-      | reviewer         | reviews a branch before it is handed back                  | claude-fable-5-2  | low           |
-      | shipper          | commits, bundles, gathers the artifact's files, and pushes | claude-haiku-5-5  | low           |
+    Then .claude/agents/ holds an agent for each of these jobs, and no others
+    And each agent's file names the model and the effort its job has here
     And each agent's file says when to hand it work, what it is given, and what it hands back
 
   Scenario: CLAUDE.md lists the same jobs, models, and efforts
-    Then CLAUDE.md lists every agent beside the model and the effort its file names
+    Then CLAUDE.md lists each of these jobs in the same words, beside its agent, its model, and its effort
     And it says the session that owns the task coordinates it, on claude-opus-5-5
     And it says the order a task goes round in: story, unit tests, code, full run, changed screens, review, and commit
 
-  Scenario: The agents that only look cannot change a file
+  Scenario: The agents that only look are given no tool for editing a file
     Then the test-runner, the screen-describer, and the reviewer have no tool that edits or writes a file
     And the test-runner's file says it accepts no changed screen and mends no failing test
     And the screen-describer has no tool that runs a command, so it can accept no screen
@@ -51,6 +56,7 @@ Feature: A model for every job
     Then the check fails, naming the coder, claude-haiku-5-5, and claude-sonnet-5-5
     And a reviewer whose file has lost its low effort is caught by name
     And an agent with no row in CLAUDE.md, and a row with no agent, are each caught by name
+    And an agent listed twice in CLAUDE.md, and a model whose name and id disagree there, are each caught by name
 
   Scenario: The published game leaves the agents out
     Then CLAUDE.md says to leave .claude/ out when the game is republished as an artifact
