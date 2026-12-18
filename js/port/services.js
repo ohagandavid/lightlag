@@ -13,9 +13,11 @@ PORT.sellData = function () {
 };
 // Shore leave: the days pass, the news catches up, and the market moves on.
 PORT.rest = function (n) {
+  const had = new Set(Object.keys(G.known));
   for (let i = 0; i < n; i++) { G.day += 1; dailyTick(); }
   G.p.morale = clamp(G.p.morale + (n === 1 ? 4 : 12), 0, 100);
-  const k = learnNews(PORT.loc.sys);
+  learnNews(PORT.loc.sys);
+  const k = Object.keys(G.known).filter(id => !had.has(id)).length;
   note(`You rest ${n} day${n > 1 ? 's' : ''}.${k ? ` ${k} new item${k > 1 ? 's' : ''} of news arrived.` : ''}`);
   PORT.rumors = makeRumors(PORT.loc, 2); rememberPrices(PORT.loc);
 };

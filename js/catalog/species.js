@@ -2,7 +2,7 @@
 // Catalogue: the hand-written peoples, and the empires they hold.
 const SP = {
   human: {
-    name: 'Humans', polity: 'Meridian Compact', color: '#6cc4ff', reach: 22, home: ['temperate', 'ocean', 'desert'], hab: 0, hazText: 'Shirt-sleeve habitat',
+    name: 'Humans', adj: 'Human', polity: 'Meridian Compact', color: '#6cc4ff', reach: 22, home: ['temperate', 'ocean', 'desert'], hab: 0, hazText: 'Shirt-sleeve habitat',
     etiq: null, temper: 0.3,
     desc: 'Loud, curious, and everywhere the gates allowed. The Meridian Compact is a federation of human worlds held together by trade law and a shared fear of the dark between gates.',
     greet: ['Meridian traffic, go ahead.', 'Good to see a friendly transponder out here.', 'Keep it slow near the stations, captain.', 'You\'re a long way from anywhere, friend.'],
@@ -86,7 +86,7 @@ const SP = {
     crewNames: [], food: [], drink: [], likes: [], corps: []
   },
   free: {
-    name: 'Freeholders', polity: 'Freeholds', color: '#d9b37c', reach: 0, nopick: true, home: [], hab: 0, hazText: 'Patched, mostly breathable',
+    name: 'Freeholders', adj: 'Freeholder', polity: 'Freeholds', color: '#d9b37c', reach: 0, nopick: true, home: [], hab: 0, hazText: 'Patched, mostly breathable',
     etiq: null, temper: 0.35,
     desc: 'Misfits, smugglers, and pioneers of every species, living outside any empire\'s reach.',
     greet: ['Freeport traffic. Pay your docking fee and keep your nose clean.', 'What do you want? We\'re busy.', 'Got anything interesting? We buy interesting.'],
@@ -115,6 +115,9 @@ const SP = {
   },
   fauna: { nopick: true, name: 'Void Fauna', color: '#c6f06a', desc: 'Space-adapted life: void-rays graze on starlight; lithovores chew through asteroid belts.', etiq: null, greet: ['(a low, vibrating moan)'] }
 };
+// A people's name as a describing word: "Human marines", "Kesh residents". Most names already
+// read that way; a people whose name is a plural carries an adj.
+const peopleAdj = sp => SP[sp].adj || SP[sp].name;
 // The hand-written polities. Each is an empire whose id is also its species key.
 const EMPIRES = ['human', 'kesh', 'vashti', 'thalm', 'oru', 'quiet'];
 // Their alignment, size (target systems) and distance from the human capital, in light-years.
