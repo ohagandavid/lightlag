@@ -264,7 +264,7 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `refits.test.js` | `port` | Refits, repairs, and shore leave: the refusals a greyed-out button hides, and what a fitting sells back for |
 | `giants.test.js` | `port` | Who may go down into a gas giant or an ice giant, and what a dive brings back |
 | `small-print.test.js` | `flight` and `port` | The six rules the small print changed, each in the part that holds it |
-| `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, and contracts (see below) |
+| `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, and a pilot's helm (see below) |
 | `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, and the sound button |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
@@ -279,8 +279,9 @@ file's tests.
 A rule of the game with a number in it (what a shot takes from a shield, when a warhead arms,
 what a courier is paid) gets a unit test of its own, named for the rule in a plain sentence that
 holds the number. It goes in the rules file for its subject, `tests/unit/rules-<subject>.test.js`:
-so far combat, missiles (with flak), mutiny, hyperdrive, and contracts. The story
-`rules-one-at-a-time.feature` lists every rule, and fails if a rule has no passing test of exactly
+so far combat, missiles (with flak), mutiny, hyperdrive, contracts, and pilot. The story
+`rules-one-at-a-time.feature` lists every rule of the first five (`a-pilot-at-the-helm.feature` lists
+the pilot's), and fails if a rule has no passing test of exactly
 that name, or if a rules file holds a test the story does not list. So a new rule means a new
 line in the story, and a test whose title is that line.
 

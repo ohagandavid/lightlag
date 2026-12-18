@@ -14,7 +14,8 @@ const NUMBERS = {
   'the distance at which a nuclear warhead arms': { file: 'js/flight/missiles.js', says: n => `const ARM_DIST = ${n};` },
   'the morale below which a day adds to the grumbling': { file: 'js/catalog/crew.js', says: n => `const MUTINY = { low: ${n},` },
   'the hull strain of an about-face during the spool': { file: 'js/flight/hyperdrive.js', says: n => `const STRAIN = ${n / 100};` },
-  'a courier\'s pay for each jump': { file: 'js/society/contracts.js', says: n => `j.pay = 300 + ${n} * h + j.lag * 12;` }
+  'a courier\'s pay for each jump': { file: 'js/society/contracts.js', says: n => `j.pay = 300 + ${n} * h + j.lag * 12;` },
+  'the share of the reactor\'s power a pilot keeps in hand': { file: 'js/flight/pilot.js', says: n => `reserve: ${n},` }
 };
 
 // One run of a unit test file, read from its TAP report: each test's name and whether it passed.
@@ -107,6 +108,6 @@ Then(/^tests\/README\.md says a rule of flight or society gets a unit test named
     assert.ok(readme.includes(say), `tests/README.md does not mention ${say}`);
   }
   const files = fs.readdirSync(path.join(ROOT, 'tests', 'unit')).filter(f => /^rules-.*\.test\.js$/.test(f)).sort();
-  assert.deepEqual(files, ['combat', 'contracts', 'hyperdrive', 'missiles', 'mutiny'].map(s => `rules-${s}.test.js`), 'the rules files in tests/unit');
+  assert.deepEqual(files, ['combat', 'contracts', 'hyperdrive', 'missiles', 'mutiny', 'pilot'].map(s => `rules-${s}.test.js`), 'the rules files in tests/unit');
   for (const f of files) assert.ok(readme.includes(f.replace(/^rules-|\.test\.js$/g, '')), `tests/README.md does not name the subject of ${f}`);
 });

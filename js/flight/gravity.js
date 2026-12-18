@@ -38,10 +38,13 @@ function swallowed(c, col) {
 
 // Where the autopilot should head for target p: p itself, or, if the straight line would cross
 // the no-go ring (with a margin), the point where the ship's path grazes the ring on the side
-// nearer the target. Inside the margin it climbs out first.
-function avoidWell(p) {
+// nearer the target. Inside the margin it climbs out first. The ship's computer keeps 1.3 of
+// the ring's radii from the star. A pilot asks for a wider berth, and from inside that berth
+// works outward on the way round instead of climbing straight out.
+function avoidWell(p, berth) {
   const h = wellHere(); if (!h) return p;
-  const K = Math.min(h.ring * 1.3, Math.max(h.ring * 1.04, hyp(p.x, p.y) - 300)), dP = hyp(P.x, P.y);
+  const dP = hyp(P.x, P.y), near = Math.max(h.ring * 1.04, hyp(p.x, p.y) - 300);
+  const K = berth ? Math.min(h.ring * berth, near, Math.max(h.ring * 1.04, dP / 1.02 - 1)) : Math.min(h.ring * 1.3, near);
   const ex = p.x - P.x, ey = p.y - P.y, L2 = ex * ex + ey * ey || 1, t = clamp(-(P.x * ex + P.y * ey) / L2, 0, 1);
   if (hyp(P.x + ex * t, P.y + ey * t) >= K) return p;
   const aP = Math.atan2(P.y, P.x), side = angNorm(Math.atan2(p.y, p.x) - aP) >= 0 ? 1 : -1;

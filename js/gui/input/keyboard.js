@@ -54,7 +54,7 @@ addEventListener('keydown', e => {
     case 'KeyX': fireSalvo(); break;
     case 'KeyB': cycleMissile(); break;
     case 'KeyN': cycleNav(); break;
-    case 'KeyZ': if (F.nav) { F.auto = !F.auto; msg(F.auto ? `Autopilot: ${locName(F.nav)}` : 'Autopilot off.', '#9cf'); } else msg('Set a nav target first (N, or plot a route on the map).', '#889'); break;
+    case 'KeyZ': toggleAutopilot(); break;
     case 'KeyV': INPUT.mouseAim = !INPUT.mouseAim; msg(INPUT.mouseAim ? 'Mouse aim on: the ship turns toward the cursor.' : 'Mouse aim off.', '#9cf'); break;
     case 'Equal': case 'NumpadAdd': CAM.z = clamp(CAM.z * 1.15, 0.2, 1.6); break;
     case 'Minus': case 'NumpadSubtract': CAM.z = clamp(CAM.z / 1.15, 0.2, 1.6); break;
