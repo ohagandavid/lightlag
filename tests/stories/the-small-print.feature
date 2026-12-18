@@ -4,6 +4,18 @@ Feature: The small print
   wrong, a wreck that bites, and a shipyard that won't take the trade. The game plays as before,
   except where a scenario is marked "Fix": six slips that playing these rules turned up, mended.
 
+  The six rules this story changes. Each has a unit test titled with the rule, in
+  tests/unit/small-print.test.js, which plays it with only its own part of the game and no page:
+    1. Jettisoned cargo is pushed clear astern; the ship's own tractor never draws it back, and
+       its scoop leaves it alone for 10 seconds.
+    2. Plotting a route to a contract in the system the ship is already in notes that no jump is
+       needed.
+    3. Every survey contract for a system counts each new survey there, so one survey can pay off
+       two contracts.
+    4. What nests in a wreck wakes 300 to 600 from the ship.
+    5. A medic halves the risk to a landing party, and does nothing for drones.
+    6. A world first surveyed on foot counts in the captain's tally of surveys.
+
   Background:
     Given Ilse Varga, a new captain in galaxy 21
 
