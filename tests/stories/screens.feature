@@ -25,6 +25,13 @@ Feature: Screens
     And she chooses an ancient elliptical galaxy of 10 thousand stars
     Then the screen reads cleanly
 
+  @worldgen3
+  Scenario: Choosing a captain of another species
+    Given Kit Ashby is at the title screen
+    When she opens Advanced World Generation
+    And she chooses a Thalm captain
+    Then the screen reads cleanly
+
   @help
   Scenario: How to play
     Given Kit Ashby is at the title screen
