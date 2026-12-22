@@ -1,6 +1,6 @@
 'use strict';
 // GUI: saves kept in this browser, and starting a new game.
-const SAVE_KEY = 'lightlag.save.v2'; // v1 saves came from the old fixed 56-star generator
+const SAVE_KEY = 'lightlag.save.v3'; // v2 saves were made before the peoples were redrawn (see OLD_SAVE); v1 came from the old fixed 56-star generator
 function autosave(loud) {
   if (!G || F.dead) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); if (loud) UI.toast('Game saved.'); }

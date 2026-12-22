@@ -12,13 +12,17 @@ const takeHull = (world, hull) => world.play(hull => {
 // outfitter run by a people (sp) near their home that the crew can walk into.
 const atOutfitter = (world, sp = 'human') => world.play(sp => {
   let port = sp === 'human' ? STORY.cylinder() : null;
-  for (const s of sp === 'human' ? [] : [SYS(U.homes[sp])].concat(nearSystems(12, 600))) { port = s.locs.find(l => l.settle && l.dock && l.outfit && l.sp === sp && l.hazard <= pstats().env); if (port) break; }
+  for (const s of sp === 'human' ? [] : [SYS(G.sys)].concat(nearSystems(14, 1500), (U.homeworld[sp] ? [SYS(U.homeworld[sp].id)] : []))) { port = s.locs.find(l => l.settle && l.dock && l.outfit && l.sp === sp && rep(l.owner) > -30); if (port) break; }
   if (!port) throw new Error(`no ${sp} outfitter within reach`);
-  G.p.credits = Math.max(G.p.credits, 2000000); STORY.dockAt(port); STORY.click('tab', 'outfit');
+  G.p.credits = Math.max(G.p.credits, 2000000);
+  // a port too harsh for the crew holds the ship to a tether unless drones do the walking
+  if (port.hazard > pstats().env && !G.p.mods.includes('drones')) { G.p.mods.push('drones'); syncP(); }
+  STORY.mem.provisioned = G.p.credits; // a long way to a far port: the larder is topped up on the road
+  STORY.dockAt(port); STORY.click('tab', 'outfit');
 }, sp);
 const offers = world => world.play(() => Object.fromEntries([...document.querySelectorAll('#panel li[data-fac]')].map(li => [li.dataset.fac, { sells: !!li.querySelector('button[data-a="buyf"]:not([disabled])'), text: li.textContent }])));
 const fit = (world, k, n) => world.play((k, n) => { for (let i = 0; i < n; i++) STORY.click('buyf', k); }, k, n);
-const PEOPLE = { Human: 'human', Oru: 'oru', Kesh: 'kesh', Thalm: 'thalm', Vashti: 'vashti' };
+const PEOPLE = { Human: 'human', Oru: 'oru', Kesh: 'kesh', Thalm: 'thalm', Vashti: 'vashti', Tasseth: 'tasseth', Ossrek: 'ossrek' };
 
 // ---------- the outfitter ----------
 When('{captain} docks/dock at an outfitter', async function (c) {
@@ -64,11 +68,11 @@ Then('her/his/their residents have paid {amount} credits in rent', async functio
 });
 Then('her/his/their residents have paid nothing in rent', async function () {
   const r = await this.play(() => ({ paid: G.p.rentPaid || 0, people: residents().map(x => `${x.n} ${x.sp}`) }));
-  assert.equal(r.paid - this.rent0, 0); assert.deepEqual(r.people, ['5000 oru', '5000 oru']);
+  assert.equal(r.paid - this.rent0, 0); assert.equal(r.people.length, 2); assert.ok(r.people.every(x => x === r.people[0] && /^5000 /.test(x)), r.people.join(', '));
 });
-Then('her/his/their ship\'s record says Oru residents charge no rent', async function () {
+Then('her/his/their ship\'s record says {word} residents charge no rent', async function (who) {
   const t = await this.play(() => { UI.ship('ship'); const t = document.querySelector('#panel .aboard').textContent; UI.close(); return t; });
-  assert.match(t, /Oru residents charge no rent/);
+  assert.match(t, new RegExp(who + ' residents charge no rent'));
 });
 
 // ---------- marines ----------

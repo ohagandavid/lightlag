@@ -175,7 +175,7 @@ const hail = (world, d) => world.play(d => {
 When('{captain} asks/ask the capital for a berth with a raider {amount} away', function (c, d) { return hail(this, d); });
 When('{captain} asks/ask again with the raider {amount} away', function (c, d) { return hail(this, d); });
 Then('{captain} is/are told {string}', async function (c, text) {
-  const said = await this.play(() => STORY.msgs());
+  const said = await this.play(() => STORY.msgs().concat([...document.querySelectorAll('#toast div')].map(d => d.textContent)));
   assert.ok(said.includes(text), `the game said: ${JSON.stringify(said)}`);
 });
 

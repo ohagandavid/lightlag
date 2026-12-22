@@ -50,7 +50,7 @@ function kill(e, src) {
   if (e.fac === 'raider') {
     addRep(e.org, -5);
     for (const k of new Set([...s.govs, s.ally, ...s.orgs.filter(id => ORG(id).moral !== 'E')])) if (k && k !== e.org) addRep(k, 0.6);
-    if (isPolity(s.owner) && ORG(s.owner).sp !== 'quiet' && ORG(s.owner).moral !== 'E') { const b = R.int(120, 380); G.p.credits += b; G.stats.earned += b; msg(`Raider destroyed. ${orgName(s.owner)} bounty: ${b} cr.`, '#ffe28a'); }
+    if (isPolity(s.owner) && !SP[ORG(s.owner).sp].nodock && ORG(s.owner).moral !== 'E') { const b = R.int(120, 380); G.p.credits += b; G.stats.earned += b; msg(`Raider destroyed. ${orgName(s.owner)} bounty: ${b} cr.`, '#ffe28a'); }
     else msg('Raider destroyed.', '#ffe28a');
     if (e.bounty) { const j = G.jobs.find(j => j.id === e.bounty); if (j) { j.left--; if (j.left <= 0) completeJob(j, `Bounty complete in ${s.name}.`); } }
   } else if (e.fac === 'fauna') { msg(`${e.name} killed.`, '#c6f06a'); }

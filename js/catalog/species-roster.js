@@ -1,0 +1,20 @@
+'use strict';
+// Catalogue: the roster of the 26 major species, in the order the codex and the title screen
+// list them, and what each people's traits do. Nothing is written by hand here: a people's
+// etiquette, its reefs, its closed ports, and its rent come from its two traits.
+const MAJOR = ['human', 'ossrek', 'sessari', 'ommarin', 'enneth', 'vashti', 'kesh', 'oru', 'thalm', 'quiet', 'kiriit', 'hyrrha', 'burrin',
+  'gorrum', 'sulaan', 'pirrik', 'chelth', 'tasseth', 'nereth', 'skeer', 'baruun', 'ilsaru', 'dvae', 'tirrim', 'lhum', 'ulvaar'];
+// The species spread over half of every galaxy, with civilisations that have never heard of one another.
+const GALACTIC = MAJOR.filter(k => SP[k].galactic);
+for (const k of MAJOR) {
+  const s = SP[k], held = s.traits.map(t => TRAITS[t]), etiq = held.find(t => t.etiq);
+  s.id = k;
+  s.etiq = etiq ? etiq.etiq : null;
+  s.etiqText = etiq ? ETIQUETTE[etiq.etiq].replace('%N', s.name) : null;
+  s.reef = held.some(t => t.reef);
+  s.nodock = held.some(t => t.closed);
+  s.postScarcity = held.some(t => t.postScarcity);
+}
+// Advanced World Generation: which people the captain is. Human, unless she chooses.
+GENOPT.species = ['Captain\'s species', Object.assign(Object.fromEntries(MAJOR.map(k => [k, [SP[k].proper, k]])), { random: ['Random', 'random'] })];
+GEN_DEFAULT.species = 'human';

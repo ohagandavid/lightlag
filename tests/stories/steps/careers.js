@@ -76,7 +76,7 @@ const exportWithLog = (world, log) => world.play(log => {
   if (log == null) delete save.log; else save.log = log;
   return btoa(unescape(encodeURIComponent(JSON.stringify(save))));
 }, log);
-When('{captain} imports/import their career as an older version of the game saved it, with no captain\'s log', async function (c) {
+When('{captain} imports/import their career as the game saved it under "lightlag.save.v3", with no captain\'s log', async function (c) {
   await importText(this, await exportWithLog(this, null));
 });
 When('{captain} imports/import their career with a log of one plain entry, {string} on day {int}', async function (c, text, d) {

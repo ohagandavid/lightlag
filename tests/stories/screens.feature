@@ -58,7 +58,7 @@ Feature: Screens
   Scenario: Mining an asteroid belt
     Given Kit Ashby, a new captain in galaxy 424242
     And she has cast off from the capital
-    When she travels to the nearest system with an asteroid belt, in human space if she can
+    When she travels to the nearest system with an asteroid belt, in her own civilisation's space if she can
     And she lines up on an asteroid and holds the trigger for a second and a half
     Then the screen reads cleanly
 
@@ -106,7 +106,7 @@ Feature: Screens
     And she has 3 transit wards
     And she carries 20 crates of food staples
     And she has cast off from the capital
-    When she plots a route to the Kesh capital and jumps through the first gate on it
+    When she plots a route to the neighbouring capital and jumps through the first gate on it
     Then the screen reads cleanly
 
   @gatedamage
@@ -115,7 +115,7 @@ Feature: Screens
     And she has 3 transit wards
     And she carries 20 crates of food staples
     And she has cast off from the capital
-    When she plots a route to the Kesh capital and jumps through the first gate on it, a rough link
+    When she plots a route to the neighbouring capital and jumps through the first gate on it, a rough link
     Then the screen reads cleanly
 
   @greatgate
@@ -211,11 +211,11 @@ Feature: Screens
     Then the screen reads cleanly
 
   @alien
-  Scenario: Supper in a Kesh brood-market
+  Scenario: Supper in another people's market
     Given Kit Ashby, a new captain in galaxy 424242
     And she has plenty of food
     And she flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
-    When she docks at a Kesh settlement in the Kesh capital
+    When she docks at the nearest port of another people
     And she opens the cantina tab
     Then the screen reads cleanly
 
@@ -235,7 +235,7 @@ Feature: Screens
     And she has 99 transit wards
     And she has cast off from the capital
     When she jumps through four gates picked at random
-    And she opens the map and plots a route to the Kesh capital
+    And she opens the map and plots a route to the neighbouring capital
     Then the screen reads cleanly
 
   @map-small
@@ -245,7 +245,7 @@ Feature: Screens
     And she has 99 transit wards
     And she has cast off from the capital
     When she jumps through four gates picked at random
-    And she opens the map and plots a route to the Kesh capital
+    And she opens the map and plots a route to the neighbouring capital
     Then the screen reads cleanly
 
   @galaxy
@@ -281,9 +281,9 @@ Feature: Screens
     Then the screen reads cleanly
 
   @codex
-  Scenario: The codex, with every empire met and two etiquettes learnt
+  Scenario: The codex, with every civilisation met and two etiquettes learnt
     Given Kit Ashby, a new captain in galaxy 424242
-    And she has met every empire and learnt Vashti and Kesh etiquette
+    And she has met every civilisation and learnt Vashti and Kesh etiquette
     And she has cast off from the capital
     When she presses I and opens the codex page
     Then the screen reads cleanly

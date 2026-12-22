@@ -41,12 +41,12 @@ Feature: Cheat codes
 
   Scenario: Changing what a faction thinks of her
     Given she has plenty of food
-    When she enters the cheat code "standing kesh -100"
-    Then the Kesh think she is hostile
-    And a Kesh station refuses to let her dock
-    When she enters the cheat code "standing kesh 80"
-    Then the Kesh think she is honoured
-    And the Kesh station lets her dock
+    When she enters the cheat code "standing home -100"
+    Then her own civilisation thinks she is hostile
+    And one of its stations refuses to let her dock
+    When she enters the cheat code "standing home 80"
+    Then her own civilisation thinks she is honoured
+    And that station lets her dock
 
   Scenario: Invincible against three raiders
     When she enters the cheat code "invincible"

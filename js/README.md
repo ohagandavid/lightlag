@@ -58,8 +58,12 @@ entry has an `id` and a `name`; `catalogued('ships', 'kestrel')` finds one by id
 | `CATALOG.celestial`  | galaxies, stars, wells, planets, asteroids, gates, settlements, structures                                 | `GALTYPE` (`galaxies.js`), `STARCLASS`, `WELL`, `PK`, `ROID`, `GATECLS`, `SETTLEMENTS`, `STRUCTURES` (`celestial.js`) |
 | `CATALOG.crew`       | hired, aboard                                                                                              | `ROLES`, `ABOARD` (`crew.js`); a crew member aboard is made by `crewMember(name, people, role)` |
 
-Peoples (`SP`), organisations, economies, and events are catalogue data too (`species.js`,
-`organisations.js`, `goods.js`, `events.js`).
+Peoples, organisations, economies, and events are catalogue data too. The 26 major species are
+rows of `SP` in `species-galactic.js`, `species-wild.js`, and `species-far.js` (each a proper name,
+a common name, a body, a home, and two traits from `TRAITS` in `traits.js`); `species-roster.js`
+lists them (`MAJOR`, `GALACTIC`) and works out from the traits what each people does. `species.js`
+holds the minor ones (freeholders, raiders, the Vesperi, fauna). See also `organisations.js`,
+`goods.js`, `events.js`.
 
 The story `tests/stories/the-catalogue-adds-up.feature` reads every table in this folder on every
 test run: figures must be sensible numbers, prices whole credits, and sizes and classes must run
@@ -69,6 +73,9 @@ and in `tests/stories/page/catalogue.js`.
 
 ## Where to look
 
+- **Where the peoples live:** `js/galaxy/species.js` (sectors, who is picked where),
+  `homeworlds.js` (each species' homeworld, kept or lost), and `civilisations.js` (the 8 to 10
+  civilisations pinned round the start, the captain's own among them).
 - **A galaxy from a seed:** `genUniverse(seed)` in `js/galaxy/create.js`; the result is `U`.
 - **A system's map:** `SYS(id)` in `js/system/generate.js`: suns, worlds, settlements, gates.
 - **The career:** `G` (saved) and `F` (this flight only), declared in `js/core/state.js` and

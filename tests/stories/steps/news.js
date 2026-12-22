@@ -8,7 +8,7 @@ When('a famine breaks out in her/his/their home system', async function () {
   await this.play(() => { STORY.mem.event = STORY.breakNews('famine', G.sys); });
 });
 Then('the home system knows of it at once', async function () {
-  assert.ok(await this.play(() => knows(STORY.mem.event, U.homes.human)));
+  assert.ok(await this.play(() => knows(STORY.mem.event, U.homeCiv.cap)));
 });
 Then('the system with the longest lightlag within six jumps, more than ten days away, has not heard', async function () {
   const r = await this.play(() => {
@@ -195,7 +195,7 @@ Then('the news catches up with {captain} only once the gap has passed', async fu
   assert.deepEqual(r, { before: false, after: true });
 });
 Then('nowhere within four jumps does news travel faster than a ship', async function () {
-  const n = await this.play(() => { let n = 0; for (const a of region(U.homes.human, 4, 120)) for (const e of links(a)) if (newsLag(a, e.to) < e.days) n++; return n; });
+  const n = await this.play(() => { let n = 0; for (const a of region(U.homeCiv.cap, 4, 120)) for (const e of links(a)) if (newsLag(a, e.to) < e.days) n++; return n; });
   assert.equal(n, 0, `news is faster than a ship over ${n} links`);
 });
 

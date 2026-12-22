@@ -35,7 +35,7 @@ Feature: Saved careers
   Scenario: Saves from before the full captain's log still load
     Given Noor Haddad, a new captain in galaxy 11
     And they have cast off from the capital
-    When they import their career as an older version of the game saved it, with no captain's log
+    When they import their career as the game saved it under "lightlag.save.v3", with no captain's log
     Then the career loads, and the console's Log tab opens cleanly
     When they import their career with a log of one plain entry, "Bought a thing." on day 3
     Then the console's Log tab shows "Bought a thing.", and nothing else

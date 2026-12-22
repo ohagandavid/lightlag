@@ -22,7 +22,7 @@ Feature: Rules checked one at a time
       | A stray shot at a peaceful ship that was not the target is let off once with a warning, for 1 standing: 15 times in 100, and 30 with a Translator Matrix |
       | A beast shot at turns on the captain for 40 seconds, and shooting beasts or raiders costs no standing |
       | A ship hit by another ship holds a grudge against it |
-      | Destroying a raider earns 0.6 standing with each local government and every organisation there that is not evil, and a bounty of 120 to 380 cr from a ruling polity that is neither evil nor the Quiet |
+      | Destroying a raider earns 0.6 standing with each local government and every organisation there that is not evil, and a bounty of 120 to 380 cr from a ruling polity that is neither evil nor founded by a people with Closed ports |
       | Destroying any other crewed ship costs 12 standing with its organisation, and earns 3 with every polity at war with it |
       | The last raider of a bounty contract completes the contract |
       | A wreck spills 2 to 5 lots of cargo from a trader, 1 to 3 from a beast, and up to 3 from any other ship |
@@ -95,7 +95,7 @@ Feature: Rules checked one at a time
       | A delivery of 4 to 25 crates goes 1 to 4 jumps and pays 150 cr, 140 a jump, and a quarter of the cargo's base price; it is due in the gate days there plus 2.5 days a jump plus 4 |
       | A courier run goes 2 to 6 jumps and pays 300 cr, 170 a jump, and 12 for each day the mail would take; it is due in the gate days there plus 1.8 days a jump plus 3 |
       | A passage for 1 to 4 passengers goes 1 to 4 jumps, pays 200 cr and 260 for each passenger for each jump, and is due when a delivery would be |
-      | Deliveries, courier runs, and passages go only to systems where someone other than the Quiet has settled |
+      | Deliveries, courier runs, and passages go only to systems where someone other than a people with Closed ports has settled |
       | A bounty is on 2 to 5 raiders, in a system within 3 jumps where raiders are common; it pays 1,200 cr and 650 a raider, and is due in the gate days there plus 12 |
       | A mining contract asks for 10 to 30 units of Raw Ore or Water Ice, or 3 to 8 of Lattice Crystal or Rare Isotopes, brought to the board that posted it within 15 days, and pays 1.9 times their base price |
       | A survey asks for 2 or 3 unscanned worlds in a system 1 to 4 jumps away; it pays 700 cr, 420 a world, and 500 more in unclaimed space, and is due in the gate days there plus 16 |

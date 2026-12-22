@@ -22,8 +22,8 @@ Feature: Other minds
       | Oru     | targets it and scans it    |
 
   Scenario: A patient hail can talk down an angry captain
-    Given Priya has a translator matrix and the humans think highly of her
-    And an angry human trader is 300 metres away
+    Given Priya has a translator matrix and her own civilisation thinks highly of her
+    And an angry trader of her own civilisation is 300 metres away
     When she keeps hailing it
     Then it eventually stands down
 
@@ -33,8 +33,8 @@ Feature: Other minds
     Then the Thalm ship has been greeted
 
   Scenario: Every kill is remembered
-    When Priya destroys a Kesh trader
-    Then the Kesh think much less of her
+    When Priya destroys a trader of her own civilisation
+    Then her own civilisation thinks much less of her
     When she destroys a raider
     Then the raider had been hostile to her all along
-    And the humans think better of her
+    And her own civilisation thinks better of her

@@ -122,10 +122,10 @@ Feature: Refits, repairs, and shore leave
     When a day passes
     Then the marines quit
     When she has 1,000,000 credits
-    And she recruits marines at an Oru port
-    Then 100 Oru marines report aboard, at no charge
+    And she recruits marines at a Thalm port
+    Then 100 Thalm marines report aboard, at no charge
     When ten days pass
-    Then she has paid her Oru marines nothing, as they serve for free
+    Then she has paid her Thalm marines nothing, as they serve for free
 
   Scenario: An empty Habitat module is filled at an outfitter
     Given she flies a Concord Fleet Carrier with an empty Habitat module
@@ -146,6 +146,7 @@ Feature: Refits, repairs, and shore leave
       | Human      | 20   |
       | Freeholder | 25   |
       | Kesh       | 30   |
+      | Oru        | 15   |
 
   Scenario: A Habitat module sold back takes its residents with it
     Given she flies a Concord Fleet Carrier

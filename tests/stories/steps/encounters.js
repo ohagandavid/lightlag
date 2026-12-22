@@ -17,6 +17,9 @@ Given('a(n) {species} trader is {int} metres away', function (sp, d) {
 Given('an angry human trader is {int} metres away', function (d) {
   return this.play(d => { const e = STORY.mem.ship = STORY.near('human', 'trader', d, 0); e.hostP = true; }, d);
 });
+Given('an angry trader of her own civilisation is {int} metres away', function (d) {
+  return this.play(d => { const e = STORY.mem.ship = STORY.near(U.homeCiv.id, 'trader', d, 0); e.hostP = true; }, d);
+});
 When('{captain} races/race past it', function (c) { return this.play(() => { P.vx = 400; P.vy = 0; STORY.frames(15); }); });
 When('{captain} fires/fire her/his/their guns nearby', function (c) { return this.play(() => STORY.hold('Space', 0.2)); });
 When('{captain} comes/come close without a hail', function (c) { return this.play(() => STORY.frames(15)); });
@@ -33,8 +36,8 @@ Then('her/his/their codex now explains {species} etiquette', async function (sp)
 });
 
 // ---------- hails ----------
-Given('{captain} has/have a translator matrix and the humans think highly of her/him/them', function (c) {
-  return this.play(() => { G.p.mods = ['xlat']; G.rep.human = 80; syncP(); });
+Given('{captain} has/have a translator matrix and her/his/their own civilisation thinks highly of her/him/them', function (c) {
+  return this.play(() => { G.p.mods = ['xlat']; G.rep[U.homeCiv.id] = 80; syncP(); });
 });
 When('{captain} keeps/keep hailing it', async function (c) {
   this.hails = await this.play(() => {
@@ -52,18 +55,18 @@ Then('the {species} ship has been greeted', async function (sp) {
 });
 
 // ---------- kills ----------
-When('{captain} destroys/destroy a(n) {species} trader', async function (c, sp) {
-  this.repChange = await this.play(sp => { const r0 = rep(sp); kill(spawnNPC(sp, 'trader', 'scatter'), P); return rep(sp) - r0; }, sp);
+When('{captain} destroys/destroy a trader of her/his/their own civilisation', async function (c) {
+  this.repChange = await this.play(() => { const id = U.homeCiv.id, r0 = rep(id); kill(spawnNPC(id, 'trader', 'scatter'), P); return rep(id) - r0; });
 });
-Then('the {species} think much less of her/him/them', function (sp) { assert.ok(this.repChange < -5, `standing changed by ${this.repChange}`); });
+Then('her/his/their own civilisation thinks much less of her/him/them', function () { assert.ok(this.repChange < -5, `standing changed by ${this.repChange}`); });
 When('{captain} destroys/destroy a raider', async function (c) {
   this.raider = await this.play(() => {
-    const e = spawnNPC('raider', 'raider', 'scatter'), hostile = hostileTo(e, P), h0 = rep('human');
-    kill(e, P); return { hostile, human: rep('human') - h0 };
+    const e = spawnNPC('raider', 'raider', 'scatter'), hostile = hostileTo(e, P), h0 = rep(U.homeCiv.id);
+    kill(e, P); return { hostile, human: rep(U.homeCiv.id) - h0 };
   });
 });
 Then('the raider had been hostile to her/him/them all along', function () { assert.equal(this.raider.hostile, true); });
-Then('the humans think better of her/him/them', function () { assert.ok(this.raider.human > 0, `standing changed by ${this.raider.human}`); });
+Then('her/his/their own civilisation thinks better of her/him/them', function () { assert.ok(this.raider.human > 0, `standing changed by ${this.raider.human}`); });
 
 // ---------- losing the ship ----------
 When('her/his/their ship is destroyed', async function () {

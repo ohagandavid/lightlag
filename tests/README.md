@@ -264,8 +264,11 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `refits.test.js` | `port` | Refits, repairs, and shore leave: the refusals a greyed-out button hides, and what a fitting sells back for |
 | `giants.test.js` | `port` | Who may go down into a gas giant or an ice giant, and what a dive brings back |
 | `small-print.test.js` | `flight` and `port` | The six rules the small print changed, each in the part that holds it |
+| `galactic-species.test.js` | `catalog`, `galaxy`, `system`, and `port` | The 26 major species and where they live: the roster, a galactic species' sectors and lost homeworlds, the homeworlds, the civilisations round the start, and the captain's species (rules 1 to 14 of `galactic-species.feature`) |
+| `galactic-species-traits.test.js` | `society`, `flight`, `system`, and `port` | What a people's traits do: standing held with a civilisation, the five etiquettes, rent, reefs, closed ports, the cargo tether, and the hulls each people sells and flies (rules 15 to 23) |
+| `scans-and-crawls.test.js` | `flight` | Studying an anomaly with a scan (its data, its lab bonus, its four effects), and where the autopilot heads after a crawl into a system |
 | `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, and a pilot's helm (see below) |
-| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, and the sound button |
+| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, and the save key (`gui-galactic-saves.test.js`, rule 24) |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
 Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the

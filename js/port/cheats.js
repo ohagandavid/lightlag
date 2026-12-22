@@ -11,7 +11,7 @@ const CHEATS = {
   morale: ['morale N', 'Set crew morale (0 to 100). Below 10 for three days, a crew with anyone aboard but you mutinies.'],
   missiles: ['missiles WARHEAD guided|unguided N', 'Load N missiles (conventional, nuclear, antimatter) into your magazine, as many as it holds.'],
   salvo: ['salvo N [WARHEAD]', 'A raider appears 900 m away and fires N guided missiles at you (conventional unless you name another warhead).'],
-  standing: ['standing FACTION N', 'Set your standing (-100 to 100) with an empire: humans, kesh, vashti, thalm, oru, quiet.'],
+  standing: ['standing home N | standing CIVILISATION N', 'Set your standing (-100 to 100) with your own civilisation (home), or with any civilisation, by the name the codex gives it.'],
   invincible: ['invincible [off]', 'Nothing can damage your ship.'],
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
   spawn: ['spawn raider | spawn SPECIES | spawn smuggler | spawn patrol | spawn wildlife | spawn asteroids', 'A hostile ship, a dark smuggler, a friendly patrol, a calm void-ray, or a field of asteroids, appears close by.'],
@@ -41,7 +41,11 @@ function nearestSystem(pred, cap = 60000) {
 }
 const cheat = () => G.cheat || (G.cheat = { god: false, ghost: false });
 const findIn = (list, word, name) => list.find(x => x.id === word) || list.find(x => name(x).toLowerCase().split(/\s+/).includes(word)) || list.find(x => name(x).toLowerCase().includes(word));
-const cheatFaction = w => EMPIRES.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || (SP[k].polity || '').toLowerCase() === w);
+// A civilisation by the name the codex gives it, or "home" for the captain's own.
+const cheatFaction = w => w === 'home' ? U.homeCiv.id : (Object.values(U.orgs).find(o => o.kind === 'empire' && o.name.toLowerCase() === w) || {}).id;
+// A species by its id, its name, or its common name, and a civilisation of its people to fly for.
+const cheatSpecies = w => MAJOR.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || SP[k].common === w);
+const civOf = sp => Object.values(U.orgs).find(o => o.kind === 'empire' && o.sp === sp) || regOrg({ id: 'cheat:' + sp, kind: 'govt', name: `${SP[sp].name} spacers`, sp, law: 'N', moral: 'N', size: 'local', color: SP[sp].color, desc: '' });
 // Runs one code; returns { ok, text }.
 function runCheat(code) {
   const words = String(code).trim().toLowerCase().split(/\s+/).filter(Boolean), [k, a, b] = words, p = G.p;
@@ -73,12 +77,12 @@ function runCheat(code) {
     if (G.mode !== 'fly') return { ok: false, text: 'Cast off first: a salvo needs open space.' };
     const wh = b ? Object.keys(WARHEAD).find(w => w === b || WARHEAD[w].name.toLowerCase() === b) : 'conv'; if (!wh) return fail();
     const e = spawnNPC('raider', 'raider', 'gate'), ang = R.range(0, TAU), n = Math.min(+a, 40);
-    e.x = P.x + Math.cos(ang) * 900; e.y = P.y + Math.sin(ang) * 900; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.a = ang + Math.PI;
+    e.x = P.x + Math.cos(ang) * 900; e.y = P.y + Math.sin(ang) * 900; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.a = ang + Math.PI; e.acc = 0; // it holds its place beside the captain while the salvo leaves the tubes
     const size = wh === 'conv' ? 'light' : wh === 'nuke' ? 'medium' : 'heavy';
     ripple(e, Array.from({ length: n }, (_, i) => ({ size, wh, guided: true, tgt: P, aim: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.12 })), MSIZE[size].gap);
     text = `${e.name} drops out of nowhere 900 m away and fires ${n} guided ${WARHEAD[wh].name.toLowerCase()} missile${n === 1 ? '' : 's'} at you, one after another.`;
-  } else if (k === 'standing' && a && /^-?\d+$/.test(b || '')) {
-    const f = cheatFaction(a); if (!f) return fail();
+  } else if (k === 'standing' && words.length > 2 && /^-?\d+$/.test(words[words.length - 1])) {
+    const f = cheatFaction(words.slice(1, -1).join(' ')), b = words[words.length - 1]; if (!f) return fail();
     G.rep[f] = clamp(+b, -100, 100); text = `Standing with the ${orgName(f)} set to ${repLabel(rep(f))}.`;
   } else if ((k === 'invincible' || k === 'invisible') && (!a || a === 'on' || a === 'off')) {
     const key = k === 'invincible' ? 'god' : 'ghost'; cheat()[key] = a !== 'off';
@@ -89,15 +93,15 @@ function runCheat(code) {
       for (let i = 0; i < 12; i++) { const ang = i * TAU / 12 + R.range(-0.2, 0.2), d = R.range(260, 700); F.roids.push(mkRoid(P.x + Math.cos(ang) * d, P.y + Math.sin(ang) * d, R.range(18, 42), R.wpick({ ore: 6, ice: 2, crystal: 1, rich: 0.6 }))); }
       text = 'A field of 12 asteroids drifts in around you.';
     } else if (a === 'smuggler' || a === 'patrol' || a === 'wildlife') {
-      const s = SYS(G.sys), gov = s.govs.find(isPolity) || 'human', ang = R.range(0, TAU);
+      const s = SYS(G.sys), gov = s.govs.find(isPolity) || civOf(U.species).id, ang = R.range(0, TAU);
       const e = a === 'wildlife' ? spawnNPC('fauna', 'fauna', 'gate') : spawnNPC(gov, a === 'patrol' ? 'patrol' : 'trader', 'gate');
       if (a === 'smuggler') smuggle(e);
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.wp = { x: e.x, y: e.y }; e.angry = 0;
       text = a === 'smuggler' ? `${e.name}, a ${SP[e.fac].name} trader with Dreamspore in the hold, slips in 650 m away, transponder off.`
         : a === 'patrol' ? `${e.name}, a ${orgName(e.org)} patrol, comes alongside 650 m away.` : `A ${e.name.toLowerCase()} drifts by, 650 m away.`;
     } else {
-      const sp = a === 'raider' ? null : cheatFaction(a); if (a !== 'raider' && !sp) return fail();
-      const e = spawnNPC(sp || 'raider', sp ? 'trader' : 'raider', 'gate'), ang = R.range(0, TAU);
+      const sp = a === 'raider' ? null : cheatSpecies(a); if (a !== 'raider' && !sp) return fail();
+      const e = spawnNPC(sp ? civOf(sp).id : 'raider', sp ? 'trader' : 'raider', 'gate'), ang = R.range(0, TAU);
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.enemy = null; e.think = 0;
       text = `${e.name} (${sp ? SP[sp].name : orgName(e.org)}) drops out of nowhere, 650 m away, guns hot.`;
     }

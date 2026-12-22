@@ -81,7 +81,7 @@ var STORY = (function () {
     const L = lag(G.sys, sid), via = links(sid).find(e => Math.abs(lag(G.sys, e.to) + e.days - L) < 1e-6);
     const end = G.day + L;
     F.quiet = true;
-    try { while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (next === Math.floor(next)) dailyTick(); } }
+    try { while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (mem.provisioned) { G.p.cargo.food = Math.max(G.p.cargo.food || 0, 400); G.p.morale = Math.max(G.p.morale, 60); G.p.credits = Math.max(G.p.credits, mem.provisioned); } if (next === Math.floor(next)) dailyTick(); } }
     finally { F.quiet = false; }
     enterSystem(sid, via ? via.to : G.sys);
   }
@@ -136,7 +136,14 @@ var STORY = (function () {
     return l;
   }
   // Every capital of the Meridian Compact has a human O'Neill cylinder with a shipyard and outfitter.
-  const cylinder = () => SYS(U.homes.human).locs.find(l => l.stype === 'oneill' && l.sp === 'human');
+  const cylinder = () => SYS(U.homeCiv.cap).locs.find(l => l.stype === 'oneill' && l.sp === 'human');
+  // The civilisations founded round the start of a galaxy, as plain data.
+  function around(cfg) {
+    genUniverse(cfg); const s0 = stub(U.start);
+    return { civs: U.pinned.filter(o => o.kind === 'empire').map(o => ({ id: o.id, sp: o.sp, name: o.name, color: o.color, n: o.n, ly: dist3(stub(o.cap), s0), own: o === U.homeCiv })), names: Object.values(U.orgs).map(o => o.name) };
+  }
+  // The capital of the civilisation nearest her own, and a port of another people nearest the start.
+  const neighbourCap = () => U.pinned.filter(e => e.kind === 'empire' && e !== U.homeCiv).sort((a, b) => dist3(a, U.homeCiv) - dist3(b, U.homeCiv))[0].cap;
   // Parks at the gate to a neighbouring system, planning the route through it if the gate
   // serves several, ready to jump with J.
   function lineUpFor(to) {
@@ -174,7 +181,7 @@ var STORY = (function () {
   // ---------- people ----------
   // Puts a ship of an organisation (or 'raider' / 'fauna') dx, dy from the captain.
   function near(org, role, dx, dy = 0) {
-    const e = spawnNPC(org, role, { x: P.x + dx, y: P.y + dy });
+    const e = spawnNPC(MAJOR.includes(org) ? civOf(org).id : org, role, { x: P.x + dx, y: P.y + dy });
     e.x = P.x + dx; e.y = P.y + dy; return e;
   }
 
@@ -219,5 +226,5 @@ var STORY = (function () {
     };
   }
 
-  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, newCareer, designGalaxy, here, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, lineUpFor, crossing, jumpTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, badText, slips, state };
+  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, newCareer, designGalaxy, here, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, neighbourCap, around, lineUpFor, crossing, jumpTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, badText, slips, state };
 })();

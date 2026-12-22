@@ -19,7 +19,7 @@ rule('A board posts the same contracts whenever it is read within five days, and
   const r = s.play(() => {
     // a contract's deadline counts from the day it is read: compare the days it allows instead
     const read = (l, day) => { G.day = day; return boardJobs(l).map(j => { const c = Object.assign({}, j, { allows: +(j.deadline - day).toFixed(6) }); delete c.deadline; return c; }); };
-    return settlements(U.start).filter(l => l.sp !== 'quiet').map(l => ({ board: l.id, day0: read(l, 0), again: read(l, 0), day4: read(l, 4.99), day5: read(l, 5), day9: read(l, 9.99) }));
+    return settlements(U.start).filter(l => !SP[l.sp].nodock).map(l => ({ board: l.id, day0: read(l, 0), again: read(l, 0), day4: read(l, 4.99), day5: read(l, 5), day9: read(l, 9.99) }));
   });
   assert.ok(r.length >= 2, `${r.length} boards in the capital system`);
   const unnamed = list => list.map(j => Object.assign({}, j, { id: null }));
@@ -45,7 +45,7 @@ rule('A board draws 3 to 5 contracts, and never posts one that has been taken', 
   assert.deepEqual([...sizes].sort(), [3, 4, 5], 'contracts on a board, as drawn');
   // sign for the second contract on a board: it goes, and the rest stay exactly as they were
   const r = s.play(() => {
-    const l = settlements(U.start).find(l => l.sp !== 'quiet'), before = boardJobs(l), took = before[1];
+    const l = settlements(U.start).find(l => !SP[l.sp].nodock), before = boardJobs(l), took = before[1];
     G.taken[took.id] = 1;
     return { before, took, after: boardJobs(l) };
   });
@@ -85,13 +85,13 @@ rule('A passage for 1 to 4 passengers goes 1 to 4 jumps, pays 200 cr and 260 for
   }
 });
 
-rule('Deliveries, courier runs, and passages go only to systems where someone other than the Quiet has settled', () => {
+rule('Deliveries, courier runs, and passages go only to systems where someone other than a people with Closed ports has settled', () => {
   // the boards within three jumps of the Quiet's home: most have a system of the Quiet alone in reach
   const r = s.play(() => {
-    const quietAlone = id => { const there = SYS(id).locs.filter(x => x.settle); return there.length > 0 && there.every(x => x.sp === 'quiet'); };
+    const quietAlone = id => { const there = SYS(id).locs.filter(x => x.settle); return there.length > 0 && there.every(x => SP[x.sp].nodock); };
     const out = { boards: 0, tempted: 0, jobs: [] };
-    for (const sid of region(U.homes.quiet, 3, 200)) for (const l of settlements(sid)) {
-      if (l.sp === 'quiet') continue;
+    for (const sid of region(U.homeworld.quiet.id, 3, 200)) for (const l of settlements(sid)) {
+      if (SP[l.sp].nodock) continue;
       out.boards++;
       if ([...bfs(l.sys, 6, 400)].some(([id, h]) => h >= 1 && h <= 4 && quietAlone(id))) out.tempted++;
       for (const day of [0, 5, 10, 15, 20, 25]) { G.day = day; for (const j of boardJobs(l)) if (!j.quest && ['deliver', 'courier', 'passenger'].includes(j.type)) out.jobs.push(KIT.read(l, j)); }

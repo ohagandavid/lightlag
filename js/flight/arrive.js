@@ -18,7 +18,7 @@ function enterSystem(sid, from) {
     msg(`New system charted: ${s.name}${s.rogue ? ' (rogue planet)' : ''}. Exploration data +${v} cr.`, '#ffe28a', true);
   }
   if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the codex (${keyName('I')}).`, orgColor(s.owner), true); }
-  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; if (SP[p.sp].gen) msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
+  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
   tourEnter(sid, from);
   if (G.route.length && G.route[0] === sid) G.route.shift();
@@ -46,14 +46,16 @@ function enterSystem(sid, from) {
 // A trader turned smuggler: Dreamspore in the hold, transponder off.
 function smuggle(e) { e.smuggler = true; e.cargo = 'narc'; return e; }
 function npcHull(fac, role) {
-  if (fac === 'quiet') return NPCH.quiet;
+  if (fac === 'quiet') return NPCH.quiet; // the Quiet keep their own hull
   if (fac === 'fauna') return R.chance(0.5) ? NPCH.ray : NPCH.worm;
   const pool = {
     human: role === 'trader' ? ['skiff', 'pelican', 'pelican', 'atlas'] : ['kestrel', 'kestrel', 'pelican'],
-    kesh: ['sclerite'], vashti: ['lancer'], thalm: ['tidecaller'], oru: ['drifter'],
     free: ['skiff', 'pelican', 'corsair', 'pathfinder'], raider: ['corsair', 'corsair', 'kestrel', 'skiff']
-  }[fac] || SP[fac].hulls || ['skiff', 'pelican'];
-  return HULL[R.pick(pool)];
+  }[fac];
+  if (pool) return HULL[R.pick(pool)];
+  // a people's traders and patrols fly the hulls its own shipyards sell: its builders' (SP.corps)
+  const mine = HULLS.filter(h => !h.cap && (SP[fac].corps || []).includes(h.corp)), safe = mine.length ? mine : [HULL.skiff, HULL.pelican];
+  return R.pick(role === 'trader' ? safe : safe.filter(h => h.ws >= 2).concat(safe));
 }
 // org: an organisation id, or 'raider' (the local raiders) or 'fauna'.
 function spawnNPC(org, role, where) {

@@ -54,7 +54,7 @@ function drawMap() {
   // the galaxy: its stars, the empires' homeworlds, and the core it turns about
   if (cloudA > 0.01) {
     for (const p of U.galPts) { const q = P3(p); ctx.globalAlpha = p.b * 0.55 * cloudA; ctx.fillStyle = p.c; ctx.fillRect(q.x, q.y, 1.3, 1.3); }
-    for (const sp of EMPIRES) if (U.homes[sp] && G.codex[sp]) { const q = P3(stub(U.homes[sp])); ctx.globalAlpha = cloudA; ctx.fillStyle = SP[sp].color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
+    for (const o of U.pinned) if (o.kind === 'empire' && G.codex[o.id]) { const q = P3(stub(o.cap)); ctx.globalAlpha = cloudA; ctx.fillStyle = o.color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
     ctx.globalAlpha = 1;
   }
   // the core's glow, under everything else; its crosshair is drawn last, further down

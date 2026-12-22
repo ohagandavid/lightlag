@@ -15,7 +15,7 @@ function hops(a, b) {
 }
 const LAG_MAX = 60;     // days of lightlag computed exactly over the gate graph; farther, news goes by hyperlight
 // Days news sits in a system before a ship carries it on: short in busy, settled space, long where few ships go.
-function newsWait(sid) { const p = polOf(sid); return p.owner === 'quiet' ? 3 : p.status === 'core' ? 0.5 : p.status === 'settled' ? 1.5 : p.status === 'colony' || p.status === 'outpost' ? 2.5 : 4; }
+function newsWait(sid) { const p = polOf(sid); return p.owner && SP[ORG(p.owner).sp].nodock ? 3 : p.status === 'core' ? 0.5 : p.status === 'settled' ? 1.5 : p.status === 'colony' || p.status === 'outpost' ? 2.5 : 4; }
 // Gate days along the cheapest route (lagFrom), and the news delay (lagFrom(src, true)):
 // news rides ordinary ships, so at every system on the way it waits for the next departure
 // (newsWait, above). A captain who leaves at once skips those waits.

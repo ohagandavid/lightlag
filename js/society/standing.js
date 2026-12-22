@@ -1,8 +1,10 @@
 'use strict';
 // The living galaxy: what each organisation thinks of the captain.
 function repDefault(id) {
-  if (AUTH[id]) return AUTH[id].rep;
   const o = ORG(id);
+  // her own civilisation thinks well of her; a people with Closed ports thinks little of outsiders; every other civilisation is neutral
+  if (U.homeCiv && id === U.homeCiv.id) return 10;
+  if (o.kind === 'empire') return SP[o.sp].nodock && o.sp !== U.species ? -10 : 0;
   if (o.kind === 'clan' || o.kind === 'pirate') return -100;
   return o.moral === 'G' ? 5 : o.moral === 'E' ? -12 : 0;
 }

@@ -37,4 +37,17 @@ function genBodies(s, r) {
     orbit += r.range(800, 1300);
   }
   if (!s.belts.length && r.chance(0.75 * Math.min(1, metal))) s.belts.push({ r: Math.min(orbit, 7200), a0: r.range(0, TAU), n: r.int(2, 4), rich: clamp(r.range(0, 1) * metal, 0, 1) });
+  addHomeWorld(s, r, orbit);
+}
+// The people a system must hold a world for: whose homeworld it is, or whose capital, when they are
+// not a galactic people (galactic ones are at home wherever the sector is).
+const homePeople = s => { const H = homeOf(s.id); return H ? H.sp : s.capital && s.owner && !SP[ORG(s.owner).sp].galactic ? ORG(s.owner).sp : null; };
+// Adds a world of one of that people's home kinds if the system has none.
+function addHomeWorld(s, r, orbit) {
+  const sp = homePeople(s); if (!sp || s.locs.some(l => l.type === 'planet' && SP[sp].home.includes(l.kind))) return;
+  const kind = r.pick(SP[sp].home), giant = kind === 'gas' || kind === 'icegiant', i = s.locs.filter(l => l.type === 'planet' && !l.moon).length;
+  s.locs.push({
+    type: 'planet', kind, name: `${s.name} ${ROMAN[i] || i + 1}`, radius: giant ? r.range(150, 240) : r.range(50, 105),
+    orbit: { p: -1, r: orbit, a0: r.range(0, TAU), w: 0.32 * Math.pow(1000 / orbit, 1.5) }, ring: giant && r.chance(0.45), hazard: PK[kind].hz, seed: r.int(1, 1e9), tilt: r.range(0, TAU)
+  });
 }

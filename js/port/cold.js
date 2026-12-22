@@ -13,7 +13,7 @@ PORT.hostCold = function (id) {
   if (!l || !l.cold || G.met[id] || !roomy(G.p.hull)) return false;
   const pay = Math.round(COLD_PAY * (hasFac('lab') ? 1.5 : 1));
   G.met[id] = G.day; G.codex[l.sp] = 1; G.codex[l.owner] = 1;
-  addRep(l.owner, COLD_REP); if (EMPIRES.includes(l.sp)) addRep(l.sp, Math.round(COLD_REP / 3));
+  addRep(l.owner, COLD_REP);
   G.p.credits += pay; G.stats.earned += pay;
   note(`The ${SP[l.sp].name} envoys spend a long, slow evening in your chilled hold. They leave frost on everything and a sense that you were heard. First-contact data: +${fmt(pay)} cr.`);
   G.log.unshift({ d: G.day, text: `Hosted the ${SP[l.sp].name} envoys of ${l.sname} aboard.` }); sfx('cash');

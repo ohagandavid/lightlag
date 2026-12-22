@@ -11,7 +11,7 @@ function boardJobs(l) {
     const type = r.wpick({ deliver: 3, courier: 2.2, bounty: 1.4, mining: l.econ === 'industrial' || l.econ === 'refinery' || l.econ === 'hightech' ? 1.5 : 0.4, survey: 1, passenger: 1.2 });
     const j = { id, type, from: l.id, owner: l.owner };
     if (type === 'deliver' || type === 'courier' || type === 'passenger') {
-      const cands = near(type === 'courier' ? 2 : 1, type === 'courier' ? 6 : 4, s => settlements(s.id).some(x => x.sp !== 'quiet'));
+      const cands = near(type === 'courier' ? 2 : 1, type === 'courier' ? 6 : 4, s => settlements(s.id).some(x => !SP[x.sp].nodock));
       if (!cands.length) continue;
       const ts = r.pick(cands), tl = r.pick(settlements(ts.id)), h = hops(l.sys, ts.id);
       j.to = tl.id; j.hops = h; j.lag = newsLag(l.sys, ts.id); j.days = lag(l.sys, ts.id);
@@ -19,7 +19,7 @@ function boardJobs(l) {
       if (type === 'courier') { j.pay = 300 + 170 * h + j.lag * 12; j.deadline = G.day + j.days + h * 1.8 + 3; j.desc = `Carry a sealed message to ${tl.sname} (${ts.name}). Waiting for the mail runs it would take ${Math.round(j.lag)} days; leave now and it gets there about ${Math.max(1, Math.round(j.lag - j.days))} days sooner.`; }
       if (type === 'passenger') { j.pax = r.int(1, 4); j.pay = 260 * j.pax * h + 200; j.deadline = G.day + j.days + h * 2.5 + 4; const who = r.pick(['pilgrims', 'refugees', 'surveyors', 'a touring choir', 'brood-auditors', 'honeymooners', 'a very quiet diplomat']); j.desc = `Transport ${j.pax} passenger${j.pax > 1 ? 's' : ''} (${who}) to ${tl.sname} (${ts.name}). Needs ${j.pax} free berth${j.pax > 1 ? 's' : ''}.`; }
     } else if (type === 'bounty') {
-      const cands = near(0, 3, s => s.pirate > 0.2 && !(s.owner && ORG(s.owner).sp === 'quiet'));
+      const cands = near(0, 3, s => s.pirate > 0.2 && !(s.owner && SP[ORG(s.owner).sp].nodock));
       if (!cands.length) continue;
       const ts = r.pick(cands); j.sys = ts.id; j.count = r.int(2, 5); j.pay = 1200 + 650 * j.count; j.deadline = G.day + lag(l.sys, ts.id) + 12; j.target = raiderOrg(ts);
       j.desc = `Destroy a pack of ${j.count} raiders from ${orgName(j.target)} operating in ${ts.name}. They'll find you when you arrive.`;
@@ -28,7 +28,7 @@ function boardJobs(l) {
       j.pay = Math.round(j.qty * GOOD[j.good].base * 1.9); j.deadline = G.day + 15; j.to = l.id;
       j.desc = `Deliver ${j.qty} units of ${GOOD[j.good].name.toLowerCase()} here. Mining it yourself is encouraged.`;
     } else if (type === 'survey') {
-      const cands = near(1, 4, s => !(s.owner && ORG(s.owner).sp === 'quiet') && s.locs.filter(p => p.type === 'planet' && G.surveyed[p.id] == null).length >= 2);
+      const cands = near(1, 4, s => !(s.owner && SP[ORG(s.owner).sp].nodock) && s.locs.filter(p => p.type === 'planet' && G.surveyed[p.id] == null).length >= 2);
       if (!cands.length) continue;
       const ts = r.pick(cands); j.sys = ts.id; j.need = Math.min(3, ts.locs.filter(p => p.type === 'planet' && G.surveyed[p.id] == null).length);
       j.pay = 700 + 420 * j.need + (ts.owner ? 0 : 500); j.deadline = G.day + lag(l.sys, ts.id) + 16; j.done = 0;

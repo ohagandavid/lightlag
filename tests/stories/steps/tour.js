@@ -31,7 +31,7 @@ When('{captain} docks/dock at every port within five jumps and opens/open every 
 Given('{captain} has/have met everyone within six jumps and learnt their etiquette', function (c) {
   return this.play(() => {
     for (const s of nearSystems(6, 200)) { for (const p of s.peoples) G.codex[p.sp] = 1; for (const o of s.govs.concat(s.orgs)) G.codex[o] = 1; }
-    for (const sp of EMPIRES) G.codex[sp] = 1;
+    for (const o of U.pinned) G.codex[o.id] = G.codex[o.sp] = 1;
     for (const k in G.codex) G.etiqKnown[k] = 1;
   });
 });
