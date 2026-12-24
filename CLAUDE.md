@@ -54,6 +54,21 @@ this workflow so they never collide.
 - If a tool is missing from the container, add it to `.devcontainer/Dockerfile`, and an
   npm package to `package.json` with `package-lock.json` (the image tag follows those
   files' hash, so it rebuilds automatically).
+- **Look an API up before you guess at it.** The Context7 server (`.mcp.json`) has the
+  documentation of the libraries in `package.json`, such as Cucumber, Playwright, and jsdom:
+  find the library, then ask about the version `package.json` pins. What Lightlag's own code
+  already shows needs no lookup.
+- **What a lookup sends.** Context7's service gets the library's name and your question, word
+  for word, and David is not asked first. So keep the question general: none of Lightlag's
+  code, no key or password, and nobody's name goes in it. Nothing enforces that but you.
+- **Switching Context7 off.** David moves `context7` from `enabledMcpjsonServers` to
+  `disabledMcpjsonServers` in `.claude/settings.json`. Taking it out of the first list is not
+  enough: a headless session starts the server anyway. The agents then work on without it.
+- **No Context7 tools in your list?** A cloud session that does not start the project's
+  servers has Context7 only through the Context7 connector, which David connects once on
+  claude.ai. Without it, or when it does not answer, read the library where it is installed
+  (`/opt/lightlag/node_modules` in the test container, or `node_modules/` after `npm ci`), or
+  say that you are guessing. Never say an API was looked up when it was not.
 - The design document: `./docker-test.sh node docs/make-design-doc.js` builds
   `docs/Lightlag-design.fodt` in the container from the last full run's screenshots and
   counts; then convert it on the host, where LibreOffice is:
@@ -69,7 +84,7 @@ this workflow so they never collide.
   `./docker-test.sh` there, then remove the worktree (`git worktree remove`) and
   delete the branch.
 - When republishing the game as an artifact, leave out `tests/`, `docs/`,
-  `.devcontainer/`, `.claude/`, `docker-test.sh`, and `CLAUDE.md`.
+  `.devcontainer/`, `.claude/`, `.mcp.json`, `docker-test.sh`, and `CLAUDE.md`.
 
 ## 4. A model for every job
 
