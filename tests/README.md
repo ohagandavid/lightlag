@@ -271,6 +271,7 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `scans-and-crawls.test.js` | `flight` | Studying an anomaly with a scan (its data, its lab bonus, its four effects), and where the autopilot heads after a crawl into a system |
 | `raiders-close-to-home.test.js` | `port` | A bounty signed in port: its pack put out at once in the port's own system, the note, and the pack kept when the captain wakes at a station after losing her ship (rules 2, 3, and 8 of `raiders-close-to-home.feature`; rules 1 and 4 to 7 are in `rules-contracts.test.js`) |
 | `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, a pilot's helm, and the captain's papers (see below) |
+| `warship.test.js` | `port` | The "warship" cheat code, one test for each of the 11 rules of `a-warship-on-demand.feature`: the hull, its systems and bays, hardpoints, magazine, hangar, wards and HUD, the crew and the berths, the purse and the hold, the repair, entering it again, and its reply |
 | `who-you-are.test.js` | `port` | When a career posts the captain's papers (rule 5 of `who-you-are.feature`) |
 | `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), and the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`) |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |

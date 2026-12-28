@@ -24,9 +24,9 @@ Feature: A warship on demand
        the mounts, and, in the bays left over, one galley and a flak turret in each of the
        rest (3 flak turrets and a galley on the Ironside), or only the flak turret where a
        single bay is left.
-    3. Every hardpoint is filled, in the order Plasma Lance, Ion Scrambler, Mass Driver, Seeker
-       Missiles, Plasma Lance, and round again: 5 on the Ironside, 4 on the Facet Lancer, and
-       7 on the Concord.
+    3. Every hardpoint is filled, in the order Plasma Lance, Ion Scrambler, Mass Driver, and
+       Seeker Missiles, and round again: 5 on the Ironside, 4 on the Facet Lancer, and 7 on
+       the Concord.
     4. The magazine is full of guided missiles, with a conventional one chosen to fire first:
        half conventional, a quarter nuclear, and a quarter antimatter in a heavy launcher's
        (16, 8, and 8 of the Ironside's 32), half conventional and half nuclear in a medium
