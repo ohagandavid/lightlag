@@ -20,6 +20,8 @@ PORT.replaceShip = function () {
   p.xpdr = true; // the new ship leaves port under its own name
   G.mode = 'fly';
   enterSystem(l.sys); const lp = locPos(l, G.day); P.x = lp.x + 150; P.y = lp.y; syncP();
-  F.ents = F.ents.filter(e => !hostileTo(e, P) || hyp(e.x - P.x, e.y - P.y) > 2500); // the hauler drops you somewhere quiet
+  // the hauler drops you somewhere quiet: a bounty's pack is not sent away but moved out together from the dock
+  movePackOut(lp);
+  F.ents = F.ents.filter(e => e.bounty || !hostileTo(e, P) || hyp(e.x - P.x, e.y - P.y) > 2500);
   arrive(l);
 };

@@ -28,6 +28,18 @@ function politics(a) {
     }
     pol.owner = pol.govs[0]; pol.ally = al ? al.id : null;
   } else pol.status = r.wpick({ wild: 4, abandoned: 2 + 3 * U.gal.A.oldMul, primitive: 3 });
+  // a homeworld is lived on by its own people, or lost to ruin (homeworlds.js)
+  const H = homeOf(a.id);
+  if (H && H.lost) { pol.status = 'abandoned'; if (!E) { pol.owner = null; pol.govs = []; } }
+  else if (H) {
+    if (pol.status !== 'core') pol.status = 'settled';
+    if (!pol.owner && E) { pol.owner = E.id; pol.govs = [E.id]; }
+    if (!pol.owner) {
+      const ag = rollAlign(r), name = r.pick(GOVNAMES[ag.law + ag.moral]).replace('%S', sysName(a));
+      pol.govs = [regOrg({ id: 'g:' + a.id, kind: 'govt', name, sp: H.sp, ...ag, home: a.id, ally: pol.ally, size: 'local', color: orgColorFor(r, H.sp), desc: `The government of the ${sysName(a)} system.` }).id];
+      pol.owner = pol.govs[0];
+    }
+  }
   // no world evolves life round a stellar cinder, and few settle beside a black hole
   if (st && (st.cls === 'BH' || st.cls === 'NS') && pol.status === 'primitive') pol.status = 'abandoned';
   if (st && st.cls === 'BH' && pol.status !== 'core' && INHABITED.includes(pol.status) && RNG(hash32(a.seed, 'holepol')).chance(0.8)) {

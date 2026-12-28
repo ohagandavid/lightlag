@@ -71,7 +71,7 @@ Given(/^every folder but js\/render and js\/gui, with no page$/, function () {
 
 // The start, the empires, and the gates of the galaxy in U, out to four jumps from the start.
 const galaxy = () => ({
-  start: U.start, stars: U.gal.N, homes: U.homes,
+  start: U.start, stars: U.gal.N, homes: U.homeCiv.cap,
   empires: U.pinned.map(e => ({ id: e.id, name: e.name, capital: e.cap, reach: e.reach })),
   gates: region(U.start, 4, 800).map(id => ({ id, links: links(id).map(e => ({ to: e.to, key: e.key, days: e.days, ring: e.ring, ly: e.ly, crawl: !!e.crawl })) }))
 });
@@ -121,7 +121,7 @@ When(/^a new captain in galaxy (\d+) docks at the capital, buys (\d+) crates of 
   this.crates = +crates;
   this.voyage = this.part.play((seed, crates) => {
     const now = () => ({ mode: G.mode, at: PORT.loc && PORT.loc.id, food: G.p.cargo.food || 0, hands: G.p.hands, credits: G.p.credits, day: G.day });
-    const place = beginCareer(seed), out = { place: place.id, capital: SYS(place.sys).capital === true || !!SYS(place.sys).capital, home: place.sys === U.homes.human, docked: now() };
+    const place = beginCareer(seed), out = { place: place.id, capital: SYS(place.sys).capital === true || !!SYS(place.sys).capital, home: place.sys === U.homeCiv.cap, docked: now() };
     out.got = PORT.buy('food', crates); out.bought = now();
     out.signed = PORT.hireHand(); out.hired = now();
     PORT.castOff(); out.away = now();
@@ -296,7 +296,7 @@ Then('the crew catalogue lists the gunner, engineer, pilot, xenolinguist, tactic
 });
 Then('every one of them has a name, what they do aboard, and what they cost or pay each day', async function () {
   none(await this.play(lacking, 'crew', null, [NAME, ['account of what they do aboard', 'e => typeof e.desc === "string" && e.desc.length > 8'],
-    ['daily wage or rent', 'e => e.wage > 0 || (e.rent && Object.values(e.rent).every(n => n >= 0))']]), 'Crew with something missing');
+    ['daily wage or rent', 'e => e.wage > 0 || (typeof e.rent === "string" && e.rent.length > 8)']]), 'Crew with something missing');
 });
 Then(/^everyone offered for hire in the cantina of galaxy (\d+)'s capital has a name, a people, and a role from the catalogue$/, async function (seed) {
   const r = await this.play(s => {

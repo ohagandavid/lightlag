@@ -15,6 +15,12 @@ ACT.start = () => startNew(seedOf($panel.querySelector('#seed').value.trim()));
 ACT.introback = () => UI.intro();
 
 UI.gen = null;
+// What a captain's species is, in a few words: its common name, body, home, and two traits.
+function speciesHint(k) {
+  if (k === 'random') return 'A captain of a people drawn from the seed: any one of the 26 major species.';
+  const s = SP[k];
+  return `${s.proper}, ${s.common}. ${s.body}. Home: ${s.home.map(h => PK[h].name.toLowerCase()).join(', ')}. Traits: ${s.traits.map(t => TRAITS[t].name).join(', ')}.`;
+}
 UI.worldgen = function () {
   const c = UI.gen || (UI.gen = Object.assign({}, GEN_DEFAULT, { seedText: '' }));
   const opts = (key, table) => `<div class="opts">${Object.entries(table).map(([k, v]) => `<button data-a="wgset" data-v="${key}:${k}" class="${c[key] === k ? 'on' : ''}">${esc(v.name || v[0])}</button>`).join('')}</div>`;
@@ -24,7 +30,7 @@ UI.worldgen = function () {
       <h3>Age</h3>${opts('age', GALAGE)}<p class="hint">${esc(GALAGE[c.age].yrs)}. ${esc(GALAGE[c.age].desc)}</p>
       <h3>Stars: <b id="wgN">${fmtBig(c.stars)}</b></h3><input type="range" min="4" max="12" step="0.05" value="${Math.log10(c.stars).toFixed(2)}" data-in="wgstars" aria-label="Number of stars">
       <p class="hint">From a 10 thousand star cluster-galaxy to a trillion-star giant. Bigger galaxies are wider; local stellar density, and so play, is similar.</p>
-      ${Object.entries(GENOPT).map(([k, [label, t]]) => `<h3>${label}</h3>${opts(k, t)}`).join('')}
+      ${['species', ...Object.keys(GENOPT).filter(k => k !== 'species')].map(k => { const [label, t] = GENOPT[k]; return `<h3>${label}</h3>${opts(k, t)}${k === 'species' ? `<p class="hint" id="wgsp">${esc(speciesHint(c.species))}</p>` : ''}`; }).join('')}
       <h3>Seed</h3><input id="wgseed" data-in="wgseed" value="${esc(c.seedText)}" placeholder="random" aria-label="Seed">
     </div><div>
       <canvas id="wgprev" width="440" height="440"></canvas>

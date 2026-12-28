@@ -58,7 +58,7 @@ function tacTick(e, dt) {
 function tacFired(e, w) { e.firedT = F.t; e.pw = Math.max(0, (e.pw == null ? 100 : e.pw) - (w.energy || 3) * 2.2); }
 
 // Lawful patrols challenge a dark ship close by, and treat it as hostile if it stays dark.
-function lawful(e) { return e.role === 'patrol' && isPolity(e.org) && ORG(e.org).law !== 'C' && ORG(e.org).sp !== 'quiet'; }
+function lawful(e) { return e.role === 'patrol' && isPolity(e.org) && ORG(e.org).law !== 'C' && !SP[ORG(e.org).sp].nodock; }
 function darkTick(e) {
   if (!lawful(e) || F.dead || G.mode !== 'fly') return;
   if (xpdrOn()) { e.chal = null; return; }

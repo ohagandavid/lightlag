@@ -28,7 +28,7 @@ function drawStructure(l, p) {
     }
     case 'carrier': {
       const v = locVel(l, G.day); ctx.rotate(Math.atan2(v.y, v.x));
-      ctx.fillStyle = '#4a4f5c'; poly(SHAPES[l.owner === 'kesh' ? 'kesh' : l.owner === 'oru' ? 'oru' : l.owner === 'thalm' ? 'thalm' : 'freighter'], 0, 0, 0, R0); ctx.fill();
+      ctx.fillStyle = '#4a4f5c'; poly(SHAPES[['kesh', 'oru', 'thalm'].includes(l.sp) ? l.sp : 'freighter'], 0, 0, 0, R0); ctx.fill();
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 2 * z); ctx.stroke();
       ctx.fillStyle = col; for (let i = -3; i <= 3; i++) { ctx.globalAlpha = 0.4 + 0.6 * ((Math.sin(t * 2 + i) + 1) / 2); ctx.fillRect(i * R0 * 0.2, -R0 * 0.12, 3, R0 * 0.24); }
       ctx.globalAlpha = 0.7; ctx.fillStyle = '#9cf'; ctx.beginPath(); ctx.arc(-R0 * 1.05, 0, R0 * 0.18 * (1 + 0.2 * Math.sin(t * 9)), 0, TAU); ctx.fill();

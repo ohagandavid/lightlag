@@ -19,7 +19,7 @@ rule('A board posts the same contracts whenever it is read within five days, and
   const r = s.play(() => {
     // a contract's deadline counts from the day it is read: compare the days it allows instead
     const read = (l, day) => { G.day = day; return boardJobs(l).map(j => { const c = Object.assign({}, j, { allows: +(j.deadline - day).toFixed(6) }); delete c.deadline; return c; }); };
-    return settlements(U.start).filter(l => l.sp !== 'quiet').map(l => ({ board: l.id, day0: read(l, 0), again: read(l, 0), day4: read(l, 4.99), day5: read(l, 5), day9: read(l, 9.99) }));
+    return settlements(U.start).filter(l => !SP[l.sp].nodock).map(l => ({ board: l.id, day0: read(l, 0), again: read(l, 0), day4: read(l, 4.99), day5: read(l, 5), day9: read(l, 9.99) }));
   });
   assert.ok(r.length >= 2, `${r.length} boards in the capital system`);
   const unnamed = list => list.map(j => Object.assign({}, j, { id: null }));
@@ -45,7 +45,7 @@ rule('A board draws 3 to 5 contracts, and never posts one that has been taken', 
   assert.deepEqual([...sizes].sort(), [3, 4, 5], 'contracts on a board, as drawn');
   // sign for the second contract on a board: it goes, and the rest stay exactly as they were
   const r = s.play(() => {
-    const l = settlements(U.start).find(l => l.sp !== 'quiet'), before = boardJobs(l), took = before[1];
+    const l = settlements(U.start).find(l => !SP[l.sp].nodock), before = boardJobs(l), took = before[1];
     G.taken[took.id] = 1;
     return { before, took, after: boardJobs(l) };
   });
@@ -85,13 +85,13 @@ rule('A passage for 1 to 4 passengers goes 1 to 4 jumps, pays 200 cr and 260 for
   }
 });
 
-rule('Deliveries, courier runs, and passages go only to systems where someone other than the Quiet has settled', () => {
+rule('Deliveries, courier runs, and passages go only to systems where someone other than a people with Closed ports has settled', () => {
   // the boards within three jumps of the Quiet's home: most have a system of the Quiet alone in reach
   const r = s.play(() => {
-    const quietAlone = id => { const there = SYS(id).locs.filter(x => x.settle); return there.length > 0 && there.every(x => x.sp === 'quiet'); };
+    const quietAlone = id => { const there = SYS(id).locs.filter(x => x.settle); return there.length > 0 && there.every(x => SP[x.sp].nodock); };
     const out = { boards: 0, tempted: 0, jobs: [] };
-    for (const sid of region(U.homes.quiet, 3, 200)) for (const l of settlements(sid)) {
-      if (l.sp === 'quiet') continue;
+    for (const sid of region(U.homeworld.quiet.id, 3, 200)) for (const l of settlements(sid)) {
+      if (SP[l.sp].nodock) continue;
       out.boards++;
       if ([...bfs(l.sys, 6, 400)].some(([id, h]) => h >= 1 && h <= 4 && quietAlone(id))) out.tempted++;
       for (const day of [0, 5, 10, 15, 20, 25]) { G.day = day; for (const j of boardJobs(l)) if (!j.quest && ['deliver', 'courier', 'passenger'].includes(j.type)) out.jobs.push(KIT.read(l, j)); }
@@ -115,6 +115,13 @@ rule('A bounty is on 2 to 5 raiders, in a system within 3 jumps where raiders ar
     assert.equal(j.pay, 1200 + 650 * j.count, j.id);
     close(j.deadline - j.day, j.gateDays + 12, `${j.id}: days allowed`);
   }
+});
+
+rule('A bounty on the board\'s own system ends "They\'ll find you when you leave the dock.", and any other ends "They\'ll find you when you arrive."', () => {
+  const list = ordinary('bounty'), own = list.filter(j => j.sys === j.boardSys), other = list.filter(j => j.sys !== j.boardSys);
+  assert.ok(own.length >= 1 && other.length >= 1, `${own.length} bounties on the board's own system, ${other.length} on another`);
+  for (const j of own) assert.match(j.desc, /They'll find you when you leave the dock\.$/, `${j.id}: on its own system`);
+  for (const j of other) assert.match(j.desc, /They'll find you when you arrive\.$/, `${j.id}: on another system`);
 });
 
 rule('A mining contract asks for 10 to 30 units of Raw Ore or Water Ice, or 3 to 8 of Lattice Crystal or Rare Isotopes, brought to the board that posted it within 15 days, and pays 1.9 times their base price', () => {
@@ -254,4 +261,74 @@ rule('A contract past its deadline is struck off at the next day\'s reckoning, a
   assert.equal(r.after.held, false); close(r.after.standing, -4); assert.equal(r.after.paid, false);
   const told = 'Contract expired: Haul 2 crates of sealed food staples.';
   assert.ok(r.after.said.includes(told), r.after.said.join(' / ')); assert.ok(r.after.log.includes(told));
+});
+
+// ---------- a bounty's pack, in the flight (js/flight/arrive.js, combat.js) ----------
+// A bounty on the system one gate from the ship, with `left` of its raiders still owed. A job
+// from a board carries no mark of ours: the game keeps its own count of the pack it has put out.
+f.run(`const BOUNTY = {
+  job(over = {}) {
+    const sid = links(G.sys)[0].to, j = Object.assign({ id: 'test-bounty', type: 'bounty', owner: SYS(G.sys).govs[0], sys: sid, count: 5, left: 5, pay: 4450,
+      deadline: G.day + 30, target: raiderOrg(SYS(sid)), desc: 'Destroy a pack of 5 raiders.' }, over);
+    G.jobs.push(j); return j;
+  },
+  pack: j => F.ents.filter(e => e.bounty === j.id)
+};`);
+
+rule('Every entry to a bounty\'s system puts out the raiders still owed, 2,500 to 5,000 from the system\'s centre and with their armour whole', () => {
+  const r = f.play(() => {
+    const j = BOUNTY.job({ left: 3 }), from = G.sys, out = [];
+    for (let i = 0; i < 12; i++) {
+      enterSystem(j.sys, from);
+      out.push(BOUNTY.pack(j).map(e => ({ d: Math.hypot(e.x, e.y), whole: e.armor === e.maxArmor && e.armor > 0 && e.shield === e.maxShield })));
+      if (i === 5) j.left = 2; // one was destroyed meanwhile: the next entry owes two
+    }
+    return out;
+  });
+  assert.deepEqual(r.map(p => p.length), [3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2], 'raiders out on each entry');
+  const all = r.flat(), far = all.map(e => e.d);
+  assert.ok(Math.min(...far) >= 2500, `the nearest raider is ${Math.min(...far).toFixed(0)} from the centre`);
+  assert.ok(Math.max(...far) <= 5000, `the farthest raider is ${Math.max(...far).toFixed(0)} from the centre`);
+  assert.ok(all.every(e => e.whole), 'every raider has its armour whole');
+});
+
+rule('The first time a pack is put out on arrival the note reads "Bounty target located in <system>. Marked red on radar.", and every time after it reads "Bounty target still in <system>: N left. Marked red on radar."', () => {
+  const r = f.play(() => {
+    const j = BOUNTY.job({ left: 3 }), from = G.sys, name = SYS(j.sys).name, said = [];
+    F.msgs = []; enterSystem(j.sys, from); said.push(KIT.said());
+    j.left = 2; F.msgs = []; enterSystem(j.sys, from); said.push(KIT.said());
+    return { name, said };
+  });
+  const bounty = list => list.filter(t => /^Bounty target/.test(t));
+  assert.deepEqual(bounty(r.said[0]), [`Bounty target located in ${r.name}. Marked red on radar.`], 'the first entry');
+  assert.deepEqual(bounty(r.said[1]), [`Bounty target still in ${r.name}: 2 left. Marked red on radar.`], 'the next');
+});
+
+rule('A bounty that is done, abandoned, or lapsed puts out no raiders', () => {
+  const r = f.play(() => {
+    const from = G.sys, sid = links(G.sys)[0].to, out = {};
+    const done = BOUNTY.job({ id: 'done', left: 1 }); completeJob(done, 'done'); // paid, and off the list
+    const gone = BOUNTY.job({ id: 'gone' }); abandonJob('gone');
+    const late = BOUNTY.job({ id: 'late', deadline: G.day - 0.5 }); // past its deadline, and not yet struck off at the day's reckoning
+    enterSystem(sid, from);
+    for (const j of [done, gone, late]) out[j.id] = BOUNTY.pack(j).length;
+    return { out, held: G.jobs.map(j => j.id) };
+  });
+  assert.deepEqual(r.held, ['late'], 'the lapsed one is still on the list when the ship arrives');
+  assert.deepEqual(r.out, { done: 0, gone: 0, late: 0 }, 'raiders out for each');
+});
+
+rule('A marked raider destroyed by any ship takes 1 off what its bounty still owes, and the last one completes the contract', () => {
+  const r = f.play(() => {
+    const j = BOUNTY.job({ left: 3, count: 3, sys: G.sys }), patrol = KIT.ship({ x: P.x + 900 }), out = {};
+    const raider = () => KIT.raider({ armor: 1, bounty: j.id, x: P.x - 900 });
+    const a = raider(), b = raider(), c = raider();
+    damage(a, 5, { sm: 1, am: 1 }, patrol); out.patrol = { dead: a.dead, left: j.left, open: G.jobs.includes(j) };
+    damage(b, 5, { sm: 1, am: 1 }, P); out.captain = { dead: b.dead, left: j.left, open: G.jobs.includes(j) };
+    damage(c, 5, { sm: 1, am: 1 }, patrol); out.last = { dead: c.dead, open: G.jobs.includes(j), done: G.stats.jobs };
+    return out;
+  });
+  assert.deepEqual(r.patrol, { dead: true, left: 2, open: true }, 'destroyed by a patrol');
+  assert.deepEqual(r.captain, { dead: true, left: 1, open: true }, 'destroyed by the captain');
+  assert.deepEqual(r.last, { dead: true, open: false, done: 1 }, 'the last, by a patrol');
 });

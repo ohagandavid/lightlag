@@ -11,17 +11,16 @@ const ROLES = {
   medic: { name: 'Medic', desc: 'Keeps the crew healthy; safer expeditions', fee: 750, wage: 15 },
   hand: { name: 'Deckhand', desc: 'Crews the ship', fee: 120, wage: 5 }
 };
-// Residents' rent, in cr per thousand a day, by civilisation. 0: post-scarcity, nobody pays.
-// Marines draw pay where rent is charged, and serve for free where it isn't. Peoples generated
-// with a new galaxy take one of the customs at random (from their name).
-const RENT = { human: 20, kesh: 30, vashti: 15, free: 25, thalm: 0, oru: 0, quiet: 0 };
+// Residents' rent, in cr per thousand a day, by their people's custom (SP.rent). 0: a Post-scarcity
+// people, whose residents pay nothing. Marines draw pay where rent is charged, and serve for free
+// where it isn't.
 const MARINE_PAY = 2;
-const rentOf = sp => sp in RENT ? RENT[sp] : [0, 15, 20, 30][hashStr(sp) % 4];
+const rentOf = sp => SP[sp].postScarcity ? 0 : SP[sp].rent || 0;
 // The people who come aboard a capital ship with its modules, rather than by hiring.
-// wage: cr a day each; rent: cr a day per thousand, by their people's custom.
+// wage: cr a day each; rent is a people's own custom (SP.rent).
 const ABOARD = {
   marine: { name: 'Marine', desc: 'Holds the bridge against a mutiny', wage: MARINE_PAY },
-  resident: { name: 'Resident', desc: 'Lives aboard in a habitat or a city, and pays rent by their own people\'s custom', rent: RENT }
+  resident: { name: 'Resident', desc: 'Lives aboard in a habitat or a city, and pays rent by their own people\'s custom', rent: 'by the custom of their people' }
 };
 // A crew whose morale stays under MUTINY.low for MUTINY.days days running takes the ship, the
 // first moment the captain is out in open space. Morale back up to MUTINY.calm calms them.

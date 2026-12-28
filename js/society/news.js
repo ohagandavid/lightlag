@@ -20,12 +20,12 @@ function borders(sids) {
   const out = [];
   for (const a of sids) {
     const oa = polOf(a).owner; if (!isPolity(oa)) continue;
-    for (const e of links(a)) { const ob = polOf(e.to).owner; if (isPolity(ob) && ob !== oa && (ORG(oa).sp !== 'quiet' && ORG(ob).sp !== 'quiet' || R.chance(0.2))) out.push([a, e.to, oa, ob]); }
+    for (const e of links(a)) { const ob = polOf(e.to).owner; if (isPolity(ob) && ob !== oa && (!SP[ORG(oa).sp].nodock && !SP[ORG(ob).sp].nodock || R.chance(0.2))) out.push([a, e.to, oa, ob]); }
   }
   return out;
 }
 function makeEvent(t) {
-  const near = region(G.sys, NEWS_HOPS), inhabited = near.filter(id => INHABITED.includes(polOf(id).status) && ORG(polOf(id).owner).sp !== 'quiet' && settlements(id).length);
+  const near = region(G.sys, NEWS_HOPS), inhabited = near.filter(id => INHABITED.includes(polOf(id).status) && !SP[ORG(polOf(id).owner).sp].nodock && settlements(id).length);
   let type = R.wpick(Object.fromEntries(Object.entries(EVT).map(([k, v]) => [k, v.w])));
   const e = { id: 'e' + (G.evSeq++), type, t };
   if (type === 'war') {

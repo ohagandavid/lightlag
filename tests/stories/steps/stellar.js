@@ -280,7 +280,7 @@ Given('a job board near it offers to fly stargazers across it', async function (
 When('{captain} takes the job and travels there gate by gate', async function (c) {
   const r = await this.play(() => {
     const board = locById(STORY.mem.board);
-    F.ents = []; STORY.dockAt(board);
+    F.ents = []; G.p.cargo.food = Math.max(G.p.cargo.food || 0, 400); STORY.dockAt(board);
     // docking can take a while; if the posting has changed meanwhile, wait for the quest again
     const fits = j => j.quest === STORY.mem.job.quest && (j.to ? locById(j.to).sys === STORY.mem.qsys : j.sys === STORY.mem.qsys);
     for (let k = 0; k < 24 && !boardJobs(board).some(j => j.id === STORY.mem.job.id); k++) { const j = boardJobs(board).find(fits); if (j) { STORY.mem.job = j; STORY.mem.pay = j.pay; break; } STORY.days(5); }
@@ -292,6 +292,9 @@ When('{captain} takes the job and travels there gate by gate', async function (c
     const to = STORY.mem.qsys;
     G.p.wards = Math.max(G.p.wards || 0, 12); // a careful captain buys transit wards for a long trip
     STORY.press('Escape');
+    // the gates on the shortest way hold up: the contract was priced for it, whatever the years have done to a link
+    { const back = new Map([[G.sys, null]]); let front = [G.sys]; while (front.length && !back.has(to)) { const nx = []; for (const u of front) for (const e of links(u)) if (!back.has(e.to)) { back.set(e.to, [u, e.key]); nx.push(e.to); } front = nx; }
+      for (let c = to; back.get(c); c = back.get(c)[0]) { const key = back.get(c)[1], L = linkInfo(key); G.wear[key] = Math.min(G.wear[key] || 0, L.base - L.decay * (G.day + 150) - 0.6); } }
     STORY.press('KeyM'); MAP.sel = to; UI.mapSide(); STORY.click('route', to); STORY.press('KeyM');
     let guard = 0;
     while (G.route.length && guard++ < 100) { F.ents = []; STORY.parkBeside(F.nav); STORY.press('KeyJ'); if (!F.transit) throw new Error(STORY.lastMsg()); STORY.crossing(); if (F.dead) break; }

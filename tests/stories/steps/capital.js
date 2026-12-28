@@ -111,7 +111,7 @@ When('{captain} picks/pick one', function (c) {
   return this.play(() => { const b = document.querySelector('#panel [data-a="gatejump"]'); STORY.mem.to = b.dataset.v; b.click(); STORY.frames(5); });
 });
 Then('{captain} does/do not enter the gate, because her/his/their ship is too big for it', async function (c) {
-  const r = await this.play(() => ({ transit: !!F.transit, sys: G.sys, start: U.homes.human, msgs: STORY.msgs().join(' | ') }));
+  const r = await this.play(() => ({ transit: !!F.transit, sys: G.sys, start: U.homeCiv.cap, msgs: STORY.msgs().join(' | ') }));
   assert.equal(r.transit, false); assert.equal(r.sys, r.start); assert.match(r.msgs, /too big for this small gate/);
 });
 Then('the destination is set as her/his/their hyperdrive target', async function () {
@@ -258,7 +258,7 @@ When('{captain} buys/buy the second half of a medium gate at the capital\'s ship
   return this.play(() => { G.p.credits = 1e6; STORY.dockAt(STORY.cylinder()); STORY.click('tab', 'yard'); STORY.click('buygate', 'half'); });
 });
 Then('the half-gate fills her/his/their gate cradle, tied to the capital', async function () {
-  const r = await this.play(() => ({ kits: G.p.gatekits, home: U.homes.human, units: gateUnits(G.p.gatekits), room: HULL[G.p.hull].gates }));
+  const r = await this.play(() => ({ kits: G.p.gatekits, home: U.homeCiv.cap, units: gateUnits(G.p.gatekits), room: HULL[G.p.hull].gates }));
   assert.equal(r.kits.length, 1); assert.equal(r.kits[0].kit, 'half'); assert.equal(r.kits[0].from, r.home); assert.equal(r.units, r.room);
 });
 Then('{captain} has/have no room for any other gate', async function (c) {
@@ -282,7 +282,7 @@ When('{captain} joins/join her/his/their half-gate to the half that hangs beside
   });
 });
 Then('the cylinder has eleven gates, and the new one is a medium gate to the capital', async function () {
-  const r = await this.play(() => { const g = SYS(U.deepId).locs.filter(l => l.type === 'gate'), n = locById(STORY.mem.half); return { n: g.length, type: n.type, cls: n.cls, to: n.links, home: U.homes.human, ring: linkRing(linkBetween(U.deepId, U.homes.human)), kits: G.p.gatekits.length }; });
+  const r = await this.play(() => { const g = SYS(U.deepId).locs.filter(l => l.type === 'gate'), n = locById(STORY.mem.half); return { n: g.length, type: n.type, cls: n.cls, to: n.links, home: U.homeCiv.cap, ring: linkRing(linkBetween(U.deepId, U.homeCiv.cap)), kits: G.p.gatekits.length }; });
   assert.equal(r.n, 11); assert.equal(r.type, 'gate'); assert.equal(r.cls, 2); assert.deepEqual(r.to, [r.home]); assert.equal(r.ring, 2); assert.equal(r.kits, 0);
 });
 Then('the cylinder\'s people pay her/him/them for the new link and hold a festival', async function () {
@@ -290,22 +290,22 @@ Then('the cylinder\'s people pay her/him/them for the new link and hold a festiv
   assert.ok(r.paid >= 100000, `paid ${r.paid}`); assert.ok(r.fest, 'no festival');
 });
 When('{captain} jumps/jump through the new medium gate', function (c) {
-  return this.play(() => { STORY.mem.d1 = G.day; F.ents = []; STORY.jumpTo(U.homes.human); });
+  return this.play(() => { STORY.mem.d1 = G.day; F.ents = []; STORY.jumpTo(U.homeCiv.cap); });
 });
 Then('her/his/their worldship only just scrapes through', async function () {
   assert.match(await this.play(() => STORY.msgs().join(' | ')), /only just scrapes through the medium gate/);
 });
 Then('{captain} is/are back at the capital, far sooner than the hyperdrive took to get there', async function (c) {
-  const r = await this.play(() => ({ sys: G.sys, home: U.homes.human, days: G.day - STORY.mem.d1 }));
+  const r = await this.play(() => ({ sys: G.sys, home: U.homeCiv.cap, days: G.day - STORY.mem.d1 }));
   assert.equal(r.sys, r.home); assert.ok(r.days < this.outbound / 2, `${r.days} days back, ${this.outbound} out`);
 });
 Then('the capital is celebrating the new link too', async function () {
-  assert.ok(await this.play(() => G.events.some(e => e.gate && e.sys === U.homes.human && evtActive(e) && knows(e, U.homes.human))));
+  assert.ok(await this.play(() => G.events.some(e => e.gate && e.sys === U.homeCiv.cap && evtActive(e) && knows(e, U.homeCiv.cap))));
 });
 
 // ---------- cheats ----------
 Then('{captain} flies/fly a(n) {capital} with half of a medium gate aboard, tied to the capital', async function (c, hull) {
-  const r = await this.play(() => ({ hull: G.p.hull, kits: G.p.gatekits, home: U.homes.human }));
+  const r = await this.play(() => ({ hull: G.p.hull, kits: G.p.gatekits, home: U.homeCiv.cap }));
   assert.equal(r.hull, hull); assert.deepEqual(r.kits.map(k => [k.kit, k.from]), [['half', r.home]]);
 });
 Then('{captain} is/are beside the giant O\'Neill cylinder', async function (c) {

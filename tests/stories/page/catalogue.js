@@ -54,13 +54,13 @@ const AUDIT = (() => {
     UPG: ['base'], ROOM: ['base', 'max'], FAC: ['price'], THRUST: ['base'], HUDS: ['price'], GATEKIT: ['price', 'units', 'ring'],
     STARCLASS: ['r', 'm', 'L', 'w', 'wy'], WELL: ['gm', 'deep', 'planets', 'clear', 'gate'], PK: ['hz'], GATECLS: ['size'],
     ROLES: ['fee', 'wage'], GALTYPE: ['size', 'neb', 'sf'], GALAGE: ['feh', 'young', 'oldMul', 'civAge'],
-    DIFFICULTY: ['dmgTaken', 'raiders', 'deductible', 'sellRatio'], AUTH: ['n', 'd', 'rep'], RGKIND: ['w'], EVT: ['w']
+    DIFFICULTY: ['dmgTaken', 'raiders', 'deductible', 'sellRatio'], RGKIND: ['w'], EVT: ['w']
   };
   const ALONE = ['WARD.price', 'WARD.max', 'RIDER.share', 'MARINE_PAY', 'MUTINY.low', 'MUTINY.calm', 'MUTINY.days', 'ABOARD.marine.wage'];
   function figures() {
     const out = [];
     for (const [t, fields] of Object.entries(FIGURES)) for (const [id, e] of rows(value(t))) for (const f of fields) out.push([`${t}.${id}.${f}`, e[f]]);
-    for (const t of ['STARHAB', 'RENT']) for (const [id, v] of rows(value(t))) out.push([`${t}.${id}`, v]);
+    for (const t of ['STARHAB']) for (const [id, v] of rows(value(t))) out.push([`${t}.${id}`, v]);
     for (const p of ALONE) out.push([p, value(p)]);
     return out;
   }
@@ -94,13 +94,8 @@ const AUDIT = (() => {
     ['peoples', 'builder sold for', 'the builders', () => field('SP', 'corps', ids(CORPS))],
     ['peoples', 'favourite good', 'the trade goods', () => field('SP', 'likes', ids(GOODS))],
     ['peoples', 'home world', 'the planet kinds', () => field('SP', 'home', ids(PK))],
-    ['peoples', 'rule of etiquette', 'the rules of etiquette', () => field('SP', 'etiq', ids(ETIQGEN))],
-    ['invented peoples', 'home world', 'the planet kinds', () => field('ARCH', 'home', ids(PK))],
-    ['invented peoples', 'favourite good', 'the trade goods', () => field('ARCH', 'likes', ids(GOODS))],
-    ['invented peoples', 'hull', 'the hulls for sale', () => field('ARCH', 'hulls', ids(HULLS))],
-    ['empires', 'people', 'the peoples', () => EMPIRES.map(k => ['EMPIRES', k, ids(SP)]).concat(keys('AUTH', ids(SP)))],
-    ['empires', 'law and morals', 'the alignments', () => field('AUTH', 'law', ids(LAW)).concat(field('AUTH', 'moral', ids(MORAL)))],
-    ['rent customs', 'people', 'the peoples', () => keys('RENT', ids(SP))],
+    ['peoples', 'trait', 'the traits', () => field('SP', 'traits', ids(TRAITS))],
+    ['traits', 'rule of etiquette', 'the rules of etiquette', () => field('TRAITS', 'etiq', ids(ETIQUETTE))],
     ['roving organisations', 'kind', 'the kinds of organisation', () => keys('RGKIND', ids(ORGKIND))],
     ['roving organisations', 'law and morals', 'the alignments', () => rows(RGKIND).flatMap(([id, k]) => (k.al || []).flatMap(a => [[`RGKIND.${id}.al`, a[0], ids(LAW)], [`RGKIND.${id}.al`, a[1], ids(MORAL)]]))],
     ['the creator\'s defaults', 'galaxy type, age, and setting', 'the choices it offers', () => [['GEN_DEFAULT.type', GEN_DEFAULT.type, ids(GALTYPE)], ['GEN_DEFAULT.age', GEN_DEFAULT.age, ids(GALAGE)]]
@@ -115,7 +110,7 @@ const AUDIT = (() => {
       return out;
     },
     negative() {
-      const out = [], may = p => /^SHAPES\./.test(p) || /^GALAGE\.\w+\.feh$/.test(p) || /^AUTH\.\w+\.rep$/.test(p);
+      const out = [], may = p => /^SHAPES\./.test(p) || /^GALAGE\.\w+\.feh$/.test(p);
       leaves((v, p) => { if (typeof v === 'number' && v < 0 && !may(p)) out.push(`${p} is ${v}, below zero`); });
       return out;
     },
@@ -144,14 +139,14 @@ const AUDIT = (() => {
     },
     menus() {
       const out = [];
-      for (const t of ['SP', 'ARCH']) for (const [id, s] of rows(value(t))) for (const m of ['food', 'drink']) (s[m] || []).forEach((d, i) => {
+      for (const t of ['SP']) for (const [id, s] of rows(value(t))) for (const m of ['food', 'drink']) (s[m] || []).forEach((d, i) => {
         const p = `${t}.${id}.${m}.${i}`, why = figure(`${p}.1`, d[1]);
         if (typeof d[0] !== 'string' || !d[0]) out.push(`${p}.0 is missing`);
         if (why) out.push(why); else if (!credits(d[1])) out.push(`${p}.1 is ${d[1]}, not a whole number of credits above zero`);
       });
       return out;
     },
-    rents: () => rows(RENT).filter(([, v]) => isNum(v) && !(Number.isInteger(v) && v >= 0)).map(([k, v]) => `RENT.${k} is ${v}, not a whole number of credits`),
+    rents: () => rows(SP).filter(([, s]) => isNum(s.rent) && !(Number.isInteger(s.rent) && s.rent >= 0)).map(([k, s]) => `SP.${k}.rent is ${s.rent}, not a whole number of credits`),
     worked() {
       const out = [], price = (what, v) => { if (!credits(v)) out.push(`${what} is ${show(v)}, not a whole number of credits above zero`); };
       for (const k of ids(UPG)) for (let lv = 0; lv < 5; lv++) price(`upgPrice("${k}", ${lv})`, upgPrice(k, lv));
@@ -293,6 +288,12 @@ const AUDIT = (() => {
         if (!words(s.desc, 10)) out.push(`SP.${k}.desc is missing`);
         if (!(Array.isArray(s.greet) && s.greet.length && s.greet.every(g => words(g, 1)))) out.push(`SP.${k}.greet is missing`);
       }
+      // a people who can live at a port or build one is also described to a captain: three sentences
+      for (const k of MAJOR.concat(['free', 'vesper'])) {
+        const t = SP[k] && SP[k].port, n = typeof t === 'string' ? t.split(/(?<=[.!?])\s+/).length : 0;
+        if (typeof t !== 'string' || !t) out.push(`SP.${k}.port is missing`);
+        else if (n !== 3) out.push(`SP.${k}.port has ${n} sentences, not three`);
+      }
       return out;
     },
     etiquette() {
@@ -326,7 +327,15 @@ const AUDIT = (() => {
         for (const k of ids(value(table))) if (value(order).filter(o => o === k).length !== 1) out.push(`${order} has no one place for "${k}", one of ${what}`);
       return out;
     },
-    empires: () => EMPIRES.filter(k => !Object.hasOwn(AUTH, k)).map(k => noRow('AUTH', k, 'the empires')).concat(ids(AUTH).filter(k => !EMPIRES.includes(k)).map(k => noRow('EMPIRES', k, 'the empires with an alignment'))),
+    traits() {
+      const out = [];
+      for (const [k, sp] of rows(SP)) if (MAJOR.includes(sp.id || k)) {
+        const t = sp.traits || [];
+        if (t.length !== 2) out.push(`SP.${k}.traits has ${t.length} traits, not two`);
+        if (t.filter(x => TRAITS[x] && TRAITS[x].etiq).length > 1) out.push(`SP.${k}.traits has more than one etiquette`);
+      }
+      return out;
+    },
     titles() {
       const out = [], list = v => Array.isArray(v) && v.length > 0;
       for (const l of ids(LAW)) for (const m of ids(MORAL)) if (!list(GOVNAMES[l + m])) out.push(noRow('GOVNAMES', l + m, 'the pairings of law and morals'));

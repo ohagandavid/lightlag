@@ -25,7 +25,7 @@ function genSystem(a) {
   let pir = { wild: r.range(0.3, 0.7), abandoned: r.range(0.35, 0.7), primitive: r.range(0.2, 0.5), claimed: r.range(0.2, 0.45), colony: r.range(0.12, 0.3), settled: r.range(0.06, 0.25), core: 0.05, outpost: r.range(0.3, 0.6) }[s.status];
   if (own) pir *= own.law === 'L' ? 0.6 : own.law === 'C' ? 1.5 : 1;
   if (s.clan) pir += 0.2;
-  s.pirate = own && own.sp === 'quiet' ? 0.05 : clamp(pir * U.lawless, 0, 0.95);
+  s.pirate = own && SP[own.sp].nodock ? 0.05 : clamp(pir * U.lawless, 0, 0.95);
   s.den = !!(s.clan && ORG(s.clan).home === s.id); if (s.den) s.pirate = 1;
   s.fauna = INHABITED.includes(s.status) ? r.range(0, 0.2) : r.range(0.2, 0.9);
   populate(s, r);

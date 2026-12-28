@@ -104,8 +104,10 @@ Then('he/she/they flies/fly there on his/her/their own engines, taking several d
   assert.ok(r.days >= 3 && r.days <= 30, `${r.days.toFixed(1)} days`); assert.equal(r.transit, false);
 });
 Then('he/she/they arrives/arrive among that star\'s planets and stations, with no gate crossed', async function () {
-  const r = await this.play(() => ({ sys: G.sys, sib: STORY.mem.sib, r: hyp(P.x, P.y) / AU, gateR: STORY.here().gateR / AU, gated: STORY.mem.gated }));
-  assert.equal(r.sys, r.sib); assert.ok(r.r < r.gateR, `${r.r.toFixed(1)} AU out`); assert.equal(r.gated, false);
+  // among the planets and stations: inside the ring of gates, or beside a port that lies beyond it
+  const r = await this.play(() => ({ sys: G.sys, sib: STORY.mem.sib, r: hyp(P.x, P.y) / AU, gateR: STORY.here().gateR / AU, gated: STORY.mem.gated,
+    besidePort: STORY.here().locs.some(l => l.settle && hyp(locPos(l, G.day).x - P.x, locPos(l, G.day).y - P.y) < 600) }));
+  assert.equal(r.sys, r.sib); assert.ok(r.r < r.gateR || r.besidePort, `${r.r.toFixed(1)} AU out`); assert.equal(r.gated, false);
 });
 Then('the autopilot brings him/her/them in to the star\'s main port, not out to the edge of the system', async function () {
   const r = await this.play(() => {

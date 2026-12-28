@@ -63,7 +63,7 @@ function pilotHelm(dt, st) {
     // allows the room it takes to shed the rest (and, once slowed, to shed full speed again)
     const v = f.polite ? Math.max(sp, st.vmax) : sp, shed = v > PILOT.polite ? v * about + (v * v - PILOT.polite * PILOT.polite) / (2 * stop) : 0;
     const near = f.polite = F.ents.some(e => {
-      if (e.fac !== 'vashti' || e.hostP) return false;
+      if (SP[e.fac].etiq !== 'speed' || e.hostP) return false;
       const ex = e.x - P.x, ey = e.y - P.y, closing = ex * (P.vx - e.vx) + ey * (P.vy - e.vy) > 0;
       return hyp(ex, ey) < PILOT.room + (closing ? shed : 0);
     });

@@ -6,18 +6,32 @@ function genUniverse(cfgOrSeed) {
   const opt = k => GENOPT[k][1][cfg[k]] ? GENOPT[k][1][cfg[k]][1] : GENOPT[k][1].normal[1];
   U = {
     cfg, seed: cfg.seed >>> 0, cells: new Map(), neb: new Map(), sys: new Map(), emp: new Map(), ally: new Map(), rgn: new Map(), bfsC: new Map(), lagC: new Map(),
-    orgs: {}, pinned: [], homes: {}, gateFrac: 0.9, rogueFrac: 0.012,
+    orgs: {}, pinned: [], homeCiv: null, homeworld: {}, homePos: {}, homeAt: new Map(), homeSectors: {}, gateFrac: 0.9, rogueFrac: 0.012,
     civP: opt('civ'), empP: opt('empires'), decay: opt('upkeep'), lawless: opt('lawless')
   };
   U.gal = makeGalaxy(cfg);
   const r = RNG(hash32(U.seed, 'universe'));
-  makeSpecies(r);
+  U.species = captainSpecies(cfg);
+  spendOldDraws(r);
   U.start = findStart(r).id;
-  pinEmpires(r);
-  placeSpeciesOrigins(r);
+  U.homeSectors = chooseSectors();
+  placeHomeworlds();
+  const caps = pinCivs();
+  placeRaiders(U.homeCiv, new Set(caps.map(n => n.id)));
   placeDeep(RNG(hash32(U.seed, 'deep'))); // deep.js: the giant cylinder in the dark
   rebuildLinks([]);
   return U;
+}
+// Every seed keeps the start it has always had. The creator used to spend its first draws inventing
+// peoples (about ten of them, a name, a colour, and a crew's names apiece); the start is drawn from
+// what follows, so those draws are spent here, unused, to leave the stream where it was.
+function spendOldDraws(r) {
+  r.shuffle(Array(9).fill(0));
+  for (let i = Math.round(10 + 2.2 * Math.log10(U.cfg.stars)); i > 0; i--) {
+    genName(r); r.f(); r.f(); r.int(0, 1); r.int(0, 1); r.int(0, 1); r.f(); r.f();
+    for (let j = 0; j < 6; j++) { r.f(); genName(r); }
+    for (let j = 0; j < 6; j++) { genName(r); genName(r); }
+  }
 }
 function findStart(r) {
   const g = U.gal, R = g.R, ok = n => !n.rogue && ['F', 'G', 'K', 'M'].includes(starOf(n).cls);
@@ -37,23 +51,13 @@ function findStart(r) {
   if (!best) throw new Error('galaxy too sparse to start in');
   return best;
 }
-function pinEmpires(r) {
-  const s0 = stub(U.start), rg0 = Math.max(gatedDensity(info(s0).rho), 2e-4), reachFor = n => Math.min(EMPC, Math.cbrt(3 * n / (4 * Math.PI * rg0)));
-  const flat = U.gal.cfg.type !== 'elliptical', taken = new Set([s0.id]), near = bfs(U.start, 9, 1200);
-  const pin = (sp, cap) => { const E = makeEmpire(sp, cap, reachFor(AUTH[sp].n), sp, r, AUTH[sp]); U.pinned.push(E); U.homes[sp] = cap.id; taken.add(cap.id); };
-  pin('human', s0);
-  const hr = reachFor(AUTH.human.n), others = EMPIRES.filter(k => k !== 'human');
-  let ang = r.range(0, TAU);
-  for (const sp of others) {
-    ang += TAU / others.length * r.range(0.75, 1.25);
-    const d = hr * 0.8 + reachFor(AUTH[sp].n) * 0.85 + r.range(1, 6), z = (flat ? r.range(-0.12, 0.12) : r.range(-0.5, 0.5)) * d;
-    const x = s0.x + Math.cos(ang) * d, y = s0.y + Math.sin(ang) * d;
-    const cap = nearestNode(x, y, s0.z + z, 3, n => !n.rogue && !taken.has(n.id) && near.has(n.id)) || nearestNode(x, y, s0.z + z, 5, n => !n.rogue && !taken.has(n.id));
-    if (cap) pin(sp, cap);
-  }
-  // the Ashen Wake: a raider clan that works the space just outside human territory
-  const a = r.range(0, TAU), d = hr * 1.1, den = nearestNode(s0.x + Math.cos(a) * d, s0.y + Math.sin(a) * d, s0.z, 3, n => !taken.has(n.id) && !n.rogue);
-  if (den) U.pinned.push(regOrg({ id: 'wake', kind: 'clan', name: 'The Ashen Wake', law: 'C', moral: 'E', sp: 'human', x: den.x, y: den.y, z: den.z, reach: hr * 0.9, home: den.id, size: 'regional', color: '#ff5b4f', desc: SP.raider.desc }));
-  else regOrg({ id: 'wake', kind: 'clan', name: 'The Ashen Wake', law: 'C', moral: 'E', sp: 'human', x: 0, y: 0, z: 0, reach: 0, size: 'regional', color: '#ff5b4f', desc: SP.raider.desc });
+// The raider clan that works the space just outside the captain's own civilisation, and the
+// creatures of the void.
+function placeRaiders(own, taken) {
+  const s0 = stub(U.start), r = RNG(hash32(U.seed, 'raiders')), a = r.range(0, TAU), d = own.reach * 1.1;
+  const den = nearestNode(s0.x + Math.cos(a) * d, s0.y + Math.sin(a) * d, s0.z, 3, n => !taken.has(n.id) && !n.rogue && !U.homeAt.has(n.id));
+  const wake = { id: 'wake', kind: 'clan', name: 'The Ashen Wake', law: 'C', moral: 'E', sp: 'human', size: 'regional', color: '#ff5b4f', desc: SP.raider.desc };
+  if (den) U.pinned.push(regOrg({ ...wake, x: den.x, y: den.y, z: den.z, reach: own.reach * 0.9, home: den.id }));
+  else regOrg({ ...wake, x: 0, y: 0, z: 0, reach: 0 });
   regOrg({ id: 'fauna', kind: 'fauna', name: 'Void fauna', law: 'N', moral: 'N', sp: 'fauna', color: SP.fauna.color, size: 'lone', desc: SP.fauna.desc });
 }

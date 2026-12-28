@@ -1,14 +1,16 @@
 'use strict';
 // Flight: a new career, each day's upkeep aboard, and contracts paid off.
+// What the game says of a career saved before the peoples were redrawn (it cannot be loaded).
+const OLD_SAVE = 'This career is from a galaxy as it was before its peoples were redrawn. It cannot be loaded.';
 function newGame(cfgOrSeed) {
   genUniverse(cfgOrSeed);
-  const home = U.homes.human;
+  const home = U.homeCiv.cap;
   G = {
     v: 2, gen: U.cfg, seed: U.cfg.seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, wear: {}, mode: 'fly',
     jobs: [], route: [], rep: {}, grav: true, gates: [], hyper: null,
-    codex: { human: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
+    codex: { [U.species]: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
-      credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
+      sp: U.species, credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
       mag: {}, magSize: 'light', msel: 'conv-u', cargo: { food: 12 }, crew: [], hands: 1, craft: 0, gatekits: [], morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
     }
   };
@@ -18,7 +20,10 @@ function newGame(cfgOrSeed) {
   // Start somewhere the crew can step aboard: a dockable settlement whose interior the starting
   // hull's environment tolerance can take, a station if there is one.
   const env = HULL[G.p.hull].env, board = l => l.settle && l.dock && l.hazard <= env, setl = settlements(home);
-  const st = setl.find(l => board(l) && l.stype === 'station') || setl.find(board) || SYS(home).locs.find(l => l.settle && l.stype === 'station') || setl[0];
+  // (a port of her own species first: its air is hers, and she is never held to a tether there)
+  // (any kind of her people's settlement will do: a reef, a city, a node, as well as a station)
+  const own = l => l.sp === G.p.sp && l.dock && l.settle;
+  const st = setl.find(l => own(l) && l.yard && l.outfit && ['station', 'oneill', 'concourse'].includes(l.stype)) || setl.find(l => own(l) && l.yard && l.outfit) || setl.find(l => own(l) && board(l)) || setl.find(own) || setl.find(l => board(l) && l.stype === 'station') || setl.find(board) || SYS(home).locs.find(l => l.settle && l.stype === 'station') || setl[0];
   G.p.lastDock = st.id;
   learnNews(home);
   G.visited[home] = 0; G.stats.systems = 1;
@@ -64,6 +69,7 @@ function abandonJob(id) {
 }
 // Takes up a saved career where it left off.
 function applySave(g) {
+  if (g && g.v === 2 && g.gen && !g.gen.species) throw new Error(OLD_SAVE);
   if (!g || !g.p || g.v !== 2 || !g.gen) throw new Error('bad save');
   genUniverse(g.gen); G = g; rebuildLinks(G.gates || []);
   const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {}, gates: [] };
@@ -76,6 +82,8 @@ function applySave(g) {
   syncP();
   msg(`Welcome back, captain. Day ${G.day.toFixed(1)}, ${SYS(G.sys).name}.`, '#9cf');
 }
+// The first day's own line, in the log and at the head of the captain's papers.
+const firstDayLine = () => `Day 0. ${SYS(G.sys).name}, heart of the ${U.homeCiv.name}. Your Wren Skiff is paid off. Mostly.`;
 // The first morning of a career: the Wren Skiff lies beside the capital, with one deckhand aboard.
 function firstDay(st) {
   F.msgs = []; F.dead = false; F.mutiny = false; F.pod = null;
@@ -83,7 +91,7 @@ function firstDay(st) {
   const p = locPos(st, G.day); P.x = p.x + 200; P.y = p.y; syncP();
   G.p.hands = 1;
   const g = U.gal;
-  msg(`Day 0. ${SYS(G.sys).name}, heart of the ${SP.human.polity}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
+  msg(firstDayLine(), '#9cf', true);
   msg(`A ${GALAGE[g.cfg.age].name.toLowerCase()} ${GALTYPE[g.cfg.type].name.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
   msg(`Dock (${keyName('F')}) to trade, find contracts, and hear the news. Press ${keyName('M')} for the gate map, ${keyName('I')} for your ship.`, '#9cf');
 }

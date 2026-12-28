@@ -5,7 +5,7 @@
 function nearestInteract() {
   const s = SYS(G.sys); let best = null, bd = Infinity;
   for (const l of s.locs) {
-    if (l.type === 'anomaly' || l.type === 'node' || l.type === 'farstar') continue;
+    if (l.type === 'anomaly' || l.type === 'farstar') continue;
     const p = locPos(l, G.day), d = hyp(p.x - P.x, p.y - P.y) - (l.radius || 30);
     const reach = l.type === 'gate' ? 170 : 110;
     if (d < reach && d < bd) { bd = d; best = l; }
@@ -61,7 +61,7 @@ function scanStart() {
   if (!tgt) { msg(`Nothing within scan range (${Math.round(st.scan)}). Get closer to a world, anomaly, or ship.`, '#889'); return; }
   F.scan = { tgt, t: 0, need: tgt.kind === 'npc' ? 0.6 : 1.6 };
   sfx('scan');
-  if (tgt.kind === 'npc' && tgt.fac === 'oru') offend(tgt, true);
+  if (tgt.kind === 'npc' && SP[tgt.fac].etiq === 'scan') offend(tgt, true); // a sweep is an assault on a Sweep-shy people
 }
 function scanTick(dt) {
   const sc = F.scan; if (!sc) return;

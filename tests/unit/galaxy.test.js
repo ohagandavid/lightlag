@@ -10,12 +10,12 @@ const CONFIGS = [
   { seed: 8, type: 'irregular', age: 'young' }, { seed: 9, type: 'barred', civ: 'sparse', upkeep: 'crumbling' }, { seed: 10, type: 'lenticular', stars: 3e6, empires: 'common', lawless: 'high' }
 ];
 
-test('the same settings make the same galaxy: its start, its empires, and its gates', () => {
+test('the same settings make the same galaxy: its start, its species, its civilisations, and its gates', () => {
   const code = `(() => { genUniverse({ seed: 777, type: 'barred', stars: 5e9 });
-    return { start: U.start, stars: U.gal.N, homes: U.homes, empires: U.pinned.map(e => e.id + e.name + e.cap + e.reach),
+    return { start: U.start, stars: U.gal.N, species: U.species, homeworld: U.homeworld, homeSectors: U.homeSectors, empires: U.pinned.map(e => e.id + e.name + e.cap + e.reach),
       gates: region(U.start, 4, 800).map(id => id + links(id).map(l => l.to + l.key + l.days + l.ly).join()) }; })()`;
   const a = part('galaxy').run(code), b = part('galaxy', { seed: 99 }).run(code);
-  assert.ok(a.empires.length >= 6 && a.gates.length > 20, `${a.empires.length} empires, ${a.gates.length} gated systems`);
+  assert.ok(a.empires.length >= 8 && a.gates.length > 20, `${a.empires.length} empires, ${a.gates.length} gated systems`);
   assert.deepEqual(a, b);
 });
 
@@ -43,9 +43,10 @@ for (const cfg of CONFIGS) test(`galaxy ${JSON.stringify(cfg)}: gate network`, (
       // every gate pairs with exactly one far gate, which pairs back with it
       for (const x of gateLinks(stub(hubOf(a)))) if (gateLinks(stub(x.to)).filter(y => y.to === hubOf(a)).length !== 1) e('gate pair not one-to-one ' + id);
     }
-    // the hand-written empires all have a home, and the humans hold the start
-    for (const sp of EMPIRES) if (!U.homes[sp]) e('no home for ' + sp);
-    if (U.homes.human !== U.start) e('humans do not start at home');
+    // every major species has a homeworld, every pinned civilisation a capital, and her own holds the start
+    for (const sp of MAJOR) if (!U.homeworld[sp] || !U.homeworld[sp].id) e('no homeworld for ' + sp);
+    for (const E of U.pinned.filter(o => o.kind === 'empire')) if (!E.cap) e('no capital for ' + E.id);
+    if (ORG(U.homeCiv.id || U.homeCiv).cap !== U.start) e('her own civilisation does not hold the start');
     // lightlag: zero on the diagonal, symmetric, finite
     for (const b of ids.slice(0, 40)) { const x = lag(U.start, b), y = lag(b, U.start); if (!isFinite(x) || x !== y) e('lag ' + x + ' vs ' + y); }
     if (lag(U.start, U.start) !== 0) e('nonzero self lag');

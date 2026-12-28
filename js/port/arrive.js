@@ -12,12 +12,14 @@ listen('alongside', arrive);
 // Asks l for a berth. Refused (the captain is told why), or docked: shields and power topped up,
 // the local news learnt, customs done, and the contracts that end here paid off.
 PORT.berth = function (l) {
-  if (!l.dock) { msg(`${l.sname}: [ ]  No reply. The Quiet do not receive visitors.`, '#e4e4ea'); return false; }
+  if (!l.dock) { msg(`${l.sname}: [ ]  No reply. ${SP[l.sp].name} do not receive visitors.`, SP[l.sp].color); return false; }
   if (rep(l.owner) < -30) { msg(`${l.sname}: Docking refused. ${cap(orgName(l.owner))} considers you hostile.`, '#ff9a7a'); return false; }
   if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 900)) { msg('Docking clamps refuse to engage while you are under attack.', '#ff9a7a'); return false; }
   const st = P.st;
-  PORT.tether = st.env < l.hazard && !dronesAboard();
-  PORT.drones = st.env < l.hazard && !PORT.tether;
+  // a habitat's hazard is measured from a shirt-sleeve crew, except at a port of the captain's own people
+  const harsh = st.env < l.hazard && l.sp !== G.p.sp;
+  PORT.tether = harsh && !dronesAboard();
+  PORT.drones = harsh && !PORT.tether;
   G.mode = 'dock'; PORT.loc = l; PORT.notes = [];
   P.vx = P.vy = 0; F.auto = false;
   P.shield = st.maxShield; P.energy = st.energyMax; P.shOff = false; // the dock crew restart switched-off shields
@@ -57,5 +59,6 @@ PORT.away = function () { announce('away'); G.mode = 'fly'; PORT.loc = null; };
 
 // Pays n credits if the captain has them.
 const spend = n => { if (G.p.credits < n) return false; G.p.credits -= n; sfx('cash'); return true; };
-// A new career: a galaxy made, the first morning, and a berth at the capital.
-function beginCareer(cfgOrSeed) { const st = newGame(cfgOrSeed); firstDay(st); arrive(st); return st; }
+// A new career: a galaxy made, the first morning, a berth at the capital, and the captain's papers
+// (posted whether or not the berth was given).
+function beginCareer(cfgOrSeed) { const st = newGame(cfgOrSeed); firstDay(st); arrive(st); announce('papers', captainsPapers()); return st; }

@@ -26,9 +26,9 @@ When('three raiders close in', function () {
 When('{captain} targets/target the nearest and holds/hold the trigger for a second and a half', function (c) {
   return this.play(() => { STORY.press('KeyR'); STORY.hold('Space', 1.5); });
 });
-When('{captain} travels/travel to the nearest system with an asteroid belt, in human space if she/he/they can', function (c) {
+When("{captain} travels/travel to the nearest system with an asteroid belt, in her own civilisation's space if she can", function (c) {
   return this.play(() => {
-    const ns = nearSystems(4, 100), s = ns.find(x => x.belts.length && x.owner === 'human') || ns.find(x => x.belts.length);
+    const ns = nearSystems(4, 100), s = ns.find(x => x.belts.length && x.owner === U.homeCiv.id) || ns.find(x => x.belts.length);
     if (!s) throw new Error('no asteroid belt within four jumps');
     STORY.visit(s.id);
   });
@@ -113,9 +113,10 @@ When('{captain} opens/open the {word} tab', function (c, tab) { return this.play
 When('{captain} opens/open the cantina tab and buys/buy a stranger a drink', function (c) {
   return this.play(() => { STORY.click('tab', 'cantina'); STORY.click('drink'); });
 });
-When('{captain} docks/dock at a Kesh settlement in the Kesh capital', function (c) {
+When('{captain} docks/dock at the nearest port of another people', function (c) {
   return this.play(() => {
-    const l = SYS(U.homes.kesh).locs.find(x => x.settle && x.dock && x.owner === 'kesh');
+    const l = [SYS(G.sys)].concat(nearSystems(14, 2000)).flatMap(s => s.locs).find(x => x.settle && x.dock && x.sp !== U.species && x.sp !== 'free' && x.hazard <= pstats().env && rep(x.owner) > -30);
+    if (!l) throw new Error('no port of another people near');
     STORY.visit(l.sys); F.ents = []; STORY.dockAt(l);
   });
 });
@@ -134,6 +135,6 @@ When('{captain} sends/send a landing party', function (c) { return this.play(() 
 When('{captain} presses/press I and opens/open the {word} page', function (c, page) {
   return this.play(page => { STORY.press('KeyI'); STORY.click('stab', page); }, page);
 });
-Given('{captain} has/have met every empire and learnt Vashti and Kesh etiquette', function (c) {
-  return this.play(() => { for (const sp of EMPIRES) G.codex[sp] = 1; G.etiqKnown.vashti = G.etiqKnown.kesh = 1; });
+Given('{captain} has/have met every civilisation and learnt Vashti and Kesh etiquette', function (c) {
+  return this.play(() => { for (const o of U.pinned) G.codex[o.id] = G.codex[o.sp] = 1; G.etiqKnown.vashti = G.etiqKnown.kesh = 1; });
 });

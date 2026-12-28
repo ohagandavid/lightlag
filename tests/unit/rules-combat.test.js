@@ -118,11 +118,11 @@ rule('A ship hit by another ship holds a grudge against it', () => {
   assert.deepEqual(r, { rock: true, ship: true, fights: true, captain: true });
 });
 
-rule('Destroying a raider earns 0.6 standing with each local government and every organisation there that is not evil, and a bounty of 120 to 380 cr from a ruling polity that is neither evil nor the Quiet', () => {
+rule('Destroying a raider earns 0.6 standing with each local government and every organisation there that is not evil, and a bounty of 120 to 380 cr from a ruling polity that is neither evil nor founded by a people with Closed ports', () => {
   // dice: 'least' or 'most', what the game's dice give when asked for a whole number in a range
   const kill = (dice, where) => g.play((dice, where) => {
     KIT.fresh();
-    if (where === 'lawless') G.sys = region(G.sys, 6, 400).find(id => { const o = SYS(id).owner; return !isPolity(o) || ORG(o).moral === 'E' || ORG(o).sp === 'quiet'; });
+    if (where === 'lawless') G.sys = region(G.sys, 6, 400).find(id => { const o = SYS(id).owner; return !isPolity(o) || ORG(o).moral === 'E' || SP[ORG(o).sp].nodock; });
     const s = SYS(G.sys), e = KIT.raider({ armor: 1 }), rep0 = KIT.standings(), c0 = G.p.credits, e0 = G.stats.earned, k0 = G.stats.kills;
     R.int = dice === 'least' ? (a => a) : ((a, b) => b);
     damage(e, 5, { sm: 1, am: 1 }, P);
