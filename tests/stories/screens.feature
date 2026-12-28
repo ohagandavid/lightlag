@@ -477,3 +477,53 @@ Feature: Screens
     And she has cast off from the capital
     When she sets course for the port farthest from her and engages the autopilot for one second
     Then the screen reads cleanly
+
+  @encyclopedia
+  Scenario: The Encyclopedia Galactica's index, with a name half typed
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has met every civilisation and learnt Vashti and Kesh etiquette
+    And she has cast off from the capital
+    When she presses I and opens the Encyclopedia Galactica
+    And she types "ke" in the box
+    Then the screen reads cleanly
+
+  @entry-species
+  Scenario: Who the Kesh are, with their etiquette learnt and their links below
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has met every civilisation and learnt Vashti and Kesh etiquette
+    And she has cast off from the capital
+    When she presses I and looks up the Kesh
+    Then the screen reads cleanly
+
+  @entry-system
+  Scenario: Where a star is, four jumps from it
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 99 transit wards
+    And she has cast off from the capital
+    When she jumps through four gates picked at random
+    And she presses I and looks up the capital's system
+    Then the screen reads cleanly
+
+  @entry-unmet
+  Scenario: A species not yet contacted
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she follows a link to a major species she has not met
+    Then the screen reads cleanly
+
+  @market-gist
+  Scenario: The market, with the pointer resting on a good
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she opens the market tab
+    And she rests the pointer on Electronics
+    Then the screen reads cleanly
+
+  @entry-narrow
+  Scenario: A good's entry on a phone, opened from the market
+    Given a 420 by 860 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she has 250,000 credits
+    When she opens the market tab
+    And she presses the link on Electronics
+    Then the screen reads cleanly
