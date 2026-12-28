@@ -70,6 +70,25 @@ function anyFn(slips, name) {
   });
 }
 
+// The canvas of load({ pixels: true }): anyFn, but with a pixel buffer for createImageData, and a note
+// of the calls a test may want to read back.
+const NOTED = ['createImageData', 'putImageData', 'drawImage', 'rotate', 'translate', 'createLinearGradient', 'createRadialGradient'];
+function pixelContext(slips, painted, calls) {
+  const base = anyFn(slips);
+  return new Proxy(base, {
+    get(t, k) {
+      if (typeof k !== 'string' || !NOTED.includes(k)) return t[k];
+      return (...args) => {
+        calls.push([k, args]);
+        if (k === 'createImageData') return { width: args[0], height: args[1], data: new Uint8ClampedArray(args[0] * args[1] * 4) };
+        if (k === 'putImageData') { painted.push(args[0]); return undefined; }
+        return t[k](...args);
+      };
+    },
+    set: (t, k, v) => Reflect.set(t, k, v)
+  });
+}
+
 // Values crossing from the game's realm come back as plain JSON data.
 const plain = v => v === undefined || typeof v === 'function' ? v : JSON.parse(JSON.stringify(v));
 // Errors from the game's realm, rethrown as ordinary Node errors with the game's stack.
@@ -77,7 +96,12 @@ const rethrow = e => { const err = new Error(e && e.message || String(e)); if (e
 
 // Returns a fresh game. opts.seed seeds the randomness (default TEST_SEED or 1); opts.scripts
 // adds scripts to run after the game's own (paths relative to the repo root); opts.width and
-// opts.height size the window (default 1600 x 900).
+// opts.height size the window (default 1600 x 900). opts.pixels gives the canvas a pixel buffer: its
+// createImageData hands back { width, height, data: Uint8ClampedArray } as a browser's does, so Astra's
+// painters run in full and are not skipped; everything else on the canvas stays as it was. Then:
+//   painted        every image putImageData was given, { width, height, data }, in order
+//   calls          each call to createImageData, putImageData, drawImage, rotate, translate, and the two
+//                  gradients: [name, [arguments]], in order (clear it with calls.length = 0)
 //   run(code)          evaluates a string of code in the game, returns plain data
 //   play(fn, ...args)  runs a function in the game (its source, so no closures), returns plain data
 //   frames(n, ms)      runs the game's main loop n times, ms apart (default 1/60 s)
@@ -85,7 +109,7 @@ const rethrow = e => { const err = new Error(e && e.message || String(e)); if (e
 //   slips: drawing slips the canvas noticed so far (see anyFn); empty when all is well
 function load(opts = {}) {
   const seed = opts.seed != null ? opts.seed : (+process.env.TEST_SEED || 1);
-  const errors = [], slips = [];
+  const errors = [], slips = [], painted = [], calls = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('error', (...a) => { errors.push(a.map(String).join(' ')); console.error(...a); });
   virtualConsole.on('warn', (...a) => console.warn(...a));
@@ -94,7 +118,7 @@ function load(opts = {}) {
   const dom = new JSDOM(INDEX, {
     url: 'https://lightlag.test/index.html', runScripts: 'outside-only', virtualConsole,
     beforeParse(w) {
-      w.HTMLCanvasElement.prototype.getContext = () => anyFn(slips);
+      w.HTMLCanvasElement.prototype.getContext = () => opts.pixels ? pixelContext(slips, painted, calls) : anyFn(slips);
       w.setTimeout = () => 0; w.clearTimeout = () => { }; w.setInterval = () => 0; w.clearInterval = () => { };
       for (const [k, v] of [['innerWidth', opts.width || 1600], ['innerHeight', opts.height || 900], ['devicePixelRatio', 1]]) Object.defineProperty(w, k, { value: v, configurable: true, writable: true });
     }
@@ -105,7 +129,7 @@ function load(opts = {}) {
   const ls = window.localStorage, parseInGame = vm.runInContext('JSON.parse', ctx);
   const keys = () => Array.from({ length: ls.length }, (_, i) => ls.key(i));
   return {
-    window, document, ctx: window, seed, errors, slips,
+    window, document, ctx: window, seed, errors, slips, painted, calls,
     els: new Proxy({}, { get: (_, id) => typeof id === 'string' ? document.getElementById(id) : undefined }),
     store: new Proxy({}, {
       get: (_, k) => typeof k === 'string' ? ls.getItem(k) ?? undefined : undefined,

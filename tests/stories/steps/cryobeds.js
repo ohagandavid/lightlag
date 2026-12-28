@@ -43,7 +43,7 @@ Given('{captain} holds/hold a contract to carry {int} {species} passenger(s)', f
     UI.render();
   }, n, sp);
 });
-Given(/^(?:she|he|they) (?:has|have) met (.+)$/, function (list) {
+Given(/^(?:she|he|they) (?:has|have) met (the [A-Z].+)$/, function (list) {
   const keys = list.split(/,? and |, /).map(w => SPECIES_KEYS[w.replace(/^the /, '')]);
   assert.ok(keys.every(Boolean), `no such peoples: ${list}`);
   return this.play(keys => { for (const k of keys) G.codex[k] = 1; UI.renderAny(); }, keys);

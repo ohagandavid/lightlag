@@ -190,6 +190,13 @@ drawing accepts any call (noting slips), and the clock stands still until a test
 `Math.random` is seeded, so a story plays out the same way every time. Firefox gets the
 same clock and seed, so a screen looks the same on every run.
 
+`load({ pixels: true })` gives the canvas a pixel buffer, which the stub leaves out: `createImageData`
+hands back `{ width, height, data }` with a real `Uint8ClampedArray`, so Astra's painters run in full
+and not skipped (`js/render/astra.js` skips a canvas with none). The images `putImageData` was handed
+are in `g.painted`, and the calls to `createImageData`, `putImageData`, `drawImage`, `rotate`,
+`translate`, and the two gradients are in `g.calls` as `[name, [arguments]]` (`gui-astra.test.js`
+reads its rules from them). Everything else on the canvas is as it was, slips included.
+
 `harness.bare(['core', 'catalog', 'galaxy'])` loads only some of the game's folders, into a bare
 JavaScript context with no page at all: a part of the game that runs there stands on its own.
 `harness.part('galaxy')` asks for the same thing by name: a folder and the folders it builds on.
@@ -296,7 +303,7 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `plan-from-the-dock.test.js` | `port` | Plan from the dock: where the gate map may be opened, the offers on the board at her berth and those bound for 1 system, entering a stop's system, and casting off with a route (rules 1, 4, 5, 14, and 15) |
 | `plan-entries.test.js` | `encyclopedia` | Plan from the dock: where an entry's "Show on the map" leads, and the trail set aside while the map is open (rules 6 and 7) |
 | `cryo.test.js` | `port` | Cryobeds and hibernation (`cryobeds-and-hibernation.feature`, rules 1 to 17, each titled with its rule): the module's price and beds, the room it takes in the hold and the pod sold with it, the trade-in, who is given a bed and in what order, the peoples no bed holds, hibernation, the food those awake eat and the Galley, the ration warning, wages, morale while all sleep and on waking, the cold peoples' bunks, where deckhands and passengers come from, and older careers |
-| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), older and newer saves in the browser (`gui-save-migrations.test.js`), the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`), where the gist of an encyclopedia link stands (`gui-gist.test.js`), the gate map over the dock (`gui-dock-map.test.js`, rules 2 and 8 of `plan-from-the-dock.feature`), the graphics modes, Astra and Classic, switched in the menu, on the title screen, and with L (`gui-graphics.test.js`), and what the outfitter, the crew console, and the summary on arrival say of cryobeds (`gui-cryo.test.js`, rules 18 to 20 of `cryobeds-and-hibernation.feature`) |
+| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), older and newer saves in the browser (`gui-save-migrations.test.js`), the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`), where the gist of an encyclopedia link stands (`gui-gist.test.js`), the gate map over the dock (`gui-dock-map.test.js`, rules 2 and 8 of `plan-from-the-dock.feature`), the graphics modes, Astra and Classic, switched in the menu, on the title screen, and with L (`gui-graphics.test.js`, rules 1 to 6 of `two-looks.feature`), how Astra paints and what each look draws, on a canvas with a pixel buffer (`gui-astra.test.js`, rules 7 to 12), and what the outfitter, the crew console, and the summary on arrival say of cryobeds (`gui-cryo.test.js`, rules 18 to 20 of `cryobeds-and-hibernation.feature`) |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
 Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the
