@@ -2,10 +2,11 @@
 // In port and out: cheat codes, for staging a test quickly.
 // Typed into the box in the pause menu (Esc). They stage conditions for trying things out:
 // money, a hull, a weapon, standing, invincibility, invisibility, ships, asteroids, HUDs, crew, sensors,
-// or a jump straight to an ice-hold. A career that uses one is marked in its log for good.
+// a fully armed warship, or a jump straight to an ice-hold. A career that uses one is marked in its log for good.
 const CHEATS = {
   credits: ['credits N', 'Set your money to N credits.'],
   hull: ['hull NAME', 'Swap to another hull (atlas, lancer, pathfinder, or the capital ships ironside, concord, worldship), keeping fittings that fit.'],
+  warship: ['warship [NAME]', 'Fit a whole warship: the Ironside Cruiser, or any other hull by name (lancer, concord, and so on), with every system at Mk 5, every hardpoint armed, a full magazine, hangar, and crew, and 100,000 credits to pay them.'],
   gate: ['gate small | gate half', 'Load a small gate, or half of a medium gate, into a capital ship\'s gate cradle, tied to the system you are in.'],
   weapon: ['weapon NAME', 'Fit a weapon (pulse, mining, driver, ion, seeker, plasma) in a free hardpoint, or in place of the first.'],
   morale: ['morale N', 'Set crew morale (0 to 100). Below 10 for three days, a crew with anyone aboard but you mutinies.'],
@@ -46,6 +47,37 @@ const cheatFaction = w => w === 'home' ? U.homeCiv.id : (Object.values(U.orgs).f
 // A species by its id, its name, or its common name, and a civilisation of its people to fly for.
 const cheatSpecies = w => MAJOR.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || SP[k].common === w);
 const civOf = sp => Object.values(U.orgs).find(o => o.kind === 'empire' && o.sp === sp) || regOrg({ id: 'cheat:' + sp, kind: 'govt', name: `${SP[sp].name} spacers`, sp, law: 'N', moral: 'N', size: 'local', color: SP[sp].color, desc: '' });
+// What "warship" fits, in a table: the systems' level, the weapons in the order they fill the hardpoints,
+// the share of the magazine for each warhead the launcher takes, the crew to top up to, and the stores.
+const WARSHIP = {
+  level: 5, weapons: ['plasma', 'ion', 'driver', 'seeker'], wards: 3, hud: 'tactical', purse: 100000, food: 200, foodShare: 0.5,
+  warheads: { light: { conv: 1 }, medium: { conv: 0.5, nuke: 0.5 }, heavy: { conv: 0.5, nuke: 0.25, anti: 0.25 } },
+  crew: [['gunner', 4], ['engineer', 3], ['pilot', 3], ['tactician', 1], ['medic', 1], ['linguist', 1]]
+};
+// Puts the captain in hull h, fitted out as WARSHIP says; the old ship's fittings go, and nothing is paid for them,
+// and her escorts in space go with her.
+function warship(h) {
+  const p = G.p, S = WARSHIP;
+  for (const e of F.ents) if (e.escort) e.gone = true;
+  p.mag = {}; p.gatekits = []; p.hull = h.id; fitHull(h.id);
+  p.lv = { armor: S.level, shield: S.level, reactor: S.level, engine: S.level, sensor: S.level };
+  p.side = !!h.strafe; p.retro = !!h.fwd; p.pods = 0; p.quarters = 0; p.cd = [];
+  p.weapons = Array.from({ length: h.ws }, (_, i) => S.weapons[i % S.weapons.length]);
+  const bays = freeBays(p); p.mods = Array(bays - (bays > 1 ? 1 : 0)).fill('flak'); if (bays > 1) p.mods.push('galley');
+  folk(p);
+  const L = launcher(h), share = S.warheads[L.size]; let left = L.mag;
+  Object.entries(share).forEach(([wh, f], i, all) => { const n = i === all.length - 1 ? left : Math.round(L.mag * f); left -= n; p.mag[kindKey(wh, true)] = n; });
+  p.magSize = L.size; p.msel = kindKey('conv', true);
+  p.wards = S.wards; if (!hasHud(S.hud)) p.huds = (p.huds || []).concat(S.hud); if (p.hudOff) delete p.hudOff[S.hud];
+  const sp = SP[p.sp].crewNames && SP[p.sp].crewNames.length ? p.sp : 'human';
+  for (const [role, n] of S.crew) for (let i = nRole(role); i < n && crewCount() + paxCount() < HULL[p.hull].crew; i++) p.crew.push(crewMember(R.pick(SP[sp].crewNames), sp, role));
+  p.credits = Math.max(p.credits, S.purse); syncP();
+  const room = pstats().cargo - cargoUsed(), want = Math.min(S.food, Math.floor(pstats().cargo * S.foodShare)) - (p.cargo.food || 0);
+  if (want > 0 && room > 0) p.cargo.food = (p.cargo.food || 0) + Math.min(want, room);
+  P.armor = P.st.maxArmor; P.shield = P.st.maxShield; p.energy = P.st.energyMax; p.shOff = false;
+  const pay = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
+  return `You now fly ${/^[aeiou]/i.test(h.name) ? 'an' : 'a'} ${h.name}, armed and equipped: ${p.weapons.length} ${p.weapons.length === 1 ? 'weapon' : 'weapons'}, ${magCount()} guided missiles, ${p.craft ? p.craft + ' escorts, ' : ''}${p.wards} transit wards, and a crew of ${crewCount()} paid ${pay} credits a day.`;
+}
 // Runs one code; returns { ok, text }.
 function runCheat(code) {
   const words = String(code).trim().toLowerCase().split(/\s+/).filter(Boolean), [k, a, b] = words, p = G.p;
@@ -62,6 +94,10 @@ function runCheat(code) {
     folk(p);
     p.pods = 0; p.quarters = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = [];
     syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly a ${h.name} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
+  } else if (k === 'warship') {
+    const h = a ? findIn(HULLS, a, x => x.name) : HULL.ironside; if (!h) return fail();
+    if (F.dead) return { ok: false, text: 'Your ship is lost: it is too late for a warship.' };
+    text = warship(h);
   } else if (k === 'weapon' && a) {
     const ws = Object.entries(WEAPONS).map(([id, w]) => ({ id, name: w.name })), w = findIn(ws, a, x => x.name); if (!w) return fail();
     const h = HULL[p.hull];
