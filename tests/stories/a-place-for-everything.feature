@@ -8,16 +8,17 @@ Feature: A place for everything
 
   Scenario: Each part of the game has a folder of its own
     Then the game's scripts are kept in these folders, and nowhere else but js/main.js
-      | folder     | holds                                                                             |
-      | js/core    | the toolbox: maths, seeded random numbers, names, and the notice board            |
-      | js/catalog | every kind of thing in the game, as data                                          |
-      | js/galaxy  | the galaxy creator: its shape, gated systems, gate network, and peoples           |
-      | js/system  | the in-system map generator: suns, worlds, settlements, and gates                 |
-      | js/society | the living galaxy: news and wars, markets, contract boards, and gate upkeep       |
-      | js/flight  | the captain's ship and the space round it: crew, combat, gates, and capital ships |
-      | js/port    | what happens in port and on the ground: trade, hiring, yards, and expeditions     |
-      | js/render  | drawing space on the canvas                                                       |
-      | js/gui     | all the player reads and presses: HUDs, gate map, panels, controls, and sound     |
+      | folder          | holds                                                                             |
+      | js/core         | the toolbox: maths, seeded random numbers, names, and the notice board            |
+      | js/catalog      | every kind of thing in the game, as data                                          |
+      | js/galaxy       | the galaxy creator: its shape, gated systems, gate network, and peoples           |
+      | js/system       | the in-system map generator: suns, worlds, settlements, and gates                 |
+      | js/society      | the living galaxy: news and wars, markets, contract boards, and gate upkeep       |
+      | js/flight       | the captain's ship and the space round it: crew, combat, gates, and capital ships |
+      | js/port         | what happens in port and on the ground: trade, hiring, yards, and expeditions     |
+      | js/encyclopedia | the Encyclopedia Galactica: what a captain can look up, and what leads where      |
+      | js/render       | drawing space on the canvas                                                       |
+      | js/gui          | all the player reads and presses: HUDs, gate map, panels, controls, and sound     |
     And the page loads every one of them, each folder after the folders it builds on
     And no script is longer than 300 lines
 

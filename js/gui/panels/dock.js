@@ -13,7 +13,7 @@ UI.render = function () {
   const tabs = PORT.tether ? ['overview', 'market'] : ['overview', 'market', 'cantina', 'jobs'].concat(l.yard ? ['yard'] : [], l.outfit ? ['outfit'] : [], ['services']);
   if (!tabs.includes(UI.tab)) UI.tab = 'overview';
   UI.show(`<div class="dock" style="--sp:${orgColor(l.owner)}">
-    <header class="dh"><div><h2>${esc(l.sname)}</h2><p>${locType(l)} · ${esc(orgName(l.owner))} · ${esc(SYS(l.sys).name)} system</p></div>
+    <header class="dh"><div><h2>${encLnk(ENC.ref.settlement(l.id), l.sname)}</h2><p>${encLnk(ENC.ref.kind(l.stype), locType(l))} · ${encLnk(ENC.ref.org(l.owner), orgName(l.owner))} · ${encLnk(ENC.ref.system(l.sys))} system</p></div>
       <div class="cr"><b>${fmt(G.p.credits)} cr</b><span>Cargo ${cargoUsed()}/${st.cargo} · Crew ${crewCount()}/${st.berths} · Morale ${Math.round(G.p.morale)}</span></div></header>
     <nav class="tabs">${tabs.map((t, i) => `<button data-a="tab" data-v="${t}" class="${t === UI.tab ? 'on' : ''}">${TABN[t]}<small>${i + 1}</small></button>`).join('')}</nav>
     ${PORT.notes.length ? `<div class="notes">${PORT.notes.slice(-4).map(n => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
@@ -37,7 +37,7 @@ TAB.overview = (l, st) => {
     rimehold: 'Halls cut deep in the ice of a world with no sun, lit only by starlight and the slow heat of its core.',
     elderhold: 'Warm, dim halls turned toward a small white sun, older than most stars in the sky. Nothing here is hurried.'
   }[l.stype] || '';
-  const items = [['Population', fmt(l.pop)], ['Peoples', peoplesHTML(l.pops || s.peoples)], ['Run by', `<span style="color:${o.color}">${esc(o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', ECON[l.econ].name], ['Exports', ECON[l.econ].prod.map(g => GOOD[g].name).join(', ')], ['Imports', ECON[l.econ].cons.map(g => GOOD[g].name).join(', ')], ['Interior', `${esc(l.stype === 'concourse' ? 'Shirt-sleeve concourse' : sp.hazText)} · ${hz(l.hazard)}`], ['Your standing', repLabel(rep(l.owner))]];
+  const items = [['Population', fmt(l.pop)], ['Peoples', peoplesHTML(l.pops || s.peoples)], ['Run by', `<span style="color:${o.color}">${encLnk(ENC.ref.org(l.owner), o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', encLnk(ENC.ref.econ(l.econ), ECON[l.econ].name)], ['Exports', ECON[l.econ].prod.map(g => encLnk(ENC.ref.good(g), GOOD[g].name)).join(', ')], ['Imports', ECON[l.econ].cons.map(g => encLnk(ENC.ref.good(g), GOOD[g].name)).join(', ')], ['Interior', `${esc(l.stype === 'concourse' ? 'Shirt-sleeve concourse' : sp.hazText)} · ${hz(l.hazard)}`], ['Your standing', repLabel(rep(l.owner))]];
   const evs = G.events.filter(e => e.sys === l.sys && evtActive(e) && knows(e, l.sys));
   const rivals = s.govs.filter(g => g !== l.owner);
   return `<div class="ov"><div><p class="lead">${esc(flavour)}</p><p>${esc(sp.desc)}</p>
@@ -54,5 +54,5 @@ function coldCompany(l) {
 ACT.hostcold = id => { if (PORT.hostCold(id)) UI.render(); };
 function peoplesHTML(pops) {
   if (!pops || !pops.length) return 'Unknown';
-  return pops.slice(0, 4).map(p => `<span style="color:${SP[p.sp].color}">${Math.round(p.share * 100)}% ${esc(SP[p.sp].name)}</span> <small>${ORIGIN[p.origin] || p.origin}</small>`).join('<br>');
+  return pops.slice(0, 4).map(p => `<span style="color:${SP[p.sp].color}">${Math.round(p.share * 100)}% ${encLnk(ENC.ref.species(p.sp), SP[p.sp].name)}</span> <small>${ORIGIN[p.origin] || p.origin}</small>`).join('<br>');
 }

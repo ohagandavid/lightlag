@@ -9,17 +9,18 @@ What keeps it in order is the folders. Each part of the game has one, the page l
 order below, and **a script may use only what its own folder and the folders above it declare**.
 Nothing reaches down the table for a name.
 
-| Folder       | Holds                                                                             | May build on                                              |
-|--------------|-----------------------------------------------------------------------------------|-----------------------------------------------------------|
-| `js/core`    | the toolbox: maths, seeded random numbers, names, and the notice board            | nothing                                                   |
-| `js/catalog` | every kind of thing in the game, as data                                          | core                                                      |
-| `js/galaxy`  | the galaxy creator: its shape, gated systems, gate network, and peoples           | core, catalog                                             |
-| `js/system`  | the in-system map generator: suns, worlds, settlements, and gates                 | core, catalog, galaxy                                     |
-| `js/society` | the living galaxy: news and wars, markets, contract boards, and gate upkeep       | core, catalog, galaxy, system                             |
-| `js/flight`  | the captain's ship and the space round it: crew, combat, gates, and capital ships | core, catalog, galaxy, system, society                    |
-| `js/port`    | what happens in port and on the ground: trade, hiring, yards, and expeditions     | core, catalog, galaxy, system, society, flight            |
-| `js/render`  | drawing space on the canvas                                                       | core, catalog, galaxy, system, society, flight, port      |
-| `js/gui`     | all the player reads and presses: HUDs, gate map, panels, controls, and sound     | core, catalog, galaxy, system, society, flight, port, render |
+| Folder            | Holds                                                                             | May build on                                                               |
+|-------------------|-----------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| `js/core`         | the toolbox: maths, seeded random numbers, names, and the notice board            | nothing                                                                    |
+| `js/catalog`      | every kind of thing in the game, as data                                          | core                                                                       |
+| `js/galaxy`       | the galaxy creator: its shape, gated systems, gate network, and peoples           | core, catalog                                                              |
+| `js/system`       | the in-system map generator: suns, worlds, settlements, and gates                 | core, catalog, galaxy                                                      |
+| `js/society`      | the living galaxy: news and wars, markets, contract boards, and gate upkeep       | core, catalog, galaxy, system                                              |
+| `js/flight`       | the captain's ship and the space round it: crew, combat, gates, and capital ships | core, catalog, galaxy, system, society                                     |
+| `js/port`         | what happens in port and on the ground: trade, hiring, yards, and expeditions     | core, catalog, galaxy, system, society, flight                             |
+| `js/encyclopedia` | the Encyclopedia Galactica: what a captain can look up, and what leads where      | core, catalog, galaxy, system, society, flight, port                       |
+| `js/render`       | drawing space on the canvas                                                       | core, catalog, galaxy, system, society, flight, port, encyclopedia         |
+| `js/gui`          | all the player reads and presses: HUDs, gate map, panels, controls, and sound     | core, catalog, galaxy, system, society, flight, port, encyclopedia, render |
 
 `js/main.js` comes last: the main loop, and the title screen.
 
@@ -86,6 +87,11 @@ and in `tests/stories/page/catalogue.js`.
 - **The autopilot:** `toggleAutopilot` (Z) and a hired pilot's flying, `pilotHelm`, in
   `js/flight/pilot.js`, with its numbers in `PILOT`; the ship's own computer flies in
   `js/flight/update.js`, and the way round a gravity well is `avoidWell` in `js/flight/gravity.js`.
+- **What a captain can look up:** `ENC` (`js/encyclopedia`): `ENC.get(ref)` makes an entry (a title, a
+  gist, fields of words and links, and "See also"), `ENC.list(kind)` is the index, `ENC.search` the box,
+  `ENC.link(text, refs)` finds names in free text, and `ENC.open` and `ENC.back` keep the trail Back
+  follows. It reads the game and never changes it; the GUI (`js/gui/panels/encyclopedia.js`) only draws it.
+  What a captain knows of a system she has not visited is `isNear` (`js/society/charts.js`).
 - **The screens:** one script per panel in `js/gui/panels`, the gate map in `js/gui/map`, the
   HUDs in `js/gui/hud`, and the keyboard, mouse, and gamepad in `js/gui/input`.
 

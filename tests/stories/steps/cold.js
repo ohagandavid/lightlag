@@ -88,10 +88,11 @@ When('{captain} hosts/host them( in a chilled hold)( again)', async function (c)
     return { before, after: { credits: G.p.credits, rep: rep(l.owner) }, met: G.met[l.id] != null, button: !!STORY.button('hostcold') };
   });
 });
-Then('{captain} has/have met them, and her/his/their codex records the meeting', async function (c) {
+Then('{captain} has/have met them, and her/his/their encyclopedia records the meeting', async function (c) {
   assert.equal(this.host.met, true);
-  const codex = await this.play(() => { STORY.press('Escape'); UI.ship('codex'); const t = STORY.panelText(); UI.close(); STORY.dockAt(locById(STORY.mem.place)); return t; });
-  assert.match(codex, /Meetings/); assert.match(codex, /Hosted aboard in a chilled hold/);
+  // on the entry of the people met
+  const entry = await this.play(() => { STORY.press('Escape'); STORY.enc.lookUp(SP[locById(STORY.mem.place).sp].name); const t = STORY.panelText(); UI.close(); STORY.dockAt(locById(STORY.mem.place)); return t; });
+  assert.match(entry, /Meeting/); assert.match(entry, /Hosted aboard in a chilled hold/);
 });
 Then('their people think better of her/him/them', function () {
   assert.ok(this.host.after.rep > this.host.before.rep, `standing ${this.host.before.rep} -> ${this.host.after.rep}`);

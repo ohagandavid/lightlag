@@ -329,9 +329,9 @@ Then('the station\'s people think better of her', async function () {
 Then('the elders receive the historian and tell of their sun when it was young', async function () {
   assert.match(await this.play(() => PORT.notes.join(' | ')), /sun when it was young/);
 });
-Then('she is paid, and her codex records the meeting with the ancient race', async function () {
+Then('she is paid, and her encyclopedia records the meeting with the ancient race', async function () {
   const r = await paidFor(this); assert.ok(!r.open); assert.ok(r.paid >= r.pay, JSON.stringify(r));
-  const c = await this.play(() => { STORY.press('Escape'); UI.ship('codex'); const t = STORY.panelText(); UI.close(); return { met: G.met[STORY.mem.place] != null, t }; });
+  const c = await this.play(() => { STORY.press('Escape'); STORY.enc.lookUp('Vesperi'); const t = STORY.panelText(); UI.close(); return { met: G.met[STORY.mem.place] != null, t }; });
   assert.ok(c.met); assert.match(c.t, /Vesper/); assert.match(c.t, /histories/);
 });
 Then('the derelict drifts close to the star but outside his no-go ring', async function () {

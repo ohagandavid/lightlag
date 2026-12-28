@@ -1,0 +1,78 @@
+'use strict';
+// GUI: the Encyclopedia Galactica: its index, a kind's list, and its entries, drawn from what ENC
+// gives. In flight it is a page of the captain's console; docked, and on the gate map, it opens
+// alone over what she was reading, and Close puts her back. Back follows ENC's trail.
+const encKindName = id => (ENC_KINDS.find(k => k[0] === id) || [id, id])[1];
+// A part of an entry: plain words, or a term that opens its entry (its gist shows while the pointer rests on it).
+function encPartHTML(p) {
+  if (typeof p === 'string') return esc(p);
+  const e = ENC.get(p.ref);
+  if (!e) return esc(p.text);
+  return `<span class="lnk" data-a="enc" data-v="${esc(p.ref)}" data-gist="${esc(e.gist)}">${esc(p.text)}</span>`;
+}
+// A term as a link, and free text with the names found in it as links (a record's own entries first).
+const encLnk = (ref, text) => encPartHTML({ ref, text: text || encTitle(ref) || '' });
+const encTxt = (text, own) => ENC.link(text, own).map(encPartHTML).join('');
+const encRowsHTML = refs => `<ul class="codex enc-rows">${refs.map(r => { const e = ENC.get(r); return `<li><button data-a="enc" data-v="${esc(r)}">${esc(e.title)}</button><small>${esc(e.gist)}</small></li>`; }).join('') || '<li class="muted">None yet.</li>'}</ul>`;
+function encIndexHTML() {
+  return `<h3>Index</h3><ul class="enc-index">${ENC.kinds().map(k => `<li><button data-a="enc" data-v="list:${k.id}">${esc(k.name)}</button><span class="n">${k.count}</span></li>`).join('')}</ul>`;
+}
+function encListHTML(kind) {
+  const unmet = kind === 'species' ? MAJOR.filter(k => !G.codex[k]).length : 0;
+  return `<h3>${esc(encKindName(kind))}</h3>${encRowsHTML(ENC.list(kind))}${unmet ? `<p class="muted"><b>${unmet} known species not yet contacted</b><br>And more out in the dark.</p>` : ''}`;
+}
+function encEntryHTML(e) {
+  const docked = G.mode === 'dock';
+  const sys = e.kind === 'systems' ? e.ref.slice(e.ref.indexOf(':') + 1) : null;
+  return `<article class="enc-entry"><h3>${esc(e.title)}</h3><p class="enc-kind">${esc(encKindName(e.kind))}${e.mark ? ` · <b class="enc-mark">${esc(e.mark)}</b>` : ''}</p><p class="enc-gist">${esc(e.gist)}</p>
+    <dl>${e.fields.map(f => `<dt>${esc(f.label)}</dt><dd>${f.parts.map(encPartHTML).join('')}</dd>`).join('')}</dl>
+    ${sys ? `<p>${btn('encmap', sys, docked ? 'Show on the map (cast off first)' : 'Show on the map', docked)}</p>` : ''}
+    ${e.see.length ? `<h4>See also</h4><p class="enc-see">${e.see.map(r => `<button data-a="enc" data-v="${esc(r)}">${esc(encTitle(r))}</button>`).join('')}</p>` : ''}</article>`;
+}
+// The page now open, with the box above it and Back and Close.
+function encBodyHTML(head) {
+  const page = ENC.here() || 'index';
+  const body = page === 'index' ? encIndexHTML() : page.startsWith('list:') ? encListHTML(page.slice(5)) : (ENC.get(page) ? encEntryHTML(ENC.get(page)) : '<p class="muted">There is no such entry.</p>');
+  return `${head ? '<h3 class="enc-head">Encyclopedia Galactica</h3>' : ''}<div class="enc-bar">${btn('encback', '', 'Back')}${btn('encclose', '', 'Close')}</div>
+    <input id="encbox" class="enc-box" data-in="encfind" placeholder="Type a name" autocomplete="off" aria-label="Find an entry"><ul id="encfound" class="codex enc-found"></ul>${body}`;
+}
+// Opens the encyclopedia at a page, from the dock, the gate map, or the console.
+UI.encOpen = function (page = 'index') {
+  ENC.close(); ENC.open(page);
+  if (UI.open === 'ship') return UI.ship('enc');
+  UI.encDraw();
+};
+// Draws the page now open: alone, over what she was reading, or as a page of the console.
+UI.encDraw = function () {
+  if (UI.open === 'ship') return UI.ship('enc');
+  UI.show(`<div class="dock enc"><header class="dh"><div><h2 class="enc-head">Encyclopedia Galactica</h2><p>Day ${G.day.toFixed(1)}</p></div></header><section class="body">${encBodyHTML(false)}</section></div>`, 'enc');
+};
+ACT.enc = ref => { ENC.open(ref); UI.encDraw(); };
+ACT.encback = () => { if (ENC.back() == null) ACT.encclose(); else UI.encDraw(); };
+// Close goes straight home: the dock she left, the gate map, or her ship in flight.
+ACT.encclose = () => { ENC.close(); if (UI.open === 'enc' && G.mode === 'dock' && PORT.loc) UI.render(); else UI.close(); };
+// "Show on the map" ends the reading: the gate map opens with that system picked.
+ACT.encmap = id => {
+  if (G.mode === 'dock') return;
+  UI.close();
+  if (G.mode !== 'map') UI.mapOpen();
+  MAP.sel = id; MAP.cache = null; UI.mapSide();
+};
+// The box lists entries as she types, without redrawing the page (the box keeps its place).
+ACT.encfind = v => {
+  const out = $panel.querySelector('#encfound'); if (!out) return;
+  out.innerHTML = ENC.search(v).map(r => `<li><button data-a="enc" data-v="${esc(r.ref)}">${esc(r.label)}</button></li>`).join('');
+};
+$panel.addEventListener('keydown', e => { if (e.target.id === 'encbox' && e.code === 'Escape') e.target.blur(); });
+// Whether the encyclopedia is the page showing, in the console or alone.
+const encShowing = () => UI.open === 'enc' || (UI.open === 'ship' && UI.sub === 'enc');
+// The gist of a term shows in one line beside it while the pointer rests on it; nothing else moves.
+const $gist = document.createElement('div'); $gist.id = 'gist'; $gist.className = 'hide'; document.body.appendChild($gist);
+const gistOf = e => e.target.closest && e.target.closest('.lnk[data-gist]');
+document.addEventListener('mouseover', e => {
+  const l = gistOf(e); if (!l) return;
+  const r = l.getBoundingClientRect(); $gist.textContent = l.dataset.gist; $gist.classList.remove('hide');
+  $gist.style.left = Math.max(4, Math.min(r.left, innerWidth - $gist.offsetWidth - 4)) + 'px'; $gist.style.top = (r.bottom + 4) + 'px';
+});
+document.addEventListener('mouseout', e => { if (gistOf(e)) $gist.classList.add('hide'); });
+document.addEventListener('click', () => $gist.classList.add('hide'));

@@ -109,7 +109,7 @@ When('{captain} jumps/jump through four gates picked at random', function (c) {
 // (the map's steps are in map.js)
 
 // ---------- docked ----------
-When('{captain} opens/open the {word} tab', function (c, tab) { return this.play(tab => STORY.click('tab', tab), tab); });
+When('{captain} opens/open the {word} tab', function (c, tab) { return this.play(tab => tab === 'Encyclopedia' ? STORY.click('stab', 'enc') : STORY.click('tab', tab), tab); });
 When('{captain} opens/open the cantina tab and buys/buy a stranger a drink', function (c) {
   return this.play(() => { STORY.click('tab', 'cantina'); STORY.click('drink'); });
 });
@@ -136,5 +136,5 @@ When('{captain} presses/press I and opens/open the {word} page', function (c, pa
   return this.play(page => { STORY.press('KeyI'); STORY.click('stab', page); }, page);
 });
 Given('{captain} has/have met every civilisation and learnt Vashti and Kesh etiquette', function (c) {
-  return this.play(() => { for (const o of U.pinned) G.codex[o.id] = G.codex[o.sp] = 1; G.etiqKnown.vashti = G.etiqKnown.kesh = 1; });
+  return this.play(() => { for (const o of U.pinned) G.codex[o.id] = G.codex[o.sp] = 1; G.codex.vashti = G.codex.kesh = G.etiqKnown.vashti = G.etiqKnown.kesh = 1; }); // etiquette is learnt from a people she has met
 });

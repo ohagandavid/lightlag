@@ -17,7 +17,7 @@ function enterSystem(sid, from) {
     G.p.data = (G.p.data || 0) + v;
     msg(`New system charted: ${s.name}${s.rogue ? ' (rogue planet)' : ''}. Exploration data +${v} cr.`, '#ffe28a', true);
   }
-  if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the codex (${keyName('I')}).`, orgColor(s.owner), true); }
+  if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the Encyclopedia Galactica (${keyName('I')}).`, orgColor(s.owner), true); }
   for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
   tourEnter(sid, from);

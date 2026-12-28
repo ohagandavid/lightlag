@@ -27,13 +27,13 @@ Feature: Galactic species
   etiquettes (Speed-shy, Duellists, Sweep-shy, Hail-first, and Perimeter), and three more do
   what they did before: Post-scarcity (no rent, and marines who serve for free), Cloud-dwelling
   (reefs in the clouds of giants), and Closed ports (nobody docks). Every other trait is a name
-  and a sentence in the codex for now, and does nothing. The Oru carried three of those
+  and a sentence in the encyclopedia for now, and does nothing. The Oru carried three of those
   mechanics and now have two traits: they keep Sweep-shy and Cloud-dwelling and are no longer
   post-scarcity, so Oru residents pay 15 cr per thousand a day and Oru marines draw pay. The
   Thalm are still post-scarcity, and the Tasseth are too.
 
   Standing is held with a civilisation, never with a species: two civilisations founded by one
-  species think of a captain separately. The codex describes each species met (both names, body,
+  species think of a captain separately. The encyclopedia describes each species met (both names, body,
   mass, height, home, traits, and its homeworld or the loss of it) and lists civilisations apart,
   each with its founders and its standing.
 
@@ -105,12 +105,12 @@ Feature: Galactic species
     - other-minds: the five etiquette examples stand (Vashti, Kesh, Thalm, Quiet, and Oru keep
       theirs); "the Kesh think much less of her" becomes the trader's own civilisation; "the
       humans think highly of her" and "think better of her" become her own civilisation.
-    - cheat-codes: the "standing" code takes a civilisation's name as the codex gives it, or
+    - cheat-codes: the "standing" code takes a civilisation's name as the encyclopedia gives it, or
       "home" for the captain's own, in place of a species; "spawn kesh" still spawns a Kesh
       trader, hostile though its civilisation is not.
     - screens: "the Kesh capital" becomes the capital of the nearest neighbouring civilisation;
       "Supper in a Kesh brood-market" becomes supper at the nearest port of another species;
-      "in human space" becomes her own civilisation's space; the codex screen meets every
+      "in human space" becomes her own civilisation's space; the encyclopedia screen meets every
       civilisation round the start.
     - the-shape-of-the-galaxy: "the generator has added species of its own, for at least 18 in
       all" becomes at least 6 of the 26 major species living within eight jumps of the start.
@@ -243,7 +243,7 @@ Feature: Galactic species
     And a <species> trader is 200 metres away
     When she <slip>
     Then the <species> ship takes offence or warns her off
-    And her codex now explains <species> etiquette
+    And her encyclopedia now explains <species> etiquette
 
     Examples:
       | species | trait      | slip                       |
@@ -314,16 +314,17 @@ Feature: Galactic species
     And she looks over the hulls at the shipyard
     Then the Wren Skiff and the Guild Pathfinder are for sale
 
-  # ---------- the codex, and old careers ----------
+  # ---------- the encyclopedia, and old careers ----------
 
-  Scenario: The codex tells species and civilisations apart
+  Scenario: The encyclopedia tells species and civilisations apart
     Given Sabine Okoro, a new captain in galaxy 21
     And she has met every civilisation round the start
     And she has cast off from the capital
-    When she presses I and opens the codex page
+    When she presses I and opens the Encyclopedia Galactica's species
     Then each species she has met is described by its proper name, its common name, its body, its mass, its height, its home, and its two traits
     And a galactic species is marked as galactic, with its homeworld named, or given as lost
-    And each civilisation is listed apart, with the species that founded it and her standing with it
+    When she opens the Encyclopedia Galactica's civilisations
+    Then each civilisation is listed with the species that founded it and her standing with it
     And no standing is given for a species
 
   Scenario: A career saved before the peoples changed is left alone

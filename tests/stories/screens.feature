@@ -281,11 +281,11 @@ Feature: Screens
     Then the screen reads cleanly
 
   @codex
-  Scenario: The codex, with every civilisation met and two etiquettes learnt
+  Scenario: The Encyclopedia Galactica's species, with every civilisation met and two etiquettes learnt
     Given Kit Ashby, a new captain in galaxy 424242
     And she has met every civilisation and learnt Vashti and Kesh etiquette
     And she has cast off from the capital
-    When she presses I and opens the codex page
+    When she presses I and opens the Encyclopedia Galactica's species
     Then the screen reads cleanly
 
   @news

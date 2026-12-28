@@ -41,6 +41,14 @@ When('{captain} opens/open every page of the captain\'s console', async function
     STORY.press('KeyI'); if (UI.open !== 'ship') throw new Error('I did not open the console');
     for (const page of [...document.querySelectorAll('#panel [data-a="stab"]')].map(b => b.dataset.v)) {
       STORY.click('stab', page); for (const s of STORY.slips()) out.push(`console, ${page}: ${s}`);
+      if (page !== 'enc') continue;
+      // the encyclopedia: every kind of the index, and one entry of each
+      for (const [kind] of ENC_KINDS) {
+        STORY.click('enc', 'list:' + kind); for (const s of STORY.slips()) out.push(`encyclopedia, ${kind}: ${s}`);
+        const first = document.querySelector('#panel .enc-rows [data-a="enc"]');
+        if (first) { first.click(); for (const s of STORY.slips()) out.push(`encyclopedia, ${first.textContent}: ${s}`); STORY.press('Backspace'); }
+        STORY.press('Backspace');
+      }
     }
     STORY.press('Escape');
     return out;

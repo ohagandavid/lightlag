@@ -10,6 +10,7 @@ addEventListener('keydown', e => {
   if (F.transit || F.spool) { INPUT.k = {}; return; } // nothing to steer inside a gate or while the hyperdrive spools; no menu either
   if (UI.open === 'transit' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { if (!e.repeat) UI.close(); return; }
   if (e.code === 'Escape') {
+    if (UI.open === 'enc') return ACT.encclose(); // alone over the dock or the gate map: Close, and nothing else
     if (UI.open === 'dock') return ACT.undock();
     if (UI.open === 'land') return ACT.leave();
     if (UI.open === 'death' || UI.open === 'intro') return;
@@ -17,6 +18,8 @@ addEventListener('keydown', e => {
     if (UI.open) return UI.close();
     return UI.menu();
   }
+  if (e.code === 'Backspace' && encShowing()) { e.preventDefault(); return ACT.encback(); }
+  if (e.code === 'KeyI' && UI.open === 'dock') return UI.encOpen('index');
   if (UI.open === 'dock' && /^Digit[1-7]$/.test(e.code)) { const b = $panel.querySelectorAll('.tabs button')[+e.code.slice(5) - 1]; if (b) b.click(); return; }
   if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
   if (G.mode === 'map' && !UI.open) {
@@ -30,12 +33,13 @@ addEventListener('keydown', e => {
       mapTurn(rot[0], rot[1] * g);
     }
     if (e.code === 'Home') mapHome();
+    if (e.code === 'KeyI') UI.encOpen('system:' + (MAP.sel != null ? MAP.sel : G.sys));
     if (e.code === 'KeyJ' && MAP.sel && MAP.sel !== G.sys) { hyperTarget(MAP.sel); UI.mapSide(); }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') mapZoomStep(+1, 0.08);
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') mapZoomStep(-1, 0.08);
     return;
   }
-  if (e.code === 'KeyI' && (G.mode === 'fly' || UI.open === 'ship')) { UI.open === 'ship' ? UI.close() : UI.ship('ship'); return; }
+  if (e.code === 'KeyI' && (G.mode === 'fly' || UI.open === 'ship' || UI.open === 'enc')) { UI.open === 'enc' ? ACT.encclose() : UI.open === 'ship' ? UI.close() : UI.ship('ship'); return; }
   if (UI.open || G.mode !== 'fly' || F.dead) { INPUT.k = {}; return; }
   INPUT.k[e.code] = true;
   if (e.repeat) return;

@@ -23,7 +23,16 @@ var STORY = (function () {
   // ---------- input ----------
   function key(type, code) { document.body.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true })); }
   // Presses and releases a key, as the player would.
-  function press(code) { key('keydown', code); key('keyup', code); }
+  // Backspace goes to the text box that has the focus, as it does in a browser, and deletes a letter there.
+  function press(code) {
+    const box = document.activeElement;
+    if (code === 'Backspace' && box && box.tagName === 'INPUT' && box.type === 'text') {
+      const e = new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }); box.dispatchEvent(e);
+      if (!e.defaultPrevented) { box.value = box.value.slice(0, -1); box.dispatchEvent(new Event('input', { bubbles: true })); }
+      return;
+    }
+    key('keydown', code); key('keyup', code);
+  }
   // Holds a key down, or lets it go, across frames.
   const keyDown = code => key('keydown', code), keyUp = code => key('keyup', code);
   // Holds a key down for some seconds of real frames.

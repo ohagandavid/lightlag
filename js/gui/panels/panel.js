@@ -3,7 +3,7 @@
 const $panel = document.getElementById('panel'), $toast = document.getElementById('toast');
 const UI = { open: null, tab: 'overview', sub: null };
 UI.show = function (html, kind) { $panel.innerHTML = html; $panel.classList.remove('hide'); UI.open = kind; const f = $panel.querySelector('[autofocus]'); if (f) f.focus(); };
-UI.close = function () { $panel.classList.add('hide'); $panel.innerHTML = ''; UI.open = null; };
+UI.close = function () { ENC.close(); $panel.classList.add('hide'); $panel.innerHTML = ''; UI.open = null; };
 UI.toast = function (text) { const d = document.createElement('div'); d.textContent = text; $toast.appendChild(d); setTimeout(() => d.remove(), 5200); };
 $panel.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const fn = ACT[b.dataset.a]; if (fn) { initAudio(); fn(b.dataset.v, b); } });
 $panel.addEventListener('input', e => { const fn = ACT[e.target.dataset && e.target.dataset.in]; if (fn) fn(e.target.value, e.target); });
