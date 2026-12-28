@@ -53,3 +53,33 @@ PORT.buyMissiles = function (k, q) {
   if (got) { p.magSize = L.size; if (!p.mag[p.msel]) p.msel = k; }
   return got;
 };
+
+PORT.addCryo = function () {
+  if (G.p.cryo >= cryoLimit() || !spend(ROOM.cryo.base)) return false;
+  G.p.cryo++;
+  syncP();
+  return true;
+};
+PORT.removeCryo = function () {
+  if (!G.p.cryo) return false;
+  G.p.cryo--;
+  G.p.credits += ROOM.cryo.base / 2;
+  syncP();
+  return true;
+};
+// Sell only racks that no longer fit. Never eject cargo or freight.
+function podRemoval() {
+  const limit = cryoLimit(G.p.pods - 1);
+  if (!G.p.pods || limit < ROOM.cryo.max) return null;
+  const racks = Math.max(0, G.p.cryo - limit);
+  return { racks, refund: (ROOM.pod.base + racks * ROOM.cryo.base) / 2 };
+}
+PORT.removePod = function () {
+  const sale = podRemoval();
+  if (!sale) return false;
+  G.p.pods--;
+  G.p.cryo -= sale.racks;
+  G.p.credits += sale.refund;
+  syncP();
+  return true;
+};

@@ -1,7 +1,5 @@
 'use strict';
-// Catalogue: the traits a people can have. A people has two. Eight of them do something in the
-// game (five etiquettes, Post-scarcity, Cloud-dwelling, and Closed ports); every other trait is a
-// name and a sentence in the codex for now.
+// Catalogue: the traits a people can have. A people has two.
 const TRAITS = {
   // ---------- the five etiquettes: what offends them ----------
   speedshy: { name: 'Speed-shy', etiq: 'speed', desc: 'They read speed as a shout: keep under 170 near their ships.' },
@@ -13,6 +11,7 @@ const TRAITS = {
   postscarcity: { name: 'Post-scarcity', postScarcity: true, desc: 'Their residents pay no rent aboard a capital ship, and their marines serve for free.' },
   cloud: { name: 'Cloud-dwelling', reef: true, desc: 'They live in reefs in the clouds of gas giants and ice giants.' },
   closed: { name: 'Closed ports', closed: true, desc: 'They let no captain dock but one of their own, and think little of outsiders from the start.' },
+  hibernation: { name: 'Hibernation', hibernates: true, desc: 'They sleep through jumps without a bed or food and wake without losing morale.' },
   // ---------- a name and a sentence, for now ----------
   adaptable: { name: 'Adaptable', desc: 'At home, more or less, wherever the air holds.' },
   twicerisen: { name: 'Twice-risen', desc: 'Their first civilisation fell, and they climbed back from castles to spaceships.' },

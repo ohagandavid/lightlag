@@ -9,10 +9,12 @@ const UPG = {
   sensor: { name: 'Sensors', base: 1300, desc: '+radar range, scan range, and pickup reach' }
 };
 const upgPrice = (k, lv) => Math.round(UPG[k].base * Math.pow(lv + 1, 1.7) / 50) * 50;
-// Room added to a hull at an outfitter. Each one costs more than the last (base times the
+// Room added to a hull at an outfitter. Each pod or quarters costs more than the last (base times the
 // count once it is fitted), and none of it moves to the next hull.
 const ROOM = {
   pod: { name: 'Cargo pods', base: 900, max: 8, cargo: 10, desc: '+10 cargo each' },
+  cryo: { name: 'Cryobed Module', base: 1500, max: 5, cargo: 5, beds: 5, // max before using the hold
+    desc: 'Five beds sized for large humanoids. Sleepers eat nothing during jumps. Waking costs a little morale. Cold species and captains enjoy the beds. After five modules each takes 5 cargo space.' },
   quarters: { name: 'Crew quarters', base: 1200, max: 5, berths: 2, desc: '+2 berths each' }
 };
 const FAC = {

@@ -235,11 +235,11 @@ Then(/^everything for sale on the market, at the outfitter, and in the shipyard 
     const I = CATALOG.items, S = CATALOG.ships, part = v => v.split(':')[0];
     // each button that sells something, and the catalogue entry it sells
     const SOLD = {
-      buy: v => I.goods[part(v)], upg: v => I.upgrades[v], pod: () => I.rooms.pod, quart: () => I.rooms.quarters, buyw: v => I.weapons[v], buyf: v => I.facilities[v],
+      buy: v => I.goods[part(v)], upg: v => I.upgrades[v], pod: () => I.rooms.pod, quart: () => I.rooms.quarters, cryo: () => I.rooms.cryo, buyw: v => I.weapons[v], buyf: v => I.facilities[v],
       buythr: v => I.engines[v], buyhud: v => I.huds[v], buymis: v => I.warheads[kindOf(part(v)).wh] && I.missiles[launcher().size],
       rider: () => I.policies.rider, buyship: v => S.hulls[v] || S.capitals[v], buygate: v => I.gatekits[v], buycraft: () => S.craft[HULL[G.p.hull].hangar[0]]
     };
-    const OTHER = ['tab', 'undock', 'sell', 'unw', 'unf', 'unthr', 'unhud', 'recruit']; // moving about, and selling back
+    const OTHER = ['tab', 'undock', 'sell', 'unw', 'unf', 'unthr', 'unhud', 'unpod', 'uncryo', 'recruit']; // moving about, and selling back
     const out = { sold: {}, strangers: [], tabs: [] };
     const look = () => {
       for (const tab of ['market', 'outfit', 'yard']) {
@@ -258,7 +258,7 @@ Then(/^everything for sale on the market, at the outfitter, and in the shipyard 
     return out;
   }, +seed);
   none(r.strangers, 'Things for sale that are not in the catalogue');
-  for (const a of ['buy', 'upg', 'pod', 'quart', 'buyw', 'buyf', 'buythr', 'buyhud', 'buymis', 'rider', 'buyship', 'buygate', 'buycraft']) assert.ok(r.sold[a] > 0, `nothing was offered by a "${a}" button`);
+  for (const a of ['buy', 'upg', 'pod', 'quart', 'cryo', 'buyw', 'buyf', 'buythr', 'buyhud', 'buymis', 'rider', 'buyship', 'buygate', 'buycraft']) assert.ok(r.sold[a] > 0, `nothing was offered by a "${a}" button`);
 });
 
 Then('the celestial catalogue lists star classes, gravity wells, planet kinds, asteroid kinds, gate sizes, and the kinds of settlement and structure', async function () {

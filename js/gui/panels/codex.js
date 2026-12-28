@@ -18,6 +18,7 @@ function speciesEntry(k) {
     <small>Body: ${esc(s.body)}. Mass ${kg(s.mass)}, height ${metres(s.height, s.sizeNote)}.</small>
     <small>Home: ${s.home.map(h => esc(PK[h].name.toLowerCase())).join(', ')}; ${esc(s.hazText)}.${s.galactic ? ' Spread over half the galaxy.' : ''} ${homeworldLine(k)}</small>
     <small>Traits: ${traits}</small>
+    <small>Cryobeds: ${s.cryoBlock || (s.hibernates ? 'hibernates without a bed' : s.cold ? 'preferred even between jumps' : 'compatible')}.</small>
     ${s.etiq ? `<p class="${G.etiqKnown[k] ? 'tip' : 'muted'}">${G.etiqKnown[k] ? esc(s.etiqText) : 'Etiquette: unknown. Ask around in cantinas, or learn the hard way.'}</p>` : ''}</li>`;
 }
 function codexHTML() {

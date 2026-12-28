@@ -34,7 +34,7 @@ const WILD_PEOPLES = {
   },
   burrin: {
     name: 'Burrin', proper: 'Burrin', common: 'cousins', mass: 40, height: 1.2, body: 'Furred, long-bodied burrower with four arms',
-    color: '#c58f5e', temper: 0.35, traits: ['burrowers', 'packbonded'], rent: 20, corps: ['halvorsen', 'guild'],
+    color: '#c58f5e', temper: 0.35, traits: ['burrowers', 'hibernation'], rent: 20, corps: ['halvorsen', 'guild'],
     home: ['temperate'], hab: 0, hazText: 'Warm, humid burrow-cities',
     desc: 'Surprisingly like humans, and offended by the comparison. Mind the fur on the seats.',
     port: 'The Burrin, called cousins, are furred, long-bodied burrowers with four arms, surprisingly like Humans and offended by the comparison. They build downward, into warm, humid burrow-cities, and are never alone by choice. Expect company at every table, and mind the fur on the seats.',

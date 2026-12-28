@@ -3,7 +3,7 @@
 // Halvorsen Mutual's mutiny rider: the basic policy excludes mutiny; the rider covers one hull.
 const riderPrice = () => Math.round(HULL[G.p.hull].price * RIDER.share);
 const riderOn = () => G.p.rider === G.p.hull;
-function tradeIn() { const p = G.p; return Math.round(HULL[p.hull].price * 0.6 + p.pods * ROOM.pod.base / 2 + p.quarters * ROOM.quarters.base / 2); }
+function tradeIn() { const p = G.p; return Math.round(HULL[p.hull].price * 0.6 + p.pods * ROOM.pod.base / 2 + p.quarters * ROOM.quarters.base / 2 + (p.cryo || 0) * ROOM.cryo.base / 2); }
 function movedIn(k, sp, n = 1) {
   const who = peopleAdj(sp), r = rentOf(sp), many = FAC[k].people * n;
   return k === 'habitat' ? `${fmt(many)} ${who} residents move aboard. ${r ? `They pay ${r} cr per thousand a day in rent.` : `Theirs is a post-scarcity civilisation: they live aboard for free and pay no rent.`}`
@@ -35,7 +35,7 @@ PORT.buyShip = function (id) {
   while (p.mods.length > h.bays - (h.cap ? (p.side ? 1 : 0) + (p.retro ? 1 : 0) : 0)) refund += FAC[p.mods.pop()].price * 0.5;
   folk(p);
   p.credits += Math.round(refund);
-  p.hull = id; p.pods = 0; p.quarters = 0; p.armor = null; p.shield = null; p.shOff = false; p.cd = [];
+  p.hull = id; p.pods = 0; p.quarters = 0; p.cryo = 0; p.armor = null; p.shield = null; p.shOff = false; p.cd = [];
   fitHull(id); if (h.cap) p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length);
   syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield;
   note(`You take the helm of your new ${h.name}.${refund ? ` Fittings that didn't fit were sold for ${fmt(refund)} cr.` : ''}`);

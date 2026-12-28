@@ -62,7 +62,7 @@ const FAR_PEOPLES = {
   },
   ilsaru: {
     name: 'Ilsaru', proper: 'Ilsaru', common: 'inks', mass: 35, height: 1.5, sizeNote: 'an arm-span of 1.5 m', body: 'Eight-armed swimmer that speaks in colour',
-    color: '#d46ad0', temper: 0.45, traits: ['skinspeakers', 'shortlived'], rent: 20, corps: ['halvorsen', 'guild'],
+    color: '#d46ad0', temper: 0.45, cold: true, traits: ['skinspeakers', 'shortlived'], rent: 20, corps: ['halvorsen', 'guild'],
     home: ['ocean'], hab: 2, hazText: 'Cold, deep water',
     desc: 'Brilliant, brief, and in a hurry: a lifetime is four years, and none of it is for small talk.',
     port: 'The Ilsaru, known as inks, are eight-armed swimmers of cold, deep water who speak in colour and pattern across their skin. A lifetime is four years, lived quickly. They are brilliant, brief, and in a hurry, and none of their time is for small talk.',
@@ -90,7 +90,7 @@ const FAR_PEOPLES = {
   },
   tirrim: {
     name: 'Tirrim', proper: 'Tirrim', common: 'mayflies', mass: 30, height: 1.5, body: 'Slender six-limbed runner',
-    color: '#9ad06a', temper: 0.4, traits: ['shortlived', 'rememberers'], rent: 15, corps: ['halvorsen', 'guild'],
+    color: '#9ad06a', temper: 0.4, traits: ['hibernation', 'rememberers'], rent: 15, corps: ['halvorsen', 'guild'],
     home: ['temperate'], hab: 0, hazText: 'A world of fierce seasons',
     desc: 'Each lives six years and inherits everything its line has ever known, opinions included.',
     port: 'The Tirrim, or mayflies, are slender six-limbed runners from a world of fierce seasons. Each lives six years, and wastes none of them. Nothing a line has learnt is ever lost, so each Tirrim inherits everything its line has ever known, opinions included.',
@@ -104,7 +104,7 @@ const FAR_PEOPLES = {
   },
   lhum: {
     name: 'Lhum', proper: 'Lhum', common: 'puddles', mass: 150, height: 0.4, sizeNote: 'a width of 2.0 m', body: 'Cold hydrocarbon amoeboid, any shape it likes',
-    color: '#7a6ab8', temper: 0.15, traits: ['slowminded', 'regenerating'], rent: 15, corps: ['halvorsen', 'guild'],
+    color: '#7a6ab8', temper: 0.15, cold: true, traits: ['slowminded', 'regenerating'], rent: 15, corps: ['halvorsen', 'guild'],
     home: ['frozen', 'toxic'], hab: 3, hazText: 'Methane lakes at -170°C',
     desc: 'Patient, shapeless, and very hard to offend, or to hurry.',
     port: 'The Lhum, known as puddles, are cold hydrocarbon amoeboids who take any shape they like. They live in methane lakes at −170°C, think slowly and deeply, and grow back whatever they lose. They are patient, very hard to offend, and impossible to hurry.',
@@ -118,7 +118,7 @@ const FAR_PEOPLES = {
   },
   ulvaar: {
     name: 'Ulvaar', proper: 'Ulvaar', common: 'quorums', mass: 210, height: 0.8, sizeNote: 'at the shoulder; a pack of six bodies at 35 kg', body: 'Lean, white-furred, four-legged courser; five to seven bodies make one person',
-    color: '#dfe6f2', temper: 0.35, traits: ['packminded', 'packbonded'], rent: 20, corps: ['halvorsen', 'guild'],
+    color: '#dfe6f2', temper: 0.35, cold: true, traits: ['packminded', 'packbonded'], rent: 20, corps: ['halvorsen', 'guild'],
     home: ['frozen'], hab: 1, hazText: 'Open tundra under a low sun, -40°C',
     desc: 'One of them is a clever animal, and six of them are a person. Speak to the pack: whichever mouth answers, it is the same one talking.',
     port: 'The Ulvaar, called quorums, are lean, white-furred coursers on four legs, and five to seven bodies make one person. They come from open tundra under a low sun, at −40°C, and a pack does badly when its bodies are parted. One of them is a clever animal and six are a person, so speak to the pack: whichever mouth answers, it is the same one talking.',

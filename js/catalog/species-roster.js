@@ -9,6 +9,9 @@ const GALACTIC = MAJOR.filter(k => SP[k].galactic);
 for (const k of MAJOR) {
   const s = SP[k], held = s.traits.map(t => TRAITS[t]), etiq = held.find(t => t.etiq);
   s.id = k;
+  s.hibernates = held.some(t => t.hibernates);
+  if (s.traits.includes('heatdrinkers') || k === 'ossrek') s.cryoBlock = 'too hot';
+  else if (s.height > 2.5 || s.mass > 1000) s.cryoBlock = 'too large';
   s.etiq = etiq ? etiq.etiq : null;
   s.etiqText = etiq ? ETIQUETTE[etiq.etiq].replace('%N', s.name) : null;
   s.reef = held.some(t => t.reef);
