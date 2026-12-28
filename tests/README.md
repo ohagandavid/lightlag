@@ -143,6 +143,11 @@ other and to its own table, without playing the game (`tests/agents.js` reads th
   `tools:` line with no tool that edits or writes a file, and the screen describer has no `Bash`;
   the test runner and the reviewer keep `Bash` to run the tests and read the diff, and are told in
   their files to change nothing;
+- the seven advisory specialists (game designer, playtester, economist, science reviewer,
+  UX reviewer, performance engineer, and adversarial tester) have explicit read-only source
+  tool lists, with Bash only for playtesting, economics, performance, and adversarial testing.
+  They say to change nothing, and CLAUDE.md calls them when relevant without replacing the
+  mandatory workflow;
 - the shipper pushes only on David's word, never forces a push, and does not merge, in its file
   and in the shipper's bullet of CLAUDE.md;
 - six planted slips, held in memory and never written to the agents' files, are each caught by
@@ -267,7 +272,9 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | --- | --- | --- |
 | `galaxy.test.js` | `galaxy` | The galaxy creator: the same galaxy from the same seed, and its gate network |
 | `system.test.js` | `system` | The in-system map generator: suns, worlds, settlements, and gates |
+| `background-news.test.js` | `society` | The background news: the same history from the same seed, how far the feed looks, lightlag, expiry, and market effects |
 | `markets.test.js` | `flight` | The price of every good at a station (a career's books are opened in `js/flight`) |
+| `save-schema.test.js` | `flight`, `port` | Versioned career migrations, data preservation, compatibility, malformed saves, and going back to the career in play when a load fails |
 | `transit.test.js` | `flight` | A gate transit from end to end, and its summary |
 | `difficulty.test.js` | `port` | What Easy, Medium, and Hard change: damage, raiders, insurance, and prices |
 | `core.test.js` | `core` | The toolbox on its own: seeded dice, hashes, number wording, escaping, and the notice board |
@@ -289,7 +296,7 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `plan-from-the-dock.test.js` | `port` | Plan from the dock: where the gate map may be opened, the offers on the board at her berth and those bound for 1 system, entering a stop's system, and casting off with a route (rules 1, 4, 5, 14, and 15) |
 | `plan-entries.test.js` | `encyclopedia` | Plan from the dock: where an entry's "Show on the map" leads, and the trail set aside while the map is open (rules 6 and 7) |
 | `lent-skiff.test.js` | `port` | The skiff Halvorsen lends and the ship it replaces (rules 1 to 3 and 5 of `the-lent-skiff.feature`): no engines ride along, the power drawn, a skiff as the yard built it, and a replaced ship as it was |
-| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`), where the gist of an encyclopedia link stands (`gui-gist.test.js`), the gate map over the dock (`gui-dock-map.test.js`, rules 2 and 8 of `plan-from-the-dock.feature`), and what the insurer's offer says of a lent skiff (`gui-lent-skiff.test.js`, rule 4 of `the-lent-skiff.feature`) |
+| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), older and newer saves in the browser (`gui-save-migrations.test.js`), the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`), where the gist of an encyclopedia link stands (`gui-gist.test.js`), the gate map over the dock (`gui-dock-map.test.js`, rules 2 and 8 of `plan-from-the-dock.feature`), and what the insurer's offer says of a lent skiff (`gui-lent-skiff.test.js`, rule 4 of `the-lent-skiff.feature`) |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
 Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the

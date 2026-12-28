@@ -12,6 +12,11 @@ the next one out, so every system lives on weeks-old information, and a captain 
 sails the hour they hear something can outrun it. Trade, haul contracts, mine, explore wild systems and rogue
 planets, fight raiders, and try not to offend species whose etiquette you don't know yet.
 
+Distant systems have their own background news history, reconstructed as you explore.
+Regional events are generated from the galaxy seed and calendar without simulating every
+star. News still reaches you only after its ordinary travel delay.
+See [the background news design](docs/background-news.md).
+
 Every galaxy is generated as you explore. **Advanced World Generation** on the title
 screen picks the galaxy type (spiral, barred, elliptical, lenticular, irregular), age,
 size (10 thousand to a trillion stars), how common civilisations and empires are, gate
@@ -21,7 +26,9 @@ upkeep, and lawlessness.
 
 Play online at https://ohagandavid.github.io/lightlag/, or open `index.html` in Firefox, Chrome, or Edge on Linux or Windows. No install, no build,
 no server. Progress autosaves in the browser; use **Export save** in the Esc menu to move
-a career between browsers or machines.
+a career between browsers or machines. Compatible older save schemas are upgraded automatically;
+when replacing an older browser save, its original text is retained as a migration backup.
+See [save schema compatibility](docs/save-schema.md).
 
 Controls: WASD to fly (hold S to flip and burn), Q and E to strafe once you fit strafe engines, Space to fire, F to dock, J to jump, M for the 3D gate map (Tab for the whole galaxy), G for the gravitic
 HUD, Z for autopilot, H to hail, C to scan, I for the captain's console, and Esc for the menu and the

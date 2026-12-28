@@ -103,12 +103,33 @@ puts it on them.
 | Describing changed screens from their diff pictures | `screen-describer` | Haiku 5.5, `claude-haiku-5-5` | low |
 | The review of a branch before it is handed back | `reviewer` | Fable 5.2, `claude-fable-5-2` | low |
 | Committing, bundling, gathering the artifact's files, and pushing | `shipper` | Haiku 5.5, `claude-haiku-5-5` | low |
+| Game design: gameplay loops, player choices, and progression | `game-designer` | Fable 5.2, `claude-fable-5-2` | high |
+| Playtesting: complete careers, pacing, and enjoyment | `playtester` | Sonnet 5.5, `claude-sonnet-5-5` | high |
+| Economic review: prices, incentives, and production balance | `economist` | Fable 5.2, `claude-fable-5-2` | high |
+| Science review: astronomy and physical plausibility | `science-reviewer` | Fable 5.2, `claude-fable-5-2` | high |
+| Usability review: interfaces, accessibility, and information overload | `ux-reviewer` | Sonnet 5.5, `claude-sonnet-5-5` | high |
+| Performance review: profiling and long-running careers | `performance-engineer` | Sonnet 5.5, `claude-sonnet-5-5` | high |
+| Adversarial testing: exploits, saves, and progression edge cases | `adversarial-tester` | Fable 5.2, `claude-fable-5-2` | high |
 
 - A task goes round in this order: story, David's OK, unit tests, code, full run, changed
   screens described, review, and then the commit. Start each agent by name with the Agent tool
   (`subagent_type: "coder"`). If a session does not offer an agent by name, start a
   general-purpose one with the `model` (`fable`, `sonnet`, or `haiku`) and the `effort` the
   table gives, and tell it to read this file and then follow `.claude/agents/<name>.md`.
+- The seven specialists are advisory and called when relevant, not required stages of every
+  task. The coordinator sends the `game-designer` a new or problematic gameplay loop before
+  the story is written; calls the `economist` for trading, prices, rewards, or production, and
+  the `science-reviewer` for astronomical or physical rules, before the story or during review
+  as appropriate. After a playable build exists, call the `playtester` for changed player
+  journeys and pacing, the `ux-reviewer` for interface or accessibility changes, the
+  `performance-engineer` for suspected bottlenecks or scaling changes, and the
+  `adversarial-tester` for changes to saves, progression, or exploitable rules. Use a bounded
+  brief, with a seed or workload where appropriate. Only one agent at a time runs
+  `./docker-test.sh` in a worktree, and none during the full run: they share `tests/out/`, and a
+  narrowed run spoils the full run's records. These agents change nothing; they report
+  evidence, uncertainty, and recommendations. Only the coordinator decides whether to act,
+  sends any new story or change through the usual workflow, and asks David for approval where
+  required. The mandatory task order above is unchanged.
 - An agent has seen none of your conversation: it knows its own file and your brief. The brief
   gives the worktree, the branch and the commit it started from, the story's path, and what
   David said in his own words. Point at files instead of retyping them.

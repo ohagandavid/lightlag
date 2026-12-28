@@ -16,7 +16,7 @@ ACT.loadgame = () => { if (loadGame()) UI.close(); };
 ACT.export = () => { const t = btoa(unescape(encodeURIComponent(JSON.stringify(G)))); $panel.querySelector('#io').innerHTML = `<p class="hint">Copy this text somewhere safe. Paste it into Import on any machine.</p><textarea readonly rows="5">${t}</textarea>${btn('copy', '', 'Copy')}`; };
 ACT.copy = () => { const ta = $panel.querySelector('textarea'); ta.select(); navigator.clipboard && navigator.clipboard.writeText(ta.value).then(() => UI.toast('Copied.'), () => UI.toast('Select the text and copy it manually.')); };
 ACT.import = () => { $panel.querySelector('#io').innerHTML = `<textarea rows="5" placeholder="Paste exported save text"></textarea>${btn('doimport', '', 'Load this save')}`; };
-ACT.doimport = () => { try { const t = $panel.querySelector('textarea').value.trim(); const g = JSON.parse(decodeURIComponent(escape(atob(t)))); applySave(g); UI.close(); UI.toast('Save imported.'); } catch (e) { UI.toast(e && e.message === OLD_SAVE ? OLD_SAVE : 'That doesn\'t look like a Lightlag save.'); } };
+ACT.doimport = () => { try { const t = $panel.querySelector('textarea').value.trim(); const g = JSON.parse(decodeURIComponent(escape(atob(t)))); applySave(g); UI.close(); UI.toast('Save imported.'); persistLoadedCareer(); } catch (e) { UI.toast(saveError(e, 'That doesn\'t look like a Lightlag save.')); } };
 ACT.mute = () => { setSound(AUDIO.muted); UI.menu(); };
 ACT.gatepause = () => { GATEPAUSE.on = !GATEPAUSE.on; try { localStorage.setItem('lightlag.gatepause', GATEPAUSE.on ? '1' : '0'); } catch (e) { } UI.menu(); };
 ACT.difficulty = () => { const ks = Object.keys(DIFFICULTY); setDifficulty(ks[(ks.indexOf(difficulty) + 1) % ks.length]); UI.menu(); };

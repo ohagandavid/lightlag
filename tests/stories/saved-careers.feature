@@ -46,3 +46,19 @@ Feature: Saved careers
     When they import a save from the first version of the game
     Then the game says "That doesn't look like a Lightlag save."
     And nothing has changed
+
+  Scenario: A compatible legacy career is upgraded to the current schema
+    Given Noor Haddad, a new captain in galaxy 21
+    And they have 12,345 credits and 3 crates of rare isotopes
+    And they have cast off from the capital, which saves the game
+    When their browser save is replaced with a compatible schema 2 career
+    And they load the last save from the menu
+    Then they have 12,345 credits and 3 crates of rare isotopes again
+    And the browser has a current schema save and the exact original migration backup
+
+  Scenario: A newer career is refused without replacing the current career
+    Given Noor Haddad, a new captain in galaxy 21
+    And they have cast off from the capital
+    When they try to import a career from a newer save schema
+    Then the game says "This career was saved by a newer version of Lightlag. Update the game before loading it."
+    And nothing has changed

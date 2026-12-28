@@ -73,6 +73,7 @@ const exportWithLog = (world, log) => world.play(log => {
   STORY.press('Escape'); STORY.click('export');
   const save = JSON.parse(decodeURIComponent(escape(atob(document.querySelector('#panel textarea').value))));
   STORY.press('Escape');
+  save.v = 2; // exercise the actual compatible legacy schema, not a damaged current save
   if (log == null) delete save.log; else save.log = log;
   return btoa(unescape(encodeURIComponent(JSON.stringify(save))));
 }, log);
