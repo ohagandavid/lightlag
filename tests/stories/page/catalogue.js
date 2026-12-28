@@ -288,6 +288,12 @@ const AUDIT = (() => {
         if (!words(s.desc, 10)) out.push(`SP.${k}.desc is missing`);
         if (!(Array.isArray(s.greet) && s.greet.length && s.greet.every(g => words(g, 1)))) out.push(`SP.${k}.greet is missing`);
       }
+      // a people who can live at a port or build one is also described to a captain: three sentences
+      for (const k of MAJOR.concat(['free', 'vesper'])) {
+        const t = SP[k] && SP[k].port, n = typeof t === 'string' ? t.split(/(?<=[.!?])\s+/).length : 0;
+        if (typeof t !== 'string' || !t) out.push(`SP.${k}.port is missing`);
+        else if (n !== 3) out.push(`SP.${k}.port has ${n} sentences, not three`);
+      }
       return out;
     },
     etiquette() {
