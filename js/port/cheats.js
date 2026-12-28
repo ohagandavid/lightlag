@@ -17,7 +17,7 @@ const CHEATS = {
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
   spawn: ['spawn raider | spawn SPECIES | spawn smuggler | spawn patrol | spawn wildlife | spawn asteroids', 'A hostile ship, a dark smuggler, a friendly patrol, a calm void-ray, or a field of asteroids, appears close by.'],
   hud: ['hud tactical | hud mining', 'Fit a Tactical HUD or a Mining HUD, free.'],
-  crew: ['crew ROLE', 'Sign on a crew member (gunner, engineer, pilot, linguist, tactician, medic), free.'],
+  crew: ['crew ROLE', 'Sign on a crew member (gunner, engineer, pilot, linguist, tactician, medic, cook), free.'],
   sensors: ['sensors N', 'Set your sensors to Mk N (0 to 5). Mk 3 or better counts as superior.'],
   goto: ['goto ice-hold | cylinder | blackhole | neutron-star | white-dwarf | binary-system | ternary-system', 'Dock at the nearest ice-hold on a rogue planet, appear beside the giant O\'Neill cylinder in the dark, or appear beside a gate of the nearest black hole, neutron star, white dwarf, binary system, or ternary system, with no days passing.']
 };

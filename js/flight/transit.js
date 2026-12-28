@@ -30,7 +30,7 @@ function jump(g, to) {
   F.auto = false; INPUT.k = {}; INPUT.mdown = false;
   tourLeave(to);
   sfx('jump');
-  const need = Math.ceil((crewCount() + paxCount()) / 4 * (hasFac('galley') ? 0.5 : 1)) * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
+  const need = foodPerDay() * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
   if (food < need) msg(`Warning: the crossing takes ${days} days and the galley holds ${food} of the ${need} rations the crew will eat.`, '#ffcf7a');
 }
 // Advances the world through the crossing and arrives at the far gate.

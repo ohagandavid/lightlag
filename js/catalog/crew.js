@@ -9,8 +9,13 @@ const ROLES = {
   linguist: { name: 'Xenolinguist', desc: '+translation and hail success', fee: 900, wage: 18 },
   tactician: { name: 'Tactician', desc: 'Reads enemy power and weapons on a Tactical HUD', fee: 850, wage: 17 },
   medic: { name: 'Medic', desc: 'Keeps the crew healthy; safer expeditions', fee: 750, wage: 15 },
-  hand: { name: 'Deckhand', desc: 'Crews the ship', fee: 120, wage: 5 }
+  cook: { name: 'Cook', desc: 'With a Galley aboard, one crate feeds 16 a day, and a fed crew\'s morale settles at 90', fee: 500, wage: 12 },
+  hand: { name: 'Deckhand', desc: 'Crews the ship, and works the Galley when there is no cook', fee: 120, wage: 5 }
 };
+// How a crew is fed and cheered: the mouths one crate of food feeds in a day, and the morale a
+// fed crew settles at, with no galley, with a Galley, with a Galley and a deckhand to work it, and
+// with a Galley and a cook (one is enough).
+const MESS = { mouths: { none: 4, galley: 8, hand: 12, cook: 16 }, morale: { none: 60, galley: 80, hand: 80, cook: 90 } };
 // Residents' rent, in cr per thousand a day, by their people's custom (SP.rent). 0: a Post-scarcity
 // people, whose residents pay nothing. Marines draw pay where rent is charged, and serve for free
 // where it isn't.

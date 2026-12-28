@@ -62,7 +62,7 @@ Feature: A place for everything
     And every sun, world, moon, asteroid, gate, settlement, and structure in the starting system of galaxy 21 and every system within three jumps is of a kind in the catalogue
 
   Scenario: Every crew member is in the crew catalogue
-    Then the crew catalogue lists the gunner, engineer, pilot, xenolinguist, tactician, medic, deckhand, marine, and resident
+    Then the crew catalogue lists the gunner, engineer, pilot, xenolinguist, tactician, medic, cook, deckhand, marine, and resident
     And every one of them has a name, what they do aboard, and what they cost or pay each day
     And everyone offered for hire in the cantina of galaxy 21's capital has a name, a people, and a role from the catalogue
     And everyone signed on there, or by cheat code, is the same kind of record

@@ -38,11 +38,10 @@ function dailyTick() {
   G.events = G.events.filter(e => e.type === 'war' || e.type === 'peace' || G.day < e.t + (e.dur || 0) + 140);
   if (Math.floor(G.day) % 10 === 0) { const ids = new Set(G.events.map(e => e.id)); for (const k in G.known) if (!ids.has(k)) delete G.known[k]; }
   // crew upkeep
-  const mouths = crewCount() + paxCount();
-  let need = Math.ceil(mouths / 4 * (hasFac('galley') ? 0.5 : 1));
+  let need = foodPerDay();
   for (const f of FOODS) { const take = Math.min(need, p.cargo[f] || 0); if (take) { p.cargo[f] -= take; need -= take; if (!p.cargo[f]) delete p.cargo[f]; } }
   if (need > 0) { p.morale -= 6; if (G.mode === 'fly' && !F.quiet) msg('The galley is empty. Crew are hungry (carry food staples, protein, or delicacies).', '#ffcf7a'); }
-  else { const tgt = hasFac('galley') ? 80 : 60; p.morale += (tgt - p.morale) * 0.06; }
+  else { p.morale += (moraleMark() - p.morale) * 0.06; }
   const wages = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
   if (p.credits >= wages) p.credits -= wages; else { p.morale -= 8; if (G.mode === 'fly' && !F.quiet) msg('Wages unpaid. Grumbling on the lower decks.', '#ffcf7a'); }
   p.morale = clamp(p.morale, 0, 100);

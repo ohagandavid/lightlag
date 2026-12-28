@@ -25,9 +25,14 @@ function cuisine(l) { const sp = SP[l.sp]; const f = sp.food.concat(sp.drink); r
 function crewCands(l) {
   const r = RNG(hashStr('crew' + l.id + Math.floor(G.day / 5)));
   const pops = (l.pops || SYS(l.sys).peoples).map(p => p.sp), sps = l.stype === 'concourse' ? [l.sp, 'human'] : l.sp === 'free' ? ['human', 'ossrek', 'kesh', 'thalm', 'free', 'burrin', 'kiriit'] : [l.sp, ...pops, 'human'];
+  // Whether a berth's officer is a cook is drawn from a second generator of its own, so the first
+  // is used exactly as before and every other candidate keeps the name, people, role, and fee
+  // that berth had before cooks existed. A cook keeps that berth's name, people, and fee multiplier.
+  const rc = RNG(hashStr('cook' + l.id + Math.floor(G.day / 5)));
   return [0, 1, 2].map(i => {
-    const sp = r.pick(sps.filter(s => SP[s].crewNames.length)), role = r.pick(['gunner', 'engineer', 'pilot', 'linguist', 'medic', 'tactician', sp === 'vashti' || sp === 'oru' ? 'linguist' : 'gunner']);
-    return { id: `${l.id}/${Math.floor(G.day / 5)}/${i}`, name: r.pick(SP[sp].crewNames), sp, role, fee: Math.round(ROLES[role].fee * r.range(0.8, 1.4)), wage: ROLES[role].wage };
+    const sp = r.pick(sps.filter(s => SP[s].crewNames.length)), was = r.pick(['gunner', 'engineer', 'pilot', 'linguist', 'medic', 'tactician', sp === 'vashti' || sp === 'oru' ? 'linguist' : 'gunner']);
+    const name = r.pick(SP[sp].crewNames), k = r.range(0.8, 1.4), role = rc.chance(1 / 8) ? 'cook' : was;
+    return { id: `${l.id}/${Math.floor(G.day / 5)}/${i}`, name, sp, role, fee: Math.round(ROLES[role].fee * k), wage: ROLES[role].wage };
   }).filter(c => !G.taken[c.id]);
 }
 // What a cantina pays for news it hasn't heard: more the further ahead of the lightlag it is,

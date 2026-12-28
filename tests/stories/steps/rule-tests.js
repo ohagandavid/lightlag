@@ -50,8 +50,17 @@ Then('each of these rules has a test named for it', function (table) {
   const rules = table.raw().map(row => row[0]), r = this.ruleRun;
   const missing = rules.filter(rule => r.passed.filter(name => name === rule).length !== 1);
   assert.deepEqual(missing, [], `Rules with no passing test of exactly that name in ${this.ruleFile}`);
-  // and the file holds nothing else: a test there is a rule of the story
-  assert.deepEqual(r.passed.concat(r.failed).filter(name => !rules.includes(name)), [], `Tests in ${this.ruleFile} that the story does not list`);
+  // and the file holds nothing else: a test there is a rule listed by a scenario that runs this very
+  // file (a subject can have several stories: who works the galley has two). The rows of a table
+  // in a scenario that runs another file do not count, so a rule cannot sit in the wrong file.
+  const dir = path.join(ROOT, 'tests/stories'), listed = new Set(rules);
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.feature'))) {
+    for (const part of fs.readFileSync(path.join(dir, f), 'utf8').split(/^ *Scenario/m)) {
+      if (!part.includes(`When the unit tests in ${this.ruleFile} are run\n`)) continue;
+      for (const l of part.split('\n')) { const m = /^\s*\| (.+?) \|\s*$/.exec(l); if (m) listed.add(m[1].trim()); }
+    }
+  }
+  assert.deepEqual(r.passed.concat(r.failed).filter(name => !listed.has(name)), [], `Tests in ${this.ruleFile} that the story does not list`);
 });
 
 Given(/^a copy of the game's rules in which (.+) is (\S+)(?: \S+)? instead of (\S+)(?: \S+)?$/, function (what, wrong, right) {
@@ -108,6 +117,6 @@ Then(/^tests\/README\.md says a rule of flight or society gets a unit test named
     assert.ok(readme.includes(say), `tests/README.md does not mention ${say}`);
   }
   const files = fs.readdirSync(path.join(ROOT, 'tests', 'unit')).filter(f => /^rules-.*\.test\.js$/.test(f)).sort();
-  assert.deepEqual(files, ['combat', 'contracts', 'hyperdrive', 'missiles', 'mutiny', 'papers', 'pilot'].map(s => `rules-${s}.test.js`), 'the rules files in tests/unit');
+  assert.deepEqual(files, ['combat', 'contracts', 'cook', 'hyperdrive', 'missiles', 'mutiny', 'papers', 'pilot'].map(s => `rules-${s}.test.js`), 'the rules files in tests/unit');
   for (const f of files) assert.ok(readme.includes(f.replace(/^rules-|\.test\.js$/g, '')), `tests/README.md does not name the subject of ${f}`);
 });

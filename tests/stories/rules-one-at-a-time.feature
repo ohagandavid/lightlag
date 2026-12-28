@@ -66,7 +66,7 @@ Feature: Rules checked one at a time
       | The captain is put over the side in an escape pod, pushed out abeam at 40 m/s, and the ship is lost with its autopilot and hyperdrive off |
       | The mutineers keep the hull's armour and shields as they stood, and make for the gate farthest from where they took the ship |
       | The loss goes in the captain's log, with the hull and the system |
-      | A day's food is one crate for every four of the crew and passengers, or part of four, and one for every eight with a Galley |
+      | A day's food is one crate for every four of the crew and passengers, or part of four, and one for every eight with a Galley and no deckhand or cook to work it |
       | A day without food costs 6 morale and a day without wages 8; a fed crew's morale closes 6% of its distance to 60 each day, or to 80 with a Galley |
 
   Scenario: The hyperdrive, from the target to the crossing

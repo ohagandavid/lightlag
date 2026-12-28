@@ -59,6 +59,9 @@ entry has an `id` and a `name`; `catalogued('ships', 'kestrel')` finds one by id
 | `CATALOG.celestial`  | galaxies, stars, wells, planets, asteroids, gates, settlements, structures                                 | `GALTYPE` (`galaxies.js`), `STARCLASS`, `WELL`, `PK`, `ROID`, `GATECLS`, `SETTLEMENTS`, `STRUCTURES` (`celestial.js`) |
 | `CATALOG.crew`       | hired, aboard                                                                                              | `ROLES`, `ABOARD` (`crew.js`); a crew member aboard is made by `crewMember(name, people, role)` |
 
+`MESS` in `crew.js` is a rule table, not a shelf: the mouths a crate feeds and the morale a fed crew settles at,
+with no Galley, a Galley, a Galley and a deckhand to work it, and a Galley and a cook.
+
 Peoples, organisations, economies, and events are catalogue data too. The 26 major species are
 rows of `SP` in `species-galactic.js`, `species-wild.js`, and `species-far.js` (each a proper name,
 a common name, a body, a home, and two traits from `TRAITS` in `traits.js`); `species-roster.js`

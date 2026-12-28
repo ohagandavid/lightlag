@@ -111,13 +111,14 @@ rule('The loss goes in the captain\'s log, with the hull and the system', () => 
   assert.deepEqual(r.entry, { d: 12.5, text: `Lost the Wren Skiff to mutiny in ${r.system}.`, kind: 'mutiny' });
 });
 
-rule('A day\'s food is one crate for every four of the crew and passengers, or part of four, and one for every eight with a Galley', () => {
+rule('A day\'s food is one crate for every four of the crew and passengers, or part of four, and one for every eight with a Galley and no deckhand or cook to work it', () => {
   // crates eaten in one day by this many crew and passengers
   const eaten = (crew, passengers, galley) => g.play((crew, passengers, galley) => {
     KIT.fresh();
     G.p.hands = crew; G.p.credits = 1e6; G.p.cargo = { food: 50 };
     if (passengers) G.jobs.push({ id: 'test-passage', type: 'passenger', pax: passengers, owner: SYS(G.sys).govs[0], pay: 0, deadline: G.day + 99, desc: '' });
-    if (galley) G.p.mods = ['galley'];
+    // a Galley with officers aboard and no deckhand to work it
+    if (galley) { G.p.mods = ['galley']; G.p.hands = 0; G.p.crew = Array.from({ length: crew }, () => crewMember('Tamsin Okoro', 'human', 'linguist')); }
     dailyTick();
     return 50 - (G.p.cargo.food || 0);
   }, crew, passengers, !!galley);
@@ -132,7 +133,7 @@ rule('A day without food costs 6 morale and a day without wages 8; a fed crew\'s
   const day = (morale, fed, paid, galley) => g.play((morale, fed, paid, galley) => {
     KIT.fresh();
     G.p.hands = 2; G.p.morale = morale; G.p.cargo = fed ? { food: 5 } : {}; G.p.credits = paid ? 1000 : 9;
-    if (galley) G.p.mods = ['galley'];
+    if (galley) { G.p.mods = ['galley']; G.p.hands = 0; G.p.crew = Array.from({ length: 2 }, () => crewMember('Tamsin Okoro', 'human', 'linguist')); }
     dailyTick();
     return { morale: G.p.morale, paid: (paid ? 1000 : 9) - G.p.credits, said: KIT.said() };
   }, morale, fed, paid, !!galley);
