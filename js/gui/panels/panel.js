@@ -2,7 +2,7 @@
 // GUI: the panel every window opens in, its buttons, and toasts.
 const $panel = document.getElementById('panel'), $toast = document.getElementById('toast');
 const UI = { open: null, tab: 'overview', sub: null, encFrom: null };
-// The gist of a term shows in one line beside it while the pointer rests on it (js/gui/panels/encyclopedia.js).
+// The gist of a term shows in one line above it while the pointer rests on it (js/gui/panels/encyclopedia.js).
 // Whatever redraws or closes the panel hides it, as the pointer never leaves the term that is gone.
 const $gist = document.createElement('div'); $gist.id = 'gist'; $gist.className = 'hide'; document.body.appendChild($gist);
 UI.hideGist = () => $gist.classList.add('hide');

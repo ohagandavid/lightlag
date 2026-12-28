@@ -566,7 +566,8 @@ Feature: Screens
     And she has 250,000 credits
     When she opens the market tab
     And she rests the pointer on Electronics
-    Then the screen reads cleanly
+    Then the line stands above Electronics, clear of the pointer
+    And the screen reads cleanly
 
   @entry-narrow
   Scenario: A good's entry on a phone, opened from the market

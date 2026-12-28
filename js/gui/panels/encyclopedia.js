@@ -86,12 +86,24 @@ ACT.encfind = v => {
 $panel.addEventListener('keydown', e => { if (e.target.id === 'encbox' && e.code === 'Escape') e.target.blur(); });
 // Whether the encyclopedia is the page showing, in the console or alone.
 const encShowing = () => UI.open === 'enc' || (UI.open === 'ship' && UI.sub === 'enc');
-// The gist of a term shows in one line beside it while the pointer rests on it; nothing else moves.
+// The gist of a term shows in one line above it while the pointer rests on it; nothing else moves.
+// Where the gist stands: above the word, its lower edge 10 clear of the word's top (a large pointer hangs
+// below it); with no room above, at the word's left, 12 clear and level with it; with none there either,
+// at the top of the window. Never below the word, always inside the window (4 pixels from each edge).
+const gistPlace = (r, w, h) => {
+  const M = 4, x = Math.max(M, Math.min(r.left, innerWidth - w - M)), y = (v) => Math.max(M, Math.min(v, innerHeight - h - M));
+  if (r.top - 10 - h >= M) return { left: x, top: r.top - 10 - h };
+  if (r.left - 12 - w >= M) return { left: r.left - 12 - w, top: y(r.top) };
+  return { left: x, top: M };
+};
 const gistOf = e => e.target.closest && e.target.closest('.lnk[data-a="enc"]');
 document.addEventListener('mouseover', e => {
   const l = gistOf(e), en = l && ENC.get(l.dataset.v); if (!en) return;
-  const r = l.getBoundingClientRect(); $gist.textContent = en.gist; $gist.classList.remove('hide');
-  $gist.style.left = Math.max(4, Math.min(r.left, innerWidth - $gist.offsetWidth - 4)) + 'px'; $gist.style.top = (r.bottom + 4) + 'px';
+  $gist.textContent = en.gist; $gist.classList.remove('hide');
+  // It is measured from the window's corner: a fixed box with no width of its own narrows to the room right of where it last stood.
+  $gist.style.left = '0px'; $gist.style.top = '0px';
+  const p = gistPlace(l.getBoundingClientRect(), $gist.offsetWidth, $gist.offsetHeight);
+  $gist.style.left = p.left + 'px'; $gist.style.top = p.top + 'px';
 });
 document.addEventListener('mouseout', e => { if (gistOf(e)) UI.hideGist(); });
 document.addEventListener('click', UI.hideGist);
