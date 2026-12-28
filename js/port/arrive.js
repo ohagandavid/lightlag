@@ -12,12 +12,14 @@ listen('alongside', arrive);
 // Asks l for a berth. Refused (the captain is told why), or docked: shields and power topped up,
 // the local news learnt, customs done, and the contracts that end here paid off.
 PORT.berth = function (l) {
-  if (!l.dock) { msg(`${l.sname}: [ ]  No reply. The Quiet do not receive visitors.`, '#e4e4ea'); return false; }
+  if (!l.dock) { msg(`${l.sname}: [ ]  No reply. ${SP[l.sp].name} do not receive visitors.`, SP[l.sp].color); return false; }
   if (rep(l.owner) < -30) { msg(`${l.sname}: Docking refused. ${cap(orgName(l.owner))} considers you hostile.`, '#ff9a7a'); return false; }
   if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 900)) { msg('Docking clamps refuse to engage while you are under attack.', '#ff9a7a'); return false; }
   const st = P.st;
-  PORT.tether = st.env < l.hazard && !dronesAboard();
-  PORT.drones = st.env < l.hazard && !PORT.tether;
+  // a captain goes aboard where her own people built or live, or where any quarters suit her crew (js/port/quarters.js)
+  const way = wayAboard(l, st.env, G.p.sp), harsh = !way.aboard;
+  PORT.tether = harsh && !dronesAboard();
+  PORT.drones = harsh && !PORT.tether;
   G.mode = 'dock'; PORT.loc = l; PORT.notes = [];
   P.vx = P.vy = 0; F.auto = false;
   P.shield = st.maxShield; P.energy = st.energyMax; P.shOff = false; // the dock crew restart switched-off shields
@@ -40,8 +42,7 @@ PORT.berth = function (l) {
   PORT.rumors = makeRumors(l, 2);
   if (l.cold) PORT.notes.push(coldGreeting(l));
   if (l.stype === 'elderhold') PORT.notes.push(`${l.sname}: "${R.pick(SP.vesper.greet)}"`);
-  if (PORT.drones) PORT.notes.push(`Interior conditions here (${SP[l.sp].hazText}) would kill your crew, so they stay aboard: your drones go in for them, carrying the cargo and the talking.`);
-  if (PORT.tether) PORT.notes.push(`Interior conditions here (${SP[l.sp].hazText}) exceed your environment tolerance (${st.env} of ${l.hazard} needed). You can only trade through a cargo tether, at worse prices.`);
+  PORT.notes.push(...quartersNotes(st, way));
   sfx('dock'); announce('save');
   return true;
 };
@@ -57,5 +58,6 @@ PORT.away = function () { announce('away'); G.mode = 'fly'; PORT.loc = null; };
 
 // Pays n credits if the captain has them.
 const spend = n => { if (G.p.credits < n) return false; G.p.credits -= n; sfx('cash'); return true; };
-// A new career: a galaxy made, the first morning, and a berth at the capital.
-function beginCareer(cfgOrSeed) { const st = newGame(cfgOrSeed); firstDay(st); arrive(st); return st; }
+// A new career: a galaxy made, the first morning, a berth at the capital, and the captain's papers
+// (posted whether or not the berth was given).
+function beginCareer(cfgOrSeed) { const st = newGame(cfgOrSeed); firstDay(st); arrive(st); announce('papers', captainsPapers()); return st; }

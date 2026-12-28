@@ -47,9 +47,10 @@ defineParameterType({
   }
 });
 
-// The hand-written species, as the stories name them.
-const SPECIES = { human: 'human', Vashti: 'vashti', Kesh: 'kesh', Thalm: 'thalm', Oru: 'oru', Quiet: 'quiet' };
-defineParameterType({ name: 'species', regexp: new RegExp(Object.keys(SPECIES).join('|')), transformer: s => SPECIES[s] });
+// The major species, as the stories name them (a proper name, or "human" in a sentence).
+const SPECIES = { human: 'human', Human: 'human', Humans: 'human', Quiet: 'quiet', 'The Quiet': 'quiet' };
+for (const k of ['ossrek', 'sessari', 'ommarin', 'enneth', 'vashti', 'kesh', 'oru', 'thalm', 'tasseth', 'nereth', 'skeer', 'baruun', 'ilsaru', 'dvae', 'tirrim', 'lhum', 'ulvaar', 'kiriit', 'hyrrha', 'burrin', 'gorrum', 'sulaan', 'pirrik', 'chelth']) SPECIES[k[0].toUpperCase() + k.slice(1)] = k;
+defineParameterType({ name: 'species', regexp: new RegExp('\\b(?:' + Object.keys(SPECIES).sort((a, b) => b.length - a.length).join('|') + ')\\b'), transformer: s => SPECIES[s] });
 
 const HULLS = {
   'Wren Skiff': 'skiff', 'Pelican Hauler': 'pelican', 'Kestrel Interceptor': 'kestrel', 'Hivewright Sclerite': 'sclerite', 'Lumen Drifter': 'drifter',
@@ -62,8 +63,8 @@ defineParameterType({ name: 'hull', regexp: new RegExp(Object.keys(HULLS).join('
 
 // Keys, as a player names them: "J", "Escape", "2".
 defineParameterType({
-  name: 'key', regexp: /Escape|Enter|Tab|Space|[A-Z]|[0-9]/,
-  transformer: s => /^[A-Z]$/.test(s) ? 'Key' + s : /^[0-9]$/.test(s) ? 'Digit' + s : s
+  name: 'key', regexp: /Escape|Esc|Enter|Tab|Space|[A-Z]|[0-9]/,
+  transformer: s => s === 'Esc' ? 'Escape' : /^[A-Z]$/.test(s) ? 'Key' + s : /^[0-9]$/.test(s) ? 'Digit' + s : s
 });
 
 // A galaxy's look: "barred spiral", "ancient elliptical", "young irregular galaxy".

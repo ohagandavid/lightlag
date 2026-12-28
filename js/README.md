@@ -14,7 +14,7 @@ Nothing reaches down the table for a name.
 | `js/core`    | the toolbox: maths, seeded random numbers, names, and the notice board            | nothing                                                   |
 | `js/catalog` | every kind of thing in the game, as data                                          | core                                                      |
 | `js/galaxy`  | the galaxy creator: its shape, gated systems, gate network, and peoples           | core, catalog                                             |
-| `js/system`  | the in-system map generator: suns, worlds, settlements, and gates                 | core, catalog, galaxy                                     |
+| `js/system`  | the in-system map generator: suns, worlds, settlements, who lives at them, and gates | core, catalog, galaxy                                     |
 | `js/society` | the living galaxy: news and wars, markets, contract boards, and gate upkeep       | core, catalog, galaxy, system                             |
 | `js/flight`  | the captain's ship and the space round it: crew, combat, gates, and capital ships | core, catalog, galaxy, system, society                    |
 | `js/port`    | what happens in port and on the ground: trade, hiring, yards, and expeditions     | core, catalog, galaxy, system, society, flight            |
@@ -58,8 +58,13 @@ entry has an `id` and a `name`; `catalogued('ships', 'kestrel')` finds one by id
 | `CATALOG.celestial`  | galaxies, stars, wells, planets, asteroids, gates, settlements, structures                                 | `GALTYPE` (`galaxies.js`), `STARCLASS`, `WELL`, `PK`, `ROID`, `GATECLS`, `SETTLEMENTS`, `STRUCTURES` (`celestial.js`) |
 | `CATALOG.crew`       | hired, aboard                                                                                              | `ROLES`, `ABOARD` (`crew.js`); a crew member aboard is made by `crewMember(name, people, role)` |
 
-Peoples (`SP`), organisations, economies, and events are catalogue data too (`species.js`,
-`organisations.js`, `goods.js`, `events.js`).
+Peoples, organisations, economies, and events are catalogue data too. The 26 major species are
+rows of `SP` in `species-galactic.js`, `species-wild.js`, and `species-far.js` (each a proper name,
+a common name, a body, a home, and two traits from `TRAITS` in `traits.js`); `species-roster.js`
+lists them (`MAJOR`, `GALACTIC`) and works out from the traits what each people does. `species.js`
+holds the minor ones (freeholders, raiders, the Vesperi, fauna). Each people who lives at a port or builds one
+has a `port` descriptor of three sentences, shown in the overview; `desc` is its one line for the codex. See also `organisations.js`,
+`goods.js`, `events.js`.
 
 The story `tests/stories/the-catalogue-adds-up.feature` reads every table in this folder on every
 test run: figures must be sensible numbers, prices whole credits, and sizes and classes must run
@@ -69,13 +74,24 @@ and in `tests/stories/page/catalogue.js`.
 
 ## Where to look
 
+- **Where the peoples live:** `js/galaxy/species.js` (sectors, who is picked where),
+  `homeworlds.js` (each species' homeworld, kept or lost), and `civilisations.js` (the 8 to 10
+  civilisations pinned round the start, the captain's own among them).
 - **A galaxy from a seed:** `genUniverse(seed)` in `js/galaxy/create.js`; the result is `U`.
 - **A system's map:** `SYS(id)` in `js/system/generate.js`: suns, worlds, settlements, gates.
+- **Who lives at a port:** `js/system/residents.js`: a port's own count made whole (`wholeShares`), its
+  shares as whole percentages that come to 100 (`peoplesShown`), and what the overview says of each
+  people (`whoLives`); the texts are the `port` descriptors in the catalogue's `SP`. The GUI draws them in
+  `js/gui/panels/dock.js`.
 - **The career:** `G` (saved) and `F` (this flight only), declared in `js/core/state.js` and
   `js/flight/state.js`; `newGame`, `firstDay`, and `applySave` in `js/flight/career.js`.
 - **In port:** `PORT` (`js/flight/state.js`) holds where the ship is docked and the visit's
   notes; `js/port/*.js` add what can be done there (`PORT.buy`, `PORT.hire`, `PORT.buyShip`).
-  `arrive(place)` docks, lands, or boards; `beginCareer(seed)` starts a game docked at the capital.
+  `js/port/quarters.js` (`wayAboard`) says who can go aboard: a captain whose people built the port or
+  live there, or whose ship's tolerance reaches the mildest quarters any people have there
+  (`quartersOf`, `js/system/residents.js`), and which quarters she goes in by.
+  `arrive(place)` docks, lands, or boards; `beginCareer(seed)` starts a game docked at the capital
+  and posts the captain's papers (`captainsPapers`, `js/flight/papers.js`).
 - **The autopilot:** `toggleAutopilot` (Z) and a hired pilot's flying, `pilotHelm`, in
   `js/flight/pilot.js`, with its numbers in `PILOT`; the ship's own computer flies in
   `js/flight/update.js`, and the way round a gravity well is `avoidWell` in `js/flight/gravity.js`.

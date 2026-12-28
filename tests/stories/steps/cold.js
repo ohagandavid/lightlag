@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 // ---------- size classes ----------
 When('{captain} looks/look over the hulls at the shipyard', async function (c) {
   this.yard = await this.play(() => {
-    const l = STORY.cylinder(); STORY.visit(l.sys); F.ents = []; STORY.dockAt(l); STORY.click('tab', 'yard');
+    const l = STORY.mem.place ? locById(STORY.mem.place) : STORY.cylinder(); if (!(UI.open === 'dock' && PORT.loc === l)) { STORY.visit(l.sys); F.ents = []; STORY.dockAt(l); } STORY.click('tab', 'yard');
     return {
       listed: [...document.querySelectorAll('#panel .ships:not(.capships) article')].map(a => ({ name: a.querySelector('h3').textContent, cls: (a.querySelector('.hcls') || {}).textContent || '' })),
       classes: Object.fromEntries(HULLS.filter(h => !h.cap).map(h => [h.name, hullClass(h)])) // capital ships have classes of their own
@@ -50,12 +50,9 @@ Given('{captain} flies/fly a(n) {hull}, a large-class ship', function (c, hull) 
 async function travelThere(world) {
   world.trip = await world.play(() => {
     const l = locById(STORY.mem.place), to = l.sys, d0 = G.day, promised = lag(G.sys, to);
-    STORY.press('KeyM'); MAP.sel = to; UI.mapSide(); STORY.click('route', to); STORY.press('KeyM');
-    let guard = 0;
-    while (G.route.length && guard++ < 100) { STORY.parkBeside(F.nav); STORY.press('KeyJ'); STORY.crossing(); if (F.dead) break; }
-    const arrived = G.sys === to, elapsed = G.day - d0;
+    const { arrived, dead } = STORY.routeTo(to), elapsed = G.day - d0;
     if (arrived) { F.ents = []; STORY.dockAt(l); }
-    return { arrived, elapsed, promised, dead: !!F.dead, open: UI.open, hull: G.p.hull };
+    return { arrived, elapsed, promised, dead, open: UI.open, hull: G.p.hull };
   });
   assert.equal(world.trip.dead, false, 'lost on the way'); assert.equal(world.trip.arrived, true, 'never arrived');
   assert.equal(world.trip.open, 'dock');

@@ -24,7 +24,7 @@ function makeRumors(l, n, extra = []) {
 function cuisine(l) { const sp = SP[l.sp]; const f = sp.food.concat(sp.drink); return l.stype === 'concourse' ? f.concat(SP.human.food.slice(0, 1), SP.human.drink.slice(0, 1)) : f; }
 function crewCands(l) {
   const r = RNG(hashStr('crew' + l.id + Math.floor(G.day / 5)));
-  const pops = (l.pops || SYS(l.sys).peoples).map(p => p.sp), sps = l.stype === 'concourse' ? [l.sp, 'human'] : l.sp === 'free' ? ['human', 'kesh', 'thalm', 'free', 'vashti', 'oru'] : [l.sp, ...pops, 'human'];
+  const pops = (l.pops || SYS(l.sys).peoples).map(p => p.sp), sps = l.stype === 'concourse' ? [l.sp, 'human'] : l.sp === 'free' ? ['human', 'ossrek', 'kesh', 'thalm', 'free', 'burrin', 'kiriit'] : [l.sp, ...pops, 'human'];
   return [0, 1, 2].map(i => {
     const sp = r.pick(sps.filter(s => SP[s].crewNames.length)), role = r.pick(['gunner', 'engineer', 'pilot', 'linguist', 'medic', 'tactician', sp === 'vashti' || sp === 'oru' ? 'linguist' : 'gunner']);
     return { id: `${l.id}/${Math.floor(G.day / 5)}/${i}`, name: r.pick(SP[sp].crewNames), sp, role, fee: Math.round(ROLES[role].fee * r.range(0.8, 1.4)), wage: ROLES[role].wage };

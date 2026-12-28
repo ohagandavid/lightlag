@@ -48,7 +48,7 @@ const STEPS = {
   // every price is a whole number of credits
   'every price, base price, signing fee, and daily wage is a whole number of credits above zero': 'prices',
   'so is every dish and drink on a people\'s menu': 'menus',
-  'every rent custom is a whole number of credits, or nothing at all': 'rents',
+  'every people\'s rent is a whole number of credits, or nothing at all': 'rents',
   'every price worked out from them is a whole number of credits above zero: each upgrade at each of its five levels, each engine on each hull with a mount for it, and each kind of missile in each size': 'worked',
   'an upgrade costs more at each level than at the level before': 'upgrades',
   // every hull's figures hang together
@@ -83,7 +83,7 @@ const STEPS = {
   'every kind of world has something for an expedition to bring back': 'finds',
   'every warhead is in the magazine\'s order twice, guided and unguided': 'magazine',
   'every missile size and every hangar class has its place in its running order': 'orders',
-  'every empire has its people, its law, and its morals': 'empires',
+  'every people has two traits, and no more than one of them a rule of etiquette': 'traits',
   'every pairing of law and morals has names for a government, and every moral has names for an empire': 'titles'
 };
 for (const [text, rule] of Object.entries(STEPS)) {

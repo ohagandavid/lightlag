@@ -9,7 +9,8 @@ const GOVNAMES = {
   NG: ['%S Assembly', 'Free Communes Of %S', '%S Stewardship'], NN: ['%S Compact', '%S Council', 'Federated %S'], NE: ['%S Cartel', 'Oligarchy Of %S', '%S Combine'],
   CG: ['%S Free Fellowship', 'Commune Of %S', '%S Open Moot'], CN: ['Freeholds Of %S', '%S Free Port', '%S Anarchate'], CE: ['Warlords Of %S', '%S Reaver Throne', 'Tyranny Of %S']
 };
-const EMPNAMES = { G: ['%N Federation', 'Grand %N Republic', '%N Star Union'], N: ['%N Collective', '%N Ascendancy', '%N Concordat'], E: ['%N Dominion', '%N Imperium', '%N Hegemony'] };
+// %S is the system of the capital, %N the people that founded it.
+const EMPNAMES = { G: ['%S %N Federation', 'Grand %S %N Republic', '%S Star Union'], N: ['%S %N Collective', '%S Ascendancy', '%S %N Concordat'], E: ['%S %N Dominion', '%S Imperium', '%S Hegemony'] };
 const ADJ = ['Red', 'Hollow', 'Iron', 'Silent', 'Ember', 'Bright', 'Grey', 'Seventh', 'Broken', 'Pale', 'Gilded', 'Black', 'Long', 'Drowned', 'Burning', 'Last'];
 // Organisations spanning a handful of systems: raider clans, trade leagues, mercenaries...
 const RGKIND = {

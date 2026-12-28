@@ -76,7 +76,7 @@ const exportWithLog = (world, log) => world.play(log => {
   if (log == null) delete save.log; else save.log = log;
   return btoa(unescape(encodeURIComponent(JSON.stringify(save))));
 }, log);
-When('{captain} imports/import their career as an older version of the game saved it, with no captain\'s log', async function (c) {
+When('{captain} imports/import their career as the game saved it under "lightlag.save.v3", with no captain\'s log', async function (c) {
   await importText(this, await exportWithLog(this, null));
 });
 When('{captain} imports/import their career with a log of one plain entry, {string} on day {int}', async function (c, text, d) {
@@ -109,7 +109,7 @@ When('{captain} chooses/choose a(n) {shape} of {stars} stars with {word} civilis
   return this.play(choose, { ...shape, stars, civ });
 });
 When('{captain} names/name the seed {string} and generates/generate the galaxy', function (c, seed) {
-  return this.play(seed => { STORY.type('#wgseed', seed); STORY.click('wgstart'); }, seed);
+  return this.play(seed => { STORY.type('#wgseed', seed); STORY.click('wgstart'); STORY.readPapers(); }, seed);
 });
 Then('the galaxy is a(n) {shape} of {stars} stars with {word} civilisations', async function (shape, stars, civ) {
   const g = await this.play(() => G.gen);

@@ -89,7 +89,7 @@ When('the generator looks at the peoples within eight jumps of the start of gala
       for (const p of s.peoples) o[p.origin] = (o[p.origin] || 0) + 1;
       for (const l of s.locs) if (l.pops && l.pops.length > 1 && l.pops[1].share >= 0.35) codom++;
     }
-    return { o, multi, codom, n, species: Object.keys(SP).filter(k => SP[k].gen).length };
+    return { o, multi, codom, n, species: new Set(nearSystems(8, 300, U.start).flatMap(s => s.peoples.map(p => p.sp)).filter(k => MAJOR.includes(k))).size };
   }, seed);
 });
 Then('more than {int}% of the inhabited systems hold more than one species', function (pc) {
@@ -102,8 +102,8 @@ Then('some natives have been annexed or conquered', function () {
   const o = this.peoples.o; assert.ok((o.conquerors || 0) + (o.subjugated || 0) + (o.citizens || 0) > 0);
 });
 Then('on some worlds two species share dominance', function () { assert.ok(this.peoples.codom > 0); });
-Then('the generator has added species of its own, for at least {int} in all', function (n) {
-  assert.ok(this.peoples.species >= n, `${this.peoples.species} species`);
+Then('at least {int} of the {int} major species live within eight jumps of the start', function (n, all) {
+  assert.ok(this.peoples.species >= n, `${this.peoples.species} of ${all} species`);
 });
 
 // ---------- upkeep ----------

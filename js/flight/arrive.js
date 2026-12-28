@@ -18,7 +18,7 @@ function enterSystem(sid, from) {
     msg(`New system charted: ${s.name}${s.rogue ? ' (rogue planet)' : ''}. Exploration data +${v} cr.`, '#ffe28a', true);
   }
   if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the codex (${keyName('I')}).`, orgColor(s.owner), true); }
-  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; if (SP[p.sp].gen) msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
+  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
   tourEnter(sid, from);
   if (G.route.length && G.route[0] === sid) G.route.shift();
@@ -35,25 +35,22 @@ function enterSystem(sid, from) {
     const foes = new Set(); for (const e of links(sid)) { const o = polOf(e.to).owner; if (isPolity(o) && o !== s.owner && warState(s.owner, o, sid)) foes.add(o); }
     for (const o of foes) { for (let i = 0; i < R.int(1, 3); i++) spawnNPC(o, 'patrol', 'gate'); msg(`Warning: ${orgName(o)} warships active. This system is at war with them.`, '#ff9a7a'); }
   }
-  for (const j of G.jobs) if (j.type === 'bounty' && j.sys === sid && !j.spawned) {
-    j.spawned = true; j.left = j.count;
-    const a = R.range(0, TAU), rr = R.range(2500, 5000);
-    for (let i = 0; i < j.count; i++) { const e = spawnNPC(j.target || 'raider', 'raider', { x: Math.cos(a) * rr + R.range(-300, 300), y: Math.sin(a) * rr + R.range(-300, 300) }); e.bounty = j.id; e.name = `${e.name} [bounty]`; }
-    msg(`Bounty target located in ${s.name}. Marked red on radar.`, '#ff9a7a');
-  }
+  bountyPacks(sid);
   announce('save');
 }
 // A trader turned smuggler: Dreamspore in the hold, transponder off.
 function smuggle(e) { e.smuggler = true; e.cargo = 'narc'; return e; }
 function npcHull(fac, role) {
-  if (fac === 'quiet') return NPCH.quiet;
+  if (fac === 'quiet') return NPCH.quiet; // the Quiet keep their own hull
   if (fac === 'fauna') return R.chance(0.5) ? NPCH.ray : NPCH.worm;
   const pool = {
     human: role === 'trader' ? ['skiff', 'pelican', 'pelican', 'atlas'] : ['kestrel', 'kestrel', 'pelican'],
-    kesh: ['sclerite'], vashti: ['lancer'], thalm: ['tidecaller'], oru: ['drifter'],
     free: ['skiff', 'pelican', 'corsair', 'pathfinder'], raider: ['corsair', 'corsair', 'kestrel', 'skiff']
-  }[fac] || SP[fac].hulls || ['skiff', 'pelican'];
-  return HULL[R.pick(pool)];
+  }[fac];
+  if (pool) return HULL[R.pick(pool)];
+  // a people's traders and patrols fly the hulls its own shipyards sell: its builders' (SP.corps)
+  const mine = HULLS.filter(h => !h.cap && (SP[fac].corps || []).includes(h.corp)), safe = mine.length ? mine : [HULL.skiff, HULL.pelican];
+  return R.pick(role === 'trader' ? safe : safe.filter(h => h.ws >= 2).concat(safe));
 }
 // org: an organisation id, or 'raider' (the local raiders) or 'fauna'.
 function spawnNPC(org, role, where) {

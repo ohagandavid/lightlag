@@ -4,6 +4,7 @@
 // game never has to know there is a GUI, and plays the same without one.
 //   alongside (loc)       the ship has pulled up to something it can dock at, land on, or board
 //   docked (loc)          the ship is berthed at a settlement
+//   papers (papers)       a new career has begun: who the captain is and what she flies
 //   landed (loc)          the ship is down on a world with no settlement, or holding station over a giant
 //   boarded (loc, found)  the crew are aboard a derelict; found is what they turned up
 //   away                  the ship is in open space again, whatever window was open

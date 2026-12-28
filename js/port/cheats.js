@@ -2,16 +2,17 @@
 // In port and out: cheat codes, for staging a test quickly.
 // Typed into the box in the pause menu (Esc). They stage conditions for trying things out:
 // money, a hull, a weapon, standing, invincibility, invisibility, ships, asteroids, HUDs, crew, sensors,
-// or a jump straight to an ice-hold. A career that uses one is marked in its log for good.
+// a fully armed warship, or a jump straight to an ice-hold. A career that uses one is marked in its log for good.
 const CHEATS = {
   credits: ['credits N', 'Set your money to N credits.'],
   hull: ['hull NAME', 'Swap to another hull (atlas, lancer, pathfinder, or the capital ships ironside, concord, worldship), keeping fittings that fit.'],
+  warship: ['warship [NAME]', 'Fit a whole warship: the Ironside Cruiser, or any other hull by name (lancer, concord, and so on), with every system at Mk 5, every hardpoint armed, a full magazine, hangar, and crew, and 100,000 credits to pay them.'],
   gate: ['gate small | gate half', 'Load a small gate, or half of a medium gate, into a capital ship\'s gate cradle, tied to the system you are in.'],
   weapon: ['weapon NAME', 'Fit a weapon (pulse, mining, driver, ion, seeker, plasma) in a free hardpoint, or in place of the first.'],
   morale: ['morale N', 'Set crew morale (0 to 100). Below 10 for three days, a crew with anyone aboard but you mutinies.'],
   missiles: ['missiles WARHEAD guided|unguided N', 'Load N missiles (conventional, nuclear, antimatter) into your magazine, as many as it holds.'],
   salvo: ['salvo N [WARHEAD]', 'A raider appears 900 m away and fires N guided missiles at you (conventional unless you name another warhead).'],
-  standing: ['standing FACTION N', 'Set your standing (-100 to 100) with an empire: humans, kesh, vashti, thalm, oru, quiet.'],
+  standing: ['standing home N | standing CIVILISATION N', 'Set your standing (-100 to 100) with your own civilisation (home), or with any civilisation, by the name the codex gives it.'],
   invincible: ['invincible [off]', 'Nothing can damage your ship.'],
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
   spawn: ['spawn raider | spawn SPECIES | spawn smuggler | spawn patrol | spawn wildlife | spawn asteroids', 'A hostile ship, a dark smuggler, a friendly patrol, a calm void-ray, or a field of asteroids, appears close by.'],
@@ -41,7 +42,42 @@ function nearestSystem(pred, cap = 60000) {
 }
 const cheat = () => G.cheat || (G.cheat = { god: false, ghost: false });
 const findIn = (list, word, name) => list.find(x => x.id === word) || list.find(x => name(x).toLowerCase().split(/\s+/).includes(word)) || list.find(x => name(x).toLowerCase().includes(word));
-const cheatFaction = w => EMPIRES.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || (SP[k].polity || '').toLowerCase() === w);
+// A civilisation by the name the codex gives it, or "home" for the captain's own.
+const cheatFaction = w => w === 'home' ? U.homeCiv.id : (Object.values(U.orgs).find(o => o.kind === 'empire' && o.name.toLowerCase() === w) || {}).id;
+// A species by its id, its name, or its common name, and a civilisation of its people to fly for.
+const cheatSpecies = w => MAJOR.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || SP[k].common === w);
+const civOf = sp => Object.values(U.orgs).find(o => o.kind === 'empire' && o.sp === sp) || regOrg({ id: 'cheat:' + sp, kind: 'govt', name: `${SP[sp].name} spacers`, sp, law: 'N', moral: 'N', size: 'local', color: SP[sp].color, desc: '' });
+// What "warship" fits, in a table: the systems' level, the weapons in the order they fill the hardpoints,
+// the share of the magazine for each warhead the launcher takes, the crew to top up to, and the stores.
+const WARSHIP = {
+  level: 5, weapons: ['plasma', 'ion', 'driver', 'seeker'], wards: 3, hud: 'tactical', purse: 100000, food: 200, foodShare: 0.5,
+  warheads: { light: { conv: 1 }, medium: { conv: 0.5, nuke: 0.5 }, heavy: { conv: 0.5, nuke: 0.25, anti: 0.25 } },
+  crew: [['gunner', 4], ['engineer', 3], ['pilot', 3], ['tactician', 1], ['medic', 1], ['linguist', 1]]
+};
+// Puts the captain in hull h, fitted out as WARSHIP says; the old ship's fittings go, and nothing is paid for them,
+// and her escorts in space go with her.
+function warship(h) {
+  const p = G.p, S = WARSHIP;
+  for (const e of F.ents) if (e.escort) e.gone = true;
+  p.mag = {}; p.gatekits = []; p.hull = h.id; fitHull(h.id);
+  p.lv = { armor: S.level, shield: S.level, reactor: S.level, engine: S.level, sensor: S.level };
+  p.side = !!h.strafe; p.retro = !!h.fwd; p.pods = 0; p.quarters = 0; p.cd = [];
+  p.weapons = Array.from({ length: h.ws }, (_, i) => S.weapons[i % S.weapons.length]);
+  const bays = freeBays(p); p.mods = Array(bays - (bays > 1 ? 1 : 0)).fill('flak'); if (bays > 1) p.mods.push('galley');
+  folk(p);
+  const L = launcher(h), share = S.warheads[L.size]; let left = L.mag;
+  Object.entries(share).forEach(([wh, f], i, all) => { const n = i === all.length - 1 ? left : Math.round(L.mag * f); left -= n; p.mag[kindKey(wh, true)] = n; });
+  p.magSize = L.size; p.msel = kindKey('conv', true);
+  p.wards = S.wards; if (!hasHud(S.hud)) p.huds = (p.huds || []).concat(S.hud); if (p.hudOff) delete p.hudOff[S.hud];
+  const sp = SP[p.sp].crewNames && SP[p.sp].crewNames.length ? p.sp : 'human';
+  for (const [role, n] of S.crew) for (let i = nRole(role); i < n && crewCount() + paxCount() < HULL[p.hull].crew; i++) p.crew.push(crewMember(R.pick(SP[sp].crewNames), sp, role));
+  p.credits = Math.max(p.credits, S.purse); syncP();
+  const room = pstats().cargo - cargoUsed(), want = Math.min(S.food, Math.floor(pstats().cargo * S.foodShare)) - (p.cargo.food || 0);
+  if (want > 0 && room > 0) p.cargo.food = (p.cargo.food || 0) + Math.min(want, room);
+  P.armor = P.st.maxArmor; P.shield = P.st.maxShield; p.energy = P.st.energyMax; p.shOff = false;
+  const pay = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
+  return `You now fly ${/^[aeiou]/i.test(h.name) ? 'an' : 'a'} ${h.name}, armed and equipped: ${p.weapons.length} ${p.weapons.length === 1 ? 'weapon' : 'weapons'}, ${magCount()} guided missiles, ${p.craft ? p.craft + ' escorts, ' : ''}${p.wards} transit wards, and a crew of ${crewCount()} paid ${pay} credits a day.`;
+}
 // Runs one code; returns { ok, text }.
 function runCheat(code) {
   const words = String(code).trim().toLowerCase().split(/\s+/).filter(Boolean), [k, a, b] = words, p = G.p;
@@ -58,6 +94,10 @@ function runCheat(code) {
     folk(p);
     p.pods = 0; p.quarters = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = [];
     syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly a ${h.name} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
+  } else if (k === 'warship') {
+    const h = a ? findIn(HULLS, a, x => x.name) : HULL.ironside; if (!h) return fail();
+    if (F.dead) return { ok: false, text: 'Your ship is lost: it is too late for a warship.' };
+    text = warship(h);
   } else if (k === 'weapon' && a) {
     const ws = Object.entries(WEAPONS).map(([id, w]) => ({ id, name: w.name })), w = findIn(ws, a, x => x.name); if (!w) return fail();
     const h = HULL[p.hull];
@@ -73,12 +113,12 @@ function runCheat(code) {
     if (G.mode !== 'fly') return { ok: false, text: 'Cast off first: a salvo needs open space.' };
     const wh = b ? Object.keys(WARHEAD).find(w => w === b || WARHEAD[w].name.toLowerCase() === b) : 'conv'; if (!wh) return fail();
     const e = spawnNPC('raider', 'raider', 'gate'), ang = R.range(0, TAU), n = Math.min(+a, 40);
-    e.x = P.x + Math.cos(ang) * 900; e.y = P.y + Math.sin(ang) * 900; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.a = ang + Math.PI;
+    e.x = P.x + Math.cos(ang) * 900; e.y = P.y + Math.sin(ang) * 900; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.a = ang + Math.PI; e.acc = 0; // it holds its place beside the captain while the salvo leaves the tubes
     const size = wh === 'conv' ? 'light' : wh === 'nuke' ? 'medium' : 'heavy';
     ripple(e, Array.from({ length: n }, (_, i) => ({ size, wh, guided: true, tgt: P, aim: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.12 })), MSIZE[size].gap);
     text = `${e.name} drops out of nowhere 900 m away and fires ${n} guided ${WARHEAD[wh].name.toLowerCase()} missile${n === 1 ? '' : 's'} at you, one after another.`;
-  } else if (k === 'standing' && a && /^-?\d+$/.test(b || '')) {
-    const f = cheatFaction(a); if (!f) return fail();
+  } else if (k === 'standing' && words.length > 2 && /^-?\d+$/.test(words[words.length - 1])) {
+    const f = cheatFaction(words.slice(1, -1).join(' ')), b = words[words.length - 1]; if (!f) return fail();
     G.rep[f] = clamp(+b, -100, 100); text = `Standing with the ${orgName(f)} set to ${repLabel(rep(f))}.`;
   } else if ((k === 'invincible' || k === 'invisible') && (!a || a === 'on' || a === 'off')) {
     const key = k === 'invincible' ? 'god' : 'ghost'; cheat()[key] = a !== 'off';
@@ -89,15 +129,15 @@ function runCheat(code) {
       for (let i = 0; i < 12; i++) { const ang = i * TAU / 12 + R.range(-0.2, 0.2), d = R.range(260, 700); F.roids.push(mkRoid(P.x + Math.cos(ang) * d, P.y + Math.sin(ang) * d, R.range(18, 42), R.wpick({ ore: 6, ice: 2, crystal: 1, rich: 0.6 }))); }
       text = 'A field of 12 asteroids drifts in around you.';
     } else if (a === 'smuggler' || a === 'patrol' || a === 'wildlife') {
-      const s = SYS(G.sys), gov = s.govs.find(isPolity) || 'human', ang = R.range(0, TAU);
+      const s = SYS(G.sys), gov = s.govs.find(isPolity) || civOf(U.species).id, ang = R.range(0, TAU);
       const e = a === 'wildlife' ? spawnNPC('fauna', 'fauna', 'gate') : spawnNPC(gov, a === 'patrol' ? 'patrol' : 'trader', 'gate');
       if (a === 'smuggler') smuggle(e);
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.wp = { x: e.x, y: e.y }; e.angry = 0;
       text = a === 'smuggler' ? `${e.name}, a ${SP[e.fac].name} trader with Dreamspore in the hold, slips in 650 m away, transponder off.`
         : a === 'patrol' ? `${e.name}, a ${orgName(e.org)} patrol, comes alongside 650 m away.` : `A ${e.name.toLowerCase()} drifts by, 650 m away.`;
     } else {
-      const sp = a === 'raider' ? null : cheatFaction(a); if (a !== 'raider' && !sp) return fail();
-      const e = spawnNPC(sp || 'raider', sp ? 'trader' : 'raider', 'gate'), ang = R.range(0, TAU);
+      const sp = a === 'raider' ? null : cheatSpecies(a); if (a !== 'raider' && !sp) return fail();
+      const e = spawnNPC(sp ? civOf(sp).id : 'raider', sp ? 'trader' : 'raider', 'gate'), ang = R.range(0, TAU);
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.enemy = null; e.think = 0;
       text = `${e.name} (${sp ? SP[sp].name : orgName(e.org)}) drops out of nowhere, 650 m away, guns hot.`;
     }
@@ -128,7 +168,7 @@ function runCheat(code) {
     if (!l) return { ok: false, text: 'No ice-hold within sixteen jumps.' };
     PORT.away();
     if (G.sys !== l.sys) enterSystem(l.sys);
-    F.ents = F.ents.filter(e => !hostileTo(e, P));
+    F.ents = F.ents.filter(e => e.bounty || !hostileTo(e, P));
     const pos = locPos(l, G.day), v = locVel(l, G.day); P.x = pos.x + (l.radius || 30) + 25; P.y = pos.y; P.vx = v.x; P.vy = v.y;
     arrive(l); text = `Docked at ${l.sname}.`;
   } else if (k === 'goto' && GOTO_STAR[a]) {
@@ -136,7 +176,7 @@ function runCheat(code) {
     if (!sid) return { ok: false, text: `No ${what} within reach of the gate network.` };
     PORT.away();
     if (G.sys !== sid) enterSystem(sid);
-    F.ents = F.ents.filter(e => !hostileTo(e, P));
+    F.ents = F.ents.filter(e => e.bounty || !hostileTo(e, P));
     const s = SYS(sid), g = s.locs.find(l => l.type === 'gate') || s.locs.find(l => l.type === 'farstar'), gp = g ? locPos(g, G.day) : polar(s.extent, 0), d = hyp(gp.x, gp.y) || 1;
     P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = 0; P.vy = 0; P.a = Math.atan2(-gp.y, -gp.x);
     text = `You are beside ${g ? g.name : 'the edge of the system'}, at the ${what} ${s.name}.`;

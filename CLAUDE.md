@@ -95,7 +95,7 @@ puts it on them.
 
 | Job | Who does it | Model | Effort |
 | --- | --- | --- | --- |
-| Coordinating: the plan, the briefs, checking what comes back, merging, and talking to David | the session that owns the task | Opus 5.5, `claude-opus-5-5` | the session's |
+| Coordinating: the plan, the briefs, checking what comes back, merging, and talking to David | the session that owns the task | Opus 5.6, `claude-opus-5-6` | the session's |
 | The story for a request, before any code | `story-writer` | Fable 5.2, `claude-fable-5-2` | the session's |
 | The unit tests for the story's rules, before the code | `unit-tester` | Sonnet 5.5, `claude-sonnet-5-5` | the session's |
 | Code generation: the game's code and the stories' steps | `coder` | Sonnet 5.5, `claude-sonnet-5-5` | the session's |

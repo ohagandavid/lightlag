@@ -30,7 +30,7 @@ Feature: The catalogue adds up
     Given the toolbox and the catalogue, with nothing else and no page
     Then every price, base price, signing fee, and daily wage is a whole number of credits above zero
     And so is every dish and drink on a people's menu
-    And every rent custom is a whole number of credits, or nothing at all
+    And every people's rent is a whole number of credits, or nothing at all
     And every price worked out from them is a whole number of credits above zero: each upgrade at each of its five levels, each engine on each hull with a mount for it, and each kind of missile in each size
     And an upgrade costs more at each level than at the level before
 
@@ -91,13 +91,8 @@ Feature: The catalogue adds up
       | peoples                | builder sold for              | the builders              |
       | peoples                | favourite good                | the trade goods           |
       | peoples                | home world                    | the planet kinds          |
-      | peoples                | rule of etiquette             | the rules of etiquette    |
-      | invented peoples       | home world                    | the planet kinds          |
-      | invented peoples       | favourite good                | the trade goods           |
-      | invented peoples       | hull                          | the hulls for sale        |
-      | empires                | people                        | the peoples               |
-      | empires                | law and morals                | the alignments            |
-      | rent customs           | people                        | the peoples               |
+      | peoples                | trait                         | the traits                |
+      | traits                 | rule of etiquette             | the rules of etiquette    |
       | roving organisations   | kind                          | the kinds of organisation |
       | roving organisations   | law and morals                | the alignments            |
       | the creator's defaults | galaxy type, age, and setting | the choices it offers     |
@@ -112,7 +107,7 @@ Feature: The catalogue adds up
     And every kind of world has something for an expedition to bring back
     And every warhead is in the magazine's order twice, guided and unguided
     And every missile size and every hangar class has its place in its running order
-    And every empire has its people, its law, and its morals
+    And every people has two traits, and no more than one of them a rule of etiquette
     And every pairing of law and morals has names for a government, and every moral has names for an empire
 
   Scenario Outline: A slip in the catalogue fails the run, and is named

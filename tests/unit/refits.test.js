@@ -12,7 +12,7 @@ function docked(hull = 'skiff') {
   const g = bare(FOLDERS.filter(d => d !== 'render' && d !== 'gui'));
   g.play(hull => {
     beginCareer(21); PORT.castOff();
-    if (!PORT.berth(SYS(U.homes.human).locs.find(l => l.stype === 'oneill' && l.sp === 'human'))) throw new Error('the cylinder refused a berth');
+    if (!PORT.berth(SYS(ORG(U.homeCiv.id || U.homeCiv).cap).locs.find(l => l.stype === 'oneill' && l.sp === 'human'))) throw new Error('the cylinder refused a berth');
     G.p.hull = hull; fitHull(hull); syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; G.p.credits = 10000000;
   }, hull);
   return g;

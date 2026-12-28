@@ -8,10 +8,10 @@ Feature: Habitats, barracks and drones on capital ships
 
   People who move aboard come from the port where the module is fitted, and live by
   their own civilisation's customs. Residents pay rent each day: 20 cr per thousand among
-  Humans, 30 among the Kesh, 15 among the Vashti and 25 among Freeholders. The Thalm and
-  the Oru are post-scarcity: their people live aboard for free and charge nothing. Marines
-  draw pay by the same rule, 2 cr each a day, except Thalm and Oru marines, who serve for
-  free. A captain who can't make payday loses the marines, and the barracks stand empty
+  Humans, 30 among the Kesh, 15 among the Vashti and the Oru, and 25 among Freeholders. The
+  Thalm and the Tasseth are post-scarcity: their people live aboard for free and charge nothing.
+  Marines draw pay by the same rule, 2 cr each a day, except Thalm and Tasseth marines, who serve
+  for free. A captain who can't make payday loses the marines, and the barracks stand empty
   until she recruits more at an outfitter.
 
   Marines hold the bridge: with a barracks manned, a mutiny is put down instead of losing
@@ -46,10 +46,10 @@ Feature: Habitats, barracks and drones on capital ships
 
   Scenario: Post-scarcity residents live aboard for free
     Given she flies a Concord Fleet Carrier
-    When she fits two Habitat modules at an Oru port
+    When she fits two Habitat modules at a Thalm port
     And ten days pass
     Then her residents have paid nothing in rent
-    And her ship's record says Oru residents charge no rent
+    And her ship's record says Thalm residents charge no rent
 
   Scenario: The worldship's city still pays its way
     Given she flies a Wayfarer Worldship

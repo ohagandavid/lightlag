@@ -30,7 +30,7 @@ function updateFlight(dt) {
       const p0 = locPos(F.nav, G.day), p = avoidWell(p0), detour = p !== p0, v = detour ? { x: 0, y: 0 } : locVel(F.nav, G.day);
       const dx = p.x - P.x, dy = p.y - P.y, d = hyp(dx, dy), d0 = hyp(p0.x - P.x, p0.y - P.y), stopAt = stopShort(F.nav);
       const vd = Math.min(st.vmax, Math.sqrt(2 * st.acc * 0.55 * Math.max(0, d0 - stopAt))); // the detour round a black hole doesn't stop at its waypoints
-      const nearV = F.ents.some(e => e.fac === 'vashti' && !e.hostP && hyp(e.x - P.x, e.y - P.y) < 700);
+      const nearV = F.ents.some(e => SP[e.fac].etiq === 'speed' && !e.hostP && hyp(e.x - P.x, e.y - P.y) < 700);
       const vlim = nearV ? Math.min(vd, 150) : vd;
       const wvx = v.x + dx / (d || 1) * vlim, wvy = v.y + dy / (d || 1) * vlim;
       const ex = wvx - P.vx, ey = wvy - P.vy, ed = hyp(ex, ey);
@@ -120,7 +120,7 @@ function updateFlight(dt) {
   if (F.spawnT <= 0) {
     F.spawnT = R.range(10, 22);
     const s = SYS(G.sys), civ = INHABITED.includes(s.status) ? R.pick(s.govs) : null;
-    if (civ && ORG(civ).sp !== 'quiet' && F.ents.filter(e => s.govs.includes(e.org)).length < 3 + settlements(G.sys).length) { const e = spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate'); if (e.role === 'trader' && R.chance(TAC.smugglers)) smuggle(e); }
+    if (civ && !SP[ORG(civ).sp].nodock && F.ents.filter(e => s.govs.includes(e.org)).length < 3 + settlements(G.sys).length) { const e = spawnNPC(civ, R.chance(0.7) ? 'trader' : 'patrol', 'gate'); if (e.role === 'trader' && R.chance(TAC.smugglers)) smuggle(e); }
     if (R.chance(s.pirate * 0.25 * diff().raiders) && F.ents.filter(e => e.fac === 'raider').length < 4) { spawnNPC('raider', 'raider', 'gate'); }
   }
   // ---- shots ----

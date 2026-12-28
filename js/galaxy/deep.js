@@ -14,7 +14,7 @@ function nodesNear(p, R) {
 function placeDeep(r) {
   U.deep = {}; U.deepId = null; U.void = null;
   regOrg({ id: 'escort', kind: 'lone', name: 'Your hangar', law: 'N', moral: 'N', sp: 'human', color: '#ffffff', size: 'lone', desc: 'Escort craft from your own hangar.' });
-  const s0 = stub(U.start), keep = new Set([U.start, ...Object.values(U.homes), ORG('wake').home].filter(Boolean)), near = bfs(U.start, 5, 1500);
+  const s0 = stub(U.start), keep = new Set([U.start, ...U.pinned.map(o => o.cap || o.home), ...U.homeAt.keys()].filter(Boolean)), near = bfs(U.start, 5, 1500);
   for (let t = 0; t < 200; t++) {
     const d = r.range(22, 32), ang = r.range(0, TAU), p = { x: s0.x + Math.cos(ang) * d, y: s0.y + Math.sin(ang) * d, z: s0.z + r.range(-1.5, 1.5) };
     const inside = nodesNear(p, DEEP_GAP).map(x => x[1]);

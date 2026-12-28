@@ -22,13 +22,16 @@ function rollAlign(r, lawMul = 1, evilMul = 1) {
   const L = U.lawless;
   return { law: r.wpick({ L: 1.2 / L * lawMul, N: 1, C: 0.6 * L / lawMul }), moral: r.wpick({ G: 1, N: 1.3, E: 0.42 * L * evilMul }) };
 }
-const orgColorFor = (r, sp) => sp && !SP[sp].gen && SP[sp].color ? SP[sp].color : hslHex(r.int(0, 359), r.int(40, 75), r.int(55, 70));
-function makeEmpire(id, cap, reach, sp, r, auth) {
-  const al = auth ? { law: auth.law, moral: auth.moral } : rollAlign(r);
-  const name = auth ? SP[sp].polity : r.pick(EMPNAMES[al.moral]).replace('%N', SP[sp].name);
+const orgColorFor = (r, sp) => sp && SP[sp].color ? SP[sp].color : hslHex(r.int(0, 359), r.int(40, 75), r.int(55, 70));
+// A civilisation of the people sp, with its capital at cap: named for the capital's system, and
+// sized for o.n systems. o.names, when given, holds the names already taken.
+function makeEmpire(id, cap, reach, sp, r, o = {}) {
+  const al = rollAlign(r), tag = sysName(cap), tpl = r.pick(EMPNAMES[al.moral]);
+  let name = tpl.replace('%S', tag).replace('%N', peopleAdj(sp));
+  if (o.names) { while (o.names.has(name)) name = `${r.pick(ADJ)} ${name}`; o.names.add(name); }
   return regOrg({
-    id, kind: 'empire', name, sp, ...al, reach, x: cap.x, y: cap.y, z: cap.z, cap: cap.id, age: auth ? 0.7 : clamp(U.gal.A.civAge + r.range(-0.2, 0.3), 0, 1),
-    color: auth ? SP[sp].color : orgColorFor(r, null), size: 'empire', pinned: !!auth, desc: auth ? SP[sp].desc : `An interstellar ${alignName(al).toLowerCase()} power of the ${SP[sp].name}.`
+    id, kind: 'empire', name, sp, ...al, reach, n: o.n, x: cap.x, y: cap.y, z: cap.z, cap: cap.id, age: clamp(U.gal.A.civAge + r.range(-0.2, 0.3), 0, 1),
+    color: o.color || orgColorFor(r, null), size: 'empire', pinned: !!o.color, desc: `An interstellar ${alignName(al).toLowerCase()} power of the ${SP[sp].name}.`
   });
 }
 const EMPC = 60, ALC = 20, RGC = 40; // cell sizes (ly) for empire, alliance, and regional-organisation seeds
@@ -39,8 +42,8 @@ function empCell(ix, iy, iz) {
   const rg = gatedDensity(posInfo(x, y, z).rho); let E = null;
   if (rg > 3e-5 && r.chance(U.empP)) {
     const count = Math.round(Math.exp(r.range(Math.log(15), Math.log(500)))), reach = Math.min(EMPC, Math.cbrt(3 * count / (4 * Math.PI * rg)));
-    const cap = nearestNode(x, y, z, 2, n => !n.rogue);
-    if (cap && reach > 6 && !U.pinned.some(P => dist3(P, cap) < P.reach + 4)) E = makeEmpire('E' + key, cap, reach, pickSpecies(cap, r), r);
+    const cap = nearestNode(x, y, z, 2, n => !n.rogue && !(homeOf(n.id) || {}).lost);
+    if (cap && reach > 6 && !U.pinned.some(P => dist3(P, cap) < P.reach + 4)) E = makeEmpire('E' + key, cap, reach, founderFor(cap, r), r, { n: count });
   }
   U.emp.set(key, E); return E;
 }

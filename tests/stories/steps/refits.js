@@ -25,13 +25,16 @@ const fitting = (world, name) => world.play(name => {
 }, name);
 const press = (a, v, tab) => { STORY.click('tab', tab); STORY.click(a, v); };
 // Docks at the nearest outfitter kept by a people, where the crew can walk in, and opens it.
-const PEOPLE = { Human: 'human', Freeholder: 'free', Kesh: 'kesh', Oru: 'oru', Thalm: 'thalm', Vashti: 'vashti' };
+const PEOPLE = { Human: 'human', Freeholder: 'free', Kesh: 'kesh', Oru: 'oru', Thalm: 'thalm', Vashti: 'vashti', Tasseth: 'tasseth', Ossrek: 'ossrek' };
 async function outfitterOf(world, who = 'Human') {
   assert.ok(PEOPLE[who], `no such people: ${who}`);
   const port = await world.play(sp => {
     let port = sp === 'human' ? STORY.cylinder() : null;
-    for (const s of port ? [] : [SYS(G.sys)].concat(nearSystems(12, 600))) { port = s.locs.find(l => l.settle && l.dock && l.outfit && l.sp === sp && l.hazard <= pstats().env && rep(l.owner) > -30); if (port) break; }
+    for (const s of port ? [] : [SYS(G.sys)].concat(nearSystems(14, 1500), (U.homeworld[sp] ? [SYS(U.homeworld[sp].id)] : []))) { port = s.locs.find(l => l.settle && l.dock && l.outfit && l.sp === sp && rep(l.owner) > -30); if (port) break; }
     if (!port) return null;
+    // a port too harsh for the crew holds the ship to a tether unless drones do the walking
+    if (!STORY.aboard(port) && !G.p.mods.includes('drones')) { G.p.mods.push('drones'); syncP(); }
+    STORY.mem.provisioned = G.p.credits; // a long way to a far port: the larder is topped up on the road
     STORY.dockAt(port); STORY.click('tab', 'outfit');
     return { name: port.sname, sp: PORT.loc.sp, tether: PORT.tether };
   }, PEOPLE[who]);

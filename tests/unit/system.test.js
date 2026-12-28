@@ -19,12 +19,12 @@ for (const cfg of CONFIGS) test(`galaxy ${JSON.stringify(cfg)}: systems`, () => 
   const r = g.run(`(() => {
     genUniverse(${JSON.stringify(cfg)}); const out = { errs: [] }, e = m => out.errs.length < 30 && out.errs.push(m);
     const ids = region(U.start, 6, 500); out.n = ids.length;
-    // every hand-written empire's home is its capital, and capitals are inhabited
-    for (const sp of EMPIRES) {
-      const h = U.homes[sp]; if (!h) { e('no home for ' + sp); continue; }
+    // every pinned civilisation's capital is its seat, and capitals are inhabited
+    for (const E of U.pinned.filter(o => o.kind === 'empire')) {
+      const h = E.cap; if (!h) { e('no capital for ' + E.id); continue; }
       const s = SYS(h);
-      if (s.owner !== sp || s.status !== 'core' || !s.capital) e(sp + ' home is not its capital: ' + s.owner + '/' + s.status);
-      if (sp !== 'quiet' && !settlements(h).length) e(sp + ' capital has no dockable settlement');
+      if (s.owner !== E.id || s.status !== 'core' || !s.capital) e(E.id + ' capital is not its seat: ' + s.owner + '/' + s.status);
+      if (!SP[E.sp].nodock && !settlements(h).length) e(E.id + ' capital has no dockable settlement');
     }
     // system contents
     const locIds = new Set();

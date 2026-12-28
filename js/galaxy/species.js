@@ -1,42 +1,52 @@
 'use strict';
-// The galaxy creator: the peoples of a galaxy and where each arose.
-function makeSpecies(r) {
-  for (const k of Object.keys(SP)) if (SP[k].gen) delete SP[k];
-  const n = Math.round(10 + 2.2 * Math.log10(U.cfg.stars)), arches = r.shuffle(Object.keys(ARCH));
-  const used = new Set(Object.values(SP).map(s => s.name));
-  for (let i = 0; i < n; i++) {
-    const arch = arches[i % arches.length], A = ARCH[arch];
-    let name; do { name = genName(r).slice(0, 7) + r.pick(SPECNAMES); } while (used.has(name)); used.add(name);
-    const N = s => s.replace(/%N/g, name), etiq = r.pick(['speed', 'weapons', 'scan', 'hail', 'proximity', null, null]);
-    SP['x' + i] = {
-      gen: true, arch, name, polity: name, color: hslHex(r.int(0, 359), r.int(45, 80), r.int(58, 72)), reach: 0, home: A.home.slice(), hab: A.hab, reef: !!A.reef,
-      hazText: r.pick(A.haz), etiq, temper: r.range(0.2, 0.7), etiqText: etiq ? N(ETIQGEN[etiq][0]) : null, desc: N(A.desc) + ` (${A.label})`,
-      greet: A.greet, offend: etiq ? ETIQGEN[etiq][1] : ['Hostile act logged!'], forgive: ['We will assume that was an accident. Once.'], calm: ['Very well. We stand down.', 'Misunderstanding noted.'],
-      names: Array.from({ length: 6 }, () => `${r.pick(ADJ)} ${genName(r)}`), crewNames: Array.from({ length: 6 }, () => genName(r) + ' ' + genName(r)),
-      food: A.food, drink: A.drink, likes: A.likes, corps: ['halvorsen', 'guild'], hulls: A.hulls, origins: []
-    };
+// The galaxy creator: where the peoples live. The 26 major species are the same in every galaxy;
+// a galaxy only chooses where they are at home. The galaxy is cut into SECTORS wedges round its
+// core, and each galactic species is at home in half of them; every other species has one
+// homeworld and is met near it.
+const SECTORS = 12, HOME_SECTORS = 6;
+// The wedge of the galaxy a point is in, 0 to 11, by its angle round the core (0, 0).
+const sectorOf = p => Math.floor(((Math.atan2(p.y, p.x) % TAU) + TAU) % TAU / TAU * SECTORS + 1e-9) % SECTORS;
+// The captain's people: the one the settings name, or one drawn from the seed.
+function captainSpecies(cfg) {
+  if (cfg.species === 'random') return RNG(hash32(U.seed, 'captain')).pick(MAJOR);
+  return MAJOR.includes(cfg.species) ? cfg.species : GEN_DEFAULT.species;
+}
+// The sectors each galactic species is at home in, from the seed: 6 apiece, every sector home
+// to at least 2 of them, and the captain's people at home where her career starts.
+function chooseSectors() {
+  const here = sectorOf(stub(U.start)), all = Array.from({ length: SECTORS }, (_, i) => i);
+  for (let t = 0; t < 500; t++) {
+    const r = RNG(hash32(U.seed, 'sectors', t)), out = {}, count = all.map(() => 0);
+    for (const sp of GALACTIC) {
+      const s = r.shuffle(all.slice()).slice(0, HOME_SECTORS);
+      if (sp === U.species && !s.includes(here)) s[0] = here;
+      out[sp] = s.sort((a, b) => a - b); for (const x of s) count[x]++;
+    }
+    if (count.every(n => n >= 2)) return out;
   }
+  return Object.fromEntries(GALACTIC.map((sp, i) => [sp, all.map(s => (s + 2 * i) % SECTORS).filter(s => (s - 2 * i + SECTORS) % SECTORS < HOME_SECTORS).sort((a, b) => a - b)]));
 }
-// Natives evolve near their species' origin points; generated species get a few
-// origins near the start so a new captain meets more than the hand-written five.
-function placeSpeciesOrigins(r) {
-  for (const k of EMPIRES) SP[k].origins = U.homes[k] ? [stub(U.homes[k])] : [];
-  const s0 = stub(U.start), pts = sampleGalaxy(U.gal, 200, r);
-  Object.keys(SP).filter(k => SP[k].gen).forEach((k, i) => {
-    const o = [];
-    if (i < 7) { const a = r.range(0, TAU), d = r.range(18, 70); o.push({ x: s0.x + Math.cos(a) * d, y: s0.y + Math.sin(a) * d, z: s0.z + r.range(-8, 8) }); }
-    for (let j = r.int(1, 2); j > 0; j--) o.push(r.pick(pts));
-    SP[k].origins = o;
-  });
+// How likely a people is to turn up at a place: a galactic species inside its home sectors,
+// anyone else near its homeworld, and either one only now and then anywhere else.
+function speciesWeight(k, a) {
+  if (SP[k].galactic) return U.homeSectors[k].includes(sectorOf(a)) ? 0.55 : 0.006;
+  return 0.004 + (U.homePos[k] ? 1 / (1 + (dist3(a, U.homePos[k]) / 35) ** 2) : 0);
 }
-const pickable = () => Object.keys(SP).filter(k => !SP[k].nopick);
-// Picks a species weighted by closeness to its origins; fit() can require a home world type.
+const pickable = () => MAJOR.filter(k => !SP[k].nopick);
+// Picks a species by where it is at home; fit() can require a home world type.
 function pickSpecies(a, r, fit = null) {
   const w = {};
-  for (const k of pickable()) {
-    if (fit && !fit(k)) continue;
-    let near = 0; for (const o of SP[k].origins || []) near = Math.max(near, 1 / (1 + (dist3(a, o) / 35) ** 2));
-    w[k] = 0.004 + near;
-  }
+  for (const k of pickable()) if (!fit || fit(k)) w[k] = speciesWeight(k, a);
   return Object.keys(w).length ? r.wpick(w) : 'human';
+}
+// The people that founds a civilisation with its capital at a: a galactic species at home in
+// the capital's sector, or a species whose homeworld lies within 70 light-years. Any major species
+// founds one, the Quiet too (they are kept out only of the migrants and residents pickable() picks).
+function founderFor(a, r) {
+  const w = {}, sec = sectorOf(a);
+  for (const k of MAJOR) {
+    if (SP[k].galactic) { if (U.homeSectors[k].includes(sec)) w[k] = 1; }
+    else if (U.homePos[k]) { const d = dist3(a, U.homePos[k]); if (d <= 70) w[k] = 1 + 2 * (1 - d / 70); }
+  }
+  return Object.keys(w).length ? r.wpick(w) : r.pick(GALACTIC);
 }

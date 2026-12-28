@@ -34,7 +34,7 @@ Feature: The shape of the galaxy
     And there are natives, migrants and settlers
     And some natives have been annexed or conquered
     And on some worlds two species share dominance
-    And the generator has added species of its own, for at least 18 in all
+    And at least 6 of the 26 major species live within eight jumps of the start
 
   Scenario: Gate links decay where nobody keeps them up
     When the generator builds galaxy 41 twice, once with well-kept gates and once with crumbling ones

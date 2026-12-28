@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 Given('a system that ships reach more than {int} days after news breaks at the capital', async function (days) {
   const r = await this.play(days => {
-    const home = U.homes.human, a = stub(home);
+    const home = U.homeCiv.cap, a = stub(home);
     // walk outward until no ship carries news there within the search
     for (let d = 10; d < 200; d += 4) for (let k = 0; k < 8; k++) {
       const ang = k / 8 * TAU, b = nearestNode(a.x + Math.cos(ang) * d, a.y + Math.sin(ang) * d, a.z, 2, n => !n.rogue);
@@ -20,7 +20,7 @@ Given('a system that ships reach more than {int} days after news breaks at the c
   this.far = r;
 });
 When('a famine breaks out at the capital', async function () {
-  await this.play(() => { STORY.mem.event = STORY.breakNews('famine', U.homes.human); });
+  await this.play(() => { STORY.mem.event = STORY.breakNews('famine', U.homeCiv.cap); });
 });
 Then('that system has not heard of it before the hyperlight days have passed', async function () {
   const r = await this.play(() => { const e = STORY.mem.event; G.day = e.t + hyperDays(e.sys, STORY.mem.far) - 0.01; return knows(e, STORY.mem.far); });
@@ -40,7 +40,7 @@ Then('it hears of it once {int} days a light-year have passed, though no ship ha
 
 Then('within ten jumps of the capital, news by ship arrives sooner than by hyperlight', async function () {
   const r = await this.play(() => {
-    const home = U.homes.human, out = { n: 0, slower: [] };
+    const home = U.homeCiv.cap, out = { n: 0, slower: [] };
     for (const id of region(home, 10, 500)) { if (id === home) continue; const s = shipNewsLag(home, id); if (s == null) continue; out.n++; if (s >= hyperDays(home, id)) out.slower.push(SYS(id).name); }
     return out;
   });
@@ -49,7 +49,7 @@ Then('within ten jumps of the capital, news by ship arrives sooner than by hyper
 });
 Then('a captain who leaves at once arrives sooner than both', async function () {
   const bad = await this.play(() => {
-    const home = U.homes.human; return region(home, 10, 500).filter(id => id !== home && lag(home, id) >= newsLag(home, id)).map(id => SYS(id).name);
+    const home = U.homeCiv.cap; return region(home, 10, 500).filter(id => id !== home && lag(home, id) >= newsLag(home, id)).map(id => SYS(id).name);
   });
   assert.deepEqual(bad, []);
 });
