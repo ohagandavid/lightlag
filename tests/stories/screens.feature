@@ -191,10 +191,10 @@ Feature: Screens
 
   @home-bounty
   Scenario: A bounty on the port's own system, signed
-    Given Kit Ashby, a new captain in galaxy 17
+    Given Kit Ashby, a new captain in galaxy 35
     And 10 days pass
-    And she docks at Neortel Vent, a port in the capital's system
-    And its contract board offers a bounty on 5 raiders in that same system, due in 12 days
+    And she docks at Annox Ring, a port in the capital's system
+    And its contract board offers a bounty on 4 raiders in that same system, due in 12 days
     When she accepts it
     Then the screen reads cleanly
 

@@ -41,64 +41,64 @@ Feature: Raiders close to home
        2,500 of the dock is moved out to 2,500 to 5,000 from it, and not removed. (port)
 
   Background:
-    Given Ilse Varga, a new captain in galaxy 17
+    Given Ilse Varga, a new captain in galaxy 35
 
   # ---------- a bounty on the system she is in ----------
-  # In galaxy 17 the capital's own board posts no bounty on its system in the first year. On day
-  # 10 Neortel Vent, another port of the same system, posts one on 5 raiders for 4,450 credits.
+  # In galaxy 35 the capital's own board posts no bounty on its system in the first 60 days. On
+  # day 10 Annox Ring, another port of the same system, posts one on 4 raiders for 3,800 credits.
 
   Scenario: A bounty signed at home has its pack waiting off the dock
     # Fix: signing put no raiders anywhere, in port or after casting off, and the contract could
     # only lapse.
     Given 10 days pass
-    And Ilse docks at Neortel Vent, a port in the capital's system
-    And its contract board offers a bounty on 5 raiders in that same system, due in 12 days
+    And Ilse docks at Annox Ring, a port in the capital's system
+    And its contract board offers a bounty on 4 raiders in that same system, due in 12 days
     When Ilse accepts it
     Then a note says the bounty target is located in this system, waiting for her to leave the dock
-    And her contracts list shows 5 left
+    And her contracts list shows 4 left
     When she casts off
-    Then 5 marked raiders are waiting for her
+    Then 4 marked raiders are waiting for her
     When she destroys them all
-    Then the bounty is complete and has paid at least 4,450 credits
+    Then the bounty is complete and has paid at least 3,800 credits
 
   Scenario: A home bounty says where its raiders will find her
     # Fix: the board read "They'll find you when you arrive." of a system she was already in.
     Given 10 days pass
-    And Ilse docks at Neortel Vent, a port in the capital's system
-    And its contract board offers a bounty on 5 raiders in that same system, due in 12 days
+    And Ilse docks at Annox Ring, a port in the capital's system
+    And its contract board offers a bounty on 4 raiders in that same system, due in 12 days
     Then that bounty ends "They'll find you when you leave the dock."
-    And the bounty on Rhaemrha Vent's board, on raiders in Lilirha, ends "They'll find you when you arrive."
+    And the bounty on Liorvor Stilthall's board, on raiders in Rarafi, ends "They'll find you when you arrive."
 
   Scenario: A captain who loses her ship to the pack wakes with the hunt still on
     # Fix: the hauler that drops her "somewhere quiet" cleared every raider within 2,500 of the
     # dock, the marked ones included, and the pack was never put out again.
     Given 10 days pass
-    And Ilse docks at Neortel Vent, a port in the capital's system
-    And its contract board offers a bounty on 5 raiders in that same system, due in 12 days
+    And Ilse docks at Annox Ring, a port in the capital's system
+    And its contract board offers a bounty on 4 raiders in that same system, due in 12 days
     When Ilse accepts it
     And she casts off
     And she destroys one of them
     And her ship is destroyed
     And she accepts the payout
-    Then she is docked at Neortel Vent
-    And her contracts list shows 4 left
+    Then she is docked at Annox Ring
+    And her contracts list shows 3 left
     When she casts off
-    Then 4 marked raiders are waiting for her
+    Then 3 marked raiders are waiting for her
     And none of them is within 2,500 of the dock
 
   Scenario: A raider the patrols destroy still counts
     # Fix: only the captain's own kills came off the bounty, so a marked raider lost to a patrol
     # was gone from the system and owed for good.
     Given 10 days pass
-    And Ilse docks at Neortel Vent, a port in the capital's system
-    And its contract board offers a bounty on 5 raiders in that same system, due in 12 days
+    And Ilse docks at Annox Ring, a port in the capital's system
+    And its contract board offers a bounty on 4 raiders in that same system, due in 12 days
     When Ilse accepts it
     And she casts off
     And a human patrol destroys one of the marked raiders
-    Then her contracts list shows 4 left
+    Then her contracts list shows 3 left
     And she has been paid nothing for it, and her standing is as it was
     When she destroys them all
-    Then the bounty is complete and has paid at least 4,450 credits
+    Then the bounty is complete and has paid at least 3,800 credits
 
   # ---------- a hunt left part done ----------
 
@@ -118,14 +118,14 @@ Feature: Raiders close to home
   Scenario: Raiders left behind are still there when she comes back in time
     # Fix: the pack was put out once only; after she left, the system stayed empty of it and the
     # contracts list went on showing "2 left" with nothing to hunt.
-    # Rasar is 9 gate days from the capital, so the bounty is due on day 21 and she arrives on
-    # day 9. Its shortest link takes 5 days: out and back is 10, and she returns on day 19.
-    Given Ilse has signed a bounty on 3 raiders in Rasar, 9 gate days away
+    # Zanaknox is 7 gate days from the capital, so the bounty is due on day 19 and she arrives on
+    # day 7. Its shortest link takes 4 days: out and back is 8, and she returns on day 15.
+    Given Ilse has signed a bounty on 3 raiders in Zanaknox, 7 gate days away
     When she casts off and travels there
     Then 3 marked raiders are waiting for her
     When she destroys one of them
-    And she jumps through Rasar's 5-day gate and back
-    Then it is day 19, and the bounty has 2 days left
+    And she jumps through Zanaknox's 4-day gate and back
+    Then it is day 15, and the bounty has 4 days left
     And 2 marked raiders are waiting for her
     And a note says the bounty target is still in that system, with 2 left
     When she destroys them all
@@ -133,8 +133,8 @@ Feature: Raiders close to home
 
   Scenario: A longer way round costs her the bounty
     # Unchanged, and played so that it stays true: the deadline allows nothing for coming back.
-    # The nearby system is 8 gate days away and its shortest link takes 7, so she is back on day
-    # 22, two days after the bounty lapsed.
+    # The nearby system is 7 gate days away and its shortest link takes 7, so she is back on day
+    # 21, two days after the bounty lapsed.
     Given Ilse has signed a bounty on 3 raiders in a nearby system
     When she casts off and travels there
     And she destroys one of them

@@ -35,12 +35,7 @@ function enterSystem(sid, from) {
     const foes = new Set(); for (const e of links(sid)) { const o = polOf(e.to).owner; if (isPolity(o) && o !== s.owner && warState(s.owner, o, sid)) foes.add(o); }
     for (const o of foes) { for (let i = 0; i < R.int(1, 3); i++) spawnNPC(o, 'patrol', 'gate'); msg(`Warning: ${orgName(o)} warships active. This system is at war with them.`, '#ff9a7a'); }
   }
-  for (const j of G.jobs) if (j.type === 'bounty' && j.sys === sid && !j.spawned) {
-    j.spawned = true; j.left = j.count;
-    const a = R.range(0, TAU), rr = R.range(2500, 5000);
-    for (let i = 0; i < j.count; i++) { const e = spawnNPC(j.target || 'raider', 'raider', { x: Math.cos(a) * rr + R.range(-300, 300), y: Math.sin(a) * rr + R.range(-300, 300) }); e.bounty = j.id; e.name = `${e.name} [bounty]`; }
-    msg(`Bounty target located in ${s.name}. Marked red on radar.`, '#ff9a7a');
-  }
+  bountyPacks(sid);
   announce('save');
 }
 // A trader turned smuggler: Dreamspore in the hold, transponder off.
