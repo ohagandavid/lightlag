@@ -59,7 +59,7 @@ Feature: Cryobeds and hibernation
   jump.", "They sleep in one gladly, between jumps too.", or "They can sleep through a jump in
   one." The Cryobed Module has an entry of its own, among the rooms.
 
-  The rules this story adds or changes. Each of rules 1 to 17 is the title of a unit test in
+  The rules this story adds or changes. Each of rules 1 to 17 and 22 is the title of a unit test in
   tests/unit/cryo.test.js, which loads the game with part('port') and no page. Rules 18 to 20
   are the GUI's, so their unit tests are in tests/unit/gui-cryo.test.js, which loads the page.
   Rule 21 is the encyclopedia's, and its unit test is in tests/unit/encyclopedia.test.js.
@@ -114,6 +114,8 @@ Feature: Cryobeds and hibernation
     21. A met people's entry says whether a cryobed will hold them: none for the too hot and
         the too large, none needed for those who hibernate, gladly for the cold, and a jump's
         sleep for ordinary people.                                    (encyclopedia.test.js)
+    22. A fall in morale on a crossing is laid to an empty galley only when those awake went
+        short of food.                                                         (cryo.test.js)
 
   # ---------- the outfitter ----------
 
@@ -267,6 +269,7 @@ Feature: Cryobeds and hibernation
       | While anyone of a cold people has a bed, a fed crew's morale settles 10 higher than its mark, between crossings and on one |
       | A deckhand is of the people of the port that signs them on, a party of passengers of the people of the port where their contract was signed, and the last deckhand signed on is the first to go |
       | A career saved before cryobeds loads with 0 Cryobed Modules and its deckhands of the captain's people, and may fit modules and sign on deckhands of other peoples |
+      | A fall in morale on a crossing is laid to an empty galley only when those awake went short of food |
 
   Scenario: What the screens say of cryobeds, each with a test named for it
     When the unit tests in tests/unit/gui-cryo.test.js are run

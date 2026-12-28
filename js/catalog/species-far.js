@@ -93,7 +93,7 @@ const FAR_PEOPLES = {
     color: '#9ad06a', temper: 0.4, traits: ['hibernation', 'rememberers'], rent: 15, corps: ['halvorsen', 'guild'],
     home: ['temperate'], hab: 0, hazText: 'A world of fierce seasons',
     desc: 'Each lives six years and inherits everything its line has ever known, opinions included.',
-    port: 'The Tirrim, or mayflies, are slender six-limbed runners from a world of fierce seasons. Each lives six years, and wastes none of them. Nothing a line has learnt is ever lost, so each Tirrim inherits everything its line has ever known, opinions included.',
+    port: 'The Tirrim, or mayflies, are slender six-limbed runners from a world of fierce seasons. Each lives six years, and sleeps through the worst of the seasons and every jump. Nothing a line has learnt is ever lost, so each Tirrim inherits everything its line has ever known, opinions included.',
     greet: ['We have met before. You were younger. Welcome back.', 'Our grandmother knew your grandmother\'s ship.', 'Six years is long enough to know you. Hello.', 'Quickly now: the season turns.'],
     calm: ['We remember it. We forgive it. Both at once.', 'The line has written it down. Go.'],
     names: ['Six Summers', 'Inherited Opinions', 'Season Runner', 'Long Line, Short Life', 'Remembered Road', 'Quick Winter'],

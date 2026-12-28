@@ -1,6 +1,6 @@
 'use strict';
 // Cryobeds and hibernation, one test for each rule of tests/stories/cryobeds-and-hibernation.feature
-// (rules 1 to 17), titled with the rule's own sentence. Each loads only part('port'), with no page.
+// (rules 1 to 17 and 22), titled with the rule's own sentence. Each loads only part('port'), with no page.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { part } = require('../harness');
 
@@ -408,4 +408,21 @@ test('A career saved before cryobeds loads with 0 Cryobed Modules and its deckha
   assert.equal(r.hired, true);
   assert.deepEqual(r.after, [1, 3, 1, 3], 'the Burrin hibernates, and the Lhum captain and her 2 Lhum deckhands have the beds');
   assert.deepEqual(r.dismissed, [0, 3, 2], 'the last signed on is the first to go');
+});
+
+test('A fall in morale on a crossing is laid to an empty galley only when those awake went short of food', () => {
+  const r = voyage(`const out = {}, days = linkBetween(G.sys, gate.links[0]).days;
+    const said = extra => { const t = cross(extra); const m = F.msgs.map(m => String(m.text)).find(t => t.startsWith('Morale fell')); return { said: m || null, food: t.food, eaten: t.eaten }; };
+    out.days = days;
+    // asleep the whole way, an empty hold, and nothing to pay with: no ration was needed
+    out.asleep = said({ cryo: 1, hands: ['human'], food: 0, credits: 0, morale: 70 });
+    // awake with no food, and paid: the galley ran empty
+    out.hungry = said({ hands: ['human'], food: 0, credits: 50000, morale: 100 });
+    // awake, the last crate eaten on the last day, and unpaid: the food did not fall short
+    out.fed = said({ hands: ['human'], food: days, credits: 0, morale: 100 });
+    return out;`);
+  assert.match(r.asleep.said, /^Morale fell to \d+ during the crossing\.$/, JSON.stringify(r.asleep));
+  assert.match(r.hungry.said, /during the crossing: the galley ran empty\.$/, JSON.stringify(r.hungry));
+  assert.equal(r.fed.food, 0, 'the last crate went');
+  assert.match(r.fed.said, /^Morale fell to \d+ during the crossing\.$/, JSON.stringify(r.fed));
 });

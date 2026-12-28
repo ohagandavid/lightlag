@@ -59,7 +59,7 @@ function crossGate(tr) {
   enterSystem(tr.to, tr.from);
   if (!tr.hyper) gateArrival(tr.from, tr.to);
   if (tr.scrape) { const d = P.st.maxArmor * 0.03; P.armor = Math.max(1, P.armor - d); F.shake = 6; msg(`Your ${HULL[p.hull].name} only just scrapes through the medium gate (−${Math.round(d)} hull).`, '#ffcf7a'); }
-  if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 ? ': the galley ran empty' : ''}.`, '#ffcf7a');
+  if (p.morale < m0 - 5) msg(`Morale fell to ${Math.round(p.morale)} during the crossing${f1 === 0 && ate < sleep.rations * tr.days ? ': the galley ran empty' : ''}.`, '#ffcf7a');
   let damage = null; // what a worn or failing link did to the ship, for the top of the gate-exit panel
   if (tr.fail) {
     p.wards--; P.shield = 0; P.armor = Math.max(1, P.st.maxArmor * R.range(0.12, 0.35)); F.shake = 12;
