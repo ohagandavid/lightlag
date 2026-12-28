@@ -153,6 +153,16 @@ So moving a job to another model or effort, or adding an agent, means changing t
 together: the agent's file, the table in CLAUDE.md, and the story's table. The run fails until
 all three agree.
 
+## Looking a library up
+
+An agent that is not sure of a library's API looks it up with Context7, a documentation server
+that `.mcp.json` starts, rather than guess at it. The story `context7.feature` reads the files
+that say so, without playing the game or starting the server (`tests/stories/steps/context7.js`
+has the steps): the server is pinned to one exact version and is the only one, the settings
+enable it, allow its tools, and hold nothing else, CLAUDE.md (section 2) says when to look
+something up, what a lookup sends, how to switch it off, and how to be without it, no agent's
+file changed for it, and the published game leaves it out.
+
 ## The libraries
 
 | Library | Job |

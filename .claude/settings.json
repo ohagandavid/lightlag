@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["mcp__context7__*"]
+  },
+  "enabledMcpjsonServers": ["context7"]
+}
