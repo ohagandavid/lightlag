@@ -21,8 +21,8 @@ Given('{int} light guided missiles are in her/his/their old ship\'s magazine', f
 Then('{captain} flies/fly a(n) {capital} with a sound hull', async function (c, hull) {
   const s = await ship(this); assert.equal(s.hull, hull); assert.equal(s.armor, s.maxArmor, 'hull integrity');
 });
-Then('all five of its systems are at Mk 5', async function () {
-  assert.deepEqual((await ship(this)).lv, { armor: 5, shield: 5, reactor: 5, engine: 5, sensor: 5 });
+Then('all five of its systems are at Mk {int}', async function (mk) {
+  assert.deepEqual((await ship(this)).lv, { armor: mk, shield: mk, reactor: mk, engine: mk, sensor: mk });
 });
 Then(/^it has strafe engines, a forward engine, (three|a) flak turrets?, and a galley$/, async function (n) {
   const s = await ship(this);

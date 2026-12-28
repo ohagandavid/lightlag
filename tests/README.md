@@ -283,7 +283,8 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, a pilot's helm, and the captain's papers (see below) |
 | `warship.test.js` | `port` | The "warship" cheat code, one test for each of the 11 rules of `a-warship-on-demand.feature`: the hull; its systems and bays; its hardpoints; its magazine; its hangar, wards, and HUD; the crew; the berths; the purse and the hold; the repair; entering it again; and its reply |
 | `who-you-are.test.js` | `port` | When a career posts the captain's papers (rule 5 of `who-you-are.feature`) |
-| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), and the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`) |
+| `lent-skiff.test.js` | `port` | The skiff Halvorsen lends and the ship it replaces (rules 1 to 3 and 5 of `the-lent-skiff.feature`): no engines ride along, the power drawn, a skiff as the yard built it, and a replaced ship as it was |
+| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`), and what the insurer's offer says of a lent skiff (`gui-lent-skiff.test.js`, rule 4 of `the-lent-skiff.feature`) |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
 Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the
