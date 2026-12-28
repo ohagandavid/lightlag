@@ -183,7 +183,7 @@ IMG('contrails.png', 15, 'Contrails round a capital world: two stations and a mo
 H(2, '5.5 Places to visit');
 P('Settlements depend on the system\'s status and its peoples. Each species settles the world types it was born to; humans and Kesh also dig lunar colonies; peoples with Cloud-dwelling build reefs only; governments build orbital stations; capitals add a showpiece, and every capital has a port of its own people with an outfitter and a shipyard. Capitals of peoples whose habitat needs gear always include a shirt-sleeve **visitor concourse**. Abandoned systems leave ruins; primitive worlds cannot be landed on; outposts appear in otherwise empty space.');
 T(['Location', 'Who builds it', 'Notes'], [
-  ['Surface city', 'All species on their home world types', 'Night-side city lights; the hazard is the species\' habitat'],
+  ['Surface city', 'All species on their home world types', 'Night-side city lights; the halls\' hazard is the builders\' habitat'],
   ['Lunar colony', 'Humans, Kesh', 'Mining, research, and refinery economies'],
   ['Orbital station', 'All empires, freeports', 'Orbits a planet; often has an outfitter, sometimes a shipyard'],
   ['O\'Neill cylinder', 'Human and Thalm capitals, and some other peoples\' capitals', 'Huge rotating habitat; luxury or high-tech economy'],
@@ -201,6 +201,8 @@ T(['Location', 'Who builds it', 'Notes'], [
   ['Elder hall', 'The ancient Vesperi', 'Close round their white dwarf, in its last warmth'],
   ['Gate', 'Unknown', 'Standard, heavy, or great gate, paired with one far gate; visible with the gravitic HUD'],
 ], [4, 5.5, 7.5]);
+P('**Who lives at a port, and their quarters.** A port\'s overview lists every people living there with its share, a full description of the largest, and a sentence on each of the others. Every people have quarters there at their own habitat\'s hazard, beside the builders\' halls, and the Interior row lists them. A concourse is one shirt-sleeve ring. A captain goes aboard wherever her own people built the port or live there, or wherever any quarters are within her ship\'s tolerance (section 12), and a note on arrival says which quarters she goes in by.');
+IMG('quarters.png', 15, 'A station the Thalm built, where most of the people are Human, boarded by a Human captain through the Human quarters.');
 
 H(2, '5.6 Gate sizes and the cylinder in the dark');
 P(`Gates come in three sizes. **Small** gates (the ${D.GATECLS[1].name.toLowerCase()}s) take light, medium, and large hulls but no capital ship. **Medium** gates (${D.GATECLS[2].name.toLowerCase()}s) take capital ships too, though a worldship only just scrapes through and loses 3% of its hull doing it. **Large** gates (${D.GATECLS[3].name.toLowerCase()}s) take anything. A link is as small as the smaller of its two rings, so a capital ship needs a medium or large ring at both ends: in practice only in the crowded core and the dense nebulae, far from a new captain. Small gates can be carried whole and medium gates in two halves (section 10.4); large gates are built where they stand.`);
@@ -218,7 +220,7 @@ P(`**Quests.** A contract board within ${D.QUEST_HOPS} jumps of one of these pla
 
 H(1, '6. Species and etiquette');
 P('The 26 major species are the fixed element of every galaxy; civilisations are not. Each has a proper name and a common one, a mass, a height, a body type, a home environment, a habitat hazard, preferred goods, its own food, and two **traits**: five traits are the five etiquettes, and three do something else (Post-scarcity, Cloud-dwelling, Closed ports). Freeholders, raiders, the Vesperi, and wildlife are not major species. Five are galactic, spread over half of the galaxy, and may have lost their homeworld.');
-T(['Species', 'Habitat (hazard)', 'Traits'], D.MAJOR.map(sp => [`**${D.SP[sp].proper}** (${D.SP[sp].common})${D.SP[sp].galactic ? ', galactic' : ''}`, `${D.SP[sp].hazText} (${D.SP[sp].hab >= 9 ? 'no access' : D.SP[sp].hab})`, D.SP[sp].traits.map(t => D.TRAITS[t].name).join(', ')]), [4.6, 5.4, 7], 'The major species, the habitats the player must survive to board, and their traits.');
+T(['Species', 'Habitat (hazard)', 'Traits'], D.MAJOR.map(sp => [`**${D.SP[sp].proper}** (${D.SP[sp].common})${D.SP[sp].galactic ? ', galactic' : ''}`, `${D.SP[sp].hazText} (${D.SP[sp].hab >= 9 ? 'no access' : D.SP[sp].hab})`, D.SP[sp].traits.map(t => D.TRAITS[t].name).join(', ')]), [4.6, 5.4, 7], 'The major species, the habitats they keep their quarters at, and their traits.');
 H(2, '6.1 How misunderstandings play out');
 L([
   'The game checks etiquette five times a second for every non-hostile ship near the player, by its people\'s etiquette trait: Speed-shy (over 170 within 450 units), Duellists (weapons fire within 800), Hail-first (coming within 380 of an unhailed ship), Perimeter (coming within 320), and Sweep-shy (scanning it offends at once). A people with no etiquette trait takes offence at none of them.',
@@ -231,9 +233,9 @@ L([
 Note('Design intent: aggression in Lightlag is usually an accident between minds that cannot fully read each other. The tools that fix it (translators, linguists, knowledge) are investments rather than dialogue puzzles.');
 IMG('alien.png', 15, 'A cantina among another people: the food is from their menu, some of it flagged "unfamiliar" for crews of other peoples.');
 H(2, '6.2 Cold company');
-P(`Rogue planets have no star, and most are empty. But ${pct(D.RIME_CHANCE)} of the frozen worlds and ice giants among them are home to a cold-loving people: the Vashti, or another cold-loving major species from frozen worlds whose habitat is hazard 2 or worse. They live in an **ice-hold** under the surface, run by their own small government, and the only way in is through the rogue planet's gate. They greet every captain who docks, but meet a stranger in person only aboard a **large-class** hull, the only kind with a hold big enough to chill into a hall for their envoys. Hosting them pays ${cr(D.COLD_PAY)} credits of first-contact data (half as much again with a science lab), raises standing with their government by ${D.COLD_REP} (and with the Vashti Lattice by a third of that), and writes the meeting into the codex. Each ice-hold receives a captain only once.`);
+P(`Rogue planets have no star, and most are empty. But ${pct(D.RIME_CHANCE)} of the frozen worlds and ice giants among them are home to a cold-loving people: the Vashti, or another cold-loving major species from frozen worlds whose habitat is hazard 2 or worse. They live in an **ice-hold** under the surface, run by their own small government, and the only way in is through the rogue planet's gate. They greet every captain who docks, but meet a stranger in person only aboard a **large-class** hull, the only kind with a hold big enough to chill into a hall for their envoys. Hosting them pays ${cr(D.COLD_PAY)} credits of first-contact data (half as much again with a science lab), raises standing with their government by ${D.COLD_REP}, and writes the meeting into the codex. Each ice-hold receives a captain only once.`);
 Note('Design intent: a reason to own a big, slow ship beyond cargo space, and a destination at the far end of the gate network that rewards the long trip with a meeting rather than a market.');
-IMG('icehold.png', 15, 'Docked at a Vashti ice-hold on a rogue planet in an Atlas Freighter: the habitat is too cold to board, so trade goes through a tether, but the envoys will come aboard a large-class ship.');
+IMG('icehold.png', 15, 'Docked at the ice-hold of a cold-loving people on a rogue planet, in an Atlas Freighter: the halls are too cold to board, so trade goes through a tether, but the envoys will come aboard a large-class ship.');
 
 H(1, '7. Information and lightlag');
 H(2, '7.1 Events');
@@ -262,7 +264,7 @@ L([
   'Stock relaxes toward equilibrium by `1 − 0.92^days`, computed lazily when the market is next opened.',
   'Sell price is 90% of buy price on Medium difficulty (section 13.1), so there is never a profit in buying and selling at the same counter.',
   'Each market screen shows the best price the player has seen for each good elsewhere, and how many days ago they saw it: stale by design.',
-  'Trading through a cargo tether (when the habitat is too hostile to board) costs 18% more to buy and pays 18% less on sales.',
+  'Trading through a cargo tether (when no quarters at the port are mild enough to board) costs 18% more to buy and pays 18% less on sales.',
 ]);
 IMG('market.png', 15, 'Market: export and import tags, news flags, live stock, and remembered prices elsewhere with their age.');
 
@@ -373,10 +375,10 @@ L([
   'Each polity tracks standing from −100 to 100. Below −30 its ships attack on sight and its settlements refuse docking.',
   'Contracts, sharing news, and killing raiders raise standing. Etiquette slips, firing on ships, killing civilians (−12), and contracts abandoned (−3) or left to expire (−4) lower it; a contract completed is worth +4. Killing one side in a war earns a little standing with its enemy.',
   'Docking is refused while a hostile ship is within 900. At a port of a lawful government, customs find dreamspore 40% of the time: it is confiscated, with a fine of 300 cr and 40 more for each crate (never more than the captain has) and 5 standing lost. A lawful evil government searches 60% of the time and fines double. Other governments do not look, and a ship trading through a cargo tether is not searched.',
-  'Environment tolerance is the hull\'s rating plus the suit locker (+1) and hardsuit bay (+2). Below a habitat\'s hazard, only tether trading is possible; below a planet\'s hazard, no landing party. No tolerance is enough for a gas giant or an ice giant: there is no surface, and only drones go down.',
+  'Environment tolerance is the hull\'s rating plus the suit locker (+1) and hardsuit bay (+2). A captain goes aboard wherever her own people built the port or live there, or wherever the mildest quarters of any people living there are within her tolerance, going in by those quarters; below that, only tether trading is possible; below a planet\'s hazard, no landing party. No tolerance is enough for a gas giant or an ice giant: there is no surface, and only drones go down.',
   'Death is not the end. The escape pod reaches the last place the player docked. Insurance replaces the ship for a 12% deductible (on Medium difficulty); a captain who can\'t pay gets a used Wren Skiff. Cargo, freight, and passenger contracts are lost and morale drops. A ship lost to mutiny is not covered by the basic policy (see 10.3).',
 ]);
-IMG('tether.png', 15, 'Docked at a habitat the crew cannot survive: only the Overview and Market tabs are open, and trade goes through a cargo tether.');
+IMG('tether.png', 15, 'Docked at a port where no quarters suit the crew: only the Overview and Market tabs are open, and trade goes through a cargo tether.');
 
 H(1, '13. Interface and presentation');
 L([
