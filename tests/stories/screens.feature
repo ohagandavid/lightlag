@@ -154,6 +154,30 @@ Feature: Screens
     When she travels to the nearest ice-hold on a rogue planet in an Atlas Freighter and docks
     Then the screen reads cleanly
 
+  @papers
+  Scenario: The captain's papers, at the start of a career
+    Given Kit Ashby is at the title screen
+    When she starts a new game in galaxy 424242
+    Then the captain's papers are open
+    And the screen reads cleanly
+
+  @papers2
+  Scenario: A Thalm captain's papers
+    Given Kit Ashby is at the title screen
+    When she opens Advanced World Generation
+    And she chooses a Thalm captain
+    And she names the seed "tide", generates the galaxy, and stops at her papers
+    Then the captain's papers are open
+    And the screen reads cleanly
+
+  @papers-narrow
+  Scenario: The captain's papers on a phone
+    Given a 420 by 860 pixel window
+    And Kit Ashby is at the title screen
+    When she starts a new game in galaxy 424242
+    Then the captain's papers are open
+    And the screen reads cleanly
+
   @overview
   Scenario: Docked at the capital
     Given Kit Ashby, a new captain in galaxy 424242
