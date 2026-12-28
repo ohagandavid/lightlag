@@ -526,3 +526,11 @@ Feature: Screens
     And she has cast off from the capital
     When she sets course for the port farthest from her and engages the autopilot for one second
     Then the screen reads cleanly
+
+  @cook
+  Scenario: The console's crew page, with a cook and no galley to cook in
+    Given Kit Ashby, a new captain in galaxy 424242
+    And a cook, Odile Marchetti, has signed on
+    And she has cast off from the capital
+    When she presses I and opens the crew page
+    Then the screen reads cleanly
