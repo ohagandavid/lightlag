@@ -321,6 +321,14 @@ Feature: Screens
     When she presses I
     Then the screen reads cleanly
 
+  @warship
+  Scenario: The captain's console aboard a warship from the cheat code
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat code "warship"
+    And she presses I
+    Then the screen reads cleanly
+
   @codex
   Scenario: The codex, with every civilisation met and two etiquettes learnt
     Given Kit Ashby, a new captain in galaxy 424242
