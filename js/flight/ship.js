@@ -9,7 +9,8 @@ function hasFac(f) { return G.p.mods.includes(f) || (HULL[G.p.hull].works || [])
 // (a cook or a deckhand with no Galley cooks nothing). Keys of MESS.
 function messKind() { return !hasFac('galley') ? 'none' : nRole('cook') > 0 ? 'cook' : G.p.hands > 0 ? 'hand' : 'galley'; }
 // The crates of food the crew and passengers eat in a day, rounded up to whole crates.
-function foodPerDay() { return Math.ceil((crewCount() + paxCount()) / MESS.mouths[messKind()]); }
+// Between jumps, or on a crossing, when those asleep eat nothing (js/flight/cryo.js).
+function foodPerDay(jumping = false) { return sleepPlan(jumping).rations; }
 // The morale a fed crew settles at.
 function moraleMark() { return MESS.morale[messKind()]; }
 function cargoUsed() { let n = 0; for (const k in G.p.cargo) n += G.p.cargo[k]; for (const j of G.jobs) if (j.type === 'deliver') n += j.qty; return n; }
@@ -33,7 +34,7 @@ function pstats() {
     side: p.side ? h.strafe : 0, retro: p.retro ? h.fwd : 0, // shares of acc
     radar: 2600 + (lv.sensor + (h.sensor || 0)) * 700, scan: 380 + (lv.sensor + (h.sensor || 0)) * 160,
     reach: (45 + lv.sensor * 12) * (hasFac('tractor') ? 3 : 1),
-    cargo: h.cargo + p.pods * ROOM.pod.cargo, berths: h.crew + p.quarters * ROOM.quarters.berths,
+    cargo: h.cargo + p.pods * ROOM.pod.cargo - cryoSpace(p.cryo || 0), berths: h.crew + p.quarters * ROOM.quarters.berths,
     env: h.env + (hasFac('env1') ? 1 : 0) + (hasFac('env2') ? 2 : 0),
     dmg: (1 + 0.12 * Math.min(4, nRole('gunner'))) * mf,
     xlat: clamp(0.25 + (hasFac('xlat') ? 0.25 : 0) + 0.12 * nRole('linguist'), 0, 0.9),

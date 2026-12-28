@@ -61,7 +61,7 @@ function warship(h) {
   for (const e of F.ents) if (e.escort) e.gone = true;
   p.mag = {}; p.gatekits = []; p.hull = h.id; fitHull(h.id);
   p.lv = { armor: S.level, shield: S.level, reactor: S.level, engine: S.level, sensor: S.level };
-  p.side = !!h.strafe; p.retro = !!h.fwd; p.pods = 0; p.quarters = 0; p.cd = [];
+  p.side = !!h.strafe; p.retro = !!h.fwd; p.pods = 0; p.quarters = 0; p.cryo = 0; p.cd = [];
   p.weapons = Array.from({ length: h.ws }, (_, i) => S.weapons[i % S.weapons.length]);
   const bays = freeBays(p); p.mods = Array(bays - (bays > 1 ? 1 : 0)).fill('flak'); if (bays > 1) p.mods.push('galley');
   folk(p);
@@ -92,7 +92,7 @@ function runCheat(code) {
     if (!h.cap) p.mods = p.mods.filter(m => !FAC[m].cap);
     while (p.mods.length > freeBays(p)) p.mods.pop();
     folk(p);
-    p.pods = 0; p.quarters = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = [];
+    p.pods = 0; p.quarters = 0; p.cryo = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = [];
     syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly a ${h.name} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
   } else if (k === 'warship') {
     const h = a ? findIn(HULLS, a, x => x.name) : HULL.ironside; if (!h) return fail();

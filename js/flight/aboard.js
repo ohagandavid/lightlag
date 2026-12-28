@@ -57,4 +57,4 @@ function jettison(g) {
   k.vx = P.vx + ax * JETTISON.push; k.vy = P.vy + ay * JETTISON.push; k.dumped = true; k.wait = JETTISON.wait;
 }
 function dismissCrew(i) { G.p.crew.splice(i, 1); syncP(); }
-function dismissHand() { if (G.p.hands) G.p.hands--; }
+function dismissHand() { if (G.p.hands) { G.p.hands--; G.p.handSpecies.splice(G.p.hands); } }

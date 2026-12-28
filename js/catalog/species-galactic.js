@@ -80,7 +80,7 @@ const GALACTIC_PEOPLES = {
   },
   vashti: {
     name: 'Vashti', proper: 'Vashti', common: 'icicles', mass: 900, height: 2.4, body: 'Crystalline lattice column',
-    color: '#b7a4ff', temper: 0.5, traits: ['speedshy', 'slowminded'], rent: 15, corps: ['lattice'],
+    color: '#b7a4ff', temper: 0.5, cold: true, traits: ['speedshy', 'slowminded'], rent: 15, corps: ['lattice'],
     home: ['frozen'], hab: 2, hazText: '-180°C resonance halls',
     desc: 'Crystalline lattice-minds who think in slow harmonics. A Vashti sentence can take a day; a Vashti decision, a decade.',
     port: 'The Vashti, icicles to anyone who has not shared a room with one, are crystalline lattice columns that weigh most of a tonne. They think in slow harmonics, in resonance halls kept at −180°C: a sentence can take a day, and a decision a decade. They read speed as a shout, so come to them slowly.',

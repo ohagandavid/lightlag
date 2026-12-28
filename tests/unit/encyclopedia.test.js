@@ -77,10 +77,10 @@ test('The Encyclopedia Galactica has 13 kinds of entry: species, traits, civilis
   const n = Object.fromEntries(ks.map(k => [k.id, k.count]));
   const here = x.play(() => settlements(G.sys).length);
   assert.deepEqual([n.species, n.civilisations, n.organisations, n.systems, n.settlements], [5, 1, 0, 1, here]);
-  assert.deepEqual([n.traits, n.ships, n.builders, n.goods, n.economies, n.crew], [33, 12 + 3 + 3 + 3, 8, 16, 8, 8 + 2]);
+  assert.deepEqual([n.traits, n.ships, n.builders, n.goods, n.economies, n.crew], [34, 12 + 3 + 3 + 3, 8, 16, 8, 8 + 2]);
 });
 
-test('Every row of the catalogue has exactly 1 entry, and so has each of the 30 species, the 33 traits, and the 8 economies; no two of these share a kind and a title', () => {
+test('Every row of the catalogue has exactly 1 entry, and so has each of the 30 species, the 34 traits, and the 8 economies; no two of these share a kind and a title', () => {
   const x = career();
   const r = x.play(() => {
     const rows = [], more = [];
@@ -99,7 +99,7 @@ test('Every row of the catalogue has exactly 1 entry, and so has each of the 30 
   assert.deepEqual(r.inherited, [null, null, null, null, null], 'a name every object inherits is no species, trait, economy, civilisation, or organisation: it opens nothing');
   assert.deepEqual(r.rowless, [null, null], 'a ref of the kind "row" is no entry: it opens nothing, and does not fail');
   assert.ok(r.rows.length > 100, 'the catalogue has its rows');
-  assert.equal(r.more.length, 30 + 33 + 8);
+  assert.equal(r.more.length, 30 + 34 + 8);
   // six rows have names that do not stand alone; "Gate" and "Moon" stand as they are
   const RENAMED = { 'items.missiles:light': 'Light missile', 'items.missiles:medium': 'Medium missile', 'items.missiles:heavy': 'Heavy missile',
     'items.warheads:conv': 'Conventional warhead', 'items.warheads:nuke': 'Nuclear warhead', 'items.warheads:anti': 'Antimatter warhead' };
@@ -584,4 +584,24 @@ test('Reading any entry leaves the saved career equal to what it was, and the da
   assert.ok(r.same, 'the saved career is as it was');
   assert.equal(r.after, r.day, 'no day has passed');
   assert.ok(!r.codex.includes('ulvaar') && !r.codex.includes('vesper'), 'reading of a people does not meet them');
+});
+
+test('A met people\'s entry says whether a cryobed will hold them: none for the too hot and the too large, none needed for those who hibernate, gladly for the cold, and a jump\'s sleep for ordinary people', () => {
+  const x = career();
+  const r = x.play(() => {
+    const ks = MAJOR.filter(k => SP[k].proper), out = {};
+    const pick = { hot: ks.find(k => SP[k].cryoBlock === 'too hot'), large: ks.find(k => SP[k].cryoBlock === 'too large'),
+      hibernates: ks.find(k => !SP[k].cryoBlock && SP[k].hibernates), cold: ks.find(k => !SP[k].cryoBlock && !SP[k].hibernates && SP[k].cold),
+      ordinary: ks.find(k => !SP[k].cryoBlock && !SP[k].hibernates && !SP[k].cold) };
+    for (const [what, k] of Object.entries(pick)) {
+      if (!k) { out[what] = null; continue; }
+      G.codex[k] = 1; const f = ET.field(ENC.get('species:' + k), 'Cryobeds'); out[what] = f ? ET.txt(f.parts) : null;
+    }
+    return out;
+  });
+  assert.equal(r.hot, 'None will hold them: they are too hot.');
+  assert.equal(r.large, 'None will hold them: they are too large.');
+  assert.equal(r.hibernates, 'They need none: they hibernate through a jump.');
+  assert.equal(r.cold, 'They sleep in one gladly, between jumps too.');
+  assert.equal(r.ordinary, 'They can sleep through a jump in one.');
 });

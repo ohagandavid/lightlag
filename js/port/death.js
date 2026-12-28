@@ -13,8 +13,8 @@ PORT.replaceShip = function () {
   p.cargo = {}; G.jobs = G.jobs.filter(j => j.type !== 'deliver' && !j.pax);
   p.mag = {}; // the missiles went with the ship
   const mut = F.mutiny, covered = !mut || riderOn();
-  if (mut) { p.crew = []; p.hands = 0; p.grumble = 0; }
-  if (covered && p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); } }
+  if (mut) { p.crew = []; p.hands = 0; p.handSpecies = []; p.grumble = 0; }
+  if (covered && p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; p.cryo = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) dismissHand(); else p.crew.pop(); } }
   p.magSize = launcher(p.hull).size;
   p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
   p.xpdr = true; // the new ship leaves port under its own name

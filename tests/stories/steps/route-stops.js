@@ -164,7 +164,7 @@ When(new RegExp(`^${CAPTAIN} docks there$`), function () {
 // ---------- a career saved before stops ----------
 Given(new RegExp(`^that save holds a route to ${SYSTEM} as a career saved before this change would$`), function (n) {
   return this.play(n => {
-    const g = JSON.parse(localStorage.getItem(SAVE_KEY)); g.route = layRoute([STORY.map.sys(n)], g.sys); delete g.stops;
+    const g = JSON.parse(localStorage.getItem(SAVE_KEY)); g.route = layRoute([STORY.map.sys(n)], g.sys); g.v = 2; delete g.stops;
     localStorage.setItem(SAVE_KEY, JSON.stringify(g));
   }, n);
 });

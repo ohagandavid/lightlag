@@ -25,9 +25,9 @@ Then('every row of the catalogue has exactly one entry', function () {
   for (const ref of this.read.groups.rows) { const e = byRef.get(ref); assert.ok(e && e.got && e.got.ref === ref, `${ref} has no entry`); }
   assert.ok(this.read.groups.rows.length > 100);
 });
-Then('so has each of the 30 species, the 33 traits, and the 8 economies', function () {
+Then('so has each of the 30 species, the 34 traits, and the 8 economies', function () {
   const byRef = new Map(this.read.entries.map(e => [e.ref, e])), g = this.read.groups;
-  assert.deepEqual([g.species.length, g.traits.length, g.economies.length], [30, 33, 8]);
+  assert.deepEqual([g.species.length, g.traits.length, g.economies.length], [30, 34, 8]);
   for (const ref of [...g.species, ...g.traits, ...g.economies]) assert.ok(byRef.get(ref).got, `${ref} has no entry`);
 });
 Then('every entry has a title, a kind, and a gist of one line, at most 100 characters long', function () {

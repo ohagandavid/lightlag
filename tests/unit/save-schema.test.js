@@ -103,3 +103,53 @@ test('a failure early in the load also leaves the captain docked where she was',
   })()`);
   assert.deepEqual(r, { rejected: true, docked: true, notes: true, ships: true, world: true });
 });
+test('a missing stops, cryo, or handSpecies gets its default, in a v 2 save and in a v 3 save', () => {
+  const r = g.run(`(() => {
+    newGame(21); const out = {};
+    for (const v of [2, 3]) {
+      const plain = () => { const o = JSON.parse(JSON.stringify(G)); o.v = v; delete o.stops; delete o.p.cryo; delete o.p.handSpecies; return o; };
+      const none = migrateCareerSave(plain());
+      const way = plain(); way.route = ['0.0.0.1', '0.0.0.2'];
+      const routed = migrateCareerSave(way);
+      const kept = plain(); kept.route = ['0.0.0.1', '0.0.0.2']; kept.stops = ['0.0.0.1']; kept.p.cryo = 2; kept.p.handSpecies = ['a'];
+      const same = migrateCareerSave(kept);
+      out['v' + v] = { noRoute: none.stops, cryo: none.p.cryo, hands: none.p.handSpecies, routed: routed.stops, keptStops: same.stops, keptCryo: same.p.cryo, keptHands: same.p.handSpecies };
+    }
+    return out;
+  })()`);
+  for (const v of ['v2', 'v3']) assert.deepEqual(r[v], { noRoute: [], cryo: 0, hands: [], routed: ['0.0.0.2'], keptStops: ['0.0.0.1'], keptCryo: 2, keptHands: ['a'] }, v);
+});
+test('stops that are not system ids, or name no system, refuse the save and leave the career in play untouched', () => {
+  const r = g.run(`(() => {
+    newGame(21);
+    const prevU = U, prevG = G, prevP = P, before = JSON.stringify(G), out = {};
+    for (const stops of [[42, 43], ['x'], ['99999.0.0.0'], 'home']) {
+      const raw = JSON.parse(JSON.stringify(G)); raw.stops = stops;
+      let rejected = false; try { applySave(raw); } catch (e) { rejected = true; }
+      out[JSON.stringify(stops)] = rejected && U === prevU && G === prevG && P === prevP && JSON.stringify(G) === before;
+    }
+    return out;
+  })()`);
+  assert.deepEqual(Object.values(r), [true, true, true, true], JSON.stringify(r));
+});
+test('a route that names no system is refused too', () => {
+  const r = g.run(`(() => {
+    newGame(21); const prevG = G, raw = JSON.parse(JSON.stringify(G)); raw.route = ['99999.0.0.0'];
+    let rejected = false; try { applySave(raw); } catch (e) { rejected = true; }
+    return { rejected, same: G === prevG };
+  })()`);
+  assert.deepEqual(r, { rejected: true, same: true });
+});
+test('a cryo that is not a whole number of 0 or more, or a handSpecies that is not a list, is refused', () => {
+  const r = g.run(`(() => {
+    newGame(21);
+    const bad = edit => { const raw = JSON.parse(JSON.stringify(G)); edit(raw); try { migrateCareerSave(raw); return false; } catch (e) { return e.message === BAD_SAVE; } };
+    const ok = edit => { const raw = JSON.parse(JSON.stringify(G)); edit(raw); try { migrateCareerSave(raw); return true; } catch (e) { return false; } };
+    return {
+      cryo: [-1, 1.5, '2', null, NaN].map(c => bad(x => { x.p.cryo = c; })),
+      hands: ['a', {}, null, 3].map(h => bad(x => { x.p.handSpecies = h; })),
+      holes: ok(x => { x.p.handSpecies = [null, 'a']; }), whole: ok(x => { x.p.cryo = 0; })
+    };
+  })()`);
+  assert.deepEqual(r, { cryo: [true, true, true, true, true], hands: [true, true, true, true], holes: true, whole: true });
+});

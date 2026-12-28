@@ -8,7 +8,7 @@ function newGame(cfgOrSeed) {
     jobs: [], route: [], stops: [], rep: {}, grav: true, gates: [], hyper: null,
     codex: { [U.species]: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
-      sp: U.species, credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
+      sp: U.species, credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, cryo: 0, handSpecies: [], weapons: ['pulse'], mods: [], wards: 0,
       mag: {}, magSize: 'light', msel: 'conv-u', cargo: { food: 12 }, crew: [], hands: 1, craft: 0, gatekits: [], morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
     }
   };
@@ -27,7 +27,7 @@ function newGame(cfgOrSeed) {
   G.visited[home] = 0; G.stats.systems = 1;
   return st;
 }
-function dailyTick() {
+function dailyTick(jumping = false) {
   const p = G.p, st = pstats();
   // news arrives by lightlag even while you sit still
   // (nothing reaches a ship inside a gate: news waiting here is picked up on arrival)
@@ -37,10 +37,12 @@ function dailyTick() {
   G.events = G.events.filter(e => e.type === 'war' || e.type === 'peace' || G.day < e.t + (e.dur || 0) + 140);
   if (Math.floor(G.day) % 10 === 0) { const ids = new Set(G.events.map(e => e.id)); for (const k in G.known) if (!ids.has(k)) delete G.known[k]; }
   // crew upkeep
-  let need = foodPerDay();
+  // (asleep in a cryobed or in hibernation, they skip their rations for the crossing)
+  const plan = sleepPlan(jumping);
+  let need = plan.rations;
   for (const f of FOODS) { const take = Math.min(need, p.cargo[f] || 0); if (take) { p.cargo[f] -= take; need -= take; if (!p.cargo[f]) delete p.cargo[f]; } }
   if (need > 0) { p.morale -= 6; if (G.mode === 'fly' && !F.quiet) msg('The galley is empty. Crew are hungry (carry food staples, protein, or delicacies).', '#ffcf7a'); }
-  else { p.morale += (moraleMark() - p.morale) * 0.06; }
+  else if (!jumping || plan.awake) { p.morale += (moraleMark() + (plan.cold ? 10 : 0) - p.morale) * 0.06; }
   const wages = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
   if (p.credits >= wages) p.credits -= wages; else { p.morale -= 8; if (G.mode === 'fly' && !F.quiet) msg('Wages unpaid. Grumbling on the lower decks.', '#ffcf7a'); }
   p.morale = clamp(p.morale, 0, 100);
@@ -72,9 +74,9 @@ function applySave(raw) {
   try {
     G = g; genUniverse(g.gen); rebuildLinks(g.gates);
     // Resolve the saved system before entry, and reject a galaxy that cannot identify it.
+    // (and every system her route and stops name: a well-formed id of no system refuses the save)
     stub(g.sys);
-    // The stops of her route, for a career saved before there were any, whatever its version.
-    if (!Array.isArray(G.stops)) G.stops = G.route.length ? [G.route[G.route.length - 1]] : [];
+    for (const id of g.route.concat(g.stops)) stub(id);
     G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
     F.transit = null; F.quiet = false; PORT.loc = null; PORT.notes = []; PORT.rumors = [];
     const x = G.p.x, y = G.p.y, a = G.p.a;

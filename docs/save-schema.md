@@ -32,10 +32,22 @@ encoded UTF-8 JSON career object, so no additional wrapper is required.
    credits an old cheat left as null to 0. Existing data
    (including unknown extension fields) is preserved. Do not reroll a galaxy
    or invent a captain, cargo, credits, or history.
+   Three fields joined version 3 before any version 3 save was released, so a
+   save of version 2, or a version 3 save made before they joined, may lack
+   them. One small function, `fillJoinedFields` in `js/flight/save-schema.js`,
+   fills them in for every version, after the steps above and just before the
+   check: a missing `stops` becomes the last system of the route (or an empty
+   list with no route), a missing `cryo` becomes 0, and a missing
+   `handSpecies` becomes an empty list. The loader (`applySave`) holds no
+   defaults of its own.
 4. Validate structural invariants used by the loader: galaxy settings, current
    system ID, hull/species, numeric ship state, equipment, and container types.
+   `route` and `stops` must be lists of system ids, `cryo` a whole number of 0 or
+   more, and `handSpecies` a list (a hole in it, saved as null, is allowed).
    This is not a full semantic validator for every possible career field.
 5. Activate a candidate career, rebuilding the deterministic galaxy and links.
+   Every system the career names (where she is, and each of her route and stops)
+   must exist in that galaxy: a well-formed id that names no system refuses the save.
    Keep the previous U, G, P, F, and PORT until successful. If activation fails,
    restore those references and flight/port state. Suppress the save notice
    during entry, so a half-loaded career cannot overwrite browser storage.

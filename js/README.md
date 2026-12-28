@@ -121,6 +121,9 @@ and in `tests/stories/page/catalogue.js`.
   (the fastest chain of gates for each leg), `routeStops` (jumps, gate days, and day of arrival for each stop),
   and `slack` (days to spare or late). `followRoute` strikes a stop on entering its system and runs the route afresh
   when she leaves it, or a link ahead has collapsed (`enterSystem`, `js/flight/arrive.js`); `UI.routeHTML` (`js/gui/map/route.js`) draws "Your route".
+- **Cryobeds:** `p.cryo` (modules), `p.handSpecies` (each deckhand's people), and `js/flight/cryo.js`: `sleepPlan` (who sleeps
+  where on a jump, and the crates the awake eat), `cryoLimit` (how many modules the hold can spare), and, in `js/port/outfit.js`, `podRemoval`
+  (what removing a pod leaves room for). `foodPerDay(true)` is the plan's rations; `UI` reads the plan and holds no rule.
 
 ## Trying a part on its own
 

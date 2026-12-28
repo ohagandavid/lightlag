@@ -245,15 +245,15 @@ test('A career saved before this change loads with 1 stop, the last system of it
     const out = {};
     // a save as an older game made it: a route, and no stops
     plotRoute(ids.Akux);
-    const old = JSON.parse(JSON.stringify(G)); delete old.stops; out.oldKeys = Object.keys(old).includes('stops'); out.route = old.route.slice();
+    const old = JSON.parse(JSON.stringify(G)); old.v = 2; delete old.stops; out.oldKeys = Object.keys(old).includes('stops'); out.route = old.route.slice();
     applySave(old);
     out.withRoute = { stops: G.stops, route: G.route };
-    const none = JSON.parse(JSON.stringify(G)); none.route = []; delete none.stops;
+    const none = JSON.parse(JSON.stringify(G)); none.route = []; none.v = 2; delete none.stops;
     applySave(none);
     out.noRoute = { stops: G.stops, route: G.route };
     // a save that has stops loads them as they were
     plotRoute(ids.Akux); addStop(ids.Vecotal);
-    const now = JSON.parse(JSON.stringify(G)); applySave(now);
+    const now = JSON.parse(JSON.stringify(G)); now.v = 2; applySave(now);
     out.modern = G.stops;
     // a new career starts with none
     newGame(21); out.fresh = G.stops;

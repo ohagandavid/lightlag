@@ -71,4 +71,4 @@ PORT.share = function (id) {
 // Signs on one of the cantina's candidates, for their fee.
 PORT.hire = function (id) { const c = crewCands(PORT.loc).find(c => c.id === id); if (!c || G.p.credits < c.fee) return false; G.p.credits -= c.fee; G.taken[id] = 1; G.p.crew.push(crewMember(c.name, c.sp, c.role)); note(`${c.name} signs on as ${ROLES[c.role].name.toLowerCase()}.`); syncP(); return true; };
 // Signs on a deckhand.
-PORT.hireHand = function () { if (G.p.credits < ROLES.hand.fee) return false; G.p.credits -= ROLES.hand.fee; G.p.hands++; syncP(); return true; };
+PORT.hireHand = function () { if (G.p.credits < ROLES.hand.fee) return false; G.p.credits -= ROLES.hand.fee; G.p.handSpecies[G.p.hands++] = PORT.loc?.sp || G.p.sp; syncP(); return true; };
