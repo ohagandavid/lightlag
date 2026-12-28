@@ -104,6 +104,28 @@ Then(/^the screen-describer has no tool that runs a command, so it can accept no
   assert.match(flat(a.body), /accept\s+no\s+screen/, "the screen-describer's file does not say it accepts no screen");
 });
 
+// ---------- the advisory specialists ----------
+Then('the advisory specialists have only their approved tools and say to change nothing', function () {
+  const all = fresh();
+  const readOnly = ['game-designer', 'science-reviewer', 'ux-reviewer'];
+  const measured = ['playtester', 'economist', 'performance-engineer', 'adversarial-tester'];
+  for (const name of [...readOnly, ...measured]) {
+    const a = find(all, name);
+    assert.ok(a && a.tools, `${name} has no explicit tool list`);
+    const expected = ['Read', 'Grep', 'Glob', ...(measured.includes(name) ? ['Bash'] : [])];
+    assert.deepEqual(a.tools.slice().sort(), expected.sort(), `${name} has an unexpected tool list`);
+    assert.match(a.body, /Change nothing:/, `${name} is not told to change nothing`);
+    if (measured.includes(name)) assert.match(a.body, /must use \.\/docker-test\.sh/, `${name} is not told to use Docker`);
+  }
+});
+Then('CLAUDE.md says the specialists are advisory and called when relevant', function () {
+  const md = flat(text('CLAUDE.md'));
+  assert.match(md, /seven specialists are advisory and called when relevant, not required stages of every task/);
+  assert.match(md, /mandatory task order above is unchanged/);
+  for (const name of ['game-designer', 'playtester', 'economist', 'science-reviewer', 'ux-reviewer', 'performance-engineer', 'adversarial-tester'])
+    assert.ok(md.includes('`' + name + '`'), `${name} is not named`);
+});
+
 // ---------- the shipper ----------
 Then(/^the shipper's file says it pushes only when its brief quotes David asking for the push$/, function () {
   this.ship = flat(find(fresh(), 'shipper').body);

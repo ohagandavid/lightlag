@@ -143,6 +143,11 @@ other and to its own table, without playing the game (`tests/agents.js` reads th
   `tools:` line with no tool that edits or writes a file, and the screen describer has no `Bash`;
   the test runner and the reviewer keep `Bash` to run the tests and read the diff, and are told in
   their files to change nothing;
+- the seven advisory specialists (game designer, playtester, economist, science reviewer,
+  UX reviewer, performance engineer, and adversarial tester) have explicit read-only source
+  tool lists, with Bash only for playtesting, economics, performance, and adversarial testing.
+  They say to change nothing, and CLAUDE.md calls them when relevant without replacing the
+  mandatory workflow;
 - the shipper pushes only on David's word, never forces a push, and does not merge, in its file
   and in the shipper's bullet of CLAUDE.md;
 - six planted slips, held in memory and never written to the agents' files, are each caught by
