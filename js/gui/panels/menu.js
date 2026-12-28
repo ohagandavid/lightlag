@@ -8,6 +8,7 @@ UI.menu = function () {
     <h3>Settings</h3>${btn('mute', '', AUDIO.muted ? 'Sound: off' : 'Sound: on')}
     ${btn('difficulty', '', `Difficulty: ${diff().name}`)}
     ${btn('gatepause', '', `Pause on gate exit: ${GATEPAUSE.on ? 'on' : 'off'}`)}
+    ${graphicsControl()}
     <h3>Cheat codes</h3><div class="cheat"><input id="cheat" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. credits 500000, hull atlas, weapon plasma">${btn('cheat', '', 'Enter')}</div><div id="cheatout">${G.cheated ? '<p class="hint">This career has used cheat codes.</p>' : ''}</div>
     <div id="io"></div></section></div>`, 'menu');
   const box = $panel.querySelector('#cheat'); if (box) box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ACT.cheat(); } });
@@ -30,7 +31,7 @@ ACT.cheat = () => {
 };
 ACT.help = () => UI.help();
 UI.help = function () {
-  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn (with mouse aim, A D strafe)'], ['Q E', 'Strafe (needs strafe engines)'], ['S / ↓', 'Hold: flip and burn, or fire a forward engine'], ['Shift', 'Afterburner (drains power)'], ['K', 'Shields off and on (costs power to start)'], ['Space / left click', 'Fire all weapons'], ['X', 'Fire a missile salvo'], ['B', 'Choose the missile to fire'], ['V', 'Toggle mouse aim'], ['F', 'Dock, land, or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly, or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['T / O', 'Tactical HUD / mining HUD on and off (once fitted)'], ['P', 'Transponder on and off'], ['M', 'Gate map, in flight and docked (Tab: Whole Galaxy and back). Docked, it marks where the board\'s offers are bound, and Esc or M puts you back'], ['Map: drag, arrows, Q E', 'Turn the map any way round your system; Home levels it'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates, and closer to your neighbours'], ['Esc', 'Menu / close']];
+  const keys = [['W / ↑', 'Thrust'], ['A D / ← →', 'Turn (with mouse aim, A D strafe)'], ['Q E', 'Strafe (needs strafe engines)'], ['S / ↓', 'Hold: flip and burn, or fire a forward engine'], ['Shift', 'Afterburner (drains power)'], ['K', 'Shields off and on (costs power to start)'], ['Space / left click', 'Fire all weapons'], ['X', 'Fire a missile salvo'], ['B', 'Choose the missile to fire'], ['V', 'Toggle mouse aim'], ['F', 'Dock, land, or board'], ['J', 'Jump through a gate'], ['N', 'Cycle nav target'], ['Z', 'Autopilot to nav target'], ['Tab / R', 'Cycle target / nearest hostile'], ['H', 'Hail target or nearest ship'], ['C', 'Scan a world, anomaly, or ship'], ['G', 'Gravitic assist HUD (shows gates)'], ['T / O', 'Tactical HUD / mining HUD on and off (once fitted)'], ['P', 'Transponder on and off'], ['M', 'Gate map, in flight and docked (Tab: Whole Galaxy and back). Docked, it marks where the board\'s offers are bound, and Esc or M puts you back'], ['Map: drag, arrows, Q E', 'Turn the map any way round your system; Home levels it'], ['I', 'Captain\'s console'], ['Wheel or + −', 'Zoom out to the galaxy, in to your gates, and closer to your neighbours'], ['L', 'Switch graphics between Classic and Astra in flight'], ['Esc', 'Menu / close']];
   const pad = [['Left stick', 'Turn; push up to thrust (harder the further), pull down to flip and burn'], ['LB RB', 'Strafe'], ['Right trigger', 'Fire all weapons'], ['Left trigger', 'Afterburner'],
     ['A', 'Dock, land, board, or jump; hyperdrive with nothing in reach'], ['B', 'Hail'], ['X', 'Missile salvo'], ['Y / right stick click', 'Next target / nearest hostile'],
     ['D-pad', 'Up autopilot, down nav target, left missile kind, right scan'], ['Right stick', 'Zoom'], ['Left stick click', 'Captain\'s console'], ['View / Menu', 'Gate map, in flight and docked / menu'], ['View held + D-pad', 'Up tactical HUD, right mining HUD, down transponder'],
@@ -46,4 +47,19 @@ UI.help = function () {
     <h3>Transponders</h3><p>Ships broadcast their names on transponders in normal flight. Warships switch theirs off to fight, raiders never light theirs, and smugglers fly dark, so a dark ship is read as a threat. You can fly dark too (P): hostiles are slower to notice you, but a lawful patrol will challenge you, and fire if you stay dark. A tactical HUD lists the nearest threats and every friendly transponder around you; a tactician on the crew reads their power and weapons.</p>
     <h3>Other minds</h3><p>Each species has its own etiquette, and translators don't always help. Slips can turn a friendly ship hostile. Hail (H) to apologise. Learn the customs in cantinas, or the hard way. Every people at a port have quarters that suit them, and you can go aboard wherever your own people live or any quarters are mild enough for your crew. Everywhere else is too cold, wet, or crushing to board without environmental gear.</p></div></div></section>
     <footer>${btn(G && G.mode ? 'closeany' : 'introback', '', 'Back', false, 'big')}</footer></div>`, 'help');
+};
+
+// Keep the same buttons in the page when switching, along with the seed, the focus, and the scroll position.
+function graphicsControl() {
+  return `<div class="graphics" role="group" aria-label="Graphics">
+    <span>Graphics</span>
+    <button data-a="graphics" data-v="classic" aria-pressed="${!astra}" title="Original graphics">Classic</button>
+    <button data-a="graphics" data-v="astra" aria-pressed="${astra}" title="Higher detail">Astra</button>
+  </div>`;
+}
+ACT.graphics = mode => {
+  astra = mode === 'astra';
+  document.body.classList.toggle('astra', astra);
+  try { localStorage.setItem(GRAPHICS_KEY, mode); } catch (e) { }
+  for (const b of $panel.querySelectorAll('[data-a="graphics"]')) b.setAttribute('aria-pressed', String(b.dataset.v === mode));
 };
