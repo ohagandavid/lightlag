@@ -12,7 +12,13 @@ function econFactor(l, g) {
   return f;
 }
 function eqStock(l, g) { const E = ECON[l.econ]; if (g === 'artifact') return 4; if (g === 'narc') return 25; return E.prod.includes(g) ? 260 : E.cons.includes(g) ? 40 : 110; }
-function evtFactor(l, g) { let f = 1; for (const e of G.events) if (e.sys === l.sys && e.goods && e.goods[g] && evtActive(e)) f *= e.goods[g]; return f; }
+function evtFactor(l, g) {
+  let f = 1; const ids = new Set();
+  for (const e of G.events) if (e.sys === l.sys && e.goods && e.goods[g] && evtActive(e)) { f *= e.goods[g]; ids.add(e.id); }
+  // A local incident changes its own market whether or not the captain has heard of it.
+  for (const e of backgroundLocalNews(l.sys)) if (!ids.has(e.id) && e.goods && e.goods[g] && evtActive(e)) f *= e.goods[g];
+  return f;
+}
 function market(l) {
   let m = G.markets[l.id];
   if (!m) { m = { t: G.day, s: {} }; for (const g of goodsAt(l)) m.s[g] = Math.round(eqStock(l, g) * R.range(0.6, 1.3)); G.markets[l.id] = m; }

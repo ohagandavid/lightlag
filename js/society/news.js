@@ -2,6 +2,7 @@
 // The living galaxy: news, wars, and who has heard of them yet.
 function knows(e, sid) { return G.day >= e.t + newsLag(e.sys, sid) || !!(G.told[sid] && G.told[sid][e.id] != null); }
 function learnNews(sid) {
+  materializeBackgroundNews(sid);
   let n = 0;
   for (const e of G.events) if (G.known[e.id] == null && knows(e, sid)) { G.known[e.id] = G.day; n++; }
   return n;
@@ -14,7 +15,7 @@ function warState(a, b, sid) { // what system sid believes about a vs b
   return st;
 }
 function trueWar(a, b) { let st = false, t = -Infinity; for (const e of G.events) if ((e.type === 'war' || e.type === 'peace') && ((e.a === a && e.b === b) || (e.a === b && e.b === a)) && e.t > t) { t = e.t; st = e.type === 'war'; } return st; }
-// News happens in the neighbourhood the captain can reach; the galaxy beyond is too far to matter.
+// Detailed incidents happen near the captain; background-news.js supplies distant implicit history.
 const NEWS_HOPS = 6;
 function borders(sids) {
   const out = [];

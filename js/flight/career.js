@@ -33,6 +33,7 @@ function dailyTick() {
   const p = G.p, st = pstats();
   // news arrives by lightlag even while you sit still
   // (nothing reaches a ship inside a gate: news waiting here is picked up on arrival)
+  if (!F.quiet) materializeBackgroundNews(G.sys);
   if (!F.quiet) for (const e of G.events) if (G.known[e.id] == null && knows(e, G.sys)) { G.known[e.id] = G.day; if (G.mode === 'fly') msg(`News arrives (${Math.round(G.day - e.t)} days old): ${e.text}`, '#9fd'); }
   while (G.day >= G.nextEvt) { pushEvent(G.nextEvt); G.nextEvt += R.range(1.2, 3); }
   G.events = G.events.filter(e => e.type === 'war' || e.type === 'peace' || G.day < e.t + (e.dur || 0) + 140);

@@ -55,7 +55,7 @@ PORT.eat = function (i) {
 PORT.drink = function () { if (G.p.credits < 20) return false; G.p.credits -= 20; const r = makeRumors(PORT.loc, 1).slice(-1); PORT.rumors.push(...r); return true; };
 // Sells the locals a piece of news that has not reached them yet. They believe it from now on.
 PORT.share = function (id) {
-  const e = G.events.find(x => x.id === id), l = PORT.loc; if (!e) return false;
+  const e = G.events.find(x => x.id === id), l = PORT.loc; if (!e || !l || G.known[e.id] == null || knows(e, l.sys)) return false;
   const pay = newsPay(e, l.sys); if (!pay) return false;
   (G.told[l.sys] = G.told[l.sys] || {})[e.id] = G.day;
   G.p.credits += pay; G.stats.news++; G.stats.earned += pay; addRep(l.owner, 1.5);

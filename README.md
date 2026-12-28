@@ -12,6 +12,11 @@ the next one out, so every system lives on weeks-old information, and a captain 
 sails the hour they hear something can outrun it. Trade, haul contracts, mine, explore wild systems and rogue
 planets, fight raiders, and try not to offend species whose etiquette you don't know yet.
 
+Distant systems have their own background news history, reconstructed as you explore.
+Regional events are generated from the galaxy seed and calendar without simulating every
+star. News still reaches you only after its ordinary travel delay.
+See [the background news design](docs/background-news.md).
+
 Every galaxy is generated as you explore. **Advanced World Generation** on the title
 screen picks the galaxy type (spiral, barred, elliptical, lenticular, irregular), age,
 size (10 thousand to a trillion stars), how common civilisations and empires are, gate
