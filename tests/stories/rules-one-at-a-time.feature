@@ -97,6 +97,11 @@ Feature: Rules checked one at a time
       | A passage for 1 to 4 passengers goes 1 to 4 jumps, pays 200 cr and 260 for each passenger for each jump, and is due when a delivery would be |
       | Deliveries, courier runs, and passages go only to systems where someone other than a people with Closed ports has settled |
       | A bounty is on 2 to 5 raiders, in a system within 3 jumps where raiders are common; it pays 1,200 cr and 650 a raider, and is due in the gate days there plus 12 |
+      | A bounty on the board's own system ends "They'll find you when you leave the dock.", and any other ends "They'll find you when you arrive." |
+      | Every entry to a bounty's system puts out the raiders still owed, 2,500 to 5,000 from the system's centre and with their armour whole |
+      | The first time a pack is put out on arrival the note reads "Bounty target located in <system>. Marked red on radar.", and every time after it reads "Bounty target still in <system>: N left. Marked red on radar." |
+      | A bounty that is done, abandoned, or lapsed puts out no raiders |
+      | A marked raider destroyed by any ship takes 1 off what its bounty still owes, and the last one completes the contract |
       | A mining contract asks for 10 to 30 units of Raw Ore or Water Ice, or 3 to 8 of Lattice Crystal or Rare Isotopes, brought to the board that posted it within 15 days, and pays 1.9 times their base price |
       | A survey asks for 2 or 3 unscanned worlds in a system 1 to 4 jumps away; it pays 700 cr, 420 a world, and 500 more in unclaimed space, and is due in the gate days there plus 16 |
       | Every contract's pay is rounded to the nearest 10 cr |
