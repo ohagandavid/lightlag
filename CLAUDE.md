@@ -57,18 +57,35 @@ this workflow so they never collide.
 - **Look an API up before you guess at it.** The Context7 server (`.mcp.json`) has the
   documentation of the libraries in `package.json`, such as Cucumber, Playwright, and jsdom:
   find the library, then ask about the version `package.json` pins. What Lightlag's own code
-  already shows needs no lookup.
+  already shows needs no lookup. When you also have the tools of David's Context7 connector,
+  use this server's, `mcp__context7__*`: only those run without a question. The rule
+  `.claude/rules/context7.md` and the skill `context7-mcp` are Context7's own words and stay as
+  they are; where they say something else, this file wins.
+- **Signing in to Context7 is David's.** The server is Context7's own, and it answers only
+  someone who has signed in. David does that once on each machine: open Lightlag in Claude Code,
+  type `/mcp`, choose context7, then "Authenticate". On a machine without a browser: open
+  Lightlag in Claude Code once, leave it, and run `claude mcp login context7` in its folder. The
+  sign-in covers every project on that machine, and it can run out. Never sign in yourself, and
+  never ask for a key or a password. Where nobody has signed in, Claude Code may offer you two
+  tools that start it, `mcp__context7__authenticate` and
+  `mcp__context7__complete_authentication`: leave them alone.
 - **What a lookup sends.** Context7's service gets the library's name and your question, word
-  for word, and David is not asked first. So keep the question general: none of Lightlag's
-  code, no key or password, and nobody's name goes in it. Nothing enforces that but you.
+  for word, and David is not asked first. Lookups are made, and counted, under the account that
+  signed in, and every session connects to Context7 when it starts, before anything is looked
+  up. So keep the question general: none of Lightlag's code, no key or password, and nobody's
+  name goes in it. The same holds for whatever other tools David has turned on at Context7, such
+  as the one that sends it feedback. Nothing enforces that but you.
 - **Switching Context7 off.** David moves `context7` from `enabledMcpjsonServers` to
   `disabledMcpjsonServers` in `.claude/settings.json`. Taking it out of the first list is not
-  enough: a headless session starts the server anyway. The agents then work on without it.
-- **No Context7 tools in your list?** A cloud session that does not start the project's
-  servers has Context7 only through the Context7 connector, which David connects once on
-  claude.ai. Without it, or when it does not answer, read the library where it is installed
-  (`/opt/lightlag/node_modules` in the test container, or `node_modules/` after `npm ci`), or
-  say that you are guessing. Never say an API was looked up when it was not.
+  enough: a headless session connects to it anyway. The agents then work on without it.
+- **No Context7 tools in your list?** Where nobody has signed in, or the sign-in has run out,
+  say in one line that Context7 needs David to sign in, and work on. Say nothing when your
+  `tools:` line leaves Context7 out, or when David has switched it off: you are meant to be
+  without it. A cloud session that does not start the project's servers has Context7 only
+  through the Context7 connector, which David connects once on claude.ai. Nobody can sign in
+  from a cloud session. Without Context7, or when it does not answer, read the library where it
+  is installed (`/opt/lightlag/node_modules` in the test container, or `node_modules/` after
+  `npm ci`), or say that you are guessing. Never say an API was looked up when it was not.
 - The design document: `./docker-test.sh node docs/make-design-doc.js` builds
   `docs/Lightlag-design.fodt` in the container from the last full run's screenshots and
   counts; then convert it on the host, where LibreOffice is:

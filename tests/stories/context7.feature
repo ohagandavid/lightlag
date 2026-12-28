@@ -2,15 +2,16 @@ Feature: Looking a library up before guessing
   Lightlag's tests are written against Cucumber, Playwright, and jsdom, and an agent that
   misremembers one of them finds out only when a run fails. Context7 is a documentation
   server: an agent finds a library, then asks its documentation a question. Lightlag now
-  starts it (@upstash/context7-mcp 4.9.15, the version David's other projects use), lets a
+  names Context7's own server (https://mcp.context7.com/mcp/oauth, as David's other projects
+  do; the context7-sign-in story has the sign-in), lets a
   lookup run without a question to David, and says in CLAUDE.md when to look something up,
   what a lookup sends, how to switch it off, and what a session without it does.
 
   Nothing about the game changes, and the published game leaves the new file out. The story
   adds no rule to the game, so it brings no unit test of a rule: its own steps read the files.
 
-  Scenario: Lightlag starts Context7, and a lookup asks David nothing
-    Then .mcp.json starts the Context7 server at one exact version, and starts nothing else
+  Scenario: Lightlag uses Context7, and a lookup asks David nothing
+    Then .mcp.json names Context7's own server, https://mcp.context7.com/mcp/oauth, with no key in it, and starts no copy on the machine
     And .claude/settings.json enables it and allows its tools, and holds nothing else
 
   Scenario: CLAUDE.md says when to look something up, and what a lookup sends
