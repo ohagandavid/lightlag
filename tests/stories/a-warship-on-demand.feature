@@ -10,31 +10,47 @@ Feature: A warship on demand
   Like any capital ship, she is too big for small gates such as those at Rosa's capital, and
   leaves by hyperdrive.
 
-  The eight rules this story adds. Each has a unit test titled with the rule, in
+  So the code also takes a hull's name. "warship lancer" or "warship concord" arms that hull
+  in the same way, as far as it has the hardpoints, bays, magazine, hangar, berths, and hold
+  for it, and a Facet Lancer is a warship that fits every gate.
+
+  The eleven rules this story adds. Each has a unit test titled with the rule, in
   tests/unit/warship.test.js, which plays it with only the port's part of the game and no page:
-    1. "warship" puts the captain in an Ironside Cruiser with all 5 systems at Mk 5, strafe
-       engines, a forward engine, 3 flak turrets, and a galley; whatever she flew before goes,
-       with its weapons, modules, missiles, marines, and residents, and nothing is paid for
-       any of it.
-    2. Its 5 hardpoints hold 2 Plasma Lances, an Ion Scrambler, a Mass Driver, and a Seeker
-       Missiles launcher, and its magazine holds 32 heavy guided missiles: 16 conventional,
-       chosen to fire first, 8 nuclear, and 8 antimatter.
-    3. Its hangar holds both Kestrel escorts, 3 transit wards are racked, and a Tactical HUD is
-       fitted and on.
-    4. The crew is topped up to 4 gunners, 3 engineers, 3 pilots, a tactician, a medic, and a
+    1. "warship" puts the captain in an Ironside Cruiser, whatever she flies, and "warship
+       NAME" in any of the 15 hulls, found by the first word typed, as the "hull" code finds
+       one; whatever she flew before goes, with its weapons, modules, missiles, gates,
+       marines, and residents, and nothing is paid for any of it.
+    2. The hull has all 5 systems at Mk 5, strafe engines and a forward engine where it has
+       the mounts, and, in the bays left over, one galley and a flak turret in each of the
+       rest (3 flak turrets and a galley on the Ironside), or only the flak turret where a
+       single bay is left.
+    3. Every hardpoint is filled, in the order Plasma Lance, Ion Scrambler, Mass Driver, Seeker
+       Missiles, Plasma Lance, and round again: 5 on the Ironside, 4 on the Facet Lancer, and
+       7 on the Concord.
+    4. The magazine is full of guided missiles, with a conventional one chosen to fire first:
+       half conventional, a quarter nuclear, and a quarter antimatter in a heavy launcher's
+       (16, 8, and 8 of the Ironside's 32), half conventional and half nuclear in a medium
+       launcher's, and all conventional in a light launcher's (the Lancer's 6).
+    5. The hangar holds every escort the hull carries (both Kestrels on the Ironside, none on
+       a hull without a hangar), 3 transit wards are racked, and a Tactical HUD is fitted and
+       on.
+    6. The crew is topped up to 4 gunners, 3 engineers, 3 pilots, a tactician, a medic, and a
        xenolinguist, 13 specialists at 199 credits a day (204 with a new captain's one
-       deckhand), of the captain's own people (humans, for a captain of the Quiet); every
-       specialist and deckhand already aboard stays and counts, and the rest sign on in that
-       order while berths are free.
-    5. A purse under 100,000 credits is raised to 100,000, and the hold is topped up to 200
-       crates of food staples as far as there is room; a fuller purse, and whatever else is
-       in the hold, are left alone.
-    6. Hull, shields, and power are full, shields that were switched off are on again, and
+       deckhand), of the captain's own people (humans, for a captain of the Quiet).
+    7. Every specialist and deckhand already aboard stays and counts, even with too few berths
+       for them, and the rest sign on in that order while berths are free: 2 gunners beside
+       the deckhand in a Lancer's 3.
+    8. A purse under 100,000 credits is raised to 100,000, and food staples are topped up to
+       200 crates, or to half the hold, rounded down, where that is less (15 in a Lancer's 30,
+       17 in a Corsair's 35), as far as there is room; a fuller purse, more food, and whatever
+       else is in the hold are left alone.
+    9. Hull, shields, and power are full, shields that were switched off are on again, and
        crew morale is left as it stands.
-    7. Entered again, "warship" puts the ship back to exactly this, whatever has been fitted,
+   10. Entered again, the code puts the ship back to exactly this, whatever has been fitted,
        fired, eaten, or lost since, and signs nobody on twice.
-    8. "warship" passes no time, is named in the list of known codes, is an unknown code with
-       anything after it, and replies with the ship's name and the crew's pay for a day.
+   11. The code passes no time, is named in the list of known codes, is an unknown code with
+       a name no hull answers to, and replies with the ship's name and the crew's pay for a
+       day.
 
   Background:
     Given Rosa Lindqvist, a new captain in galaxy 21
@@ -90,3 +106,25 @@ Feature: A warship on demand
     And both Kestrel escorts are in her hangar
     And her hold has 200 crates of food staples
     And her crew still numbers 13 specialists, with nobody signed on twice
+
+  Scenario: A warship that fits every gate
+    When she enters the cheat code "warship lancer"
+    Then she flies a Facet Lancer with a sound hull
+    And all five of its systems are at Mk 5
+    And her hardpoints hold a Plasma Lance, an Ion Scrambler, a Mass Driver, and a Seeker Missiles launcher
+    And it has strafe engines, a forward engine, a flak turret, and a galley
+    And her magazine holds 6 light guided missiles, all conventional
+    And her crew numbers 2 gunners, with her deckhand in the third berth
+    And her hold has 15 crates of food staples
+    And the game says she flies a Facet Lancer, with a crew paid 33 credits a day
+    When she flies up to a small gate, presses J and picks a destination
+    Then she crosses through the gate like any other ship
+
+  Scenario: The plain code is always the Ironside, and a hull nobody builds is no code
+    When she enters the cheat code "warship lancer"
+    And she enters the cheat code "warship"
+    Then she flies an Ironside Cruiser with a sound hull
+    And her crew numbers 4 gunners, 3 engineers, 3 pilots, a tactician, a medic, and a xenolinguist
+    When she enters the cheat code "warship dreadnought"
+    Then the game says it doesn't know that code and lists the ones it does
+    And she still flies her Ironside Cruiser
