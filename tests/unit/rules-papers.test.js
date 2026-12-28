@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { flight, rule: ruleIn } = require('../rules');
 const g = flight(), thalm = flight({ seed: 21, species: 'thalm' }), rule = ruleIn(g, thalm);
 
-rule('A new captain\'s papers name her people by its proper name and its common name, with its body, its mass, its size as the codex gives it, and its 2 traits', () => {
+rule('A new captain\'s papers name her people by its proper name and its common name, with its body, its mass, its size as the encyclopedia gives it, and its 2 traits', () => {
   const read = game => game.play(() => {
     const p = captainsPapers().people;
     return { people: { proper: p.proper, common: p.common, body: p.body, mass: p.mass, size: p.size, traits: p.traits.map(t => ({ name: t.name, desc: t.desc })) },

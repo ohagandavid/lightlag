@@ -12,7 +12,7 @@ const CHEATS = {
   morale: ['morale N', 'Set crew morale (0 to 100). Below 10 for three days, a crew with anyone aboard but you mutinies.'],
   missiles: ['missiles WARHEAD guided|unguided N', 'Load N missiles (conventional, nuclear, antimatter) into your magazine, as many as it holds.'],
   salvo: ['salvo N [WARHEAD]', 'A raider appears 900 m away and fires N guided missiles at you (conventional unless you name another warhead).'],
-  standing: ['standing home N | standing CIVILISATION N', 'Set your standing (-100 to 100) with your own civilisation (home), or with any civilisation, by the name the codex gives it.'],
+  standing: ['standing home N | standing CIVILISATION N', 'Set your standing (-100 to 100) with your own civilisation (home), or with any civilisation, as the encyclopedia gives it.'],
   invincible: ['invincible [off]', 'Nothing can damage your ship.'],
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
   spawn: ['spawn raider | spawn SPECIES | spawn smuggler | spawn patrol | spawn wildlife | spawn asteroids', 'A hostile ship, a dark smuggler, a friendly patrol, a calm void-ray, or a field of asteroids, appears close by.'],
@@ -42,7 +42,7 @@ function nearestSystem(pred, cap = 60000) {
 }
 const cheat = () => G.cheat || (G.cheat = { god: false, ghost: false });
 const findIn = (list, word, name) => list.find(x => x.id === word) || list.find(x => name(x).toLowerCase().split(/\s+/).includes(word)) || list.find(x => name(x).toLowerCase().includes(word));
-// A civilisation by the name the codex gives it, or "home" for the captain's own.
+// A civilisation as the encyclopedia gives it, or "home" for the captain's own.
 const cheatFaction = w => w === 'home' ? U.homeCiv.id : (Object.values(U.orgs).find(o => o.kind === 'empire' && o.name.toLowerCase() === w) || {}).id;
 // A species by its id, its name, or its common name, and a civilisation of its people to fly for.
 const cheatSpecies = w => MAJOR.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || SP[k].common === w);

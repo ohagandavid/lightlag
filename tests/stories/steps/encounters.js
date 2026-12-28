@@ -31,7 +31,7 @@ Then('the {species} ship takes offence or warns her/him/them off', async functio
   const e = await this.play(() => { const e = STORY.mem.ship; return { fac: e.fac, hostile: !!e.hostP, warned: !!e.warned }; });
   assert.equal(e.fac, sp); assert.ok(e.hostile || e.warned, `no reaction: ${JSON.stringify(e)}`);
 });
-Then('her/his/their codex now explains {species} etiquette', async function (sp) {
+Then('her/his/their encyclopedia now explains {species} etiquette', async function (sp) {
   assert.ok(await this.play(sp => !!G.etiqKnown[sp], sp));
 });
 

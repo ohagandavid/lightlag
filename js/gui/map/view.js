@@ -39,7 +39,6 @@ function mapData() {
   if (c && c.sys === G.sys && c.u === U) return c;
   const nodes = region(G.sys, MAP_HOPS, 450), o = stub(G.sys);
   let maxD = 8; for (const id of nodes) maxD = Math.max(maxD, dist3(stub(id), o));
-  const near = new Set(Object.keys(G.visited)); for (const v of Object.keys(G.visited)) for (const e of links(v)) near.add(e.to);
   // background stars without gates, from the same density model
   const field = [], R0 = Math.min(60, maxD * 1.1), n = Math.ceil(R0 / CELL);
   const ox = Math.floor(o.x / CELL), oy = Math.floor(o.y / CELL), oz = Math.floor(o.z / CELL);
@@ -49,9 +48,8 @@ function mapData() {
   }
   if (!U.galPts) U.galPts = sampleGalaxy(U.gal, 9000, RNG(hash32(U.seed, 'pts')));
   let nbD = 0; for (const e of links(G.sys)) nbD = Math.max(nbD, dist3(stub(e.to), o));
-  return (MAP.cache = { sys: G.sys, u: U, nodes, set: new Set(nodes), maxD, nbD, near, field });
+  return (MAP.cache = { sys: G.sys, u: U, nodes, set: new Set(nodes), maxD, nbD, near: nearSet(), field });
 }
-const isNear = sid => mapData().near.has(sid) || sid === G.sys;
 function mapXf() {
   const side = VW > 900 ? 360 : 0, w = VW - side, h = VH;
   return { cx: w / 2, cy: h / 2 + 20, s: Math.min(w, h) * 0.42 };
