@@ -1,7 +1,8 @@
 'use strict';
 // Catalogue: the roster of the 26 major species, in the order the encyclopedia and the title screen
 // list them, and what each people's traits do. Nothing is written by hand here: a people's
-// etiquette, its reefs, its closed ports, and its rent come from its two traits.
+// etiquette, its reefs, its closed ports, its hibernation, and its rent come from its two traits, and
+// whether a cryobed can hold it from its heat, its height, and its mass.
 const MAJOR = ['human', 'ossrek', 'sessari', 'ommarin', 'enneth', 'vashti', 'kesh', 'oru', 'thalm', 'quiet', 'kiriit', 'hyrrha', 'burrin',
   'gorrum', 'sulaan', 'pirrik', 'chelth', 'tasseth', 'nereth', 'skeer', 'baruun', 'ilsaru', 'dvae', 'tirrim', 'lhum', 'ulvaar'];
 // The species spread over half of every galaxy, with civilisations that have never heard of one another.

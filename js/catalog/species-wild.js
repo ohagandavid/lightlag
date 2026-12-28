@@ -37,7 +37,7 @@ const WILD_PEOPLES = {
     color: '#c58f5e', temper: 0.35, traits: ['burrowers', 'hibernation'], rent: 20, corps: ['halvorsen', 'guild'],
     home: ['temperate'], hab: 0, hazText: 'Warm, humid burrow-cities',
     desc: 'Surprisingly like humans, and offended by the comparison. Mind the fur on the seats.',
-    port: 'The Burrin, called cousins, are furred, long-bodied burrowers with four arms, surprisingly like Humans and offended by the comparison. They build downward, into warm, humid burrow-cities, and are never alone by choice. Expect company at every table, and mind the fur on the seats.',
+    port: 'The Burrin, called cousins, are furred, long-bodied burrowers with four arms, surprisingly like Humans and offended by the comparison. They build downward, into warm, humid burrow-cities, and sleep through a jump with no need of a bed. Expect company at every table, and mind the fur on the seats.',
     greet: ['Good orbit to you.', 'Welcome, cousin.', 'Mind the fur on the seats.', 'Come down into the warm, we have room.'],
     calm: ['Fine, fine. Family squabble.', 'Forgotten. We have a long evening to fill.'],
     names: ['Deep Warren', 'Good Burrow', 'Many Hands Home', 'Soft Landing', 'The Warm Way Down', 'Cousin\'s Promise'],

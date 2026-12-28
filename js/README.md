@@ -64,8 +64,9 @@ with no Galley, a Galley, a Galley and a deckhand to work it, and a Galley and a
 
 Peoples, organisations, economies, and events are catalogue data too. The 26 major species are
 rows of `SP` in `species-galactic.js`, `species-wild.js`, and `species-far.js` (each a proper name,
-a common name, a body, a home, and two traits from `TRAITS` in `traits.js`); `species-roster.js`
-lists them (`MAJOR`, `GALACTIC`) and works out from the traits what each people does. `species.js`
+a common name, a body, a home, and two traits from `TRAITS` in `traits.js`, and `cold: true` for those
+happiest in a cryobed); `species-roster.js` lists them (`MAJOR`, `GALACTIC`) and works out from the
+traits what each people does, and from the body whether a cryobed can hold it. `species.js`
 holds the minor ones (freeholders, raiders, the Vesperi, fauna). Each people who lives at a port or builds one
 has a `port` descriptor of three sentences, shown in the overview; `desc` is its one line for the encyclopedia. See also `organisations.js`,
 `goods.js`, `events.js`.

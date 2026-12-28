@@ -44,8 +44,8 @@ full list.
 | Path | Contents |
 | --- | --- |
 | `index.html`, `style.css` | The page |
-| `js/` | Game code, a folder for each part of the game: toolbox, catalogue, galaxy creator, in-system map generator, society, flight, port, drawing, GUI. [`js/README.md`](js/README.md) is the map |
-| `tests/` | Automated tests: stories in Gherkin, screens photographed in Firefox, unit tests |
+| `js/` | Game code, a folder for each part of the game: toolbox, catalogue, galaxy creator, in-system map generator, society, flight, port, encyclopedia, drawing, GUI. [`js/README.md`](js/README.md) is the map |
+| `tests/` | Automated tests: stories in Gherkin, screens photographed in Firefox and Chromium, unit tests |
 | `run-tests.sh` | Runs every test; exit code 0 means all passed |
 | `docker-test.sh`, `.devcontainer/` | Runs the same tests in a Docker container (nothing else to install) |
 | `package.json`, `cucumber.js` | The test libraries (the game itself needs none) and the story runner's settings |
