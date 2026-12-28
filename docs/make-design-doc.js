@@ -355,7 +355,7 @@ T(['Activity', 'How it works', 'Reward'], [
   ['Delivery', 'Sealed freight (takes hold space) to a settlement 1–4 jumps away', '`140 × jumps + 25% of cargo value + 150`'],
   ['Courier', 'A sealed message 2–6 jumps away, carried now instead of waiting for the mail runs', '`300 + 170 × jumps + 12 × lag days`'],
   ['Passengers', '1–4 passengers (take berths, eat food)', '`260 × passengers × jumps + 200`'],
-  ['Bounty', 'A raider pack of 2–5 spawns when you enter the target system', '`1,200 + 650 × raiders`'],
+  ['Bounty', 'A raider pack of 2–5, out in the target system each time you enter it until the last is destroyed; signed at a port of that same system, the pack is waiting when you leave the dock. A kill by any ship counts', '`1,200 + 650 × raiders`'],
   ['Mining contract', 'Bring raw ore, water, crystal, or isotopes back to the issuer', '1.9 × base value'],
   ['Survey contract', 'Scan, or survey on foot, 2–3 unsurveyed worlds in a system up to 4 jumps away', '`700 + 420 × worlds` (+500 if unclaimed)'],
   ['Exploration', 'First visit to a system; scan planets (C); study anomalies', '200 / 600 cr (claimed / unclaimed); 140 + 90 × hazard per world; 1,100–2,600 per anomaly'],
