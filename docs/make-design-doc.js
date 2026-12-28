@@ -410,6 +410,7 @@ T(['Control', 'In flight'], [
 ], [4, 12], 'Gamepad controls in flight.');
 P('In every panel and menu a bright outline marks the chosen button. The D-pad or the left stick moves it to the nearest button that way on the screen, A presses it, B goes back (undocks, leaves, or closes), LB and RB change tabs, and the right stick scrolls. On the gate map the left stick turns the view, the right stick zooms and rolls, the D-pad moves the selection to the nearest system that way, A plots a route, X sets the hyperdrive target, Y switches between the gate network and the whole galaxy, and B closes the map. Once the pad has been used, the hints and the docking prompt name its buttons ("[A] Dock at") until a key is pressed again.');
 IMG('gamepad-dock.png', 12, 'Docked, on a phone in landscape (844 by 390), with the gamepad: the outline on the +1 button of the market.');
+P('The overview of a port opens with who lives there, not who built it: a count of the peoples in words, then an entry for each, largest share first, the largest described in full and every other by its opening sentence. On a phone held upright it all stacks in one column, with the Peoples and Built by rows below the entries.');
 IMG('gamepad-phone.png', 12, 'Flying on a phone in landscape with a gamepad: the hint line at the bottom names the pad\'s buttons.');
 
 H(1, '14. Technical architecture');
