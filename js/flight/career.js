@@ -1,12 +1,10 @@
 'use strict';
 // Flight: a new career, each day's upkeep aboard, and contracts paid off.
-// What the game says of a career saved before the peoples were redrawn (it cannot be loaded).
-const OLD_SAVE = 'This career is from a galaxy as it was before its peoples were redrawn. It cannot be loaded.';
 function newGame(cfgOrSeed) {
   genUniverse(cfgOrSeed);
   const home = U.homeCiv.cap;
   G = {
-    v: 2, gen: U.cfg, seed: U.cfg.seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, wear: {}, mode: 'fly',
+    v: CAREER_SCHEMA, gen: U.cfg, seed: U.cfg.seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, wear: {}, mode: 'fly',
     jobs: [], route: [], rep: {}, grav: true, gates: [], hyper: null,
     codex: { [U.species]: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
@@ -69,19 +67,30 @@ function abandonJob(id) {
   return true;
 }
 // Takes up a saved career where it left off.
-function applySave(g) {
-  if (g && g.v === 2 && g.gen && !g.gen.species) throw new Error(OLD_SAVE);
-  if (!g || !g.p || g.v !== 2 || !g.gen) throw new Error('bad save');
-  genUniverse(g.gen); G = g; rebuildLinks(G.gates || []);
-  const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {}, gates: [] };
-  if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0; if (G.p.craft == null) G.p.craft = HULL[G.p.hull].hangar ? HULL[G.p.hull].hangar[1] : 0; if (!G.p.gatekits) G.p.gatekits = []; if (!G.p.mag) { G.p.mag = {}; G.p.magSize = launcher(G.p.hull).size; }
-  for (const k in d) if (G[k] == null) G[k] = d[k];
-  G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
-  const x = G.p.x, y = G.p.y, a = G.p.a;
-  enterSystem(G.sys);
-  G.p.x = x; G.p.y = y; G.p.a = a; G.p.vx = 0; G.p.vy = 0; G.p.cd = [];
-  syncP();
-  msg(`Welcome back, captain. Day ${G.day.toFixed(1)}, ${SYS(G.sys).name}.`, '#9cf');
+function applySave(raw) {
+  const g = migrateCareerSave(raw);
+  const before = { u: U, g: G, p: P, flight: { ...F }, port: { ...PORT } };
+  try {
+    G = g; genUniverse(g.gen); rebuildLinks(g.gates);
+    // Resolve the saved system before entry, and reject a galaxy that cannot identify it.
+    stub(g.sys);
+    G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
+    F.transit = null; F.quiet = false; PORT.loc = null; PORT.notes = []; PORT.rumors = [];
+    const x = G.p.x, y = G.p.y, a = G.p.a;
+    enterSystem(G.sys, null, false);
+    G.p.x = x; G.p.y = y; G.p.a = a; G.p.vx = 0; G.p.vy = 0; G.p.cd = [];
+    syncP();
+    msg(`Welcome back, captain. Day ${G.day.toFixed(1)}, ${SYS(G.sys).name}.`, '#9cf');
+  } catch (e) {
+    U = before.u; G = before.g; P = before.p;
+    for (const [target, snapshot] of [[F, before.flight], [PORT, before.port]]) {
+      for (const k of Object.keys(target)) if (!saveHas(snapshot, k)) delete target[k];
+      Object.assign(target, snapshot);
+    }
+    throw e;
+  }
+  // The GUI writes only after successful activation, with any needed migration backup.
+  return g;
 }
 // The first day's own line, in the log and at the head of the captain's papers.
 const firstDayLine = () => `Day 0. ${SYS(G.sys).name}, heart of the ${U.homeCiv.name}. Your Wren Skiff is paid off. Mostly.`;
