@@ -9,9 +9,9 @@ const findPlace = what => async function () {
     const tests = {
       world: l => l.type === 'planet' && !l.settle && !l.primitive && l.hazard >= 3 && l.hazard <= 4,
       derelict: l => l.type === 'derelict',
-      harsh: l => l.settle && l.dock && l.hazard > pstats().env
+      harsh: l => l.settle && l.dock && !STORY.aboard(l)
     };
-    for (const s of nearSystems(8, 300)) for (const l of s.locs) if (tests[what](l)) { STORY.mem.place = l.id; return locName(l); }
+    for (const s of nearSystems(8, 300)) for (const l of s.locs) if (tests[what](l)) { STORY.mem.place = l.id; if (what === 'harsh') STORY.mem.provisioned = G.p.credits; /* a long way to a far port: the larder is topped up on the road */ return locName(l); }
     return null;
   }, what);
   assert.ok(found, `no ${what} within eight jumps`);

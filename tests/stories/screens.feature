@@ -192,6 +192,14 @@ Feature: Screens
     When she travels to the nearest port where five peoples live, built by a people who are not the largest of them, and docks
     Then the screen reads cleanly
 
+  @quarters
+  Scenario: Aboard a Thalm port through the Human quarters
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has plenty of food
+    And she has cast off from the capital
+    When she travels to the nearest port built by the Thalm where Humans live, and docks
+    Then the screen reads cleanly
+
   @market
   Scenario: The market, after buying food
     Given Kit Ashby, a new captain in galaxy 424242

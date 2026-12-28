@@ -33,7 +33,7 @@ async function outfitterOf(world, who = 'Human') {
     for (const s of port ? [] : [SYS(G.sys)].concat(nearSystems(14, 1500), (U.homeworld[sp] ? [SYS(U.homeworld[sp].id)] : []))) { port = s.locs.find(l => l.settle && l.dock && l.outfit && l.sp === sp && rep(l.owner) > -30); if (port) break; }
     if (!port) return null;
     // a port too harsh for the crew holds the ship to a tether unless drones do the walking
-    if (port.hazard > pstats().env && !G.p.mods.includes('drones')) { G.p.mods.push('drones'); syncP(); }
+    if (!STORY.aboard(port) && !G.p.mods.includes('drones')) { G.p.mods.push('drones'); syncP(); }
     STORY.mem.provisioned = G.p.credits; // a long way to a far port: the larder is topped up on the road
     STORY.dockAt(port); STORY.click('tab', 'outfit');
     return { name: port.sname, sp: PORT.loc.sp, tether: PORT.tether };

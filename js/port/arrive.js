@@ -16,8 +16,8 @@ PORT.berth = function (l) {
   if (rep(l.owner) < -30) { msg(`${l.sname}: Docking refused. ${cap(orgName(l.owner))} considers you hostile.`, '#ff9a7a'); return false; }
   if (F.ents.some(e => hostileTo(e, P) && hyp(e.x - P.x, e.y - P.y) < 900)) { msg('Docking clamps refuse to engage while you are under attack.', '#ff9a7a'); return false; }
   const st = P.st;
-  // a habitat's hazard is measured from a shirt-sleeve crew, except at a port of the captain's own people
-  const harsh = st.env < l.hazard && l.sp !== G.p.sp;
+  // a captain goes aboard where her own people built or live, or where any quarters suit her crew (js/port/quarters.js)
+  const way = wayAboard(l, st.env, G.p.sp), harsh = !way.aboard;
   PORT.tether = harsh && !dronesAboard();
   PORT.drones = harsh && !PORT.tether;
   G.mode = 'dock'; PORT.loc = l; PORT.notes = [];
@@ -42,8 +42,7 @@ PORT.berth = function (l) {
   PORT.rumors = makeRumors(l, 2);
   if (l.cold) PORT.notes.push(coldGreeting(l));
   if (l.stype === 'elderhold') PORT.notes.push(`${l.sname}: "${R.pick(SP.vesper.greet)}"`);
-  if (PORT.drones) PORT.notes.push(`Interior conditions here (${SP[l.sp].hazText}) would kill your crew, so they stay aboard: your drones go in for them, carrying the cargo and the talking.`);
-  if (PORT.tether) PORT.notes.push(`Interior conditions here (${SP[l.sp].hazText}) exceed your environment tolerance (${st.env} of ${l.hazard} needed). You can only trade through a cargo tether, at worse prices.`);
+  PORT.notes.push(...quartersNotes(st, way));
   sfx('dock'); announce('save');
   return true;
 };
