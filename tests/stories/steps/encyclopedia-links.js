@@ -162,6 +162,27 @@ Then('a line of at most 100 characters says what Electronics is', async function
   const r = await this.play(() => ({ line: STORY.mem.hover, shown: !document.getElementById('gist').classList.contains('hide'), gist: ENC.get(STORY.mem.hoverRef).gist }));
   assert.ok(r.shown && r.line === r.gist && r.line.length <= 100 && /^Good\./.test(r.line), r.line);
 });
+Then('the line stands above {word}, clear of the pointer', async function (name) {
+  const r = await this.play(n => {
+    const el = STORY.enc.terms().find(t => t.link && t.text === n).el, g = document.getElementById('gist');
+    // jsdom has no layout: every box is 0, so the link and the gist are given a size and the pointer rests again
+    if (!g.offsetHeight) {
+      el.getBoundingClientRect = () => ({ left: 400, top: 300, right: 460, bottom: 318, width: 60, height: 18 });
+      Object.defineProperty(g, 'offsetWidth', { value: 200, configurable: true }); Object.defineProperty(g, 'offsetHeight', { value: 20, configurable: true });
+      STORY.enc.rest(el);
+    }
+    const a = el.getBoundingClientRect(), s = getComputedStyle(g).pointerEvents, b = g.getBoundingClientRect().width ? g.getBoundingClientRect() : { left: parseFloat(g.style.left), top: parseFloat(g.style.top), right: parseFloat(g.style.left) + g.offsetWidth, bottom: parseFloat(g.style.top) + g.offsetHeight };
+    return { link: a.top, linkLeft: a.left, gist: [b.left, b.top, b.right, b.bottom], win: [innerWidth, innerHeight], shown: !g.classList.contains('hide'), pe: g.style.pointerEvents || s };
+  }, name);
+  const [l, t, rt, bt] = r.gist, gap = r.link - bt;
+  assert.ok(r.shown, 'the gist shows');
+  // jsdom loads no stylesheet, so the rule is read from style.css itself
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../style.css'), 'utf8');
+  assert.ok(r.pe === 'none' || (r.pe === 'auto' && /#gist\{[^}]*pointer-events:none/.test(css)), `the gist does not let the pointer through (${r.pe})`);
+  assert.ok(gap >= 10 - 0.5 && gap <= 11.5, `the gist's lower edge (${bt}) is not 10 pixels above the link's top (${r.link})`);
+  assert.ok(Math.abs(l - Math.max(4, Math.min(r.linkLeft, r.win[0] - (rt - l) - 4))) <= 0.5, `the gist's left edge (${l}) is not at the link's left (${r.linkLeft})`);
+  assert.ok(l >= 4 - 0.5 && t >= 4 - 0.5 && rt <= r.win[0] - 4 + 0.5 && bt <= r.win[1] - 4 + 0.5, `the gist is not inside the window: ${JSON.stringify(r)}`);
+});
 Then('a line says who they are, by both their names', async function () {
   const r = await this.play(() => { const k = STORY.mem.hoverRef.slice(8); return { line: STORY.mem.hover, names: [SP[k].proper, SP[k].common].filter(Boolean), gist: ENC.get(STORY.mem.hoverRef).gist }; });
   assert.ok(r.line === r.gist && r.names.length === 2); for (const n of r.names) assert.ok(r.line.includes(n), `"${n}" is not in "${r.line}"`);

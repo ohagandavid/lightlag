@@ -10,7 +10,7 @@ Feature: The Encyclopedia Galactica
             I while docked and on the gate map, and the gamepad. Rules 1 to 9 and 13 to 15.
     Part 2. The links everywhere else: the market, the cantina, the contract board, the other
             docked tabs, the captain's papers, the console's pages, the gate map's side panel,
-            the gist under the pointer, and names found in free text. Rules 10 to 12 and 16.
+            the gist a resting pointer shows, and names found in free text. Rules 10 to 12, 16, and 17.
 
   The page. The console's tab reads "Encyclopedia" and its page is headed "Encyclopedia
   Galactica". I still opens the console in flight. Docked, where there was no console, I now
@@ -132,7 +132,14 @@ Feature: The Encyclopedia Galactica
   not the map itself. The landing, derelict, and gate-crossing panels are left as they are.
   Resting the pointer on a link shows the entry's gist, so a forgotten name can be recalled
   without leaving the screen; a phone has no pointer to rest, and reads the gist as the first
-  line of the entry.
+  line of the entry. The gist stands above the word, its lower edge 10 pixels clear of the
+  word's top and its left edge at the word's left, moved left to stay in the window, so that
+  a pointer of any size hangs below it and never over it; where there is no room above (its
+  top would be under 4 pixels) it stands at the word's left, 12 pixels clear of it and level
+  with it, kept inside the window from top to bottom; where there is no room at the left
+  either it stands at the top of the window, 4 pixels down, above the pointer as far as it
+  can; it is never below the word, it is always wholly inside the window, a press passes
+  through it, and nothing else moves.
 
   Free text (a contract's description, a line of gossip, a piece of news, the log) gets its
   links in two ways. First, from its own record: a contract links its destination settlement
@@ -194,9 +201,10 @@ Feature: The Encyclopedia Galactica
   it and split into scripts by kind of entry. The GUI only draws it. What the gate map knows of
   a system it has not visited moves out of js/gui/map to where the encyclopedia can ask it.
 
-  The rules this story adds or changes. Each is the title of a unit test in
+  The rules this story adds or changes. Each of rules 1 to 16 is the title of a unit test in
   tests/unit/encyclopedia.test.js, which reads the encyclopedia with part('encyclopedia') and
-  no page:
+  no page; rule 17 is the GUI's, so its unit test is in tests/unit/gui-gist.test.js, which
+  loads the page:
     1. The Encyclopedia Galactica has 13 kinds of entry: species, traits, civilisations,
        organisations, star systems, settlements, ships, shipbuilders, goods, economies, weapons
        and fittings, crew, and stars, worlds, and structures.
@@ -237,6 +245,8 @@ Feature: The Encyclopedia Galactica
     16. In free text a name that 2 or more entries share opens 1 of them: of systems, the
         nearest she has visited; of settlements, the text's own where its record has one of
         that name, and otherwise the first in the order of their system's worlds.
+    17. The gist of a link stands above it, clear of the pointer; with no room above it stands
+        at its left; and it is always inside the window.
 
   Saved careers are untouched: what the captain has met is kept as the codex kept it, so a
   career saved before this change loads as it did, and nothing new is saved.
@@ -728,6 +738,7 @@ Feature: The Encyclopedia Galactica
     When Odile opens the market tab
     And she rests the pointer on Electronics
     Then a line of at most 100 characters says what Electronics is
+    And the line stands above Electronics, clear of the pointer
     And the market tab is open
     When she opens the cantina tab and rests the pointer on a hand's people
     Then a line says who they are, by both their names

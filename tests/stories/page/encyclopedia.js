@@ -120,7 +120,7 @@ STORY.enc = (function () {
     if (kind === 'tab' && name === 'overview') bad.push(...checkInterior(reopen));
     return { n: want.length, bad };
   }
-  // The pointer comes to rest on a term: the gist shows beside it.
+  // The pointer comes to rest on a term: the gist shows above it.
   function rest(el) { el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return document.getElementById('gist'); }
   return { checkScreen, checkLinks, linksTo, rest, showing, page, text, box, open, type, listed, choose, lookUp, terms, follow, entry, goTo, followLinkTo, meet, nameOf, outlineTo };
 })();
