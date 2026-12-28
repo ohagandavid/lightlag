@@ -39,7 +39,7 @@ Feature: The Encyclopedia Galactica
     Economies                         the 8 economies, with what each makes and wants
     Weapons and fittings              weapons, upgrades, rooms, facilities, engines, missiles,
                                       warheads, HUDs, wards, policies, and gate kits
-    Crew                              the 7 roles for hire, and the 2 kinds of people aboard
+    Crew                              the 8 roles for hire, and the 2 kinds of people aboard
     Stars, worlds, and structures     galaxy types, star classes, gravity wells, kinds of world,
                                       asteroids, gates, kinds of settlement, and structures
   The galaxy has more stars than any list could hold, so the index lists only what she has met

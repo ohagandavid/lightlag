@@ -271,7 +271,7 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `quarters.test.js` | `system` and `port` | Quarters for everyone: each people's quarters at a port and its builders' halls, a port with no count, a concourse, the Interior row's lines (rules 1 to 5 of `quarters-for-everyone.feature`), and who goes aboard, through which quarters, with what prices and notes, or on a tether or by drone (rules 6 to 11) |
 | `scans-and-crawls.test.js` | `flight` | Studying an anomaly with a scan (its data, its lab bonus, its four effects), and where the autopilot heads after a crawl into a system |
 | `raiders-close-to-home.test.js` | `port` | A bounty signed in port: its pack put out at once in the port's own system, the note, and the pack kept when the captain wakes at a station after losing her ship (rules 2, 3, and 8 of `raiders-close-to-home.feature`; rules 1 and 4 to 7 are in `rules-contracts.test.js`) |
-| `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, a pilot's helm, and the captain's papers (see below) |
+| `rules-*.test.js` | `flight` or `society` (the cook's ninth rule: `port`) | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, a pilot's helm, a cook in the galley, and the captain's papers (see below) |
 | `warship.test.js` | `port` | The "warship" cheat code, one test for each of the 11 rules of `a-warship-on-demand.feature`: the hull; its systems and bays; its hardpoints; its magazine; its hangar, wards, and HUD; the crew; the berths; the purse and the hold; the repair; entering it again; and its reply |
 | `who-you-are.test.js` | `port` | When a career posts the captain's papers (rule 5 of `who-you-are.feature`) |
 | `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`), and where the gist of an encyclopedia link stands (`gui-gist.test.js`) |
@@ -288,9 +288,9 @@ file's tests.
 A rule of the game with a number in it (what a shot takes from a shield, when a warhead arms,
 what a courier is paid) gets a unit test of its own, named for the rule in a plain sentence that
 holds the number. It goes in the rules file for its subject, `tests/unit/rules-<subject>.test.js`:
-so far combat, missiles (with flak), mutiny, hyperdrive, contracts, pilot, and papers. The story
+so far combat, missiles (with flak), mutiny, hyperdrive, contracts, pilot, cook, and papers. The story
 `rules-one-at-a-time.feature` lists every rule of the first five and of the papers
-(`a-pilot-at-the-helm.feature` lists the pilot's), and fails if a rule has no passing test of exactly
+(`a-pilot-at-the-helm.feature` lists the pilot's, and `a-cook-in-the-galley.feature` the cook's, whose ninth rule is about the cantina and so loads the port's part with `part('port')` from `tests/harness.js`), and fails if a rule has no passing test of exactly
 that name, or if a rules file holds a test the story does not list. So a new rule means a new
 line in the story, and a test whose title is that line.
 

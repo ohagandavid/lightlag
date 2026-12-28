@@ -108,6 +108,6 @@ Then(/^tests\/README\.md says a rule of flight or society gets a unit test named
     assert.ok(readme.includes(say), `tests/README.md does not mention ${say}`);
   }
   const files = fs.readdirSync(path.join(ROOT, 'tests', 'unit')).filter(f => /^rules-.*\.test\.js$/.test(f)).sort();
-  assert.deepEqual(files, ['combat', 'contracts', 'hyperdrive', 'missiles', 'mutiny', 'papers', 'pilot'].map(s => `rules-${s}.test.js`), 'the rules files in tests/unit');
+  assert.deepEqual(files, ['combat', 'contracts', 'cook', 'hyperdrive', 'missiles', 'mutiny', 'papers', 'pilot'].map(s => `rules-${s}.test.js`), 'the rules files in tests/unit');
   for (const f of files) assert.ok(readme.includes(f.replace(/^rules-|\.test\.js$/g, '')), `tests/README.md does not name the subject of ${f}`);
 });
