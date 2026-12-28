@@ -19,7 +19,7 @@ Feature: A warship on demand
     1. "warship" puts the captain in an Ironside Cruiser, whatever she flies, and "warship
        NAME" in any of the 15 hulls, found by the first word typed, as the "hull" code finds
        one; whatever she flew before goes, with its weapons, modules, missiles, gates,
-       marines, and residents, and nothing is paid for any of it.
+       escorts, marines, and residents, and nothing is paid for any of it.
     2. The hull has all 5 systems at Mk 5, strafe engines and a forward engine where it has
        the mounts, and, in the bays left over, one galley and a flak turret in each of the
        rest (3 flak turrets and a galley on the Ironside), or only the flak turret where a
@@ -49,8 +49,8 @@ Feature: A warship on demand
    10. Entered again, the code puts the ship back to exactly this, whatever has been fitted,
        fired, eaten, or lost since, and signs nobody on twice.
    11. The code passes no time, is named in the list of known codes, is an unknown code with
-       a name no hull answers to, and replies with the ship's name and the crew's pay for a
-       day.
+       a name no hull answers to, changes nothing once her ship is lost, and replies with the
+       ship's name and the crew's pay for a day.
 
   Background:
     Given Rosa Lindqvist, a new captain in galaxy 21

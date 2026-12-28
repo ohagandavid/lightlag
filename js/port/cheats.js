@@ -54,9 +54,11 @@ const WARSHIP = {
   warheads: { light: { conv: 1 }, medium: { conv: 0.5, nuke: 0.5 }, heavy: { conv: 0.5, nuke: 0.25, anti: 0.25 } },
   crew: [['gunner', 4], ['engineer', 3], ['pilot', 3], ['tactician', 1], ['medic', 1], ['linguist', 1]]
 };
-// Puts the captain in hull h, fitted out as WARSHIP says; the old ship's fittings go, and nothing is paid for them.
+// Puts the captain in hull h, fitted out as WARSHIP says; the old ship's fittings go, and nothing is paid for them,
+// and her escorts in space go with her.
 function warship(h) {
   const p = G.p, S = WARSHIP;
+  for (const e of F.ents) if (e.escort) e.gone = true;
   p.mag = {}; p.gatekits = []; p.hull = h.id; fitHull(h.id);
   p.lv = { armor: S.level, shield: S.level, reactor: S.level, engine: S.level, sensor: S.level };
   p.side = !!h.strafe; p.retro = !!h.fwd; p.pods = 0; p.quarters = 0; p.cd = [];
@@ -94,6 +96,7 @@ function runCheat(code) {
     syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly a ${h.name} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
   } else if (k === 'warship') {
     const h = a ? findIn(HULLS, a, x => x.name) : HULL.ironside; if (!h) return fail();
+    if (F.dead) return { ok: false, text: 'Your ship is lost: it is too late for a warship.' };
     text = warship(h);
   } else if (k === 'weapon' && a) {
     const ws = Object.entries(WEAPONS).map(([id, w]) => ({ id, name: w.name })), w = findIn(ws, a, x => x.name); if (!w) return fail();

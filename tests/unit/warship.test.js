@@ -54,7 +54,7 @@ const WEAPON = { P: 'plasma', I: 'ion', D: 'driver', S: 'seeker' };
 const ROLE_ORDER = ['gunner', 'engineer', 'pilot', 'tactician', 'medic', 'linguist'];
 const crewOf = r => ROLE_ORDER.map(k => r.roles[k] || 0);
 
-test('"warship" puts the captain in an Ironside Cruiser, whatever she flies, and "warship NAME" in any of the 15 hulls, found by the first word typed, as the "hull" code finds one; whatever she flew before goes, with its weapons, modules, missiles, gates, marines, and residents, and nothing is paid for any of it', () => {
+test('"warship" puts the captain in an Ironside Cruiser, whatever she flies, and "warship NAME" in any of the 15 hulls, found by the first word typed, as the "hull" code finds one; whatever she flew before goes, with its weapons, modules, missiles, gates, escorts, marines, and residents, and nothing is paid for any of it', () => {
   for (const id of IDS) {
     const r = warship('warship ' + id);
     assert.equal(r.ok, true, id); assert.equal(r.hull, id);
@@ -79,9 +79,22 @@ test('"warship" puts the captain in an Ironside Cruiser, whatever she flies, and
   assert.equal(old.pods, 0); assert.equal(old.quarters, 0);
   assert.ok(!('nuke-u' in old.mag), 'the old missiles are gone');
   assert.equal(old.credits, 250000, 'nothing is paid for any of it');
-  // missiles that do not fit the new launcher, in a purse under the floor, are paid for with nothing either
-  const small = warship('warship', { setup: p => { p.mag = { 'conv-u': 4 }; p.credits = 99000; } });
-  assert.equal(small.credits, 100000, 'no half-price refund on top of the raised purse');
+  // missiles that do not fit the new launcher are paid for with nothing either: a half-price refund would show in a fuller purse
+  const small = warship('warship', { setup: p => { p.mag = { 'conv-u': 4 }; p.credits = 250000; } });
+  assert.equal(small.credits, 250000, 'no half-price refund on top of the purse');
+  // escorts already launched go with the old ship, and are not put back in the hangar of the new one
+  const out = (code, hull) => g.play((code, hull) => {
+    const p = W.begin(hull); p.craft = 2; launchEscorts();
+    const before = F.ents.filter(e => e.escort).length;
+    runCheat(code);
+    return { before, space: F.ents.filter(e => e.escort && !e.gone).length, craft: G.p.craft };
+  }, code, hull);
+  const lancer = out('warship lancer', 'ironside');
+  assert.equal(lancer.before, 2, 'both Kestrels were out'); assert.equal(lancer.space, 0, 'none left in space'); assert.equal(lancer.craft, 0, 'none in a Lancer\'s hangar');
+  const concord = out('warship concord', 'ironside');
+  assert.equal(concord.space, 0); assert.equal(concord.craft, 4);
+  const again = out('warship', 'ironside');
+  assert.equal(again.before, 2); assert.equal(again.space, 0); assert.equal(again.craft, 2);
 });
 
 test('The hull has all 5 systems at Mk 5, strafe engines and a forward engine where it has the mounts, and, in the bays left over, one galley and a flak turret in each of the rest (3 flak turrets and a galley on the Ironside), or only the flak turret where a single bay is left', () => {
@@ -211,7 +224,7 @@ test('Entered again, the code puts the ship back to exactly this, whatever has b
   assert.equal(r.third.crewSp.length, 13);
 });
 
-test('The code passes no time, is named in the list of known codes, is an unknown code with a name no hull answers to, and replies with the ship\'s name and the crew\'s pay for a day', () => {
+test('The code passes no time, is named in the list of known codes, is an unknown code with a name no hull answers to, changes nothing once her ship is lost, and replies with the ship\'s name and the crew\'s pay for a day', () => {
   const day = g.play(() => { W.begin(); const d = G.day; runCheat('warship'); return [d, G.day]; });
   assert.equal(day[0], day[1], 'no days pass');
   const list = g.play(() => { W.begin(); return runCheat('frobnicate').text; });
@@ -225,4 +238,15 @@ test('The code passes no time, is named in the list of known codes, is an unknow
   assert.equal(lancer.text, 'You now fly a Facet Lancer, armed and equipped: 4 weapons, 6 guided missiles, 3 transit wards, and a crew of 3 paid 33 credits a day.');
   const skiff = warship('warship skiff');
   assert.equal(skiff.text, 'You now fly a Wren Skiff, armed and equipped: 1 weapon, 4 guided missiles, 3 transit wards, and a crew of 3 paid 33 credits a day.');
+  const lost = g.play(() => {
+    W.begin(); playerDie(null);
+    const dead = F.dead, before = JSON.stringify(G.p), log = JSON.stringify(G.log), cheated = !!G.cheated;
+    const a = runCheat('warship'), b = runCheat('warship lancer');
+    return { dead, a, b, same: before === JSON.stringify(G.p), log: log === JSON.stringify(G.log), cheated: !!G.cheated === cheated, hull: G.p.hull };
+  });
+  assert.equal(lost.dead, true, 'her ship is lost');
+  const text = 'Your ship is lost: it is too late for a warship.';
+  assert.deepEqual(lost.a, { ok: false, text }); assert.deepEqual(lost.b, { ok: false, text });
+  assert.equal(lost.same, true, 'the ship is as it was'); assert.equal(lost.hull, 'skiff');
+  assert.equal(lost.log, true, 'nothing is written in the log'); assert.equal(lost.cheated, true, 'the career is not marked as cheated');
 });

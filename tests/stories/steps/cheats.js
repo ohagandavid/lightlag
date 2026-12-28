@@ -35,7 +35,7 @@ Then('her/his/their log does not mention cheating', async function () {
 });
 Then('the game says it doesn\'t know that code and lists the ones it does', function () {
   assert.ok(this.cheatOut.includes(`Unknown cheat code "${this.cheatCode}"`), this.cheatOut);
-  for (const c of ['credits N', 'warship', 'hull NAME', 'weapon NAME', 'standing home N', 'invincible', 'invisible', 'spawn raider', 'goto ice-hold']) assert.ok(this.cheatOut.includes(c), `missing ${c}`);
+  for (const c of ['credits N', 'warship [NAME]', 'hull NAME', 'weapon NAME', 'standing home N', 'invincible', 'invisible', 'spawn raider', 'goto ice-hold']) assert.ok(this.cheatOut.includes(c), `missing ${c}`);
 });
 
 // ---------- ships and weapons ----------
