@@ -24,7 +24,7 @@ ACT.tab = v => { UI.tab = v; UI.render(); };
 ACT.undock = () => { UI.close(); PORT.castOff(); };
 const TAB = {};
 TAB.overview = (l, st) => {
-  const s = SYS(l.sys), sp = SP[l.sp], o = ORG(l.owner), who = whoLives(l);
+  const s = SYS(l.sys), o = ORG(l.owner), who = whoLives(l);
   const flavour = {
     city: 'Domes and towers spread across the surface; shuttles come and go from the orbital tether.',
     colony: 'Pressurised warrens dug into the moon\'s crust, lit like a necklace across the dark side.',
@@ -37,7 +37,7 @@ TAB.overview = (l, st) => {
     rimehold: 'Halls cut deep in the ice of a world with no sun, lit only by starlight and the slow heat of its core.',
     elderhold: 'Warm, dim halls turned toward a small white sun, older than most stars in the sky. Nothing here is hurried.'
   }[l.stype] || '';
-  const items = [['Population', fmt(l.pop)], ['Peoples', residentsHTML(who, l.pops || s.peoples)], ['Built by', builtByHTML(l.sp)], ['Run by', `<span style="color:${o.color}">${esc(o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', ECON[l.econ].name], ['Exports', ECON[l.econ].prod.map(g => GOOD[g].name).join(', ')], ['Imports', ECON[l.econ].cons.map(g => GOOD[g].name).join(', ')], ['Interior', `${esc(l.stype === 'concourse' ? 'Shirt-sleeve concourse' : sp.hazText)} · ${hz(l.hazard)}`], ['Your standing', repLabel(rep(l.owner))]];
+  const items = [['Population', fmt(l.pop)], ['Peoples', residentsHTML(who, l.pops || s.peoples)], ['Built by', builtByHTML(l.sp)], ['Run by', `<span style="color:${o.color}">${esc(o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', ECON[l.econ].name], ['Exports', ECON[l.econ].prod.map(g => GOOD[g].name).join(', ')], ['Imports', ECON[l.econ].cons.map(g => GOOD[g].name).join(', ')], ['Interior', interiorHTML(l)], ['Your standing', repLabel(rep(l.owner))]];
   const evs = G.events.filter(e => e.sys === l.sys && evtActive(e) && knows(e, l.sys));
   const rivals = s.govs.filter(g => g !== l.owner);
   return `<div class="ov"><div><p class="lead">${esc(flavour)}</p>${whoLivesHTML(who)}
@@ -63,3 +63,5 @@ function peoplesHTML(pops) {
   return peoplesShown(pops || []).map(p => `<span class="pp"><span style="color:${SP[p.sp].color}">${p.shown} ${esc(SP[p.sp].name)}</span> <small>${ORIGIN[p.origin] || p.origin}</small></span>`).join('');
 }
 const residentsHTML = (who, pops) => who.counted ? peoplesHTML(pops) : nameHTML(who.builders);
+// The Interior row: a line for each of the port's quarters (rules are in js/system/residents.js).
+const interiorHTML = l => interiorLines(l).map(q => `<span class="qt">${q.name ? esc(q.name) + ': ' : ''}${esc(q.hazText)} · ${hz(q.hazard)}</span>`).join('');

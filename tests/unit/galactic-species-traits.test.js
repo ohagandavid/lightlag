@@ -147,11 +147,14 @@ test('A captain is never held to a cargo tether at a port of her own species', (
   const g = part('port');
   for (const species of ['thalm', 'gorrum', 'hyrrha']) {
     const r = g.run(`(() => { beginCareer({ seed: 21, species: ${JSON.stringify(species)} }); PORT.castOff();
-      const l = SYS(U.homeworld[${JSON.stringify(species)}].id).locs.find(x => x.settle && x.dock && x.sp === ${JSON.stringify(species)} && x.hazard > P.st.env);
+      // a port of her own people where no quarters suit a shirt-sleeve crew: the halls and every people living there are past its tolerance
+      const suits = x => whoLives(x).rows.some(r => (r.builders ? x.hazard : SP[r.sp].hab) <= P.st.env);
+      // (the homeworld's ports first, and then the systems round the start: Humans or another mild people may live at a homeworld's ports)
+      let l = null; for (const id of [U.homeworld[${JSON.stringify(species)}].id].concat(region(U.start, 9, 1500))) { l = SYS(id).locs.find(x => x.settle && x.dock && x.sp === ${JSON.stringify(species)} && x.hazard > P.st.env && !suits(x)); if (l) break; }
       if (!l) return null;
       const out = { hazard: l.hazard, env: P.st.env }; PORT.berth(l); out.own = PORT.tether; PORT.castOff();
       G.p.sp = 'human'; PORT.berth(l); out.human = PORT.tether; return out; })()`);
-    assert.ok(r, `${species}: a port of their own too harsh for a shirt-sleeve crew`);
+    assert.ok(r, `${species}: a port of their own where no quarters suit a shirt-sleeve crew`);
     assert.ok(r.hazard > r.env);
     assert.equal(r.own, false, `a ${species} captain at a ${species} port`);
     assert.equal(r.human, true, `a Human captain at the same port: the hazard is still measured from a shirt-sleeve crew`);
