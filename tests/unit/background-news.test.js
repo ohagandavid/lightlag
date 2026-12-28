@@ -22,7 +22,7 @@ test('a background incident is reproducible even without visiting its source', (
   assert.equal(r.before, r.after);
   assert.ok(r.empty && r.valid && r.id.endsWith(':' + r.epoch));
 });
-test('the history query has bounded sources, epochs and cache even at day one million', () => {
+test('the history query has bounded sources, epochs, and cache even at day one million', () => {
   reset();
   const r = g.run(`(() => {
     const sid = G.sys, sources = backgroundSources(sid);
@@ -82,7 +82,7 @@ test('an active background market incident applies once and expires', () => {
   assert.ok(r.expired && r.forgotten);
 });
 
-test('a received report survives a save round trip without serializing the cache', () => {
+test('a received report survives a save round trip without saving the cache', () => {
   reset();
   const r = g.run(`(() => {
     const sid = G.sys, e = Array.from({ length: 200 }, (_, i) => backgroundEvent(sid, i)).find(Boolean);
@@ -97,4 +97,33 @@ test('a received report survives a save round trip without serializing the cache
       noCache: !saved.includes('bgNewsC') };
   })()`);
   assert.ok(r && r.retained && r.same && r.unique && r.noCache);
+});
+
+test('a report reaches a system by its own lightlag and not a moment sooner', () => {
+  reset();
+  const r = g.run(`(() => {
+    const origin = G.sys;
+    for (const dest of backgroundSources(origin).filter(sid => sid !== origin && backgroundSources(sid).includes(origin))) {
+      const e = Array.from({ length: 200 }, (_, i) => backgroundEvent(origin, i)).find(Boolean);
+      if (!e) return null;
+      const delay = newsLag(origin, dest);
+      const held = day => { G.events = []; G.known = {}; G.day = day; materializeBackgroundNews(dest); return G.events.some(x => x.id === e.id); };
+      return { delay, early: held(e.t + delay - 0.01), onTime: held(e.t + delay) };
+    }
+    return null;
+  })()`);
+  assert.ok(r && r.delay > 0, 'no neighbour that hears the origin');
+  assert.deepEqual([r.early, r.onTime], [false, true]);
+});
+test('the sources of a crowded system are capped at the number the design allows', () => {
+  const r = g.run(`(() => {
+    const sid = '2724.-920.1.0';
+    return { near: region(sid, BG_NEWS.hops, 1e6).length, cap: BG_NEWS.sources, sources: backgroundSources(sid).length };
+  })()`);
+  assert.ok(r.near > r.cap, `the system and its neighbours within two jumps must be more than ${r.cap}, they are ${r.near}`);
+  assert.equal(r.sources, r.cap);
+});
+test('every status with a background rate can have an owner, so its incidents can happen', () => {
+  const r = g.run('({ rates: Object.keys(BG_RATE).sort(), inhabited: [...INHABITED].sort() })');
+  assert.deepEqual(r.rates, r.inhabited);
 });

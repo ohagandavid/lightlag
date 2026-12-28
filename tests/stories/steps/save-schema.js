@@ -20,9 +20,11 @@ Then('the browser has a current schema save and the exact original migration bac
 When('they try to import a career from a newer save schema', async function () {
   this.before = await this.play(() => ({ seed: G.seed, sys: G.sys, day: G.day, credits: G.p.credits, hull: G.p.hull }));
   await this.play(() => {
-    const g = JSON.parse(JSON.stringify(G)); g.v = CAREER_SCHEMA + 1;
+    const g = JSON.parse(JSON.stringify(G)); g.v = CAREER_SCHEMA + 1; g.p.credits += 1;
+    STORY.mem.saved = localStorage.getItem(SAVE_KEY);
     STORY.press('Escape'); STORY.click('import');
     STORY.type('textarea', btoa(unescape(encodeURIComponent(JSON.stringify(g)))));
     STORY.click('doimport');
+    if (localStorage.getItem(SAVE_KEY) !== STORY.mem.saved) throw new Error('the browser save was replaced');
   });
 });

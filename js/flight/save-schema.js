@@ -18,6 +18,7 @@ function migrateCareer2(g) {
   for (const k of SAVE_LISTS) if (g[k] == null) g[k] = [];
   const p = g.p, h = HULL[p.hull];
   if (g.grav == null) g.grav = true;
+  if (p.credits == null) p.credits = 0;
   if (p.wards == null) p.wards = 0;
   if (p.craft == null) p.craft = h.hangar ? h.hangar[1] : 0;
   if (p.gatekits == null) p.gatekits = [];

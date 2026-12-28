@@ -83,7 +83,7 @@ function runCheat(code) {
   const words = String(code).trim().toLowerCase().split(/\s+/).filter(Boolean), [k, a, b] = words, p = G.p;
   const fail = () => ({ ok: false, text: `Unknown cheat code "${String(code).trim()}". Known codes: ${Object.values(CHEATS).map(c => c[0]).join(' · ')}.` });
   let text = null;
-  if (k === 'credits' && /^\d+$/.test(a || '')) { p.credits = +a; text = `Credits set to ${fmt(p.credits)} cr.`; }
+  if (k === 'credits' && /^\d+$/.test(a || '')) { p.credits = Math.min(+a, Number.MAX_SAFE_INTEGER); text = `Credits set to ${fmt(p.credits)} cr.`; }
   else if (k === 'morale' && /^\d+$/.test(a || '')) { p.morale = clamp(+a, 0, 100); text = `Crew morale set to ${p.morale}.`; }
   else if (k === 'hull' && a) {
     const h = findIn(HULLS, a, x => x.name); if (!h) return fail();

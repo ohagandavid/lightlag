@@ -124,7 +124,9 @@ puts it on them.
   journeys and pacing, the `ux-reviewer` for interface or accessibility changes, the
   `performance-engineer` for suspected bottlenecks or scaling changes, and the
   `adversarial-tester` for changes to saves, progression, or exploitable rules. Use a bounded
-  brief, with a seed or workload where appropriate. These agents change nothing; they report
+  brief, with a seed or workload where appropriate. Only one agent at a time runs
+  `./docker-test.sh` in a worktree, and none during the full run: they share `tests/out/`, and a
+  narrowed run spoils the full run's records. These agents change nothing; they report
   evidence, uncertainty, and recommendations. Only the coordinator decides whether to act,
   sends any new story or change through the usual workflow, and asks David for approval where
   required. The mandatory task order above is unchanged.

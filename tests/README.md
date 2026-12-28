@@ -272,9 +272,9 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | --- | --- | --- |
 | `galaxy.test.js` | `galaxy` | The galaxy creator: the same galaxy from the same seed, and its gate network |
 | `system.test.js` | `system` | The in-system map generator: suns, worlds, settlements, and gates |
-| `background-news.test.js` | `society` | Implicit news history, deterministic IDs, bounded materialization, lightlag, expiry and market effects |
+| `background-news.test.js` | `society` | The background news: the same history from the same seed, how far the feed looks, lightlag, expiry, and market effects |
 | `markets.test.js` | `flight` | The price of every good at a station (a career's books are opened in `js/flight`) |
-| `save-schema.test.js` | `flight` | Versioned career migrations, data preservation, compatibility, malformed saves, and activation rollback |
+| `save-schema.test.js` | `flight`, `port` | Versioned career migrations, data preservation, compatibility, malformed saves, and going back to the career in play when a load fails |
 | `transit.test.js` | `flight` | A gate transit from end to end, and its summary |
 | `difficulty.test.js` | `port` | What Easy, Medium, and Hard change: damage, raiders, insurance, and prices |
 | `core.test.js` | `core` | The toolbox on its own: seeded dice, hashes, number wording, escaping, and the notice board |
@@ -290,7 +290,7 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, a pilot's helm, and the captain's papers (see below) |
 | `warship.test.js` | `port` | The "warship" cheat code, one test for each of the 11 rules of `a-warship-on-demand.feature`: the hull; its systems and bays; its hardpoints; its magazine; its hangar, wards, and HUD; the crew; the berths; the purse and the hold; the repair; entering it again; and its reply |
 | `who-you-are.test.js` | `port` | When a career posts the captain's papers (rule 5 of `who-you-are.feature`) |
-| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), and the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`) |
+| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), older and newer saves in the browser (`gui-save-migrations.test.js`), and the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`) |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
 Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the

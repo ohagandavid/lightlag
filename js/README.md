@@ -85,7 +85,7 @@ and in `tests/stories/page/catalogue.js`.
   `js/gui/panels/dock.js`.
 - **The news:** `js/society/news.js` makes detailed events near the captain and tracks who knows
   them. `background-news.js` reconstructs seed-based regional news on demand, with bounded
-  time windows, source counts and a disposable cache. See [the design](../docs/background-news.md).
+  time windows, source counts, and a disposable cache. See [the design](../docs/background-news.md).
 - **The career:** `G` (saved) and `F` (this flight only), declared in `js/core/state.js` and
   `js/flight/state.js`; `newGame`, `firstDay`, and `applySave` in `js/flight/career.js`.
 - **Save migrations:** `js/flight/save-schema.js` owns the career schema, migration registry,

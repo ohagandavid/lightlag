@@ -27,7 +27,7 @@ test('missing legacy log and gate data get explicit defaults', () => {
   })()`);
   assert.deepEqual(r, { log: [], gates: [], kits: [], grav: true });
 });
-test('incompatible galaxies, future versions and malformed shapes are refused', () => {
+test('incompatible galaxies, future versions, and malformed shapes are refused', () => {
   const r = g.run(`(() => {
     const error = edit => { const raw = JSON.parse(JSON.stringify(G)); edit(raw);
       try { migrateCareerSave(raw); return null; } catch (e) { return e.message; } };
@@ -49,4 +49,57 @@ test('an activation failure restores the previous galaxy and career', () => {
     return { rejected, same: U === prevU && G === prevG && P === prevP && JSON.stringify(F) === prevFlight };
   })()`);
   assert.deepEqual(r, { rejected: true, same: true });
+});
+test('a career with background reports in its news loads with every report as it was', () => {
+  const r = g.run(`(() => {
+    newGame(21); G.p.credits = 1e6;
+    for (let d = 1; d <= 200 && !G.events.some(e => e.id.startsWith('bg:')); d++) { G.day = d; G.p.cargo.food = 50; dailyTick(); }
+    const text = JSON.stringify(G), had = G.events.filter(e => e.id.startsWith('bg:')).length, same = [];
+    for (const v of [3, 2]) {
+      applySave({ ...JSON.parse(text), v }); const was = JSON.parse(text);
+      same.push(G.v === 3 && JSON.stringify(G.events) === JSON.stringify(was.events) && JSON.stringify(G.known) === JSON.stringify(was.known));
+    }
+    return { had, same };
+  })()`);
+  assert.ok(r.had > 0, 'the career never received a background report');
+  assert.deepEqual(r.same, [true, true]);
+});
+test('a v 2 career whose credits were saved as null loads with 0 credits', () => {
+  const r = g.run(`(() => {
+    newGame(21);
+    const old = JSON.parse(JSON.stringify(G)); old.v = 2; old.p.credits = null;
+    return { now: migrateCareerSave(old).p.credits };
+  })()`);
+  assert.equal(r.now, 0);
+});
+test('the credits cheat with a number of 310 digits leaves finite credits that load again', () => {
+  const p = part('port'); p.run('beginCareer(21)');
+  const r = p.run(`(() => {
+    runCheat('credits ' + '9'.repeat(310));
+    const credits = G.p.credits, raw = JSON.parse(JSON.stringify(G));
+    let loaded = true; try { applySave(raw); } catch (e) { loaded = false; }
+    return { finite: Number.isFinite(credits), safe: credits <= Number.MAX_SAFE_INTEGER, loaded, after: G.p.credits };
+  })()`);
+  assert.deepEqual(r, { finite: true, safe: true, loaded: true, after: Number.MAX_SAFE_INTEGER });
+  assert.ok(Number.isFinite(r.after), 'the loaded career has finite credits');
+});
+test('a failure late in the load leaves the captain docked where she was, with the same ships about her', () => {
+  const p = part('port'); p.run('beginCareer(21)');
+  const r = p.run(`(() => {
+    const loc = PORT.loc, notes = PORT.notes, ents = F.ents, u = U, g = G, pl = P, raw = JSON.parse(JSON.stringify(G)), enter = bountyPacks;
+    let rejected = false; bountyPacks = () => { throw new Error('late'); };
+    try { applySave(raw); } catch (e) { rejected = true; } finally { bountyPacks = enter; }
+    return { rejected, docked: !!loc && PORT.loc === loc, notes: PORT.notes === notes, ships: F.ents === ents, world: U === u && G === g && P === pl };
+  })()`);
+  assert.deepEqual(r, { rejected: true, docked: true, notes: true, ships: true, world: true });
+});
+test('a failure early in the load also leaves the captain docked where she was', () => {
+  const p = part('port'); p.run('beginCareer(21)');
+  const r = p.run(`(() => {
+    const loc = PORT.loc, notes = PORT.notes, ents = F.ents, u = U, g = G, pl = P, raw = JSON.parse(JSON.stringify(G));
+    raw.sys = 'deep.999999'; let rejected = false;
+    try { applySave(raw); } catch (e) { rejected = true; }
+    return { rejected, docked: !!loc && PORT.loc === loc, notes: PORT.notes === notes, ships: F.ents === ents, world: U === u && G === g && P === pl };
+  })()`);
+  assert.deepEqual(r, { rejected: true, docked: true, notes: true, ships: true, world: true });
 });

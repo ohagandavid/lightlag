@@ -2,7 +2,7 @@
 // The living galaxy: implicit, aggregated news history, independent of the captain.
 // A sector/epoch supplies a shared theme; each inhabited system has at most one incident.
 const BG_NEWS = { sector: 100, epoch: 60, horizon: 200, sources: 12, hops: 2, cache: 256, themeChance: 0.25 };
-const BG_RATE = { core: 0.20, settled: 0.12, colony: 0.09, outpost: 0.06 };
+const BG_RATE = { core: 0.20, settled: 0.12, colony: 0.09 };
 // Persistent wars and gate damage need a causal ledger; they stay in the detailed layer.
 const BG_TYPES = Object.fromEntries(Object.entries(EVT).filter(([k, v]) => v.dur && k !== 'gatewear').map(([k, v]) => [k, v.w]));
 function backgroundTheme(a, epoch) {
