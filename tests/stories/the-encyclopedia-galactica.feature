@@ -124,13 +124,15 @@ Feature: The Encyclopedia Galactica
   and tabs (overview, market, cantina, jobs, shipyard, outfitter, and services); the captain's
   papers, the window a new career opens on; and the gate map's side panel. On the overview,
   "Who lives here" names each people in its entry's heading as a link, and so do the Peoples
-  row, beside each share, and the "Built by" row. On the papers the links are her people,
-  each of its 2 traits, her civilisation, the port she starts at, its kind, its system, her
-  hull, its builder, and each weapon fitted. Nothing drawn on the canvas is a link: not the
-  HUDs, and not the map itself. The landing, derelict, and gate-crossing panels are left as
-  they are. Resting the pointer on a link shows the entry's gist, so a forgotten name can be
-  recalled without leaving the screen; a phone has no pointer to rest, and reads the gist as
-  the first line of the entry.
+  row, beside each share, the "Built by" row, and the Interior row, where a port has quarters
+  for several peoples: the people named at the head of each line is a link, and "(builders)",
+  the habitat, and the hazard stay plain. On the papers the links are her people, each of its
+  2 traits, her civilisation, the port she starts at, its kind, its system, her hull, its
+  builder, and each weapon fitted. Nothing drawn on the canvas is a link: not the HUDs, and
+  not the map itself. The landing, derelict, and gate-crossing panels are left as they are.
+  Resting the pointer on a link shows the entry's gist, so a forgotten name can be recalled
+  without leaving the screen; a phone has no pointer to rest, and reads the gist as the first
+  line of the entry.
 
   Free text (a contract's description, a line of gossip, a piece of news, the log) gets its
   links in two ways. First, from its own record: a contract links its destination settlement
@@ -255,7 +257,7 @@ Feature: The Encyclopedia Galactica
       shows a term changes (overview, market, market-narrow, cantina, jobs, yard, outfit,
       services, alien, tether, icehold, map, map-small, hypertarget, console, news, modules,
       capitalyard, and gamepad-dock): each gains the dotted underlines and nothing else. So
-      do peoples, papers, papers2, and papers-narrow, merged in since; and entry-species
+      do peoples, quarters, papers, papers2, and papers-narrow, merged in since; and entry-species
       gains the port descriptor. Six pictures are new: encyclopedia, entry-species,
       entry-system, and entry-unmet with Part 1; market-gist and entry-narrow with Part 2.
     - galactic-species: "her codex now explains <species> etiquette" becomes "her encyclopedia
@@ -288,6 +290,10 @@ Feature: The Encyclopedia Galactica
       has its one line for the codex" becomes "each still has its one line for the
       encyclopedia". Its headings, its Peoples row, and its "Built by" row name each people
       as a link; no rule of it changes.
+    - quarters-for-everyone: no word of it changes. Where its Interior row has a line for
+      each people's quarters, the people named on the line is a link, as in the Peoples row;
+      "(builders)", the habitat, and the hazard stay plain, so each line reads as it did. Its
+      note on arrival is free text, and has its names found. No rule of it changes.
 
   Background:
     Given Odile Ferrant, a new captain in galaxy 21
@@ -658,7 +664,7 @@ Feature: The Encyclopedia Galactica
     When she opens each of these tabs in turn
     Then on each tab these are links, and each opens an entry of that name:
       | tab      | links                                                                     |
-      | overview | the port, its system, who runs it, its peoples, its economy, and its kind; each people in the headings under "Who lives here", beside its share in the Peoples row, and in the "Built by" row |
+      | overview | the port, its system, who runs it, its peoples, its economy, and its kind; each people in the headings under "Who lives here", beside its share in the Peoples row, in the "Built by" row, and at the head of each line of the Interior row where the port has quarters |
       | market   | the goods                                                                 |
       | cantina  | each hand's people and role                                               |
       | jobs     | each contract's destination port and system                               |

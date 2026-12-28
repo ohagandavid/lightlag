@@ -13,7 +13,8 @@ const saysWhere = async function () {
   const r = await where(this), w = r.w;
   assert.ok(r.text.includes(`${w.jumps} jump`), `jumps: ${r.text}`); assert.ok(r.text.includes(`${w.ly.toFixed(1)} ly`), 'light-years');
   assert.match(r.text, /above your plane|below your plane|level with you/);
-  assert.ok(r.text.includes(`${w.days} days in gates`) && r.text.includes(`${w.lag} days of lightlag`), r.text);
+  const d = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+  assert.ok(r.text.includes(`${d(w.days)} in gates`) && r.text.includes(`${d(w.lag)} of lightlag`), r.text);
 };
 Then('the entry says how many jumps away it lies, how many light-years, and whether above or below her plane', saysWhere);
 Then('it says how many jumps away it lies, how many light-years, and whether above or below her plane', saysWhere);

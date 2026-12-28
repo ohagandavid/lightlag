@@ -10,7 +10,7 @@ ENC_LISTS.economies = () => Object.keys(ECON).map(k => 'econ:' + k);
 // Up to 6 systems she has visited that it holds, nearest first.
 const encHeldBy = id => Object.keys(G.visited).filter(s => { const y = SYS(s); return y.owner === id || y.govs.includes(id); }).sort((a, b) => encLy(a) - encLy(b)).slice(0, 6);
 function encOrg(id, ref) {
-  const o = ORG(id); if (o.name === 'Unknown') return null;
+  const o = ORG(id); if (!encOrgKnown(id)) return null;
   const empire = o.kind === 'empire', kind = 'civ:' + id === ref ? 'civilisations' : 'organisations';
   if ((empire ? 'civ:' : 'org:') + id !== ref) return null;
   const sp = SP[o.sp] ? encLink('species:' + o.sp) : null;

@@ -25,6 +25,8 @@ const encHas = ref => !!encRow(ref);
 // Whether she has met a people: the Raiders and the Void Fauna every captain knows.
 const encMet = k => !!G.codex[k] || k === 'raider' || k === 'fauna';
 const encOrgRef = id => (ORG(id).kind === 'empire' ? 'civ:' : 'org:') + id;
+// An organisation that exists: its own entry in the galaxy's list, not a name the list's prototype has.
+const encOrgKnown = id => { ORG(id); return Object.hasOwn(U.orgs, id); };
 const encSysOk = id => !!encTry(() => stub(id));
 // The title of what a ref names, or null when it names nothing: all that a link needs.
 function encTitle(ref) {
@@ -34,7 +36,7 @@ function encTitle(ref) {
     case 'species': return Object.hasOwn(SP, id) ? SP[id].name : null;
     case 'trait': return Object.hasOwn(TRAITS, id) ? TRAITS[id].name : null;
     case 'econ': return Object.hasOwn(ECON, id) ? ECON[id].name : null;
-    case 'civ': case 'org': { const o = ORG(id); return o.name === 'Unknown' ? null : o.name; }
+    case 'civ': case 'org': { const o = ORG(id); return encOrgKnown(id) ? o.name : null; }
     case 'system': return encTry(() => sysName(stub(id)));
     case 'settlement': return encTry(() => { const l = locById(id); return l && l.settle ? l.sname : null; });
     default: { const r = encRow(ref); return r ? ENC_RENAMED[ref] || r.row.name : null; }
@@ -73,6 +75,6 @@ ENC.list = kind => ENC_LISTS[kind] ? ENC_LISTS[kind]() : [];
 ENC.get = function (ref) {
   if (typeof ref !== 'string') return null;
   const i = ref.indexOf(':'); if (i < 0) return null;
-  const t = ref.slice(0, i), make = Object.hasOwn(ENC_ENTRY, t) ? ENC_ENTRY[t] : encHas(ref) ? ENC_ENTRY.row : null;
+  const t = ref.slice(0, i), make = t !== 'row' && Object.hasOwn(ENC_ENTRY, t) ? ENC_ENTRY[t] : encHas(ref) ? ENC_ENTRY.row : null;
   return make ? make(ref.slice(i + 1), ref) : null;
 };

@@ -14,7 +14,7 @@ function encWhere(id) {
 function encWhereText(id, w) {
   if (id === G.sys) return 'You are here.';
   const side = Math.abs(w.dz) < 0.5 ? 'level with you' : `${Math.abs(w.dz).toFixed(1)} ly ${w.dz > 0 ? 'above' : 'below'} your plane`;
-  return `${encPlural(w.jumps, 'jump')} from here. ${w.ly.toFixed(1)} ly away, ${side}. ${encPlural(w.days, 'day')} in gates by the fastest route. ${w.lag} days of lightlag for news from ${encSysTitle(G.sys)}.`;
+  return `${encPlural(w.jumps, 'jump')} from here. ${w.ly.toFixed(1)} ly away, ${side}. ${encPlural(w.days, 'day')} in gates by the fastest route. ${encPlural(w.lag, 'day')} of lightlag for news from ${encSysTitle(G.sys)}.`;
 }
 function encStarField(s) {
   if (!s.star) return encField('Star', s.deep ? 'Deep space, no star.' : 'Rogue planet, no star.');

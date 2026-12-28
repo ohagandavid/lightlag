@@ -92,10 +92,12 @@ test('Every row of the catalogue has exactly 1 entry, and so has each of the 30 
     for (const k of Object.keys(SP)) add('species:' + k, SP[k].name, 'species');
     for (const k of Object.keys(TRAITS)) add('trait:' + k, TRAITS[k].name, 'traits');
     for (const k of Object.keys(ECON)) add('econ:' + k, ECON[k].name, 'economies');
-    return { rows, more, nothing: ENC.get('nothing:at-all'), inherited: ['species', 'trait', 'econ'].map(k => ENC.get(k + ':toString')) };
+    return { rows, more, nothing: ENC.get('nothing:at-all'), inherited: ['species', 'trait', 'econ', 'civ', 'org'].map(k => ENC.get(k + ':toString')),
+      rowless: [ENC.get('row:x'), ENC.get('row:')] };
   });
   assert.equal(r.nothing, null, 'a ref that is nothing opens nothing');
-  assert.deepEqual(r.inherited, [null, null, null], 'a name every object inherits is no species, trait, or economy: it opens nothing');
+  assert.deepEqual(r.inherited, [null, null, null, null, null], 'a name every object inherits is no species, trait, economy, civilisation, or organisation: it opens nothing');
+  assert.deepEqual(r.rowless, [null, null], 'a ref of the kind "row" is no entry: it opens nothing, and does not fail');
   assert.ok(r.rows.length > 100, 'the catalogue has its rows');
   assert.equal(r.more.length, 30 + 33 + 8);
   // six rows have names that do not stand alone; "Gate" and "Moon" stand as they are
@@ -151,6 +153,9 @@ test('Every link in an entry\'s text opens an entry, no entry links to itself, a
     }
     return out;
   });
+  const ghost = x.play(() => ({ title: ['civ:toString', 'org:toString', 'civ:nobody-at-all'].map(encTitle), parts: ENC.link('Ask toString and nobody-at-all.', ['civ:toString', 'org:toString', 'civ:nobody-at-all']) }));
+  assert.deepEqual(ghost.title, [null, null, null], 'a civilisation or organisation that does not exist has no title');
+  assert.ok(ghost.parts.every(p => typeof p === 'string'), 'a civilisation or organisation that does not exist is never made a link');
   let n = 0;
   for (const e of r) {
     assert.ok(e.parts, `${e.ref}: every link has a ref and the words it is on`);
@@ -297,7 +302,8 @@ test('A star system\'s entry says where it lies from the captain in 5 figures: j
     // one day reads "1 day"; the system she is in says she is there
     const one = ids.find(id => Math.round(lag(here, id)) === 1) || null; G.sys = here;
     const oneRead = one && ET.field(ENC.get('system:' + one), 'Where it lies'), hereRead = ENC.get('system:' + here);
-    out.push({ extra: { one, oneText: oneRead && ET.txt(oneRead.parts), hereText: ET.txt(ET.field(hereRead, 'Where it lies').parts), hereWhere: hereRead.where } });
+    G.sys = here; const made = encWhereText(ids[0], { jumps: 1, ly: 1, dz: 0, days: 1, lag: 1 });
+    out.push({ extra: { one, made, oneText: oneRead && ET.txt(oneRead.parts), hereText: ET.txt(ET.field(hereRead, 'Where it lies').parts), hereWhere: hereRead.where } });
     return out;
   });
   const extra = r.find(e => e.extra).extra; r = r.filter(e => e.w);
@@ -318,8 +324,11 @@ test('A star system\'s entry says where it lies from the captain in 5 figures: j
   assert.ok(above + below > 0, 'some of the systems read lie above or below her plane');
   assert.match(extra.hereText, /^You are here\./, 'the system she is in says she is there, first');
   assert.ok(!/\b0 (jumps|days)\b|\b1 (jumps|days)\b/.test(extra.hereText) && !/\b1 days\b/.test(extra.oneText || ''), `no "0 jumps" and no "1 days": ${extra.hereText} / ${extra.oneText}`);
+  assert.match(extra.made, /\b1 jump from here/, 'one jump is "1 jump"');
+  assert.match(extra.made, /\b1 day in gates/, 'one day in gates is "1 day"');
+  assert.match(extra.made, /\b1 day of lightlag/, 'one day of lightlag is "1 day"');
+  assert.ok(!/\b1 days\b/.test(extra.made), `no "1 days": ${extra.made}`);
   assert.equal(extra.hereWhere.jumps, 0, 'the five figures stay in where');
-  if (extra.one) assert.match(extra.oneText, /\b1 day in gates/, 'one day in gates is "1 day"');
 });
 
 test('A system the captain has not visited is uncharted: its entry names its holder, its status, and its gate links only if it is 1 gate from a system she has visited, and names a people only if she has met them and it is their homeworld', () => {

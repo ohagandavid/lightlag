@@ -66,4 +66,7 @@ function peoplesHTML(pops) {
 }
 const residentsHTML = (who, pops) => who.counted ? peoplesHTML(pops) : nameHTML(who.builders);
 // The Interior row: a line for each of the port's quarters (rules are in js/system/residents.js).
-const interiorHTML = l => interiorLines(l).map(q => `<span class="qt">${q.name ? esc(q.name) + ': ' : ''}${esc(q.hazText)} · ${hz(q.hazard)}</span>`).join('');
+const interiorHTML = l => {
+  const qs = quartersOf(l);
+  return interiorLines(l).map((q, i) => `<span class="qt">${q.name ? encLnk(ENC.ref.species(qs[i].sp), SP[qs[i].sp].name) + esc(q.name.slice(SP[qs[i].sp].name.length)) + ': ' : ''}${esc(q.hazText)} · ${hz(q.hazard)}</span>`).join('');
+};

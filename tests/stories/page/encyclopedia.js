@@ -102,12 +102,23 @@ STORY.enc = (function () {
     }
     return bad;
   }
+  // Where a port has quarters for several peoples, each line of its Interior row names its people as a link: the check docks at such a port.
+  function checkInterior(reopen) {
+    const l = PORT.loc;
+    if (quartersOf(l).length < 2) return [`the port ${l.sname || l.id} has ${quartersOf(l).length} interior, not several`];
+    const qs = quartersOf(l), shown = [...document.querySelectorAll('#panel .qt')].filter(q => q.querySelector('.lnk'));
+    const bad = checkLinks(qs.map(q => ref.species(q.sp)), reopen, '#panel .qt');
+    if (shown.length !== qs.length) bad.push(`${shown.length} of ${qs.length} Interior lines name their people as a link`);
+    return bad;
+  }
   // The links of a docked tab (kind 'tab') or a console page (kind 'page'), and what is wrong with them.
   function checkScreen(kind, name) {
     const reopen = () => { if (kind === 'tab') { ENC.close(); UI.render(); STORY.click('tab', name); } else { ENC.close(); if (UI.open !== 'ship') STORY.press('KeyI'); STORY.click('stab', name); } };
     reopen();
     const want = (kind === 'tab' ? TABS : PAGES)[name](PORT.loc);
-    return { n: want.length, bad: checkLinks(want, reopen) };
+    const bad = checkLinks(want, reopen);
+    if (kind === 'tab' && name === 'overview') bad.push(...checkInterior(reopen));
+    return { n: want.length, bad };
   }
   // The pointer comes to rest on a term: the gist shows beside it.
   function rest(el) { el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return document.getElementById('gist'); }
