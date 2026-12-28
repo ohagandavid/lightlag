@@ -115,7 +115,7 @@ and in `tests/stories/page/catalogue.js`.
 - **A route with stops:** `G.stops` and `G.route` (`js/flight/navigation.js`): `plotRoute`, `addStop`, `clearRoute`, `layRoute`
   (the fastest chain of gates for each leg), `routeStops` (jumps, gate days, and day of arrival for each stop),
   and `slack` (days to spare or late). `followRoute` strikes a stop on entering its system and runs the route afresh
-  when she leaves it (`enterSystem`, `js/flight/arrive.js`); `UI.routeHTML` (`js/gui/map/route.js`) draws "Your route".
+  when she leaves it, or a link ahead has collapsed (`enterSystem`, `js/flight/arrive.js`); `UI.routeHTML` (`js/gui/map/route.js`) draws "Your route".
 
 ## Trying a part on its own
 

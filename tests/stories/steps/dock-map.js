@@ -64,7 +64,8 @@ Then('the side panel scrolled to its end still shows its {string} button, on top
     const s = document.getElementById('side'), b = s.querySelector('.mapback button'); STORY.frames(2);
     const room = s.scrollHeight - s.clientHeight; s.scrollTop = s.scrollHeight; STORY.frames(2);
     const x = b.getBoundingClientRect(), at = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2);
-    return { text: b.textContent.trim(), room, scrolled: s.scrollTop, box: [x.left, x.top, x.right, x.bottom], win: [innerWidth, innerHeight], found: !!at && (at === b || b.contains(at)), wide: s.scrollWidth - s.clientWidth, panel: s.getBoundingClientRect().top, bg: getComputedStyle(b.parentElement).backgroundColor };
+    const scrolled = s.scrollTop, wide = s.scrollWidth - s.clientWidth; s.scrollTop = 0; // the picture is of the panel at its top
+    return { text: b.textContent.trim(), room, scrolled, box: [x.left, x.top, x.right, x.bottom], win: [innerWidth, innerHeight], found: !!at && (at === b || b.contains(at)), wide, panel: s.getBoundingClientRect().top, bg: getComputedStyle(b.parentElement).backgroundColor };
   });
   assert.equal(r.text, label); assert.ok(r.room > 0, `the panel has no more than its own height to scroll`); assert.ok(r.scrolled > 0, 'the panel did not scroll');
   assert.ok(r.box[0] >= 0 && r.box[1] >= 0 && r.box[2] <= r.win[0] && r.box[3] <= r.win[1], `the button is outside the window: ${r.box} in ${r.win}`);

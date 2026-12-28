@@ -268,7 +268,7 @@ test('A career saved before this change loads with 1 stop, the last system of it
   assert.deepEqual(r.fresh, [], 'a new career starts with none');
 });
 
-test('Entering a system off the route, by a gate or by hyperdrive, runs the route afresh from there through the stops left, in her order', () => {
+test('Entering a system off the route, or on a route whose later link has collapsed, by a gate or by hyperdrive, runs the route afresh from there through the stops left, in her order', () => {
   const g = career();
   const r = g.play((ids, LEGS) => {
     const legs = (from, stops) => eval(LEGS)(from, stops), out = {}, home = G.sys, N = id => SYS(id).name;
@@ -310,6 +310,78 @@ test('Entering a system off the route, by a gate or by hyperdrive, runs the rout
   assert.deepEqual(r.dropped.stops, [SYS_ID.Akux], 'a stop no safe chain reaches, and those after it, are dropped');
   assert.deepEqual(r.dropped.route, r.droppedWant, 'the route runs to the stops left');
   assert.ok(r.dropped.said.some(t => t.includes(r.shalo)), `a message says so: ${r.dropped.said.join(' | ')}`);
+});
+
+test('A link that collapses under a plotted route is not walked: the route runs afresh through the stops left, and adding a stop runs it afresh first', () => {
+  const g = career();
+  const r = g.play((ids, LEGS) => {
+    const out = {}, home = G.sys;
+    const dead = route => { let a = G.sys; for (const b of route) { const e = linkBetween(a, b); if (!e || linkCond(e.key) <= 0.02) return true; a = b; } return false; };
+    const lastLink = () => { const prev = G.route.length > 1 ? G.route[G.route.length - 2] : G.sys; return linkBetween(prev, G.route[G.route.length - 1]).key; };
+    const set = stops => { G.sys = home; G.wear = {}; plotRoute(stops[0]); for (const s of stops.slice(1)) addStop(s); F.msgs = []; };
+    // the last link collapses while she keeps to the route: entering its first system runs it afresh, and the stops stay
+    set([ids.Akux, ids.Vecotal]);
+    out.jumps0 = G.route.length; G.wear[lastLink()] = 1; out.deadBefore = dead(G.route);
+    const first = G.route[0]; enterSystem(first, home);
+    out.gate = { stops: G.stops.slice(), route: G.route.slice(), dead: dead(G.route), want: laidLegs([ids.Akux, ids.Vecotal], first).route, days: routeDays(), said: F.msgs.map(m => m.text) };
+    // by hyperdrive onto a system of the route
+    set([ids.Akux, ids.Vecotal]); G.wear[lastLink()] = 1;
+    const mid = G.route[1]; enterSystem(mid, home);
+    out.hyper = { stops: G.stops.slice(), dead: dead(G.route), want: laidLegs([ids.Akux, ids.Vecotal], mid).route, route: G.route.slice() };
+    // a stop on the way is still struck: she follows the route to Akux
+    set([ids.Akux, ids.Vecotal]); G.wear[lastLink()] = 1;
+    for (let n = 0; G.route.length && G.sys !== ids.Akux && n < 12; n++) enterSystem(G.route[0], G.sys);
+    out.struck = { at: G.sys === ids.Akux, stops: G.stops.slice(), dead: dead(G.route), ends: G.route[G.route.length - 1] };
+    // no safe chain left to the last stop: it is dropped, with a message, and Akux stays
+    set([ids.Akux, ids.Vecotal]); G.wear[lastLink()] = 1; for (const e of links(ids.Vecotal)) G.wear[e.key] = 1;
+    enterSystem(G.route[0], home);
+    out.lost = { stops: G.stops.slice(), said: F.msgs.map(m => m.text) };
+    // adding a stop to a route with a collapsed link runs it afresh first
+    set([ids.Akux]); G.wear[lastLink()] = 1;
+    out.add = { r: addStop(ids.Vecotal) }; out.add.stops = G.stops.slice(); out.add.dead = dead(G.route); out.add.want = laidLegs([ids.Akux], G.sys).route; out.add.route = G.route.slice(); out.add.order = out.add.route.indexOf(ids.Vecotal) < out.add.route.indexOf(ids.Akux) ? [ids.Vecotal, ids.Akux] : [ids.Akux, ids.Vecotal];
+    // a stop off the re-laid way: its leg is added after the last stop, by the fastest chain
+    set([ids.Akux]); G.wear[lastLink()] = 1;
+    const relaid = laidLegs([ids.Akux], G.sys).route; out.off = { r: addStop(ids.Shalo), relaid };
+    out.off.stops = G.stops.slice(); out.off.route = G.route.slice(); out.off.leg = chain(ids.Akux, ids.Shalo); out.off.dead = dead(G.route);
+    // a stop no safe chain reaches, on a route with a collapsed link: nothing changes, not even the re-laid route or the nav target
+    set([ids.Akux]); G.wear[lastLink()] = 1; for (const e of links(ids.Shalo)) G.wear[e.key] = 1;
+    const st = JSON.stringify([G.stops, G.route, F.nav && F.nav.id]);
+    out.nochain = { r: addStop(ids.Shalo), same: st === JSON.stringify([G.stops, G.route, F.nav && F.nav.id]) };
+    // and when a leg then cannot be laid, it adds nothing and says so
+    set([ids.Akux]); for (const e of links(ids.Akux)) G.wear[e.key] = 1;
+    const was = JSON.stringify([G.stops, G.route]);
+    out.refused = { r: addStop(ids.Vecotal), same: was === JSON.stringify([G.stops, G.route]) };
+    out.name = SYS(ids.Vecotal).name; out.akux = SYS(ids.Akux).name;
+    return out;
+  }, SYS_ID, LEGS);
+  assert.equal(r.deadBefore, true, 'the route holds a collapsed link');
+  assert.deepEqual(r.gate.stops, [SYS_ID.Akux, SYS_ID.Vecotal], 'both stops are kept');
+  assert.equal(r.gate.dead, false, 'the route walks no collapsed link');
+  assert.deepEqual(r.gate.route, r.gate.want, 'it runs afresh from the system she entered, through the stops left, in her order');
+  assert.deepEqual(r.gate.said.filter(t => /dropped/.test(t)), [], 'with nothing dropped there is nothing to say of it');
+  assert.equal(r.hyper.dead, false, 'by hyperdrive onto a system of the route: no collapsed link');
+  assert.deepEqual(r.hyper.route, r.hyper.want, 'run afresh from there');
+  assert.deepEqual(r.hyper.stops, [SYS_ID.Akux, SYS_ID.Vecotal], 'both stops kept');
+  assert.equal(r.struck.at, true, 'she reaches Akux');
+  assert.deepEqual(r.struck.stops, [SYS_ID.Vecotal], 'the stop she came to is struck, and the other is kept');
+  assert.equal(r.struck.dead, false, 'with a route that walks no collapsed link');
+  assert.equal(r.struck.ends, SYS_ID.Vecotal, 'to Vecotal');
+  assert.deepEqual(r.lost.stops, [SYS_ID.Akux], 'a stop no safe chain reaches is dropped, and Akux stays');
+  assert.ok(r.lost.said.some(t => t.includes(r.name)), `with a message: ${r.lost.said.join(' | ')}`);
+  assert.equal(r.add.r.ok, true, 'a stop is added to a route with a collapsed link');
+  assert.deepEqual(r.add.stops, r.add.order, 'with both stops, in the order the way round meets them');
+  assert.equal(r.add.dead, false, 'and the route walks no collapsed link');
+  assert.deepEqual(r.add.route, r.add.want, 'it was run afresh first');
+  assert.equal(r.off.r.ok, true, 'a stop off the re-laid way is added');
+  assert.deepEqual(r.off.stops, [SYS_ID.Akux, SYS_ID.Shalo], 'after the last stop');
+  assert.deepEqual(r.off.route, r.off.relaid.concat(r.off.leg), 'the re-laid way, and then the fastest chain from Akux to it');
+  assert.equal(r.off.dead, false, 'with no collapsed link');
+  assert.equal(r.nochain.r.ok, false, 'a stop no safe chain reaches is refused');
+  assert.match(r.nochain.r.text, /^No safe route to Shalo|^No safe route to \w/, 'and the note says why');
+  assert.equal(r.nochain.same, true, 'the route, stops, and nav target are as they were');
+  assert.equal(r.refused.r.ok, false, 'when a leg then cannot be laid nothing is added');
+  assert.equal(r.refused.r.text, `No safe route to ${r.akux} found within reach.`, 'and the note names the stop that cannot be reached');
+  assert.equal(r.refused.same, true, 'the route is as it was');
 });
 
 test('A stop she passes on the way to an earlier stop is not struck until she comes to it, and the route ends with its last stop', () => {

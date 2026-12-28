@@ -45,7 +45,7 @@ addEventListener('keydown', e => {
     }
     if (e.code === 'Home') mapHome();
     if (e.code === 'KeyI') UI.encOpen('system:' + (MAP.sel != null ? MAP.sel : G.sys));
-    if (e.code === 'KeyJ' && MAP.sel && MAP.sel !== G.sys) { hyperTarget(MAP.sel); UI.mapSide(); }
+    if (e.code === 'KeyJ' && MAP.sel && MAP.sel !== G.sys) { UI.mapHyper(MAP.sel); UI.mapSide(); }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') mapZoomStep(+1, 0.08);
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') mapZoomStep(-1, 0.08);
     return;

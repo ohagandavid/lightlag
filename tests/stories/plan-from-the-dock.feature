@@ -123,7 +123,10 @@ Feature: Plan from the dock
   wrong. Now entering a system off the route, by a gate or by hyperdrive, runs the route afresh
   from there, through the stops she has left, in her order. If the system she enters is itself
   one of the stops, that 1 stop is struck, whichever it was. If no safe chain of gates reaches
-  a stop from there, that stop and those after it are dropped, and a message says so.
+  a stop from there, that stop and those after it are dropped, and a message says so. The same
+  holds on the route: if a link further along it has collapsed, the route is run afresh from
+  wherever she enters it, and adding a stop to a route with a collapsed link runs it afresh
+  first, and adds nothing if a stop can then no longer be reached.
 
   Choices made here that David did not make: the limit of 6 stops; a system already on the
   route becoming a stop where it lies; no removing or reordering of single stops (Clear route,
@@ -174,8 +177,9 @@ Feature: Plan from the dock
         against a deadline, days to spare are rounded down and days late are rounded up.
     17. A career saved before this change loads with 1 stop, the last system of its route, or
         with 0 stops if it had no route.
-    18. Entering a system off the route, by a gate or by hyperdrive, runs the route afresh from
-        there through the stops left, in her order.
+    18. Entering a system off the route, or on a route whose later link has collapsed, by a gate
+        or by hyperdrive, runs the route afresh from there through the stops left, in her order;
+        and adding a stop to a route with a collapsed link runs it afresh first.
 
   Saved careers. Part 1 saves nothing new. Part 2 saves the stops beside the route; rule 17
   is how an older save loads.

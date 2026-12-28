@@ -40,14 +40,14 @@ const look = g => g.play(() => {
   return {
     on: typeof mapOn === 'function' && !!mapOn(), mode: G.mode, berth: PORT.loc && PORT.loc.id, open: UI.open, tab: UI.tab, encFrom: UI.encFrom,
     here: ENC.here(), trail: ENC.trail(), scroll: body ? body.scrollTop : null, picked: MAP.sel,
-    day: G.day, x: P.x, y: P.y, save: localStorage.getItem('lightlag.save.v3'), career: JSON.stringify(G)
+    notes: PORT.notes.slice(), day: G.day, x: P.x, y: P.y, save: localStorage.getItem('lightlag.save.v3'), career: JSON.stringify(G)
   };
 });
 const docked = (g, tab = 'overview') => { g.run(`UI.closePapers(); ACT.tab('${tab}')`); return look(g); };
 const scrollTo = (g, n) => g.run(`document.querySelector('#panel .body').scrollTop = ${n}`);
 // Nothing a look at the map may change.
 function unchanged(was, now, how) {
-  for (const k of ['day', 'x', 'y', 'save', 'career', 'berth']) assert.deepEqual(now[k], was[k], `${how}: ${k} is as it was`);
+  for (const k of ['day', 'x', 'y', 'save', 'career', 'berth', 'notes']) assert.deepEqual(now[k], was[k], `${how}: ${k} is as it was`);
 }
 
 test('Opening and closing the map at a berth passes 0 days, moves the ship 0, saves nothing, and leaves her docked on the tab or the entry she left, scrolled where it was', () => {
@@ -187,4 +187,62 @@ test('Over the dock, the mouse turns, picks, and zooms the map as in flight, and
     return { picked, turned, none, zoomed: MAP.zoom > z0, mode: G.mode };
   });
   assert.deepEqual(r, { picked: true, turned: true, none: true, zoomed: true, mode: 'dock' }, 'a click picks, a drag turns, the wheel zooms, and G.mode stays dock');
+});
+
+test('Setting a hyperdrive target on the map over the dock tells her in a toast, and leaves the port\'s notes as they were; in flight it is a message as it was', () => {
+  for (const how of ['the side panel button', 'J', 'X on a gamepad']) {
+    const g = load();
+    g.run('startNew(21)');
+    gamepad(g);
+    g.run(`G.p.hull = 'concord'; PORT.notes = ['Docked at Port Belith.']`);
+    const was = docked(g, 'market');
+    g.run(`UI.mapOpen('${AKUX}')`);
+    g.run(`document.getElementById('toast').innerHTML = ''`);
+    if (how === 'J') key(g, 'KeyJ'); else if (how === 'X on a gamepad') tap(g, 2); else assert.equal(click(g, 'Set Hyperdrive Target'), true, 'the side panel offers it');
+    const r = g.play(() => ({ hyper: G.hyper, toasts: [...document.querySelectorAll('#toast div')].map(d => d.textContent), notes: PORT.notes.slice() }));
+    assert.equal(r.hyper, AKUX, `${how}: Akux is her hyperdrive target`);
+    assert.equal(r.toasts.length, 1, `${how}: she is told, in a toast`); assert.match(r.toasts[0], /^Hyperdrive target: /);
+    assert.deepEqual(r.notes, was.notes, `${how}: the port's notes are as they were`);
+    key(g, 'KeyM');
+    const now = look(g); // the target is the one thing set, so the whole career is not compared
+    assert.deepEqual(now.notes, was.notes, `${how}: and when she closes the map`); assert.equal(now.day, was.day); assert.equal(now.tab, 'market');
+  }
+  // in flight nothing changes: the words are a message
+  const g = load();
+  g.run('startNew(21)'); g.run(`G.p.hull = 'concord'; UI.closePapers()`); key(g, 'Escape');
+  g.run(`F.msgs = []; document.getElementById('toast').innerHTML = ''; UI.mapOpen('${AKUX}')`);
+  key(g, 'KeyJ');
+  const r = g.play(() => ({ mode: G.mode, hyper: G.hyper, msgs: F.msgs.map(m => m.text), toasts: document.querySelectorAll('#toast div').length }));
+  assert.equal(r.mode, 'map', 'in flight the map takes the screen'); assert.equal(r.hyper, AKUX);
+  assert.ok(r.msgs.some(m => /^Hyperdrive target: /.test(m)), `a message, as it was: ${JSON.stringify(r.msgs)}`);
+  assert.equal(r.toasts, 0, 'and no toast');
+});
+
+test('On a gamepad, closing the map puts the outline back on the button that opened it', () => {
+  const outlined = g => g.play(() => ({ text: PAD.focus && PAD.focus.textContent.trim(), on: !!PAD.focus && PAD.focus.classList.contains('padfocus'), live: !!PAD.focus && $panel.contains(PAD.focus), open: UI.open }));
+  const opened = (g, where) => {
+    g.run('startNew(21)'); gamepad(g);
+    if (where === 'entry') g.run(`UI.closePapers(); ACT.tab('market'); UI.encOpen('system:${AKUX}')`); else g.run(`UI.closePapers(); ACT.tab('jobs')`);
+    g.frames(3);
+    g.run(`padSet([...padItems()].find(b => b.textContent.trim() === 'Show on the map'))`);
+    return outlined(g);
+  };
+  for (const where of ['entry', 'jobs']) {
+    const g = load(), was = opened(g, where);
+    assert.equal(was.text, 'Show on the map', `${where}: the outline is on "Show on the map"`);
+    tap(g, 0); // A opens the map
+    assert.equal(look(g).on, true, `${where}: A opened the map`);
+    g.frames(3);
+    tap(g, PAD_B); g.frames(3); // B closes it
+    assert.equal(look(g).on, false, `${where}: B closed the map`);
+    const now = outlined(g);
+    assert.deepEqual([now.text, now.on, now.live, now.open], ['Show on the map', true, true, was.open], `${where}: the outline is where she left it`);
+  }
+  // an entry opened over the map and closed leaves nothing stale: closing the map still gives back her place
+  const g = load(); opened(g, 'jobs');
+  tap(g, 0); g.frames(3);
+  g.run(`UI.encOpen('system:${VECOTAL}')`); g.frames(3); g.run('ACT.encclose()'); g.frames(3);
+  tap(g, PAD_B); g.frames(3);
+  const now = outlined(g);
+  assert.deepEqual([now.text, now.on], ['Show on the map', true], 'after an entry over the map, closed, the outline is still where she left it');
 });

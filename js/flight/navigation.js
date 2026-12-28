@@ -30,6 +30,11 @@ function laidLegs(stops, from) {
 }
 // The systems from here (or `from`) through every stop, or null when a leg has no safe chain. Changes nothing.
 function layRoute(stops, from = G.sys) { const r = laidLegs(stops, from); return r.n === stops.length ? r.route : null; }
+// Whether the plotted route, walked from a system, crosses a link that has collapsed since (the bound chain() keeps to).
+function routeBroken(from = G.sys) {
+  let a = from; for (const b of G.route) { const e = linkBetween(a, b); if (!e || linkCond(e.key) <= 0.02) return true; a = b; }
+  return false;
+}
 // Where each stop ends in G.route, as the count of systems up to and with it (each leg ends at its stop, and only there).
 function stopEnds() {
   const ends = []; let at = 0;
@@ -73,12 +78,18 @@ function addStop(to) {
   if (to === last) return { ok: false, text: `${name} is already the last stop of your route.` };
   if (G.stops.includes(to)) return { ok: false, text: `${name} is already a stop on your route.` };
   if (G.stops.length >= STOPS_MAX) return { ok: false, text: `A route has at most ${STOPS_MAX} stops.` };
-  const was = G.route[0], way = G.route.indexOf(to);
+  const was = G.route[0], before = G.route;
+  if (routeBroken()) { // a link has collapsed under the route: it is run afresh before it grows, or nothing is added
+    const r = laidLegs(G.stops, G.sys);
+    if (r.n < G.stops.length) return { ok: false, text: `No safe route to ${SYS(G.stops[r.n]).name} found within reach.` };
+    G.route = r.route; // held only if the stop is then added
+  }
+  const way = G.route.indexOf(to);
   if (way >= 0) { // a system the route passes through: a stop where it lies, with no jump added
     const at = stopEnds().findIndex(e => e > way); G.stops.splice(at < 0 ? G.stops.length : at, 0, to);
   } else {
     const c = chain(G.route.length ? G.route[G.route.length - 1] : G.sys, to);
-    if (!c) return { ok: false, text: `No safe route to ${name} found within reach.` };
+    if (!c) { G.route = before; return { ok: false, text: `No safe route to ${name} found within reach.` }; }
     G.route = G.route.concat(c); G.stops.push(to);
   }
   if (G.route[0] !== was) navToRoute();
@@ -98,14 +109,14 @@ function chartStop(sid) {
   return r;
 }
 // Entering a system by gate, by hyperdrive, or across a crawl: strikes the stop, shifts the route, and when
-// she came off the route runs it afresh from here through the stops left (those no safe chain reaches are dropped).
+// she came off the route, or a link ahead has collapsed, runs it afresh from here through the stops left (those no safe chain reaches are dropped).
 // Gives whether a stop was struck, and sets her nav target.
 function followRoute(sid, lay) {
   // on the route only the next stop is struck (a later stop passed on the way to it stays); off it, whichever stop it was
   const next = G.route[0] === sid, had = G.stops.length, i = G.stops.indexOf(sid), struck = i >= 0 && (next ? i === 0 : lay);
   if (struck) G.stops.splice(i, 1);
   if (next) G.route.shift();
-  else if (lay && had) {
+  if (lay && had && (!next || routeBroken(sid))) { // off the route, or a link ahead has collapsed under it
     const r = laidLegs(G.stops, sid);
     if (r.n < G.stops.length) { const lost = SYS(G.stops[r.n]).name; G.stops.length = r.n; msg(`No safe chain of gates leads from here to ${lost}: ${lost} and the stops after it are dropped from your route.`, '#ffcf7a', true); }
     G.route = r.route;
