@@ -133,7 +133,7 @@ When('{captain} flies/fly there, dock(s), and customs search her/his/their hold'
 When('{captain} flies/fly there and dock(s), with customs ready to search if they may', function (c) { return berth(this, true, false); });
 const findPort = (what, test) => async function () {
   const found = await this.play(test => {
-    const ok = { cruel: (l, o) => o.law === 'L' && o.moral === 'E' && l.hazard <= pstats().env, loose: (l, o) => o.law !== 'L' && l.hazard <= pstats().env, harsh: (l, o) => o.law === 'L' && l.hazard > pstats().env }[test];
+    const ok = { cruel: (l, o) => o.law === 'L' && o.moral === 'E' && l.hazard <= pstats().env, loose: (l, o) => o.law !== 'L' && l.hazard <= pstats().env, harsh: (l, o) => o.law === 'L' && !STORY.aboard(l) }[test];
     for (const s of nearSystems(8, 300)) for (const l of s.locs) if (l.settle && l.dock && ok(l, ORG(l.owner))) { STORY.mem.place = l.id; return `${l.sname}, ${alignName(ORG(l.owner))}`; }
     return null;
   }, test);
@@ -175,7 +175,7 @@ const hail = (world, d) => world.play(d => {
 When('{captain} asks/ask the capital for a berth with a raider {amount} away', function (c, d) { return hail(this, d); });
 When('{captain} asks/ask again with the raider {amount} away', function (c, d) { return hail(this, d); });
 Then('{captain} is/are told {string}', async function (c, text) {
-  const said = await this.play(() => STORY.msgs().concat([...document.querySelectorAll('#toast div')].map(d => d.textContent)));
+  const said = await this.play(() => STORY.msgs().concat([...document.querySelectorAll('#toast div')].map(d => d.textContent), STORY.notes()));
   assert.ok(said.includes(text), `the game said: ${JSON.stringify(said)}`);
 });
 

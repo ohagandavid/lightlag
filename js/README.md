@@ -87,6 +87,9 @@ and in `tests/stories/page/catalogue.js`.
   `js/flight/state.js`; `newGame`, `firstDay`, and `applySave` in `js/flight/career.js`.
 - **In port:** `PORT` (`js/flight/state.js`) holds where the ship is docked and the visit's
   notes; `js/port/*.js` add what can be done there (`PORT.buy`, `PORT.hire`, `PORT.buyShip`).
+  `js/port/quarters.js` (`wayAboard`) says who can go aboard: a captain whose people built the port or
+  live there, or whose ship's tolerance reaches the mildest quarters any people have there
+  (`quartersOf`, `js/system/residents.js`), and which quarters she goes in by.
   `arrive(place)` docks, lands, or boards; `beginCareer(seed)` starts a game docked at the capital
   and posts the captain's papers (`captainsPapers`, `js/flight/papers.js`).
 - **The autopilot:** `toggleAutopilot` (Z) and a hired pilot's flying, `pilotHelm`, in

@@ -16,7 +16,8 @@ Feature: Quarters for everyone
   Quarters:
     - the builders' halls are the port's interior as it is today, with the hazard the port has
       today: the builders' habitat at a station, a city, a colony, a cylinder, a carrier, a
-      reef, an ice-hold, or an Ember Hall, and never past Suit needed (1) at an outpost;
+      reef, an ice-hold, an Ember Hall, or a claim beacon, and never past Suit needed (1) at
+      an outpost in an asteroid belt;
     - every other people living there have quarters at their own habitat's hazard, in their own
       habitat's words: Humans in "Shirt-sleeve habitat", Safe (0); the Kesh in "Hot,
       ammonia-humid hive tunnels", Suit needed (1); the Thalm in "Flooded corridors, 4 atm
@@ -97,8 +98,8 @@ Feature: Quarters for everyone
     1. Every people living at a port have quarters there at their own habitat's hazard, in their
        own habitat's words: Humans at Safe (0), the Kesh at Suit needed (1), and the Thalm at
        Hostile (2). (js/system)
-    2. The builders' halls keep the hazard the port has today, wherever it was set apart: an
-       outpost's halls are never past Suit needed (1). (js/system)
+    2. The builders' halls keep the hazard the port has today, wherever it was set apart: the
+       halls of an outpost in an asteroid belt are never past Suit needed (1). (js/system)
     3. A port with no count of its own has quarters for each people of its system, and a port
        nobody has counted has its builders' halls alone. (js/system)
     4. A concourse has 1 interior, a shirt-sleeve ring at Safe (0), and no quarters beside it,
@@ -151,12 +152,12 @@ Feature: Quarters for everyone
       now pass over ports she could board through quarters.
     - who-lives-here said "its interior, its hazard" are as they were: the hazard stored is,
       and the Interior row now has a line for each quarters.
-    - screens: "Docked at the capital" (@overview), "Five peoples at one port" (@peoples), and
-      "Docked on a phone" (@gamepad-dock) change in the Interior row alone, wherever more than
-      the builders live at the port shown. "Trading through a cargo tether" (@tether) should
-      not change: in galaxy 424242 it finds the Fog-Counting-House of Erequ, where only the
-      Chelth live. "The cold aliens of a rogue planet" (@icehold) does not change. A new
-      screen, @quarters, is added.
+    - screens: "Docked at the capital" (@overview) and "Five peoples at one port" (@peoples)
+      change in the Interior row alone, wherever more than the builders live at the port shown.
+      "Docked on a phone" (@gamepad-dock) shows the market, and does not change. "Trading
+      through a cargo tether" (@tether) should not change: in galaxy 424242 it finds the
+      Fog-Counting-House of Erequ, where only the Chelth live. "The cold aliens of a rogue
+      planet" (@icehold) does not change. A new screen, @quarters, is added.
 
   Background:
     Given Noor Halloran, a new captain in galaxy 424242
@@ -254,6 +255,7 @@ Feature: Quarters for everyone
 
   Scenario: Under the ice, only the cold-loving people
     Given a rogue planet with a cold-loving people lies within twelve jumps
+    And she carries 1 transit ward
     When Noor travels there gate by gate in her Wren Skiff and docks
     Then she can only trade through a cargo tether
     And the Interior row is one line, the builders' habitat and its hazard, with no name

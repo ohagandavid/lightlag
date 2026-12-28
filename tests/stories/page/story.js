@@ -75,6 +75,8 @@ var STORY = (function () {
 
   // ---------- places ----------
   const here = () => SYS(G.sys);
+  // Whether the captain goes aboard a port in her ship as the game says (js/port/quarters.js): through her people's quarters or any her crew can stand.
+  const aboard = l => wayAboard(l, pstats().env, G.p.sp).aboard;
   // The worlds of a system that nobody has surveyed yet and a ship can set down on.
   const unsurveyed = (s = here()) => s.locs.filter(p => p.type === 'planet' && !p.settle && !p.primitive && PK[p.kind].hz < 5 && G.surveyed[p.id] == null);
   // Leaves a dock or a world's surface for open space.
@@ -232,7 +234,7 @@ var STORY = (function () {
     const ov = (root || $('panel')).querySelector('.ov'), t = e => e.textContent.replace(/\s+/g, ' ').trim();
     if (!ov) throw new Error('there is no overview on screen');
     const rows = {}, lines = {};
-    for (const dt of ov.querySelectorAll('dt')) { rows[t(dt)] = t(dt.nextElementSibling); lines[t(dt)] = [...dt.nextElementSibling.querySelectorAll('.pp')].map(t); }
+    for (const dt of ov.querySelectorAll('dt')) { rows[t(dt)] = t(dt.nextElementSibling); lines[t(dt)] = [...dt.nextElementSibling.querySelectorAll('.pp, .qt')].map(t); }
     return { headings: [...ov.querySelectorAll('h3')].map(t), count: ov.querySelector('.count') ? t(ov.querySelector('.count')) : null,
       entries: [...ov.querySelectorAll('.res')].map(e => ({ head: t(e.querySelector('h4')), text: t(e.querySelector('p')) })), rows, lines, text: t(ov) };
   }
@@ -256,5 +258,5 @@ var STORY = (function () {
     };
   }
 
-  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, readPapers, newGameToPapers, newCareer, designGalaxy, here, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, neighbourCap, around, lineUpFor, crossing, jumpTo, routeTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, overview, sidePeoples, badText, slips, state };
+  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, readPapers, newGameToPapers, newCareer, designGalaxy, here, aboard, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, neighbourCap, around, lineUpFor, crossing, jumpTo, routeTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, overview, sidePeoples, badText, slips, state };
 })();

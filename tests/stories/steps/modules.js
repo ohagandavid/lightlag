@@ -16,7 +16,7 @@ const atOutfitter = (world, sp = 'human') => world.play(sp => {
   if (!port) throw new Error(`no ${sp} outfitter within reach`);
   G.p.credits = Math.max(G.p.credits, 2000000);
   // a port too harsh for the crew holds the ship to a tether unless drones do the walking
-  if (port.hazard > pstats().env && !G.p.mods.includes('drones')) { G.p.mods.push('drones'); syncP(); }
+  if (!STORY.aboard(port) && !G.p.mods.includes('drones')) { G.p.mods.push('drones'); syncP(); }
   STORY.mem.provisioned = G.p.credits; // a long way to a far port: the larder is topped up on the road
   STORY.dockAt(port); STORY.click('tab', 'outfit');
 }, sp);
@@ -129,7 +129,7 @@ Then('they bring back what they found and no crew member is hurt', async functio
 });
 When('{captain} docks/dock at a station whose interior exceeds her/his/their environment tolerance', async function (c) {
   const found = await this.play(() => {
-    for (const s of nearSystems(8, 300)) for (const l of s.locs) if (l.settle && l.dock && l.hazard > pstats().env) { STORY.dockAt(l); return l.id; }
+    for (const s of nearSystems(8, 300)) for (const l of s.locs) if (l.settle && l.dock && !STORY.aboard(l)) { STORY.dockAt(l); return l.id; }
     return null;
   });
   assert.ok(found, 'no harsh station within eight jumps');

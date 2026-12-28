@@ -53,3 +53,16 @@ function whoLives(l) {
   else if (lives > 1) count = `${NUMWORD[lives] || lives} peoples live here, and ${rows[0].share > 0.5 ? 'most are ' + peopleInText(rows[0].sp).replace(/^the /, '') : peopleInText(rows[0].sp) + ' are the largest of them'}.`;
   return { count, rows, builders: l.sp, counted };
 }
+// A port's quarters: one for each people of "Who lives here", in its order, builders who do not live there last. The builders' own are the port's
+// halls, at the hazard stored for the port; every other people's are at its own habitat's hazard, in its own habitat's words. A concourse is one
+// shirt-sleeve ring built for visitors, and has no quarters beside it. Each is { sp, hazard, hazText, builders }.
+function quartersOf(l) {
+  if (l.stype === 'concourse') return [{ sp: l.sp, hazard: 0, hazText: 'Shirt-sleeve concourse', builders: true }];
+  return whoLives(l).rows.map(r => r.builders ? { sp: r.sp, hazard: l.hazard, hazText: SP[r.sp].hazText, builders: true }
+    : { sp: r.sp, hazard: SP[r.sp].hab, hazText: SP[r.sp].hazText, builders: false });
+}
+// The Interior row: a line for each of the quarters, named for its people and marked "builders" where they built the port; a port with 1 interior has no name.
+function interiorLines(l) {
+  const qs = quartersOf(l);
+  return qs.map(q => ({ name: qs.length < 2 ? '' : SP[q.sp].name + (q.builders ? ' (builders)' : ''), hazText: q.hazText, hazard: q.hazard }));
+}
