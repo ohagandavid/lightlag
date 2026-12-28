@@ -189,6 +189,15 @@ Feature: Screens
     When she accepts the first contract she can take on the board
     Then the screen reads cleanly
 
+  @home-bounty
+  Scenario: A bounty on the port's own system, signed
+    Given Kit Ashby, a new captain in galaxy 17
+    And 10 days pass
+    And she docks at Neortel Vent, a port in the capital's system
+    And its contract board offers a bounty on 5 raiders in that same system, due in 12 days
+    When she accepts it
+    Then the screen reads cleanly
+
   @yard
   Scenario: The shipyard
     Given Kit Ashby, a new captain in galaxy 424242
