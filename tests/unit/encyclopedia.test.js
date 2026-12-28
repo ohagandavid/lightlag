@@ -77,7 +77,7 @@ test('The Encyclopedia Galactica has 13 kinds of entry: species, traits, civilis
   const n = Object.fromEntries(ks.map(k => [k.id, k.count]));
   const here = x.play(() => settlements(G.sys).length);
   assert.deepEqual([n.species, n.civilisations, n.organisations, n.systems, n.settlements], [5, 1, 0, 1, here]);
-  assert.deepEqual([n.traits, n.ships, n.builders, n.goods, n.economies, n.crew], [33, 12 + 3 + 3 + 3, 8, 16, 8, 7 + 2]);
+  assert.deepEqual([n.traits, n.ships, n.builders, n.goods, n.economies, n.crew], [33, 12 + 3 + 3 + 3, 8, 16, 8, 8 + 2]);
 });
 
 test('Every row of the catalogue has exactly 1 entry, and so has each of the 30 species, the 33 traits, and the 8 economies; no two of these share a kind and a title', () => {

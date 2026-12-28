@@ -43,25 +43,31 @@ const run = world => world.play(() => STORY.mem.run);
 const SECONDS = { one: 1, two: 2 };
 
 // ---------- the cantina ----------
+// What a cantina step does for any role: finds a candidate of that role (the cantina's faces
+// change every five days), shows the cantina, and keeps the candidate in STORY.mem.hire.
+const lookingFor = (world, role) => world.play(role => {
+  for (let i = 0; i < 80 && !crewCands(PORT.loc).some(c => c.role === role); i++) G.day += 5;
+  const c = crewCands(PORT.loc).find(c => c.role === role); if (!c) return null;
+  G.p.credits = Math.max(G.p.credits, c.fee);
+  STORY.click('tab', 'cantina'); STORY.mem.hire = c;
+  return c;
+}, role);
+// What the cantina says under the candidate's name.
+const cantinaSays = world => world.play(() => { const b = STORY.button('hire', STORY.mem.hire.id); return b && b.closest('li').querySelector('small').textContent; });
+const signOn = world => world.play(() => STORY.click('hire', STORY.mem.hire.id));
+module.exports = { lookingFor, cantinaSays, signOn };
+
 Given('a pilot is looking for a berth in the capital\'s cantina', async function () {
-  const c = await this.play(() => {
-    // the cantina's faces change every five days
-    for (let i = 0; i < 80 && !crewCands(PORT.loc).some(c => c.role === 'pilot'); i++) G.day += 5;
-    const c = crewCands(PORT.loc).find(c => c.role === 'pilot'); if (!c) return null;
-    G.p.credits = Math.max(G.p.credits, c.fee);
-    STORY.click('tab', 'cantina'); STORY.mem.pilot = c;
-    return c;
-  });
-  assert.ok(c, 'no pilot came looking for a berth at the capital in 400 days');
+  assert.ok(await lookingFor(this, 'pilot'), 'no pilot came looking for a berth at the capital in 400 days');
 });
 Then('the cantina describes the Pilot as {string}', async function (text) {
-  const shown = await this.play(() => { const b = STORY.button('hire', STORY.mem.pilot.id); return b && b.closest('li').querySelector('small').textContent; });
+  const shown = await cantinaSays(this);
   assert.ok(shown, 'the cantina shows no pilot for hire');
   assert.ok(shown.startsWith(`${text}. Fee `), shown);
 });
-When('{captain} signs/sign the pilot on', function (c) { return this.play(() => STORY.click('hire', STORY.mem.pilot.id)); });
+When('{captain} signs/sign the pilot on', function (c) { return signOn(this); });
 Then('her/his/their crew includes a Pilot drawing {int} credits a day', async function (n) {
-  const r = await this.play(() => ({ wages: G.p.crew.filter(c => c.role === 'pilot').map(c => ROLES[c.role].wage), name: G.p.crew.map(c => c.name), hired: STORY.mem.pilot.name, helm: helmsman() && helmsman().name }));
+  const r = await this.play(() => ({ wages: G.p.crew.filter(c => c.role === 'pilot').map(c => ROLES[c.role].wage), name: G.p.crew.map(c => c.name), hired: STORY.mem.hire.name, helm: helmsman() && helmsman().name }));
   assert.deepEqual(r.wages, [n]);
   assert.equal(r.helm, r.hired, 'the pilot who would take the helm');
 });

@@ -285,14 +285,16 @@ file's tests.
 
 ### A rule of flight or society
 
-A rule of the game with a number in it (what a shot takes from a shield, when a warhead arms,
-what a courier is paid) gets a unit test of its own, named for the rule in a plain sentence that
-holds the number. It goes in the rules file for its subject, `tests/unit/rules-<subject>.test.js`:
-so far combat, missiles (with flak), mutiny, hyperdrive, contracts, pilot, cook, and papers. The story
+A rule of the game with a number in it (what a shot takes from a shield, when a warhead arms, what
+a courier is paid) gets a unit test of its own, named for the rule in a plain sentence that holds
+the number. It goes in the rules file for its subject, `tests/unit/rules-<subject>.test.js`: so far
+combat, missiles (with flak), mutiny, hyperdrive, contracts, pilot, cook, and papers. The story
 `rules-one-at-a-time.feature` lists every rule of the first five and of the papers
-(`a-pilot-at-the-helm.feature` lists the pilot's, and `a-cook-in-the-galley.feature` the cook's, whose ninth rule is about the cantina and so loads the port's part with `part('port')` from `tests/harness.js`), and fails if a rule has no passing test of exactly
-that name, or if a rules file holds a test the story does not list. So a new rule means a new
-line in the story, and a test whose title is that line.
+(`a-pilot-at-the-helm.feature` lists the pilot's, and `a-cook-in-the-galley.feature` the cook's,
+whose ninth rule is about the cantina and so loads the port's part with `part('port')` from
+`tests/harness.js`), and fails if a rule has no passing test of exactly that name, or if a rules
+file holds a test the story does not list. So a new rule means a new line in the story, and a test
+whose title is that line.
 
 `tests/rules.js` sets the scene without a page: `flight()` is a ship in open space with the
 folders up to `js/flight` loaded, and `society()` is the galaxy alone with those up to

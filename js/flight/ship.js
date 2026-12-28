@@ -4,6 +4,13 @@ function crewCount() { return G.p.crew.length + G.p.hands; }
 function paxCount() { return G.jobs.filter(j => j.pax).reduce((a, j) => a + j.pax, 0); }
 function nRole(r) { return G.p.crew.filter(c => c.role === r).length; }
 function hasFac(f) { return G.p.mods.includes(f) || (HULL[G.p.hull].works || []).includes(f); }
+// How the crew is fed: 'cook' for a Galley with a cook aboard (a second adds nothing), 'galley' for
+// a Galley alone, 'none' otherwise (a cook with no Galley cooks nothing). Keys of MESS.
+function messKind() { return !hasFac('galley') ? 'none' : nRole('cook') > 0 ? 'cook' : 'galley'; }
+// The crates of food the crew and passengers eat in a day, rounded up to whole crates.
+function foodPerDay() { return Math.ceil((crewCount() + paxCount()) / MESS.mouths[messKind()]); }
+// The morale a fed crew settles at.
+function moraleMark() { return MESS.morale[messKind()]; }
 function cargoUsed() { let n = 0; for (const k in G.p.cargo) n += G.p.cargo[k]; for (const j of G.jobs) if (j.type === 'deliver') n += j.qty; return n; }
 function powerInfo(p = G.p) {
   const out = 10 + p.lv.reactor * 5 + (HULL[p.hull].power || 0);
