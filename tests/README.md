@@ -155,13 +155,16 @@ all three agree.
 
 ## Looking a library up
 
-An agent that is not sure of a library's API looks it up with Context7, a documentation server
-that `.mcp.json` starts, rather than guess at it. The story `context7.feature` reads the files
-that say so, without playing the game or starting the server (`tests/stories/steps/context7.js`
-has the steps): the server is pinned to one exact version and is the only one, the settings
-enable it, allow its tools, and hold nothing else, CLAUDE.md (section 2) says when to look
-something up, what a lookup sends, how to switch it off, and how to be without it, no agent's
-file changed for it, and the published game leaves it out.
+An agent that is not sure of a library's API looks it up with Context7, a documentation server,
+rather than guess at it. `.mcp.json` names the server Context7 runs, which David signs in to once
+on each machine. The story `context7.feature` reads the files that say so, without playing the
+game (`tests/stories/steps/context7.js` has the steps): `.mcp.json` gives the server's address and
+no key, the settings enable it, allow its tools, and hold nothing else, CLAUDE.md (section 2) says
+when to look something up, what a lookup sends, how to switch it off, and how to be without it, no
+agent's file changed for it, and the published game leaves it out. The story
+`context7-sign-in.feature` holds the rest: it is the only server, Context7's own rule and skill are
+held to their sums, and CLAUDE.md says who signs in, what the sign-in covers, and what a session
+without one does. No step signs in, contacts a server, or needs a key.
 
 ## The libraries
 
