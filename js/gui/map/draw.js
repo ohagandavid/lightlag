@@ -39,9 +39,15 @@ function mapLinkStyle(e, c, local) {
   if (e.cls === 2) return { col: 'rgba(150,160,200,0.38)', w: 1.4, dash: [] };
   return { col: 'rgba(150,160,200,0.2)', w: 1, dash: [] };
 }
+let mapHaze;
 function drawMap() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH);
+  if (astra) {
+    ctx.save(); ctx.globalAlpha = 0.24;
+    ctx.drawImage(astraTexture('gas', 896, 576, astraNebula), 0, 0, VW, VH);
+    ctx.restore();
+  }
   UI.mapViewButton();
   // a glide either way starts from the whole Gate Network, so any extra zoom eases off with it
   if (MAP.goal != null) { MAP.u += (MAP.goal - MAP.u) * 0.12; MAP.zoom = 1 + (MAP.zoom - 1) * 0.8; if (Math.abs(MAP.goal - MAP.u) < 0.003) { MAP.u = MAP.goal; MAP.zoom = 1; MAP.goal = null; } }
@@ -53,7 +59,28 @@ function drawMap() {
   MAP.proj = [];
   // the galaxy: its stars, the empires' homeworlds, and the core it turns about
   if (cloudA > 0.01) {
-    for (const p of U.galPts) { const q = P3(p); ctx.globalAlpha = p.b * 0.55 * cloudA; ctx.fillStyle = p.c; ctx.fillRect(q.x, q.y, 1.3, 1.3); }
+    ctx.save();
+    if (astra) {
+      // A small, soft image of the projected stars builds up light along the spiral arms.
+      const haze = mapHaze || (mapHaze = document.createElement('canvas'));
+      const w = Math.ceil(VW / 8), h = Math.ceil(VH / 8);
+      if (haze.width !== w || haze.height !== h) { haze.width = w; haze.height = h; }
+      const g = haze.getContext('2d');
+      g.clearRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter';
+      for (const p of U.galPts) if (p.b > 0.45) {
+        const q = P3(p); g.fillStyle = p.c; g.globalAlpha = p.b * 0.038;
+        g.fillRect(q.x / 8 - 0.8, q.y / 8 - 0.8, 1.6, 1.6);
+      }
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = cloudA * 0.54;
+      ctx.drawImage(haze, 0, 0, w * 8, h * 8);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    for (const p of U.galPts) {
+      const q = P3(p);
+      ctx.globalAlpha = p.b * 0.55 * cloudA; ctx.fillStyle = p.c; ctx.fillRect(q.x, q.y, 1.3, 1.3);
+    }
+    ctx.restore();
     for (const o of U.pinned) if (o.kind === 'empire' && G.codex[o.id]) { const q = P3(stub(o.cap)); ctx.globalAlpha = cloudA; ctx.fillStyle = o.color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
     ctx.globalAlpha = 1;
   }
@@ -116,6 +143,11 @@ function drawMap() {
   const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, pa = 0.75 + 0.2 * Math.sin(performance.now() / 400), mk = `rgba(255,150,50,${pa})`;
   ctx.globalAlpha = 1; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   if (!mapEdge(C.x, C.y, mk, coreTxt, true)) {
+    if (astra) {
+      const width = ctx.measureText(coreTxt).width + 12;
+      ctx.fillStyle = '#060914dd'; ctx.fillRect(C.x - width / 2, C.y + 16, width, 17);
+      astraGlow(C.x, C.y, 19, '#19152e', 0.88);
+    }
     mapCross(C.x, C.y, mk);
     ctx.fillStyle = 'rgba(255,190,120,0.95)'; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + 28);
   }

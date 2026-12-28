@@ -18,6 +18,8 @@ function encHomeworld(k) {
   const h = U.homeworld[k]; if (!h) return null;
   return encField('Homeworld', h.lost ? ['Lost. ', encLink('system:' + h.id), ' lies abandoned, among ruins.'] : [encLink('system:' + h.id), '.']);
 }
+// Whether a cryobed will hold them.
+const encCryo = s => s.cryoBlock ? `None will hold them: they are ${s.cryoBlock}.` : s.hibernates ? 'They need none: they hibernate through a jump.' : s.cold ? 'They sleep in one gladly, between jumps too.' : 'They can sleep through a jump in one.';
 ENC_ENTRY.species = function (k, ref) {
   const s = Object.hasOwn(SP, k) ? SP[k] : null; if (!s) return null;
   if (!encMet(k)) return encMake(ref, 'species', s.name, 'Not yet contacted.', [encField('Contact', 'Not yet contacted.')]);
@@ -34,6 +36,7 @@ ENC_ENTRY.species = function (k, ref) {
     encField('Mass', kg(s.mass)),
     encField('Size', speciesSize(s)),
     encField('Home', encLinkList(s.home.map(h => 'celestial.planets:' + h)), `. ${s.hazText.replace(/\.$/, '')}.`),
+    encField('Cryobeds', encCryo(s)),
     s.galactic ? encField('Range', 'Galactic: spread over half the galaxy.') : null,
     encField('Traits', encLinkList(s.traits.map(t => 'trait:' + t))),
     encHomeworld(k),

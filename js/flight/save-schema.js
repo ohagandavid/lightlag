@@ -28,6 +28,16 @@ function migrateCareer2(g) {
   return g;
 }
 const CAREER_MIGRATIONS = { 2: migrateCareer2 };
+// Three fields joined version 3 before any version 3 save was released, so a save of either
+// version may lack them. This runs for every version, just before the check. A missing list of
+// stops is the route's last system, not [] as SAVE_LISTS would give it, since a route she had
+// plotted ends at one.
+function fillJoinedFields(g) {
+  if (g.stops === undefined) g.stops = Array.isArray(g.route) && g.route.length ? [g.route[g.route.length - 1]] : [];
+  if (g.p.cryo === undefined) g.p.cryo = 0;
+  if (g.p.handSpecies === undefined) g.p.handSpecies = [];
+  return g;
+}
 function checkCareerBasics(g) {
   if (!saveRecord(g.gen) || !saveRecord(g.p) || !saveNumber(g.gen.seed) ||
       !saveId(g.sys) || !saveNumber(g.day) || g.day < 0 ||
@@ -40,8 +50,9 @@ function checkCareerSchema(g) {
   const p = g.p;
   for (const k of SAVE_MAPS.concat(['known', 'visited', 'surveyed', 'codex', 'stats']))
     if (!saveRecord(g[k])) throw new Error(BAD_SAVE);
-  for (const k of SAVE_LISTS.concat(['events', 'jobs']))
+  for (const k of SAVE_LISTS.concat(['events', 'jobs', 'stops']))
     if (!Array.isArray(g[k])) throw new Error(BAD_SAVE);
+  if (!Number.isInteger(p.cryo) || p.cryo < 0 || !Array.isArray(p.handSpecies)) throw new Error(BAD_SAVE);
   if (!saveNumber(g.evSeq) || !saveNumber(g.nextEvt) || typeof g.grav !== 'boolean') throw new Error(BAD_SAVE);
   for (const k of ['credits', 'x', 'y', 'a', 'morale', 'hands', 'pods', 'quarters', 'wards', 'craft'])
     if (!saveNumber(p[k])) throw new Error(BAD_SAVE);
@@ -52,7 +63,7 @@ function checkCareerSchema(g) {
   if (!p.weapons.every(k => saveHas(WEAPONS, k)) ||
       !p.crew.every(c => saveRecord(c) && saveHas(ROLES, c.role)) ||
       !p.gatekits.every(k => saveRecord(k) && saveHas(GATEKIT, k.kit) && saveId(k.from)) ||
-      !g.route.every(saveId) ||
+      !g.route.every(saveId) || !g.stops.every(saveId) ||
       !g.gates.every(k => saveRecord(k) && saveId(k.a) && saveId(k.b) && (k.ring === 1 || k.ring === 2)) ||
       !g.events.every(e => saveRecord(e) && typeof e.id === 'string' && saveId(e.sys) && saveNumber(e.t)) ||
       !g.jobs.every(saveRecord) || !g.log.every(e => saveRecord(e) && typeof e.text === 'string')) throw new Error(BAD_SAVE);
@@ -84,6 +95,6 @@ function migrateCareerSave(raw) {
     next = migrate(next);
     if (next.v !== version + 1) throw new Error(BAD_SAVE);
   }
-  checkCareerSchema(next);
+  checkCareerSchema(fillJoinedFields(next));
   return next;
 }

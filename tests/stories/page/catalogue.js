@@ -51,12 +51,12 @@ const AUDIT = (() => {
     NPCH: ['size', 'armor', 'shield', 'acc', 'turn', 'vmax'], ENGINES: [0, 1], GOODS: ['base'],
     WEAPONS: ['price', 'dmg', 'rate', 'speed', 'range', 'energy', 'mine', 'sm', 'am'], NPCW: ['dmg', 'rate', 'speed', 'range', 'energy', 'sm', 'am'],
     MSIZE: ['dmg', 'hits', 'speed', 'blast', 'reload', 'gap', 'price', 'len'], WARHEAD: ['mult', 'blast', 'price'],
-    UPG: ['base'], ROOM: ['base', 'max'], FAC: ['price'], THRUST: ['base'], HUDS: ['price'], GATEKIT: ['price', 'units', 'ring'],
+    UPG: ['base'], ROOM: ['base'], FAC: ['price'], THRUST: ['base'], HUDS: ['price'], GATEKIT: ['price', 'units', 'ring'],
     STARCLASS: ['r', 'm', 'L', 'w', 'wy'], WELL: ['gm', 'deep', 'planets', 'clear', 'gate'], PK: ['hz'], GATECLS: ['size'],
     ROLES: ['fee', 'wage'], GALTYPE: ['size', 'neb', 'sf'], GALAGE: ['feh', 'young', 'oldMul', 'civAge'],
     DIFFICULTY: ['dmgTaken', 'raiders', 'deductible', 'sellRatio'], RGKIND: ['w'], EVT: ['w']
   };
-  const ALONE = ['WARD.price', 'WARD.max', 'RIDER.share', 'MARINE_PAY', 'MUTINY.low', 'MUTINY.calm', 'MUTINY.days', 'ABOARD.marine.wage'];
+  const ALONE = ['ROOM.pod.max', 'ROOM.quarters.max', 'ROOM.cryo.beds', 'ROOM.cryo.free', 'ROOM.cryo.space', 'WARD.price', 'WARD.max', 'RIDER.share', 'MARINE_PAY', 'MUTINY.low', 'MUTINY.calm', 'MUTINY.days', 'ABOARD.marine.wage'];
   function figures() {
     const out = [];
     for (const [t, fields] of Object.entries(FIGURES)) for (const [id, e] of rows(value(t))) for (const f of fields) out.push([`${t}.${id}.${f}`, e[f]]);

@@ -27,7 +27,7 @@ Feature: The Encyclopedia Galactica
     Species                           those she has met, and the Raiders and Void Fauna, whom
                                       every captain knows; then, as the codex did, one line:
                                       "N known species not yet contacted"
-    Traits                            the 33 traits
+    Traits                            the 34 traits
     Civilisations                     those she has met
     Organisations                     the governments, leagues, clans, and guilds she has met
     Star systems                      those she has visited
@@ -212,7 +212,7 @@ Feature: The Encyclopedia Galactica
     1. The Encyclopedia Galactica has 13 kinds of entry: species, traits, civilisations,
        organisations, star systems, settlements, ships, shipbuilders, goods, economies, weapons
        and fittings, crew, and stars, worlds, and structures.
-    2. Every row of the catalogue has exactly 1 entry, and so has each of the 30 species, the 33
+    2. Every row of the catalogue has exactly 1 entry, and so has each of the 30 species, the 34
        traits, and the 8 economies; no two of these share a kind and a title.
     3. Every entry has a title, a kind, and a gist of 1 line, at most 100 characters long,
        worked out from its kind and its figures.
@@ -349,7 +349,7 @@ Feature: The Encyclopedia Galactica
   Scenario: An entry for everything a captain reads
     When the Encyclopedia Galactica of galaxy 21 is read without a page
     Then every row of the catalogue has exactly one entry
-    And so has each of the 30 species, the 33 traits, and the 8 economies
+    And so has each of the 30 species, the 34 traits, and the 8 economies
     And every entry has a title, a kind, and a gist of one line, at most 100 characters long
     And no two of those entries share a kind and a title
     And the missiles are titled "Light missile", "Medium missile", and "Heavy missile"

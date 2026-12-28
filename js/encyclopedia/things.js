@@ -24,7 +24,7 @@ const ENC_FIG = {
   wild: [['armor', 'Hull integrity', num], ['shield', 'Shields', num], ['acc', 'Thrust', num], ['vmax', 'Top speed', num]],
   craft: [],
   weapons: [['price', 'Price', cr], ['dmg', 'Damage', num], ['rate', 'Seconds between shots', v => v], ['range', 'Range', num], ['speed', 'Shot speed', num], ['energy', 'Power drawn', num]],
-  upgrades: [['base', 'Base price', cr]], rooms: [['base', 'Price', cr], ['max', 'At most', num], ['cargo', 'Cargo each', num]], facilities: [['price', 'Price', cr]], engines: [['base', 'Base price', cr]],
+  upgrades: [['base', 'Base price', cr]], rooms: [['base', 'Price', cr], ['max', 'At most', num], ['cargo', 'Cargo each', num], ['beds', 'Beds each', num], ['free', 'Fitted before they fill the hold', num], ['space', 'Cargo space each after that', num]], facilities: [['price', 'Price', cr]], engines: [['base', 'Base price', cr]],
   missiles: [['price', 'Price', cr], ['dmg', 'Damage', num], ['hits', 'Hits to kill', num], ['speed', 'Speed', num], ['blast', 'Blast radius', num], ['reload', 'Reload, in seconds', v => v]],
   warheads: [['price', 'Price', cr], ['mult', 'Damage multiple', v => `${v}×`], ['blast', 'Extra blast radius', num]],
   huds: [['price', 'Price', cr], ['key', 'Key', v => v]], wards: [['price', 'Price', cr], ['max', 'Most carried', num]], policies: [['share', 'Share of the day\'s earnings', v => `${Math.round(v * 100)}%`]],

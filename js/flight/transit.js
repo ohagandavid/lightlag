@@ -30,15 +30,15 @@ function jump(g, to) {
   F.auto = false; INPUT.k = {}; INPUT.mdown = false;
   tourLeave(to);
   sfx('jump');
-  const need = foodPerDay() * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
+  const need = foodPerDay(true) * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
   if (food < need) msg(`Warning: the crossing takes ${days} days and the galley holds ${food} of the ${need} rations the crew will eat.`, '#ffcf7a');
 }
 // Advances the world through the crossing and arrives at the far gate.
 function crossGate(tr) {
   const p = G.p, c0 = p.credits, f0 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), m0 = p.morale, k0 = { ...G.known };
   F.quiet = true;
-  const end = tr.d0 + tr.days;
-  while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (next === Math.floor(next)) dailyTick(); }
+  const sleep = sleepPlan(true), end = tr.d0 + tr.days;
+  while (G.day < end) { const next = Math.min(end, Math.floor(G.day) + 1); G.day = next; if (next === Math.floor(next)) dailyTick(true); }
   F.quiet = false;
   tr.crossed = true;
   const dest = SYS(tr.to);
@@ -46,6 +46,7 @@ function crossGate(tr) {
     msg(`The link to ${dest.name} failed mid-transit. The ship came apart in the throat of the gate.`, '#ff6a5a', true);
     playerDie(null); F.transit = null; return;
   }
+  p.morale = clamp(p.morale + wakeMorale(sleep), 0, 100);
   const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits, ate = f0 - f1;
   const route = `${SYS(tr.from).name} → ${dest.name}`;
   const dd = `${tr.days} day${tr.days === 1 ? '' : 's'}`, costs = `${paid > 0 ? ` Wages ${fmt(paid)} cr.` : ''}${ate > 0 ? ` Rations eaten: ${ate}.` : ''}`;
@@ -74,7 +75,7 @@ function crossGate(tr) {
   // What happened in the gate, for the gate-exit panel (and anything else that reports on it).
   const last = G.route.length ? G.route[G.route.length - 1] : null;
   tr.sum = F.lastTransit = {
-    from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, day: G.day, paid: Math.max(0, paid), eaten: Math.max(0, f0 - f1), food: f1,
+    from: tr.from, to: tr.to, days: tr.days, d0: tr.d0, day: G.day, paid: Math.max(0, paid), sleep, eaten: Math.max(0, f0 - f1), food: f1,
     morale0: m0, morale: p.morale, credits: p.credits,
     damage,
     news: G.events.filter(e => G.known[e.id] != null && k0[e.id] == null).map(e => e.text),

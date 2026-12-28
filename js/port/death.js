@@ -11,7 +11,7 @@ function insurerTerms() {
 // people who lived in its modules), and only as many of the crew as it can berth.
 function lendSkiff(p) {
   Object.assign(p, yardSkiff(), { side: false, retro: false, huds: [], hudOff: {}, folk: [] });
-  while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); }
+  while (crewCount() > HULL.skiff.crew) { if (p.hands) dismissHand(); else p.crew.pop(); }
 }
 // The captain wakes at the last port they docked at, in the replacement ship or a lent skiff.
 PORT.replaceShip = function () {
@@ -19,7 +19,7 @@ PORT.replaceShip = function () {
   p.cargo = {}; G.jobs = G.jobs.filter(j => j.type !== 'deliver' && !j.pax);
   p.mag = {}; // the missiles went with the ship
   const mut = F.mutiny, covered = !mut || riderOn();
-  if (mut) { p.crew = []; p.hands = 0; p.grumble = 0; }
+  if (mut) { p.crew = []; p.hands = 0; p.handSpecies = []; p.grumble = 0; }
   if (covered && p.credits >= cost) p.credits -= cost; else lendSkiff(p);
   p.magSize = launcher(p.hull).size;
   p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;

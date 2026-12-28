@@ -15,6 +15,7 @@ UI.gatePause = function (t) {
     ['Wages paid', `${fmt(t.paid)} cr`], ['Rations eaten', `${t.eaten} (${t.food} left)`],
     ['Morale', `${Math.round(t.morale)}${t.morale < t.morale0 - 0.5 ? ` <span class="bad">(was ${Math.round(t.morale0)})</span>` : ''}`],
     ['Credits', `${fmt(t.credits)} cr`]];
+  if (t.sleep?.occupied || t.sleep?.hibernating) rows.push(['Sleep', `${t.sleep.occupied} in cryobeds · ${t.sleep.hibernating} hibernating`]);
   if (t.route) rows.push(['Route', `${nm(t.route.dest)}: ${pl(t.route.jumps, 'jump')}, ${pl(t.route.days, 'day')} in gates`]);
   // Damage from a worn or failing link leads the news, in red, and turns the header red.
   const news = [...(t.damage ? [`<li class="damage">${esc(t.damage)}</li>`] : []), ...t.news.map(n => `<li class="news">${esc(n)}</li>`)];

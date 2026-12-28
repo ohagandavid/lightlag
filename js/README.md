@@ -109,6 +109,11 @@ and in `tests/stories/page/catalogue.js`.
   `ENC.link(text, refs)` finds names in free text, and `ENC.open` and `ENC.back` keep the trail Back
   follows. It reads the game and never changes it; the GUI (`js/gui/panels/encyclopedia.js`) only draws it.
   What a captain knows of a system she has not visited is `isNear` (`js/society/charts.js`).
+- **Graphics:** `js/gui/settings.js` restores the browser's choice of Astra or Classic.
+  The renderer owns the `astra` flag in `js/render/canvas.js`. The original drawing paths
+  serve Classic. The `astra-*.js` scripts draw the new scenes, sharing a bounded texture
+  cache and seeded noise in `js/render/astra.js`. Keep visual randomness separate from
+  flight. The two modes must leave the same next draw from `R`.
 - **The screens:** one script per panel in `js/gui/panels`, the gate map in `js/gui/map`, the
   HUDs in `js/gui/hud`, and the keyboard, mouse, and gamepad in `js/gui/input`.
 - **The gate map at a berth:** `PORT.mayMap`, `PORT.offers`, and `PORT.offersFor` (`js/port/offers.js`) say where it
@@ -121,6 +126,9 @@ and in `tests/stories/page/catalogue.js`.
   (the fastest chain of gates for each leg), `routeStops` (jumps, gate days, and day of arrival for each stop),
   and `slack` (days to spare or late). `followRoute` strikes a stop on entering its system and runs the route afresh
   when she leaves it, or a link ahead has collapsed (`enterSystem`, `js/flight/arrive.js`); `UI.routeHTML` (`js/gui/map/route.js`) draws "Your route".
+- **Cryobeds:** `p.cryo` (modules), `p.handSpecies` (each deckhand's people), and `js/flight/cryo.js`: `sleepPlan` (who sleeps
+  where on a jump, and the crates the awake eat), `cryoLimit` (how many modules the hold can spare), and, in `js/port/outfit.js`, `podRemoval`
+  (what removing a pod leaves room for). `foodPerDay(true)` is the plan's rations; `UI` reads the plan and holds no rule.
 
 ## Trying a part on its own
 

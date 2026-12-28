@@ -22,9 +22,10 @@ function planetTex(l) {
   TEX.set(l.id, c); return c;
 }
 function drawPlanet(l, p, star) {
-  if (!star) return drawRogue(l, p);
+  if (!star && !astra) return drawRogue(l, p);
   const s = w2s(p.x, p.y), rr = l.radius * CAM.z;
   if (s.x < -rr * 2 || s.y < -rr * 2 || s.x > VW + rr * 2 || s.y > VH + rr * 2) return;
+  if (astra) return astraOrb(l, s.x, s.y, rr, Math.atan2(-p.y, -p.x), !star);
   if (l.ring) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(l.tilt); ctx.strokeStyle = 'rgba(220,200,170,0.35)'; ctx.lineWidth = rr * 0.18; ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.75, rr * 0.5, 0, Math.PI, TAU); ctx.stroke(); ctx.restore(); }
   ctx.drawImage(planetTex(l), s.x - rr, s.y - rr, rr * 2, rr * 2);
   // terminator: shade side away from the star
