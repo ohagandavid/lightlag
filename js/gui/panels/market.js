@@ -7,7 +7,7 @@ TAB.market = (l, st) => {
     let best = null; for (const id in G.seen) { if (id === l.id) continue; const sp = G.seen[id].p[g]; if (sp && (!best || sp > best.p)) best = { p: sp, id, t: G.seen[id].t }; }
     const tag = E.prod.includes(g) ? '<i class="t ex">export</i>' : E.cons.includes(g) ? '<i class="t im">import</i>' : '';
     const ev = evtFactor(l, g) !== 1 ? '<i class="t nw">news</i>' : '';
-    const bestTxt = best ? `${fmt(Math.max(1, Math.round(best.p * diff().sellRatio)))} at ${esc(locById(best.id).sname)} <small>(${ago(G.day - best.t)})</small>` : '<small>none seen</small>';
+    const bestTxt = best ? `${fmt(Math.max(1, Math.round(best.p * diff().sellRatio)))} at ${encLnk(ENC.ref.settlement(best.id), locById(best.id).sname)} <small>(${ago(G.day - best.t)})</small>` : '<small>none seen</small>';
     return `<tr><td>${encLnk(ENC.ref.good(g), GOOD[g].name)}${tag}${ev}${GOOD[g].illegal ? '<i class="t il">illegal</i>' : ''}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(s)}</td><td class="n">${stock}</td><td class="n">${have || ''}</td>
       <td class="acts">${btn('buy', g + ':1', '+1', free < 1 || G.p.credits < b || stock < 1)}${btn('buy', g + ':10', '+10', free < 1 || G.p.credits < b || stock < 1)}${btn('buy', g + ':999', 'Max', free < 1 || G.p.credits < b || stock < 1)}
       ${btn('sell', g + ':1', '−1', !have)}${btn('sell', g + ':999', 'All', !have)}</td><td class="best">${bestTxt}</td></tr>`;

@@ -92,9 +92,10 @@ test('Every row of the catalogue has exactly 1 entry, and so has each of the 30 
     for (const k of Object.keys(SP)) add('species:' + k, SP[k].name, 'species');
     for (const k of Object.keys(TRAITS)) add('trait:' + k, TRAITS[k].name, 'traits');
     for (const k of Object.keys(ECON)) add('econ:' + k, ECON[k].name, 'economies');
-    return { rows, more, nothing: ENC.get('nothing:at-all') };
+    return { rows, more, nothing: ENC.get('nothing:at-all'), inherited: ['species', 'trait', 'econ'].map(k => ENC.get(k + ':toString')) };
   });
   assert.equal(r.nothing, null, 'a ref that is nothing opens nothing');
+  assert.deepEqual(r.inherited, [null, null, null], 'a name every object inherits is no species, trait, or economy: it opens nothing');
   assert.ok(r.rows.length > 100, 'the catalogue has its rows');
   assert.equal(r.more.length, 30 + 33 + 8);
   // six rows have names that do not stand alone; "Gate" and "Moon" stand as they are
@@ -171,15 +172,19 @@ test('The entry of a species the captain has not met gives 2 things only: its na
     for (const k of ['ulvaar', 'vesper', 'oru', 'free']) {
       const e = ENC.get('species:' + k), s = SP[k], hw = U.homeworld[k];
       out.unmet[k] = { title: e.title, name: s.name, all: ET.everything(e), links: ET.linked(e), see: e.see,
-        secret: [s.common, s.body, s.desc, s.hazText, s.proper !== s.name ? s.proper : null, ...(s.traits || []).map(t => TRAITS[t].name), ...(s.traits || []).map(t => TRAITS[t].desc),
+        secret: [s.common, s.body, s.desc, s.port, s.hazText, s.proper !== s.name ? s.proper : null, ...(s.traits || []).map(t => TRAITS[t].name), ...(s.traits || []).map(t => TRAITS[t].desc),
           ...(s.home || []).map(h => PK[h].name), s.etiqText, hw && sysName(stub(hw.id))].filter(Boolean) };
     }
     out.raider = { all: ET.everything(ENC.get('species:raider')), desc: SP.raider.desc };
     out.fauna = { all: ET.everything(ENC.get('species:fauna')), desc: SP.fauna.desc };
-    G.codex.ulvaar = 1; out.met = ET.everything(ENC.get('species:ulvaar')); out.metCommon = SP.ulvaar.common; out.metBody = SP.ulvaar.body;
+    out.unmetCount = ENC.unmet(); out.major = MAJOR.filter(k => !encMet(k)).length;
+    G.codex.ulvaar = 1; out.afterOne = ENC.unmet(); out.afterMajor = MAJOR.filter(k => !encMet(k)).length; out.met = ET.everything(ENC.get('species:ulvaar')); out.metCommon = SP.ulvaar.common; out.metBody = SP.ulvaar.body;
     return out;
   });
   assert.equal(r.day, 0);
+  assert.ok(r.major > 10, 'most of the major species are not met at the start');
+  assert.equal(r.unmetCount, r.major, 'ENC.unmet() counts the major species she has not contacted');
+  assert.equal(r.afterOne, r.afterMajor, 'ENC.unmet() counts one fewer once she meets a people');
   for (const [k, u] of Object.entries(r.unmet)) {
     assert.equal(u.title, u.name, `${k}: the entry is under its name`);
     assert.match(u.all, /not (yet )?(been )?contacted/i, `${k}: it says it has not been contacted`);
@@ -206,20 +211,35 @@ test('The entry of a species she has met names its 2 traits, each kind of world 
       const e = ENC.get('species:' + k), s = SP[k], hw = U.homeworld[k];
       const lives = Object.keys(G.visited).filter(id => SYS(id).peoples.some(p => p.sp === k)).sort((a, b) => ET.ly(a) - ET.ly(b));
       const f = l => ET.field(e, l);
-      out[k] = { all: ET.everything(e), names: [s.name, s.proper, s.common, s.body], mass: String(s.mass), height: String(s.height),
+      out[k] = { all: ET.everything(e), port: s.port, names: [s.name, s.proper, s.common, s.body], mass: String(s.mass), height: String(s.height), sizeField: !!f('Size'), heightField: !!f('Height'),
         traits: s.traits.map(t => 'trait:' + t), traitLinks: f('Traits') ? ET.refs(f('Traits').parts) : null,
         homes: s.home.map(h => 'celestial.planets:' + h), homeLinks: f('Home') ? ET.refs(f('Home').parts) : null,
         hw: 'system:' + hw.id, lost: !!hw.lost, hwField: f('Homeworld') ? { links: ET.refs(f('Homeworld').parts), text: ET.txt(f('Homeworld').parts) } : null,
         found: f('Where you have found them') ? ET.refs(f('Where you have found them').parts) : null,
         expected: lives.slice(0, 6).map(id => 'system:' + id), living: lives.length };
     }
+    // two meetings (at 2 settlements made theirs) with a people that has a proper name, and with two that have none
+    const sites = k => { const ls = Object.keys(G.visited).flatMap(id => settlements(id)).slice(0, 2); ls.forEach(l => { l.sp = k; }); return ls; };
+    out.meet = {};
+    for (const k of ['human', 'vesper', 'free']) {
+      const ls = sites(k); G.codex[k] = 1; ls.forEach((l, i) => { G.met[l.id] = 10 + i; });
+      const e = ENC.get('species:' + k), f = e.fields.filter(q => /meeting/i.test(q.label));
+      out.meet[k] = { n: ls.length, labels: f.map(q => q.label), texts: f.map(q => ET.txt(q.parts)), at: f.map(q => ET.refs(q.parts)), ids: ls.map(l => 'settlement:' + l.id) };
+    }
     return out;
   });
   assert.ok(r.human.living > 6, 'Humans live in more than 6 systems about the capital, so the list must stop at 6');
-  for (const [k, e] of Object.entries(r)) {
+  for (const [k, m] of Object.entries(r.meet)) {
+    assert.equal(m.n, 2, `${k}: 2 settlements of theirs to meet them at`);
+    assert.equal(m.labels.length, 2, `${k}: each of 2 meetings has its own field: ${JSON.stringify(m.labels)}`);
+    m.texts.forEach((t, i) => { assert.match(t, / on day \d+\.\d at /, `${k}: a meeting says when and where`); assert.ok(!/\.[A-Za-z]/.test(t), `${k}: meeting ${i + 1} does not run into another: ${t}`); assert.deepEqual(m.at[i], [m.ids[i]], `${k}: meeting ${i + 1} links the settlement where it happened`); });
+  }
+  for (const [k, e] of Object.entries(r).filter(([key]) => key !== 'meet')) {
     for (const s of e.names) assert.ok(e.all.includes(s), `${k}: the entry gives "${s}"`);
+    assert.ok(e.port && e.all.includes(e.port), `${k}: it holds its port descriptor in full`);
     assert.ok(e.all.replace(/,/g, '').includes(e.mass), `${k}: it gives its mass, ${e.mass}`);
     assert.ok(e.all.replace(/,/g, '').includes(e.height), `${k}: it gives its height, ${e.height}`);
+    assert.ok(e.sizeField && !e.heightField, `${k}: its size is in a field labelled "Size", not "Height"`);
     assert.deepEqual(e.traitLinks, e.traits, `${k}: its 2 traits, as links, in a field labelled "Traits"`);
     assert.deepEqual(e.homeLinks && [...e.homeLinks].sort(), [...e.homes].sort(), `${k}: each kind of world it is at home on, as links, in a field labelled "Home"`);
     assert.ok(e.hwField, `${k}: a field labelled "Homeworld"`);
@@ -263,7 +283,7 @@ test('The entry of a civilisation she has met gives its founders, its alignment,
 
 test('A star system\'s entry says where it lies from the captain in 5 figures: jumps, light-years, light-years above or below her plane, days in gates, and days of lightlag', () => {
   const x = career();
-  const r = x.play(() => {
+  let r = x.play(() => {
     // the ship's place is G.sys: setting it stands in for jumping there
     const out = [], here = G.sys, ids = [...bfs(here, 8, 800)].filter(([, h]) => h >= 1 && h % 2 === 1).map(([id]) => id).slice(0, 6);
     const read = (from, id) => {
@@ -274,9 +294,13 @@ test('A star system\'s entry says where it lies from the captain in 5 figures: j
     for (const id of ids) out.push(read(here, id));
     G.visited[ids[1]] = G.day; out.push(read(here, ids[1])); // visited or not, the same 5
     out.push(read(ids[2], here), read(ids[2], ids[4])); // from the ship she is in
-    G.sys = here;
+    // one day reads "1 day"; the system she is in says she is there
+    const one = ids.find(id => Math.round(lag(here, id)) === 1) || null; G.sys = here;
+    const oneRead = one && ET.field(ENC.get('system:' + one), 'Where it lies'), hereRead = ENC.get('system:' + here);
+    out.push({ extra: { one, oneText: oneRead && ET.txt(oneRead.parts), hereText: ET.txt(ET.field(hereRead, 'Where it lies').parts), hereWhere: hereRead.where } });
     return out;
   });
+  const extra = r.find(e => e.extra).extra; r = r.filter(e => e.w);
   assert.ok(r.length >= 8);
   let above = 0, below = 0;
   for (const e of r) {
@@ -292,6 +316,10 @@ test('A star system\'s entry says where it lies from the captain in 5 figures: j
     if (e.dz <= -0.5) { below++; assert.match(e.text, /below/, `${what}: below her plane`); }
   }
   assert.ok(above + below > 0, 'some of the systems read lie above or below her plane');
+  assert.match(extra.hereText, /^You are here\./, 'the system she is in says she is there, first');
+  assert.ok(!/\b0 (jumps|days)\b|\b1 (jumps|days)\b/.test(extra.hereText) && !/\b1 days\b/.test(extra.oneText || ''), `no "0 jumps" and no "1 days": ${extra.hereText} / ${extra.oneText}`);
+  assert.equal(extra.hereWhere.jumps, 0, 'the five figures stay in where');
+  if (extra.one) assert.match(extra.oneText, /\b1 day in gates/, 'one day in gates is "1 day"');
 });
 
 test('A system the captain has not visited is uncharted: its entry names its holder, its status, and its gate links only if it is 1 gate from a system she has visited, and names a people only if she has met them and it is their homeworld', () => {
@@ -346,6 +374,8 @@ test('In free text a name is found only as whole words, the longest name first, 
   assert.deepEqual(looks(x, 'Ever met the Quiet? The Raiders have.').links, [['species:quiet', 'Quiet'], ['species:raider', 'Raiders']], 'proper names with their own capitals');
   assert.deepEqual(looks(x, 'Line is far, and the Line gate is farther.').links, [['system:' + ids.line, 'Line']], 'a system she has visited, at its 1st mention');
   assert.deepEqual(looks(x, 'Sell Electronics, then electronics, then ELECTRONICS.').links, [['items.goods:elec', 'Electronics']], 'a good at its 1st mention, whatever its case');
+  assert.deepEqual(looks(x, 'A Human trader met two Humans.').links, [['species:human', 'Human']], 'a people named in two forms is found at its 1st mention, whichever form');
+  assert.deepEqual(looks(x, 'Words of Quiet, and of The Quiet.').links, [['species:quiet', 'Quiet']], 'a name with and without "The": the 1st mention');
   assert.deepEqual(looks(x, 'A Wren Skiff and a wren skiff.').links, [['ships.hulls:skiff', 'Wren Skiff']], 'a ship only with its own capitals');
 });
 
@@ -374,7 +404,7 @@ test('Free text is searched for 8 kinds of name: species, civilisations and orga
   for (const [t, prefix] of none) assert.deepEqual(looks(x, t).links.filter(l => l[0].startsWith(prefix)), [], `nothing in "${t}" is a link to ${prefix}`);
 });
 
-test('The entries a contract is about are its destination settlement, that settlement\'s system, and on a bounty the organisation hunted; a piece of news, its 1 system', () => {
+test('The entries a contract is about are its destination settlement, that settlement\'s system, and on a bounty the organisation hunted; a piece of news, its 1 system; a line of gossip, at most 1 system, 1 settlement, and 1 species: those it tells of, whether or not she has been there or met them', () => {
   const x = career();
   const r = x.play(() => {
     const jobs = [];
@@ -400,6 +430,48 @@ test('The entries a contract is about are its destination settlement, that settl
   assert.ok(b.linked.includes(b.hunted), 'a bounty\'s text links the organisation hunted');
   assert.equal(r.news.length, 6);
   for (const n of r.news) assert.deepEqual(n.about, [n.sys], 'a piece of news: its 1 system, whether or not she has been there');
+
+  // a line of gossip: makeRumors makes every line the cantina can tell (n is large, so none is left out)
+  const g = x.play(() => {
+    const l = settlements(G.sys)[0], near = bfs(l.sys, 4, 120);
+    const lines = makeRumors(l, 200).filter(r => r.k !== 'news');
+    const sys = id => 'system:' + id;
+    const out = { kinds: {}, plain: [] };
+    const read = () => lines.map(r => ENC.aboutGossip(r).slice().sort());
+    out.before = read();
+    for (const r of lines) {
+      let want = null;
+      if (r.k === 'price') {
+        const o = [...near].filter(([id, h]) => h <= 3 && id !== l.sys).flatMap(([id]) => settlements(id)).find(o => r.t.includes(o.sname + ' in ' + SYS(o.sys).name + ' always'));
+        want = o && ['settlement:' + o.id, sys(o.sys)];
+        (out.kinds.price = out.kinds.price || []).push(1);
+      } else if (r.k === 'hint') {
+        const d = [...near.keys()].map(SYS).flatMap(s => s.locs).find(x => x.id === r.id);
+        want = [sys(d.sys)]; (out.kinds[d.type] = out.kinds[d.type] || []).push(1);
+      } else if (r.k === 'tip' && r.sp) { want = ['species:' + r.sp]; (out.kinds.advice = out.kinds.advice || []).push(1); }
+      else if (r.k === 'tip') {
+        const id = [...near.keys()].find(id => { const L = linkBetween(l.sys, id); return L && linkCond(L.key) < 0.55 && r.t.includes('gate to ' + SYS(id).name + ' without'); });
+        want = [sys(id)]; (out.kinds.gate = out.kinds.gate || []).push(1);
+      } else if (r.t.startsWith("There's a world in ")) {
+        const s = [...near.keys()].map(SYS).find(s => s.primitive && r.t.includes('in ' + s.name + ' where'));
+        want = [sys(s.id), 'species:' + s.primitive]; out.kinds.primitive = [1];
+      } else out.plain.push(r.t);
+      out.kinds.rows = (out.kinds.rows || 0) + 1;
+      r.want = want && want.slice().sort();
+    }
+    out.rows = lines.map((r, i) => ({ t: r.t, k: r.k, want: r.want, got: out.before[i] }));
+    ET.visit(4);
+    out.after = read();
+    return out;
+  });
+  for (const k of ['price', 'derelict', 'advice']) assert.ok(g.kinds[k], `the cantina tells a line of gossip of kind ${k}, and the test reads it`);
+  for (const r of g.rows) {
+    if (r.want) assert.deepEqual(r.got, r.want, `gossip "${r.t}" tells of ${JSON.stringify(r.want)}, whether or not she has been there or met them`);
+    else assert.deepEqual(r.got, [], `gossip with no subject, "${r.t}", links nothing`);
+    const kinds = r.got.map(ref => ref.split(':')[0]);
+    for (const kind of ['system', 'settlement', 'species']) assert.ok(kinds.filter(k => k === kind).length <= 1, `gossip "${r.t}" tells of at most 1 ${kind}`);
+  }
+  assert.deepEqual(g.after, g.before, 'what a line tells of is the same once she has visited the systems about her');
 });
 
 test('In free text a name that 2 or more entries share opens 1 of them: of systems, the nearest she has visited; of settlements, the text\'s own where its record has one of that name, and otherwise the first in the order of their system\'s worlds', () => {

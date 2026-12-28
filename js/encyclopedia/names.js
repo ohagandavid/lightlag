@@ -14,6 +14,8 @@ function encAboutJob(j) {
 }
 ENC.aboutJob = encAboutJob;
 ENC.aboutNews = e => ['system:' + e.sys];
+// What a line of gossip tells of: its system, its port, and its people, whether or not she has been or met them.
+ENC.aboutGossip = r => [r.sys != null && 'system:' + r.sys, r.settle != null && 'settlement:' + r.settle, r.sp && 'species:' + r.sp].filter(ref => ref && encTitle(ref));
 // The names of a species: its names, and each without a leading "The".
 const encSpeciesNames = k => [...new Set([SP[k].name, SP[k].proper].filter(Boolean).flatMap(n => /^The /.test(n) ? [n, n.slice(4)] : [n]))];
 // Every name she can have a reason to know, as { name, ref, ci }, for the captain as she stands.
@@ -43,24 +45,44 @@ ENC.link = function (text, own = []) {
   const low = text.toLowerCase();
   for (const [name, ref] of ci) if (low.includes(name)) cands.push({ name, refs: [ref], ci: true });
   cands.sort((a, b) => b.name.length - a.name.length);
-  const taken = [], used = new Set(), found = [];
+  // Every whole-word place of every name, the longest name claiming its places first; then, reading left to right,
+  // an entry is linked at its first mention, whichever form of its name that is.
+  const taken = [], spots = [];
   for (const c of cands) {
-    const hay = c.ci ? low : text, needle = c.ci ? c.name : c.name;
-    for (let i = hay.indexOf(needle); i >= 0 && c.refs.some(r => !used.has(r)); i = hay.indexOf(needle, i + 1)) {
-      const end = i + needle.length;
-      if (encAlnum(text[i - 1]) || encAlnum(text[end]) || taken.some(([a, b]) => i < b && end > a)) continue;
-      const ref = c.refs.find(r => !used.has(r)); used.add(ref); taken.push([i, end]); found.push({ pos: i, part: { ref, text: text.slice(i, end) } });
+    const hay = c.ci ? low : text;
+    for (let i = hay.indexOf(c.name); i >= 0; i = hay.indexOf(c.name, i + 1)) {
+      const end = i + c.name.length;
+      if (encAlnum(text[i - 1]) || encAlnum(text[end]) || taken.some(([x, y]) => i < y && end > x)) continue;
+      taken.push([i, end]); spots.push({ pos: i, end, refs: c.refs });
     }
+  }
+  const used = new Set(), found = [];
+  for (const sp of spots.sort((x, y) => x.pos - y.pos)) {
+    const ref = sp.refs.find(r => !used.has(r)); if (!ref) continue;
+    used.add(ref); found.push({ pos: sp.pos, part: { ref, text: text.slice(sp.pos, sp.end) } });
   }
   const parts = []; let at = 0;
   for (const f of found.sort((a, b) => a.pos - b.pos)) { if (f.pos > at) parts.push(text.slice(at, f.pos)); parts.push(f.part); at = f.pos + f.part.text.length; }
   if (at < text.length) parts.push(text.slice(at));
   return parts;
 };
+// A line and the small print under it, read as one text with the line first: [the line's parts, the small print's parts].
+// A name is found at its first mention, so a system the line does not name is found in the small print.
+ENC.linkPair = function (line, small, own = []) {
+  const SEP = '\n', parts = ENC.link(line + SEP + (small || ''), own), a = [], b = [];
+  let into = a;
+  for (const p of parts) {
+    if (typeof p !== 'string' || into === b || !p.includes(SEP)) { into.push(p); continue; }
+    const i = p.indexOf(SEP); if (i) a.push(p.slice(0, i));
+    into = b; if (i + 1 < p.length) b.push(p.slice(i + 1));
+  }
+  return [a, b];
+};
 // The ref of a thing a panel shows, from its id in the game's own tables, so no panel spells a ref.
 ENC.ref = {
   good: id => `items.goods:${id}`, weapon: id => `items.weapons:${id}`, facility: id => `items.facilities:${id}`, hud: id => `items.huds:${id}`,
   upgrade: id => `items.upgrades:${id}`, ward: () => 'items.wards:ward', hull: id => encHullRef(id), builder: id => `ships.builders:${id}`,
   role: id => `crew.hired:${id}`, kind: stype => `celestial.settlements:${stype}`, species: id => `species:${id}`, econ: id => `econ:${id}`,
-  org: id => encOrgRef(id), system: id => `system:${id}`, settlement: id => `settlement:${id}`
+  org: id => encOrgRef(id), trait: id => `trait:${id}`, room: id => `items.rooms:${id}`, engine: id => `items.engines:${id}`, rider: () => 'items.policies:rider',
+  gatekit: id => `items.gatekits:${id}`, system: id => `system:${id}`, settlement: id => `settlement:${id}`
 };

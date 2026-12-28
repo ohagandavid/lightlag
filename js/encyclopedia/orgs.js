@@ -31,7 +31,7 @@ function encOrg(id, ref) {
 ENC_ENTRY.civ = ENC_ENTRY.org = (id, ref) => encOrg(id, ref);
 const encGoodNames = ids => ids.map(g => GOOD[g].name).join(', ');
 ENC_ENTRY.econ = function (k, ref) {
-  const e = ECON[k]; if (!e) return null;
+  const e = Object.hasOwn(ECON, k) ? ECON[k] : null; if (!e) return null;
   const goods = ids => encLinkList(ids.filter(g => GOOD[g]).map(g => 'items.goods:' + g));
   return encMake(ref, 'economies', e.name, `Economy. Makes ${encGoodNames(e.prod)}; wants ${encGoodNames(e.cons)}.`, [encField('Makes', goods(e.prod)), encField('Wants', goods(e.cons))]);
 };

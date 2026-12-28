@@ -3,22 +3,24 @@
 // gives. In flight it is a page of the captain's console; docked, and on the gate map, it opens
 // alone over what she was reading, and Close puts her back. Back follows ENC's trail.
 const encKindName = id => (ENC_KINDS.find(k => k[0] === id) || [id, id])[1];
-// A part of an entry: plain words, or a term that opens its entry (its gist shows while the pointer rests on it).
+// A part of an entry: plain words, or a term that opens its entry. Drawing it asks only whether the
+// ref names something; its gist is worked out when the pointer rests on it.
 function encPartHTML(p) {
   if (typeof p === 'string') return esc(p);
-  const e = ENC.get(p.ref);
-  if (!e) return esc(p.text);
-  return `<span class="lnk" data-a="enc" data-v="${esc(p.ref)}" data-gist="${esc(e.gist)}">${esc(p.text)}</span>`;
+  if (!encTitle(p.ref)) return esc(p.text);
+  return `<span class="lnk" data-a="enc" data-v="${esc(p.ref)}">${esc(p.text)}</span>`;
 }
 // A term as a link, and free text with the names found in it as links (a record's own entries first).
 const encLnk = (ref, text) => encPartHTML({ ref, text: text || encTitle(ref) || '' });
 const encTxt = (text, own) => ENC.link(text, own).map(encPartHTML).join('');
+// A line and the small print under it, read as one text: [the line, the small print], each as HTML.
+const encTxtPair = (line, small, own) => ENC.linkPair(line, small, own).map(ps => ps.map(encPartHTML).join(''));
 const encRowsHTML = refs => `<ul class="codex enc-rows">${refs.map(r => { const e = ENC.get(r); return `<li><button data-a="enc" data-v="${esc(r)}">${esc(e.title)}</button><small>${esc(e.gist)}</small></li>`; }).join('') || '<li class="muted">None yet.</li>'}</ul>`;
 function encIndexHTML() {
   return `<h3>Index</h3><ul class="enc-index">${ENC.kinds().map(k => `<li><button data-a="enc" data-v="list:${k.id}">${esc(k.name)}</button><span class="n">${k.count}</span></li>`).join('')}</ul>`;
 }
 function encListHTML(kind) {
-  const unmet = kind === 'species' ? MAJOR.filter(k => !G.codex[k]).length : 0;
+  const unmet = kind === 'species' ? ENC.unmet() : 0;
   return `<h3>${esc(encKindName(kind))}</h3>${encRowsHTML(ENC.list(kind))}${unmet ? `<p class="muted"><b>${unmet} known species not yet contacted</b><br>And more out in the dark.</p>` : ''}`;
 }
 function encEntryHTML(e) {
@@ -36,9 +38,20 @@ function encBodyHTML(head) {
   return `${head ? '<h3 class="enc-head">Encyclopedia Galactica</h3>' : ''}<div class="enc-bar">${btn('encback', '', 'Back')}${btn('encclose', '', 'Close')}</div>
     <input id="encbox" class="enc-box" data-in="encfind" placeholder="Type a name" autocomplete="off" aria-label="Find an entry"><ul id="encfound" class="codex enc-found"></ul>${body}`;
 }
+// Where she was when she left a screen for the encyclopedia, and how far down it she had read: Back and
+// Close put her there again. A page of the console, or the captain's papers, comes back as that page.
+function encLeave() {
+  if (encShowing()) return;
+  UI.encFrom = UI.open === 'papers' ? 'papers' : UI.open === 'ship' ? UI.sub : null;
+  const b = $panel.querySelector('.body'); UI.encScroll = b ? b.scrollTop : 0;
+}
+function encReturn() {
+  const b = $panel.querySelector('.body'); if (b && UI.encScroll) b.scrollTop = UI.encScroll;
+  UI.encScroll = 0;
+}
 // Opens the encyclopedia at a page, from the dock, the gate map, or the console.
 UI.encOpen = function (page = 'index') {
-  ENC.close(); ENC.open(page);
+  encLeave(); ENC.close(); ENC.open(page);
   if (UI.open === 'ship') return UI.ship('enc');
   UI.encDraw();
 };
@@ -47,10 +60,17 @@ UI.encDraw = function () {
   if (UI.open === 'ship') return UI.ship('enc');
   UI.show(`<div class="dock enc"><header class="dh"><div><h2 class="enc-head">Encyclopedia Galactica</h2><p>Day ${G.day.toFixed(1)}</p></div></header><section class="body">${encBodyHTML(false)}</section></div>`, 'enc');
 };
-ACT.enc = ref => { ENC.open(ref); UI.encDraw(); };
+ACT.enc = ref => { encLeave(); ENC.open(ref); UI.encDraw(); };
 ACT.encback = () => { if (ENC.back() == null) ACT.encclose(); else UI.encDraw(); };
-// Close goes straight home: the dock she left, the gate map, or her ship in flight.
-ACT.encclose = () => { ENC.close(); if (UI.open === 'enc' && G.mode === 'dock' && PORT.loc) UI.render(); else UI.close(); };
+// Close goes straight home: the page of the console or the papers she left, the dock, the gate map, or her ship in flight.
+ACT.encclose = () => {
+  const from = UI.encFrom; ENC.close(); UI.encFrom = null;
+  if (from === 'papers') UI.papers(UI.papersOf);
+  else if (from && UI.open === 'ship') UI.ship(from);
+  else if (UI.open === 'enc' && G.mode === 'dock' && PORT.loc) UI.render();
+  else UI.close();
+  encReturn();
+};
 // "Show on the map" ends the reading: the gate map opens with that system picked.
 ACT.encmap = id => {
   if (G.mode === 'dock') return;
@@ -67,12 +87,11 @@ $panel.addEventListener('keydown', e => { if (e.target.id === 'encbox' && e.code
 // Whether the encyclopedia is the page showing, in the console or alone.
 const encShowing = () => UI.open === 'enc' || (UI.open === 'ship' && UI.sub === 'enc');
 // The gist of a term shows in one line beside it while the pointer rests on it; nothing else moves.
-const $gist = document.createElement('div'); $gist.id = 'gist'; $gist.className = 'hide'; document.body.appendChild($gist);
-const gistOf = e => e.target.closest && e.target.closest('.lnk[data-gist]');
+const gistOf = e => e.target.closest && e.target.closest('.lnk[data-a="enc"]');
 document.addEventListener('mouseover', e => {
-  const l = gistOf(e); if (!l) return;
-  const r = l.getBoundingClientRect(); $gist.textContent = l.dataset.gist; $gist.classList.remove('hide');
+  const l = gistOf(e), en = l && ENC.get(l.dataset.v); if (!en) return;
+  const r = l.getBoundingClientRect(); $gist.textContent = en.gist; $gist.classList.remove('hide');
   $gist.style.left = Math.max(4, Math.min(r.left, innerWidth - $gist.offsetWidth - 4)) + 'px'; $gist.style.top = (r.bottom + 4) + 'px';
 });
-document.addEventListener('mouseout', e => { if (gistOf(e)) $gist.classList.add('hide'); });
-document.addEventListener('click', () => $gist.classList.add('hide'));
+document.addEventListener('mouseout', e => { if (gistOf(e)) UI.hideGist(); });
+document.addEventListener('click', UI.hideGist);

@@ -15,8 +15,9 @@ Feature: Who lives here
   name the people and say what they are, where they are at home, and how to get on with them.
   That is each of the 26 major species, the Freeholders, and the Vesperi. The texts are in the
   catalogue (js/catalog), as `port` beside each people's `desc`. The one line each people has
-  today stays where it is, in the codex, beside the body, the home, and the traits the codex
-  already lists; raiders and void fauna live at no port and keep their one line.
+  today stays where it is, in the encyclopedia, beside the body, the home, and the traits the
+  encyclopedia already lists, and the descriptor stands there after it, in full, once she has
+  met them; raiders and void fauna live at no port and keep their one line.
 
   What the overview shows, top to bottom, where the one line used to be:
     - the sentence about the kind of place, as before;
@@ -107,7 +108,8 @@ Feature: Who lives here
       that a system's shares sum to 1; rule 11 asks the same of every port's own count.
     - the-catalogue-adds-up: beside the one line it asks of every people, it asks a port
       descriptor of every people who can live at a port or build one.
-    - galactic-species: stands as written; its codex scenario still reads each species' one line.
+    - galactic-species: stands as written; its encyclopedia scenario still reads each species'
+      one line.
     - cold-company, white-dwarfs, and the-small-print dock at ports and read other parts of
       the overview, and stand as written.
 
@@ -122,7 +124,7 @@ Feature: Who lives here
     And each has a port descriptor of three sentences, 40 to 70 words long
     And each opening sentence is at most 30 words, and names its people
     And each major species' opening sentence gives its proper name and its common name
-    And each still has its one line for the codex
+    And each still has its one line for the encyclopedia
 
   # ---------- who the overview leads with ----------
 

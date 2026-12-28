@@ -9,8 +9,8 @@ Feature: The Encyclopedia Galactica
     Part 1. The encyclopedia itself: its entries, its page, the index, the box, Back and Close,
             I while docked and on the gate map, and the gamepad. Rules 1 to 9 and 13 to 15.
     Part 2. The links everywhere else: the market, the cantina, the contract board, the other
-            docked tabs, the console's pages, the gate map's side panel, the gist under the
-            pointer, and names found in free text. Rules 10 to 12 and 16.
+            docked tabs, the captain's papers, the console's pages, the gate map's side panel,
+            the gist under the pointer, and names found in free text. Rules 10 to 12 and 16.
 
   The page. The console's tab reads "Encyclopedia" and its page is headed "Encyclopedia
   Galactica". I still opens the console in flight. Docked, where there was no console, I now
@@ -73,11 +73,12 @@ Feature: The Encyclopedia Galactica
   Made by High-tech worlds."), so the 88 rows of the catalogue that have no description today
   need none written, and no new sentence waits on David's pen. Where the catalogue has a
   description, it is the entry's text. Beyond that:
-    - a species: both names, body, mass, height, home (each kind of world a link), its two
-      traits (links), its homeworld's system (a link) or that the homeworld is lost, the
-      civilisations it founded that she has met (links), its etiquette once learnt, her
-      meetings with it, and "Where you have found them": up to 6 systems she has visited where
-      they live, nearest first;
+    - a species: both names, its one line and then, where the catalogue has one, its port
+      descriptor, the three sentences the overview's "Who lives here" tells of it, in full;
+      body, mass, height, home (each kind of world a link), its two traits (links), its
+      homeworld's system (a link) or that the homeworld is lost, the civilisations it founded
+      that she has met (links), its etiquette once learnt, her meetings with it, and "Where
+      you have found them": up to 6 systems she has visited where they live, nearest first;
     - a civilisation: its founders (a link), its alignment, its capital, whether it is her own,
       her standing with it, and up to 6 of its systems she has visited, nearest first;
     - an organisation: its kind, its alignment, its size, the people it is mostly made of, the
@@ -120,16 +121,33 @@ Feature: The Encyclopedia Galactica
   already shows it; nothing is added beside it, so a phone's market is no wider, and the word
   stays easy to tap beside the +1 and +10 buttons. Links are on: the encyclopedia's own
   entries; the console's pages (ship, cargo, crew, contracts, news, and log); the docked header
-  and tabs (overview, market, cantina, jobs, shipyard, outfitter, and services); and the gate
-  map's side panel. Nothing drawn on the canvas is a link: not the HUDs, and not the map
-  itself. The landing, derelict, and gate-crossing panels are left as they are. Resting the
-  pointer on a link shows the entry's gist, so a forgotten name can be recalled without leaving
-  the screen; a phone has no pointer to rest, and reads the gist as the first line of the entry.
+  and tabs (overview, market, cantina, jobs, shipyard, outfitter, and services); the captain's
+  papers, the window a new career opens on; and the gate map's side panel. On the overview,
+  "Who lives here" names each people in its entry's heading as a link, and so do the Peoples
+  row, beside each share, and the "Built by" row. On the papers the links are her people,
+  each of its 2 traits, her civilisation, the port she starts at, its kind, its system, her
+  hull, its builder, and each weapon fitted. Nothing drawn on the canvas is a link: not the
+  HUDs, and not the map itself. The landing, derelict, and gate-crossing panels are left as
+  they are. Resting the pointer on a link shows the entry's gist, so a forgotten name can be
+  recalled without leaving the screen; a phone has no pointer to rest, and reads the gist as
+  the first line of the entry.
 
   Free text (a contract's description, a line of gossip, a piece of news, the log) gets its
   links in two ways. First, from its own record: a contract links its destination settlement
   and that settlement's system and, on a bounty, the organisation hunted; a piece of news, the
-  system it happened in; whether or not she has been there. Second, by finding names in it.
+  system it happened in; and a line of gossip, what it tells of: at most 1 system, 1
+  settlement, and 1 species. That is the port that pays well and its system; the system where
+  a dead ship, a dead settlement, or a sensor ghost lies; the system at the far end of a gate
+  nobody has kept up; the people a word of advice is about; the world of a people who have
+  not left the ground, and that people; and the system where a piece of news happened. All
+  of these are links whether or not she has been there or met them, as the cantina is where
+  a captain hears of the stars she has not seen: a system she has not visited opens its
+  "uncharted" entry, a port she has not visited one that gives only its kind and its system,
+  and a people she has not met one that gives only their name. A line of gossip and the
+  small print under it ("happened 12 days ago in Orzan, 3 jumps away") are read as one text,
+  the line first, so the system is a link in the small print where the line itself does not
+  name it. A saying with no record behind it has none of this, and is only searched. Second,
+  by finding names in it.
   The names looked for are of 8 kinds: species (the name of the people or of one of them:
   "Humans", "Human"), the civilisations and organisations she has met, the star systems and
   settlements she has visited, ships, shipbuilders, and goods. A name is found only as whole
@@ -139,17 +157,24 @@ Feature: The Encyclopedia Galactica
   Line, a people called the Quiet, and a people called the Raiders, and "a line of credit", "a
   very quiet diplomat", and "a pack of 3 raiders" must stay plain words. Traits, crew roles,
   fittings, and kinds of world are everyday words, and are links only where a panel shows them
-  as a field of their own. The catalogue's own descriptions (of a hull, a species, a trait) and
-  the paragraph about a port's peoples on the overview tab are not searched for names.
+  as a field of their own. The catalogue's own descriptions (of a hull, a species, a trait),
+  the sentences that describe each people under "Who lives here" on the overview tab, and the
+  papers' sentences about her people, its traits, and her hull are not searched for names.
 
   Back and Close. Pressing a link opens its entry. Back retraces her steps one at a time (the
   index and a kind's list are steps too) and, past the first, returns her to where she was:
-  the market tab, the gate map with the same system picked, or her ship in flight. Close
-  returns there at once. Both are buttons on the page, for a phone; Backspace is Back and
-  Escape is Close. Docked, Escape closes the encyclopedia and does not cast her off. "Show on
-  the map" ends the reading: the trail is forgotten, and closing the map leaves her in flight.
-  Choosing another of the console's tabs from inside an entry also ends it. Reading costs
-  nothing: no day passes, and nothing in her career changes.
+  the market tab, the gate map with the same system picked, the captain's papers, still open,
+  the page of the console whose link she pressed (ship, cargo, crew, contracts, news, or log),
+  with the console still open, or her ship in flight. Close returns there at once. Only when
+  she chose the Encyclopedia tab by hand is there no page of the console to return to: then
+  Back past the first step, and Close, close the console as before. Both are buttons on the
+  page, for a phone; Backspace is Back and Escape is Close. Docked, Escape closes the
+  encyclopedia and does not cast her off. Over the papers, Escape closes the entry and not
+  the papers, which wait for a press of their own; I does nothing while the papers are open,
+  as none of the docked screen's keys do. "Show on the map" ends the reading: the trail is
+  forgotten, and closing the map leaves her in flight. Choosing another of the console's tabs
+  from inside an entry also ends it. Reading costs nothing: no day passes, and nothing in her
+  career changes.
 
   With a gamepad. Left stick in opens the encyclopedia, in flight and docked, and on the gate
   map opens the entry of the system picked. The index, the box's list, and each entry's "See
@@ -197,7 +222,9 @@ Feature: The Encyclopedia Galactica
     11. Free text is searched for 8 kinds of name: species, civilisations and organisations she
         has met, star systems and settlements she has visited, ships, shipbuilders, and goods.
     12. The entries a contract is about are its destination settlement, that settlement's
-        system, and on a bounty the organisation hunted; a piece of news, its 1 system.
+        system, and on a bounty the organisation hunted; a piece of news, its 1 system; a line
+        of gossip, at most 1 system, 1 settlement, and 1 species: those it tells of, whether
+        or not she has been there or met them.
     13. The box answers from 2 letters on, with at most 20 entries of the index: those whose
         names begin with the letters first, each group in alphabetical order; of 2 systems
         with one name the nearer first, and of 2 settlements with one name the one on the
@@ -218,8 +245,8 @@ Feature: The Encyclopedia Galactica
       js/render; js/README.md's table gains the same row, and its "Where to look" a line.
     - one-part-at-a-time: its table gains "encyclopedia.test.js", on the part "encyclopedia",
       and the folders it names as out of reach of the lower parts gain js/encyclopedia.
-    - rules-one-at-a-time: no change. The new test is not a rules-<subject> file, as these are
-      not rules of flight or society.
+    - rules-one-at-a-time: the new test is not a rules-<subject> file, as these are not rules
+      of flight or society. One row of its table changes with who-you-are's rule 1, below.
     - the-catalogue-adds-up: no change, as no description is added to the catalogue.
     - screens: the scenario tagged @codex becomes "The Encyclopedia Galactica's species, with
       every civilisation met and two etiquettes learnt" under the same tag, and "she presses I
@@ -227,9 +254,10 @@ Feature: The Encyclopedia Galactica
       species". Its picture changes with Part 1. With Part 2 the picture of every screen that
       shows a term changes (overview, market, market-narrow, cantina, jobs, yard, outfit,
       services, alien, tether, icehold, map, map-small, hypertarget, console, news, modules,
-      capitalyard, and gamepad-dock): each gains the dotted underlines and nothing else. Six
-      pictures are new: encyclopedia, entry-species, entry-system, and entry-unmet with Part
-      1; market-gist and entry-narrow with Part 2.
+      capitalyard, and gamepad-dock): each gains the dotted underlines and nothing else. So
+      do peoples, papers, papers2, and papers-narrow, merged in since; and entry-species
+      gains the port descriptor. Six pictures are new: encyclopedia, entry-species,
+      entry-system, and entry-unmet with Part 1; market-gist and entry-narrow with Part 2.
     - galactic-species: "her codex now explains <species> etiquette" becomes "her encyclopedia
       now explains <species> etiquette"; the scenario "The codex tells species and civilisations
       apart" becomes "The encyclopedia tells species and civilisations apart", opening the
@@ -245,6 +273,21 @@ Feature: The Encyclopedia Galactica
       it", in the story and in the code's own help.
     - gamepad: the prose's table gains "Left stick in: ship screen; docked, the Encyclopedia
       Galactica; on the gate map, the entry of the system picked".
+    - who-you-are: the prose's "codex" becomes "encyclopedia" (4 places); rule 1 reads "its
+      size as the encyclopedia gives it", in the story, in the title of its unit test in
+      tests/unit/rules-papers.test.js, and in its row of rules-one-at-a-time; the scenario
+      "The papers agree with the codex and the ship console" becomes "The papers agree with
+      the encyclopedia and the ship console", where "she opens the codex page" becomes "she
+      looks up her people", "the codex describes her people ..." becomes "the entry describes
+      her people ...", and her standing is read after "she opens the Encyclopedia Galactica's
+      civilisations". The papers' names become links, as "Links on the captain's papers"
+      below has it; its rules 6 and 7 stand, as a press that closes an entry is not a press
+      on the papers.
+    - who-lives-here: the prose's "codex" becomes "encyclopedia" (3 places), and says that a
+      people's port descriptor now stands in its entry too, after its one line; "each still
+      has its one line for the codex" becomes "each still has its one line for the
+      encyclopedia". Its headings, its Peoples row, and its "Built by" row name each people
+      as a link; no rule of it changes.
 
   Background:
     Given Odile Ferrant, a new captain in galaxy 21
@@ -322,6 +365,7 @@ Feature: The Encyclopedia Galactica
   Scenario: Who the Kesh are, and where they are from
     When Odile presses I and looks up the Kesh
     Then the entry gives both their names, their body, their mass, their height, and their home
+    And it gives their one line, and then all three sentences of their port descriptor
     And their two traits, Duellists and Born traders, are links
     And each kind of world they are at home on is a link
     And their homeworld's system is named, as a link
@@ -448,6 +492,20 @@ Feature: The Encyclopedia Galactica
     And she presses Backspace
     Then she is flying, and the console is closed
 
+  Scenario: From a page of the console, Back and Close return to that page
+    Given Odile carries 3 crates of raw ore
+    And she has cast off from the capital
+    When she presses I and opens the console's cargo page
+    And she presses the link on Raw Ore
+    And she presses the link to the Mining economy
+    Then the entry for the Mining economy is open
+    When she presses Back twice
+    Then the console is open at its cargo page, and she is still flying
+    When she presses the link on Raw Ore
+    And she presses the link to the Mining economy
+    And she presses Escape
+    Then the console is open at its cargo page, and she is still flying
+
   Scenario: Another tab of the console ends the reading
     Given Odile has cast off from the capital
     When she presses I and looks up the Kesh
@@ -518,6 +576,41 @@ Feature: The Encyclopedia Galactica
     When she presses Back
     Then the cantina tab is open, with the same gossip as before
 
+  Scenario: Gossip about a port she has never seen
+    # "They say Orzan Undercloud in Orzan always pays well for machinery." Orzan is 3 jumps
+    # from the capital, and Odile has never left the capital.
+    Given the gossip at the capital's cantina tells of a port Odile has never visited
+    When she opens the cantina tab
+    Then the gossip names that port and its system as links, though she has never been there
+    When she presses the link on the port named in the gossip
+    Then the entry gives its kind and its system, and nothing else
+    When she presses Back
+    Then the cantina tab is open, with the same gossip as before
+    When she presses the link on the system named in the gossip
+    Then the entry is marked "uncharted"
+    And it says how many jumps away it lies, how many light-years, and whether above or below her plane
+
+  Scenario: Gossip about a system she has never seen
+    Given the gossip at the capital's cantina tells of a dead ship in a system Odile has never visited
+    And it holds a piece of news from another system she has never visited
+    When she opens the cantina tab
+    Then the dead ship's system is a link
+    And the system in the small print under the news is a link
+    When she presses the link on the system in the small print
+    Then the entry is marked "uncharted"
+    When she presses Escape
+    Then the cantina tab is open, with the same gossip as before
+
+  Scenario: What a line of gossip is about
+    When the Encyclopedia Galactica of galaxy 21 reads each kind of gossip a cantina tells
+    Then a port that pays well is about that port and its system
+    And a dead ship, a sensor ghost, and a gate nobody has kept up are each about 1 system
+    And a word of advice about a people is about that people, and no system
+    And a world whose people have not left the ground is about its system and that people
+    And a piece of news is about the 1 system it happened in
+    And a saying with no record is about nothing
+    And none is about more than 1 system, 1 settlement, and 1 species
+
   Scenario: Links on the contract board
     Given the contract board at the capital offers a delivery or a courier run
     When Odile opens the jobs tab
@@ -565,13 +658,30 @@ Feature: The Encyclopedia Galactica
     When she opens each of these tabs in turn
     Then on each tab these are links, and each opens an entry of that name:
       | tab      | links                                                                     |
-      | overview | the port, its system, who runs it, its peoples, its economy, and its kind |
+      | overview | the port, its system, who runs it, its peoples, its economy, and its kind; each people in the headings under "Who lives here", beside its share in the Peoples row, and in the "Built by" row |
       | market   | the goods                                                                 |
       | cantina  | each hand's people and role                                               |
       | jobs     | each contract's destination port and system                               |
       | yard     | the hulls and their builders                                              |
       | outfit   | the weapons and the fittings                                              |
       | services | the transit ward                                                          |
+
+  Scenario: Links on the captain's papers
+    Given Odile is at the title screen
+    When she starts a new game in galaxy 21
+    Then the captain's papers are open
+    And her people, its two traits, her civilisation, her port, its kind, and its system are links
+    And her hull, its builder, and the Pulse Laser are links
+    When she presses the link on her people, and then the link to one of their traits
+    And she presses Back twice
+    Then the captain's papers are open
+    When she presses the link on her hull's builder
+    Then the entry for Halvorsen Yards is open, and lists the hulls it builds, as links
+    When she presses Escape
+    Then the captain's papers are open
+    When she presses Enter
+    Then the papers are gone
+    And she is docked at the capital, on the Overview
 
   Scenario: Every term on the console's pages is a link
     Given Odile carries 3 crates of raw ore

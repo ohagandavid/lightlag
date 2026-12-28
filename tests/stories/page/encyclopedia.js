@@ -12,7 +12,7 @@ STORY.enc = (function () {
   // Opens the encyclopedia the way a captain does: I, and in flight the console's Encyclopedia tab.
   function open() {
     if (showing()) return;
-    STORY.press('KeyI');
+    if (UI.open !== 'ship') STORY.press('KeyI'); // with the console already open, I would close it
     if (UI.open === 'ship') STORY.click('stab', 'enc');
     if (!showing()) throw new Error(`I did not open the encyclopedia (${UI.open || G.mode})`);
   }
@@ -45,9 +45,25 @@ STORY.enc = (function () {
   }
   // A link somewhere in the game to an entry she cannot reach by the index: opens the page if need be, and follows it.
   function goTo(ref) { open(); ACT.enc(ref); }
+  // Follows a link a panel draws to a people: the cantina's advice line about them is put where the panel reads it, the
+  // cantina is opened, and the link on their name is pressed. Where no cantina is open to her, the page's own link is used.
+  function followLinkTo(k) {
+    if (showing()) STORY.click('encclose');
+    if (G.mode !== 'dock' || !PORT.loc) return goTo(`species:${k}`);
+    PORT.rumors = [{ k: 'tip', sp: k, t: `A word of advice about the ${SP[k].name}: mind your manners.` }];
+    UI.render(); STORY.click('tab', 'cantina');
+    const l = linksTo(`species:${k}`).find(x => x.textContent === SP[k].name);
+    if (!l) throw new Error(`the cantina draws no link to the ${SP[k].name}`);
+    l.click(); return `species:${k}`;
+  }
+  // Meets a people as the game does: by entering a system where they live (first contact is logged there).
+  function meet(k) {
+    const id = [...bfs(G.sys, 12, 800).keys()].find(i => SYS(i).peoples.some(p => p.sp === k));
+    if (id != null) contactPeoples(SYS(id)); else G.codex[k] = 1;
+  }
   // The name the box finds for what a step says: "the Kesh", "the capital's system", "that people".
   function nameOf(what) {
-    return what === 'the capital\'s system' ? sysName(stub(U.homeCiv.cap)) : what === 'that people' ? SP[STORY.mem.metPeople].name : what.replace(/^the /, '');
+    return what === 'the capital\'s system' ? sysName(stub(U.homeCiv.cap)) : what === 'her people' ? SP[G.p.sp].name : what === 'that people' ? SP[STORY.mem.metPeople].name : what.replace(/^the /, '');
   }
   // Moves the gamepad's outline to a button on the page, and presses A on the pad.
   function outlineTo(words, under) {
@@ -95,5 +111,5 @@ STORY.enc = (function () {
   }
   // The pointer comes to rest on a term: the gist shows beside it.
   function rest(el) { el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return document.getElementById('gist'); }
-  return { checkScreen, checkLinks, linksTo, rest, showing, page, text, box, open, type, listed, choose, lookUp, terms, follow, entry, goTo, nameOf, outlineTo };
+  return { checkScreen, checkLinks, linksTo, rest, showing, page, text, box, open, type, listed, choose, lookUp, terms, follow, entry, goTo, followLinkTo, meet, nameOf, outlineTo };
 })();

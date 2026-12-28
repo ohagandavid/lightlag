@@ -17,7 +17,7 @@ addEventListener('keydown', e => {
   if (UI.open === 'transit' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { if (!e.repeat) UI.close(); return; }
   if (e.code === 'Escape') {
     if (e.repeat) return; // a held Esc does one thing, however long it stays down
-    if (UI.open === 'enc') return ACT.encclose(); // alone over the dock or the gate map: Close, and nothing else
+    if (UI.open === 'enc' || (UI.open === 'ship' && UI.sub === 'enc' && UI.encFrom)) return ACT.encclose(); // alone over the dock, the gate map, or the papers, or on the way from a page of the console: Close, and nothing else
     if (UI.open === 'dock') return ACT.undock();
     if (UI.open === 'land') return ACT.leave();
     if (UI.open === 'death' || UI.open === 'intro') return;
@@ -25,6 +25,7 @@ addEventListener('keydown', e => {
     if (UI.open) return UI.close();
     return UI.menu();
   }
+  if (e.code === 'KeyI' && UI.encFrom === 'papers') return; // none of the docked screen's keys work while the papers are open
   if (e.code === 'Backspace' && encShowing()) { e.preventDefault(); return ACT.encback(); }
   if (e.code === 'KeyI' && UI.open === 'dock') return UI.encOpen('index');
   if (UI.open === 'dock' && /^Digit[1-7]$/.test(e.code)) { const b = $panel.querySelectorAll('.tabs button')[+e.code.slice(5) - 1]; if (b) b.click(); return; }

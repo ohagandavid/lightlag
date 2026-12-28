@@ -1,5 +1,5 @@
 'use strict';
-// Catalogue: the roster of the 26 major species, in the order the codex and the title screen
+// Catalogue: the roster of the 26 major species, in the order the encyclopedia and the title screen
 // list them, and what each people's traits do. Nothing is written by hand here: a people's
 // etiquette, its reefs, its closed ports, and its rent come from its two traits.
 const MAJOR = ['human', 'ossrek', 'sessari', 'ommarin', 'enneth', 'vashti', 'kesh', 'oru', 'thalm', 'quiet', 'kiriit', 'hyrrha', 'burrin',
@@ -16,5 +16,11 @@ for (const k of MAJOR) {
   s.postScarcity = held.some(t => t.postScarcity);
 }
 // Advanced World Generation: which people the captain is. Human, unless she chooses.
+// A people's size as the encyclopedia and the captain's papers give it: a note that only restates the
+// height as another measurement stands alone, and any other follows the height.
+function speciesSize(sp) {
+  const restated = /^an? [a-z -]+ of ([\d.]+) m$/.exec(sp.sizeNote || '');
+  return restated && +restated[1] === sp.height ? sp.sizeNote : `a height of ${sp.height} m${sp.sizeNote ? ` (${sp.sizeNote})` : ''}`;
+}
 GENOPT.species = ['Captain\'s species', Object.assign(Object.fromEntries(MAJOR.map(k => [k, [SP[k].proper, k]])), { random: ['Random', 'random'] })];
 GEN_DEFAULT.species = 'human';

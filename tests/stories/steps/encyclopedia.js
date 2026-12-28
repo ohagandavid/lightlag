@@ -63,7 +63,7 @@ Then('each species {captain} has met is described by its proper name, its common
   assert.ok(r.length >= 5, `${r.length} species met`);
   for (const s of r) {
     for (const w of s.want) assert.ok(s.text.includes(w), `${s.k}: "${w}" is missing from the entry`);
-    for (const l of ['Mass', 'Height', 'Home', 'Traits']) assert.ok(s.labels.includes(l), `${s.k}: no "${l}"`);
+    for (const l of ['Mass', 'Size', 'Home', 'Traits']) assert.ok(s.labels.includes(l), `${s.k}: no "${l}"`);
   }
 });
 Then('a galactic species is marked as galactic, with its homeworld named, or given as lost', async function () {
@@ -116,7 +116,7 @@ Then('the box reads {string}, and the Encyclopedia Galactica is still open', asy
 // The two systems called Baqu.
 const baqu = () => [...bfs(G.sys, 8, 400)].filter(([id]) => SYS(id).name === 'Baqu').map(([id]) => id);
 Given('{captain} has/have visited both of the systems called Baqu', async function (c) {
-  const n = await this.play(() => { const ids = [...bfs(G.sys, 8, 400)].filter(([id]) => SYS(id).name === 'Baqu').map(([id]) => id); for (const id of ids) G.visited[id] = G.day; return ids.length; });
+  const n = await this.play(() => { const ids = [...bfs(G.sys, 8, 400)].filter(([id]) => SYS(id).name === 'Baqu').map(([id]) => id); for (const id of ids) chartSystem(id); return ids.length; });
   assert.equal(n, 2);
 });
 Then('both systems are listed, each with how far it lies, the nearer first', async function () {
@@ -143,7 +143,7 @@ Then('each opens its own entry', async function () {
 const speciesOf = who => ({ Vesperi: 'vesper' }[who] || who.toLowerCase());
 When('{captain} presses/press I and looks/look up {}', function (c, what) { return this.play(w => STORY.enc.lookUp(STORY.enc.nameOf(w)), what); });
 When('{captain} looks/look up {}', function (c, what) { return this.play(w => STORY.enc.lookUp(STORY.enc.nameOf(w)), what); });
-When('{captain} follows/follow a link to the {word}', function (c, who) { return this.play(k => STORY.enc.goTo(`species:${k}`), speciesOf(who)); });
+When('{captain} follows/follow a link to the {word}', function (c, who) { return this.play(k => STORY.enc.followLinkTo(k), speciesOf(who)); });
 When('{captain} follows/follow a link to a major species she/he/they has/have not met', function (c) {
   return this.play(() => STORY.enc.goTo(`species:${MAJOR.find(k => !G.codex[k])}`));
 });
@@ -151,7 +151,7 @@ Given('{captain} has/have not yet met the {word}', async function (c, who) {
   assert.equal(await this.play(k => !!G.codex[k], speciesOf(who)), false);
 });
 When('{captain} meets/meet the {word} and looks/look them up again', function (c, who) {
-  return this.play((k, name) => { G.codex[k] = 1; STORY.enc.lookUp(name); }, speciesOf(who), who);
+  return this.play((k, name) => { STORY.enc.meet(k); STORY.enc.lookUp(name); }, speciesOf(who), who);
 });
 Then('the {word} are not listed', async function (who) {
   const r = await this.play(() => ENC.list('species').map(r => SP[r.slice(8)].name).concat(STORY.enc.terms().map(t => t.text)));
@@ -167,7 +167,7 @@ Then('it gives no common name, body, mass, height, home, trait, homeworld, or et
   const e = await entry(this); const k = await this.play(n => Object.keys(SP).find(k => SP[k].name === n), e.title);
   const s = await this.play(k => ({ common: SP[k].common, body: SP[k].body, hw: U.homeworld[k] && sysName(stub(U.homeworld[k].id)), traits: (SP[k].traits || []).map(t => TRAITS[t].name) }), k);
   for (const w of [s.common, s.body, s.hw, ...s.traits].filter(Boolean)) assert.ok(!e.text.includes(w), `the entry says "${w}"`);
-  for (const l of ['Mass', 'Height', 'Home', 'Traits', 'Homeworld', 'Etiquette']) assert.ok(!e.fields.some(f => f.label === l), `a "${l}" field`);
+  for (const l of ['Mass', 'Height', 'Size', 'Home', 'Traits', 'Homeworld', 'Etiquette']) assert.ok(!e.fields.some(f => f.label === l), `a "${l}" field`);
 });
 Then('it says nothing of white dwarfs', async function () { assert.ok(!/white dwarf/i.test((await entry(this)).text)); });
 Then('the entry describes them, as every captain knows the Raiders', async function () {
@@ -176,7 +176,7 @@ Then('the entry describes them, as every captain knows the Raiders', async funct
 Then('the entry gives both their names, their body, their mass, their height, and their home', async function () {
   const e = await entry(this), s = await this.play(n => { const k = Object.keys(SP).find(k => SP[k].name === n); return { proper: SP[k].proper, common: SP[k].common, body: SP[k].body }; }, e.title);
   for (const w of [s.proper, s.common, s.body]) assert.ok(e.text.includes(w), `"${w}" is missing`);
-  for (const l of ['Mass', 'Height', 'Home']) assert.ok(e.fields.some(f => f.label === l), `no "${l}"`);
+  for (const l of ['Mass', 'Size', 'Home']) assert.ok(e.fields.some(f => f.label === l), `no "${l}"`);
 });
 const links = (e, label) => (e.fields.find(f => f.label === label) || { links: [] }).links;
 Then(/^their two traits, (.+) and (.+), are links$/, async function (a, b) {

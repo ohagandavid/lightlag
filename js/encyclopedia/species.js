@@ -4,6 +4,8 @@
 const kg = n => `${fmt(n)} kg`;
 // The peoples she has met, in the order of the roster, and then the rest in the order of the catalogue.
 ENC_LISTS.species = () => Object.keys(SP).filter(encMet).sort((a, b) => (MAJOR.indexOf(a) + 1 || 99) - (MAJOR.indexOf(b) + 1 || 99)).map(k => 'species:' + k);
+// How many of the major peoples she has not yet contacted.
+ENC.unmet = () => MAJOR.filter(k => !G.codex[k]).length;
 ENC_LISTS.traits = () => Object.keys(TRAITS).map(k => 'trait:' + k);
 // Up to 6 systems she has visited where a people lives, nearest first.
 const encFoundIn = k => Object.keys(G.visited).filter(id => SYS(id).peoples.some(p => p.sp === k)).sort((a, b) => encLy(a) - encLy(b)).slice(0, 6);
@@ -17,20 +19,21 @@ function encHomeworld(k) {
   return encField('Homeworld', h.lost ? ['Lost. ', encLink('system:' + h.id), ' lies abandoned, among ruins.'] : [encLink('system:' + h.id), '.']);
 }
 ENC_ENTRY.species = function (k, ref) {
-  const s = SP[k]; if (!s) return null;
+  const s = Object.hasOwn(SP, k) ? SP[k] : null; if (!s) return null;
   if (!encMet(k)) return encMake(ref, 'species', s.name, 'Not yet contacted.', [encField('Contact', 'Not yet contacted.')]);
   if (!s.proper) {
     return encMake(ref, 'species', s.name, s.desc, [encField('About', s.desc), k === 'raider' || k === 'fauna' ? null : encField('Habitat', `${s.hazText}.`),
-      encField('Meetings', encMeetings(k)), encField('Where you have found them', encList(encFoundIn(k).map(id => encLink('system:' + id))))]);
+      ...encMeetings(k).map((m, i) => encField(i ? 'Another meeting' : 'Meeting', m)), encField('Where you have found them', encList(encFoundIn(k).map(id => encLink('system:' + id))))]);
   }
   const meet = encMeetings(k), found = encFoundIn(k);
   return encMake(ref, 'species', s.name, `${s.proper} (${s.common}). ${s.body}.`, [
     encField('Names', `${s.proper} (${s.common})`),
     encField('About', s.desc),
+    s.port ? encField('At their ports', s.port) : null,
     encField('Body', `${s.body}.`),
     encField('Mass', kg(s.mass)),
-    encField('Height', `${s.height} m${s.sizeNote ? ` (${s.sizeNote})` : ''}`),
-    encField('Home', encLinkList(s.home.map(h => 'celestial.planets:' + h)), `; ${s.hazText}.`),
+    encField('Size', speciesSize(s)),
+    encField('Home', encLinkList(s.home.map(h => 'celestial.planets:' + h)), `. ${s.hazText.replace(/\.$/, '')}.`),
     s.galactic ? encField('Range', 'Galactic: spread over half the galaxy.') : null,
     encField('Traits', encLinkList(s.traits.map(t => 'trait:' + t))),
     encHomeworld(k),
@@ -41,7 +44,7 @@ ENC_ENTRY.species = function (k, ref) {
   ]);
 };
 ENC_ENTRY.trait = function (t, ref) {
-  const tr = TRAITS[t]; if (!tr) return null;
+  const tr = Object.hasOwn(TRAITS, t) ? TRAITS[t] : null; if (!tr) return null;
   const has = Object.keys(SP).filter(k => (SP[k].traits || []).includes(t)), met = has.filter(encMet), rest = has.length - met.length;
   const items = met.map(k => encLink('species:' + k));
   if (rest) items.push(`${rest} ${rest === 1 ? 'people' : 'peoples'} not yet contacted`);

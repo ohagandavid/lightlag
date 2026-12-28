@@ -87,7 +87,7 @@ Then('each opening sentence is at most 30 words, and names its people', function
 Then('each major species\' opening sentence gives its proper name and its common name', function () {
   for (const p of this.peoples.filter(p => p.major)) { const s = sentences(p.port)[0]; assert.ok(s.includes(p.proper) && s.includes(p.common), `${p.k}: "${s}"`); }
 });
-Then('each still has its one line for the codex', function () {
+Then('each still has its one line for the encyclopedia', function () {
   for (const p of this.peoples) assert.ok(typeof p.desc === 'string' && p.desc.length > 10 && p.desc !== p.port, p.k);
 });
 

@@ -114,7 +114,7 @@ Feature: Rules checked one at a time
     When the unit tests in tests/unit/rules-papers.test.js are run
     Then every one of them passes
     And each of these rules has a test named for it
-      | A new captain's papers name her people by its proper name and its common name, with its body, its mass, its size as the codex gives it, and its 2 traits |
+      | A new captain's papers name her people by its proper name and its common name, with its body, its mass, its size as the encyclopedia gives it, and its 2 traits |
       | A new captain's papers name the civilisation she belongs to, her standing with it, which is Neutral (10), and the port and the system she starts at |
       | A new captain's papers give her ship as a Wren Skiff by Halvorsen Yards, paid off, mostly, with 60 armour, 40 shield, a hold of 20, 1 weapon mount fitted with a Pulse Laser, 3 berths, and 1 deckhand at 5 cr a day |
       | Working out the papers changes nothing in the career |

@@ -64,7 +64,7 @@ rows of `SP` in `species-galactic.js`, `species-wild.js`, and `species-far.js` (
 a common name, a body, a home, and two traits from `TRAITS` in `traits.js`); `species-roster.js`
 lists them (`MAJOR`, `GALACTIC`) and works out from the traits what each people does. `species.js`
 holds the minor ones (freeholders, raiders, the Vesperi, fauna). Each people who lives at a port or builds one
-has a `port` descriptor of three sentences, shown in the overview; `desc` is its one line for the codex. See also `organisations.js`,
+has a `port` descriptor of three sentences, shown in the overview; `desc` is its one line for the encyclopedia. See also `organisations.js`,
 `goods.js`, `events.js`.
 
 The story `tests/stories/the-catalogue-adds-up.feature` reads every table in this folder on every

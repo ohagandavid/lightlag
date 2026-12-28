@@ -16,8 +16,11 @@ When('{captain} presses/press the link on {}', function (c, what) {
     const lnks = (pre, root = '#panel') => [...document.querySelectorAll(`${root} .lnk`)].filter(x => x.dataset.v.startsWith(pre));
     if (w === 'the destination system') STORY.mem.pressed = click(lnks('system:').find(x => x.dataset.v === 'system:' + (STORY.mem.job.to ? locById(STORY.mem.job.to).sys : STORY.mem.job.sys)));
     else if (w === 'the port named in the gossip') STORY.mem.pressed = click(lnks('settlement:').find(x => x.dataset.v === STORY.mem.gossipPort));
+    else if (w === 'the system named in the gossip') STORY.mem.pressed = click(lnks('system:').find(x => x.dataset.v === STORY.mem.gossipSys));
+    else if (w === 'the system in the small print') STORY.mem.pressed = click(lnks('system:', '#panel ul.gossip small').find(x => x.dataset.v === STORY.mem.newsSys));
+    else if (w === 'her hull\'s builder') STORY.mem.pressed = click(lnks('ships.builders:')[0]);
     else if (w === 'a system one of its gates leads to') { STORY.mem.gate = click(lnks('system:', '#side').find(x => x.dataset.v !== 'system:' + MAP.sel)); }
-    else if (/^a hand's people, and then the link to one of their traits$/.test(w)) { click(lnks('species:')[0]); click(lnks('trait:')[0]); }
+    else if (/^(?:a hand's|her) people, and then the link to one of their traits$/.test(w)) { click(lnks('species:')[0]); click(lnks('trait:')[0]); }
     else if (/^a hand's people$/.test(w)) click(lnks('species:')[0]);
     else STORY.enc.follow(w);
   }, what);

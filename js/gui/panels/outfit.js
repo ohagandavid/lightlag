@@ -9,8 +9,8 @@ TAB.outfit = (l, st) => {
   const podP = podPrice(), qP = quartersPrice();
   return `<div class="pw"><b>Power</b> output ${pw.out.toFixed(1)} · draw ${pw.draw.toFixed(1)} · <span class="${pw.eff < 1 ? 'bad' : 'good'}">${Math.round(pw.eff * 100)}% efficiency</span><small>Below 100%, shields and weapon capacitors recharge slower. Charging shields also spends ${shieldPower()} power for each point, from the same store as the guns and the afterburner. Upgrade the reactor to feed more systems.</small></div>
   <div class="cols"><div><h3>Systems</h3><ul class="shop">${up}
-    <li><b>${ROOM.pod.name}</b> <span class="pips">${p.pods}/${ROOM.pod.max}</span><small>${ROOM.pod.desc}</small>${p.pods < ROOM.pod.max ? btn('pod', '', `${fmt(podP)} cr`, p.credits < podP) : '<em>Maxed</em>'}</li>
-    <li><b>${ROOM.quarters.name}</b> <span class="pips">${p.quarters}/${ROOM.quarters.max}</span><small>${ROOM.quarters.desc}</small>${p.quarters < ROOM.quarters.max ? btn('quart', '', `${fmt(qP)} cr`, p.credits < qP) : '<em>Maxed</em>'}</li></ul>
+    <li><b>${encLnk(ENC.ref.room('pod'), ROOM.pod.name)}</b> <span class="pips">${p.pods}/${ROOM.pod.max}</span><small>${ROOM.pod.desc}</small>${p.pods < ROOM.pod.max ? btn('pod', '', `${fmt(podP)} cr`, p.credits < podP) : '<em>Maxed</em>'}</li>
+    <li><b>${encLnk(ENC.ref.room('quarters'), ROOM.quarters.name)}</b> <span class="pips">${p.quarters}/${ROOM.quarters.max}</span><small>${ROOM.quarters.desc}</small>${p.quarters < ROOM.quarters.max ? btn('quart', '', `${fmt(qP)} cr`, p.credits < qP) : '<em>Maxed</em>'}</li></ul>
     <h3>Engines</h3><ul class="shop">${engineShop(p, h)}</ul>
     <h3>HUDs</h3><ul class="shop">${hudShop(p)}</ul>
     <h3>Hardpoints (${p.weapons.length}/${h.ws})</h3><ul class="shop">${slots}</ul>

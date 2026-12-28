@@ -12,15 +12,17 @@ function encWhere(id) {
   return { jumps: hops(G.sys, id), ly: dist3(o, s), dz: s.z - o.z, days: Math.round(lag(G.sys, id)), lag: Math.round(newsLag(G.sys, id)) };
 }
 function encWhereText(id, w) {
+  if (id === G.sys) return 'You are here.';
   const side = Math.abs(w.dz) < 0.5 ? 'level with you' : `${Math.abs(w.dz).toFixed(1)} ly ${w.dz > 0 ? 'above' : 'below'} your plane`;
-  return `${encPlural(w.jumps, 'jump')} from here. ${w.ly.toFixed(1)} ly away, ${side}. ${w.days} days in gates by the fastest route. ${w.lag} days of lightlag for news from ${encSysTitle(G.sys)}.`;
+  return `${encPlural(w.jumps, 'jump')} from here. ${w.ly.toFixed(1)} ly away, ${side}. ${encPlural(w.days, 'day')} in gates by the fastest route. ${w.lag} days of lightlag for news from ${encSysTitle(G.sys)}.`;
 }
 function encStarField(s) {
   if (!s.star) return encField('Star', s.deep ? 'Deep space, no star.' : 'Rogue planet, no star.');
   const ids = [...new Set(s.suns.map(u => u.st.id))], parts = encList(ids.map(c => encHas('celestial.stars:' + c) ? encLink('celestial.stars:' + c) : STARCLASS[c].name));
   return encField('Star', ids.length > 1 || s.suns.length > 1 ? [`${s.suns.length === 2 ? 'Binary' : 'Ternary'}: `, parts] : parts);
 }
-const encPeoples = pops => encList(pops.slice(0, 4).map(p => [`${Math.round(p.share * 100)}% `, encLink('species:' + p.sp)]));
+// Every people, each with its share as the overview gives it (js/system/residents.js).
+const encPeoples = pops => encList(peoplesShown(pops).map(p => [`${p.shown} `, encLink('species:' + p.sp)]));
 function encHolder(s, vis) {
   if (!s.owner) return encField('Held by', vis ? STATUSN[s.status] : 'Unknown');
   return encField('Held by', encLink(encOrgRef(s.owner)), s.capital ? ' (capital)' : '');

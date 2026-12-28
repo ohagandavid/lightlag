@@ -2,6 +2,8 @@
 // GUI: docked: the cantina.
 // A hand's people and role, each a link.
 const peopleRoleHTML = c => `<span style="color:${SP[c.sp].color}">${encLnk(ENC.ref.species(c.sp), SP[c.sp].name)}</span> · ${encLnk(ENC.ref.role(c.role), ROLES[c.role].name)}`;
+// A line of gossip, with what it tells of as links, and the small print under it read as one text with the line.
+const rumorHTML = r => { const [t, m] = encTxtPair(r.t, r.meta, ENC.aboutGossip(r)); return `<li class="${r.k}">${t}${r.meta ? `<small>${m}</small>` : ''}</li>`; };
 TAB.cantina = (l, st) => {
   const n = Math.max(1, crewCount());
   const menu = cuisine(l).map((f, i) => `<li><span>${esc(f[0])}${f[3] ? ' <i class="t il">unfamiliar</i>' : ''}</span><span class="n">${fmt(f[1] * n)} cr</span>${btn('eat', i, `Treat the crew (+${f[2]} morale)`, G.p.credits < f[1] * n)}</li>`).join('');
@@ -9,7 +11,7 @@ TAB.cantina = (l, st) => {
   const cands = crewCands(l), free = st.berths - crewCount() - paxCount();
   return `<div class="cols"><div>
     <h3>Kitchen &amp; bar</h3><ul class="menu">${menu || '<li>Nothing your crew can eat.</li>'}</ul>
-    <h3>Gossip</h3><ul class="gossip">${PORT.rumors.map(r => `<li class="${r.k}">${encTxt(r.t)}${r.meta ? `<small>${esc(r.meta)}</small>` : ''}</li>`).join('')}</ul>
+    <h3>Gossip</h3><ul class="gossip">${PORT.rumors.map(rumorHTML).join('')}</ul>
     ${btn('drink', '', 'Buy a stranger a drink for more gossip (20 cr)', G.p.credits < 20)}
   </div><div>
     <h3>Share your news</h3>
