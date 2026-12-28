@@ -8,6 +8,7 @@ function drawStructure(l, p) {
   ctx.save(); ctx.translate(s.x, s.y);
   switch (l.type) {
     case 'station': case 'concourse': {
+      if (astra) { astraStation(l, R0, col, t); break; }
       ctx.rotate(t * 0.15 + (l.seed % 10));
       ctx.strokeStyle = '#9aa6b8'; ctx.lineWidth = Math.max(1, 5 * z); ctx.beginPath(); ctx.arc(0, 0, R0, 0, TAU); ctx.stroke();
       for (let i = 0; i < 4; i++) { ctx.rotate(TAU / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R0, 0); ctx.stroke(); }
@@ -17,6 +18,7 @@ function drawStructure(l, p) {
       break;
     }
     case 'oneill': {
+      if (astra) { astraCylinder(l, R0, col, t); break; }
       ctx.rotate((l.seed % 6) + t * 0.01);
       const L = R0 * 2.2, Wd = R0 * 0.55;
       ctx.fillStyle = '#3b4350'; ctx.beginPath(); ctx.roundRect(-L / 2, -Wd / 2, L, Wd, Wd / 2); ctx.fill();
@@ -48,6 +50,7 @@ function drawStructure(l, p) {
       break;
     }
     case 'anomaly': {
+      if (astra) astraGlow(0, 0, R0 * 1.5, '#bb80ff', 0.58);
       for (let i = 0; i < 4; i++) { ctx.strokeStyle = `hsla(${(t * 40 + i * 70) % 360},90%,70%,${0.5 - i * 0.1})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, R0 * (1 + 0.2 * Math.sin(t * 2 + i)), R0 * 0.5, t * 0.5 + i, 0, TAU); ctx.stroke(); }
       ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.25, 0, TAU); ctx.fill();
       break;
@@ -77,6 +80,7 @@ function drawStructure(l, p) {
       if (G.grav) {
         ctx.globalAlpha = 0.85; ctx.rotate(-t * 0.25 / l.cls);
         const gc = cond <= 0.02 ? '#555a66' : cond < 0.3 ? '#ff6a5a' : cond < 0.55 ? '#ffb35a' : '#c9b6ff';
+        if (astra) astraGate(R0, gc, 12 + l.cls * 6, t * 0.25 / l.cls, cond > 0.02);
         ctx.strokeStyle = gc; ctx.lineWidth = 1.5; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(0, 0, R0 * 1.05, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
         for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, x = Math.cos(a) * R0 * 1.25, y = Math.sin(a) * R0 * 1.25; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 10, y); ctx.lineTo(x, y); ctx.lineTo(x, y - Math.sin(a) * 10); ctx.stroke(); }
       }

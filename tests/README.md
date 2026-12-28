@@ -1,6 +1,6 @@
 # Lightlag tests
 
-Like the rest of Lightlag, this test system was generated entirely by Claude (Anthropic's AI model) in Claude Code.
+Claude (Anthropic's AI model) generated the original test system in Claude Code. ChatGPT added coverage for switching graphics modes.
 
 The high-level tests are stories: short plot summaries of a captain's career, written in
 Gherkin and played against the real game.

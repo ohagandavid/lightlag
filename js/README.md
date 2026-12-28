@@ -109,6 +109,11 @@ and in `tests/stories/page/catalogue.js`.
   `ENC.link(text, refs)` finds names in free text, and `ENC.open` and `ENC.back` keep the trail Back
   follows. It reads the game and never changes it; the GUI (`js/gui/panels/encyclopedia.js`) only draws it.
   What a captain knows of a system she has not visited is `isNear` (`js/society/charts.js`).
+- **Graphics:** `js/gui/settings.js` restores the browser's choice of Astra or Classic.
+  The renderer owns the `astra` flag in `js/render/canvas.js`. The original drawing paths
+  serve Classic. The `astra-*.js` scripts draw the new scenes, sharing a bounded texture
+  cache and seeded noise in `js/render/astra.js`. Keep visual randomness separate from
+  flight. The two modes must leave the same next draw from `R`.
 - **The screens:** one script per panel in `js/gui/panels`, the gate map in `js/gui/map`, the
   HUDs in `js/gui/hud`, and the keyboard, mouse, and gamepad in `js/gui/input`.
 - **The gate map at a berth:** `PORT.mayMap`, `PORT.offers`, and `PORT.offersFor` (`js/port/offers.js`) say where it

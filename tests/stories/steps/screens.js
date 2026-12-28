@@ -138,3 +138,8 @@ When('{captain} presses/press I and opens/open the {word} page', function (c, pa
 Given('{captain} has/have met every civilisation and learnt Vashti and Kesh etiquette', function (c) {
   return this.play(() => { for (const o of U.pinned) G.codex[o.id] = G.codex[o.sp] = 1; G.codex.vashti = G.codex.kesh = G.etiqKnown.vashti = G.etiqKnown.kesh = 1; }); // etiquette is learnt from a people she has met
 });
+
+When('{captain} switches/switch to Classic graphics in flight', async function (c) {
+  const mode = await this.play(() => { STORY.press('KeyL'); return localStorage.getItem('lightlag.graphics'); });
+  assert.equal(mode, 'classic');
+});

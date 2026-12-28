@@ -18,9 +18,11 @@ function drawTransit() {
     const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, M * 0.6);
     glow.addColorStop(0, 'rgba(235,225,255,0.85)'); glow.addColorStop(0.08, tr.col + '88'); glow.addColorStop(0.45, 'rgba(90,60,160,0.18)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, VW, VH);
+    if (astra) astraTunnel(cx, cy, M, t, tr.col);
     // rings of the throat rushing past
-    for (let i = 0; i < 16; i++) {
-      const z = ((i / 16) + tt * 0.9) % 1, r = Math.pow(z, 2.6) * M * 1.25 + 4;
+    const rings = astra ? 6 : 16;
+    for (let i = 0; i < rings; i++) {
+      const z = ((i / rings) + tt * 0.9) % 1, r = Math.pow(z, 2.6) * M * 1.25 + 4;
       ctx.strokeStyle = i % 3 ? 'rgba(201,182,255,' + (z * 0.55).toFixed(3) + ')' : tr.col; ctx.globalAlpha = a * (i % 3 ? 1 : z * 0.7);
       ctx.lineWidth = 1 + z * 4; ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.92, 0, 0, TAU); ctx.stroke();
     }
@@ -34,8 +36,15 @@ function drawTransit() {
     ctx.lineCap = 'butt';
     // the ship, holding still while the gate does the work
     const h = HULL[P.hull], sz = Math.max(14, P.size * 1.6);
-    const fl = sz * (0.9 + R.f() * 0.5); ctx.fillStyle = '#9fe0ff'; ctx.globalAlpha = a * 0.85; poly([[-0.7, 0.25], [-0.7 - fl / sz, 0], [-0.7, -0.25]], cx, cy + 70, -Math.PI / 2, sz); ctx.fill();
-    ctx.globalAlpha = a; poly(SHAPES[h.shape], cx, cy + 70, -Math.PI / 2, sz); ctx.fillStyle = h.col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    const fl = sz * (0.9 + R.f() * 0.5);
+    if (astra) {
+      ctx.globalAlpha = a;
+      astraJet(cx, cy + 70, -Math.PI / 2, sz, fl, true);
+      astraHull(h, cx, cy + 70, -Math.PI / 2, sz, 1, '#fff', 1.5, false);
+    } else {
+      ctx.fillStyle = '#9fe0ff'; ctx.globalAlpha = a * 0.85; poly([[-0.7, 0.25], [-0.7 - fl / sz, 0], [-0.7, -0.25]], cx, cy + 70, -Math.PI / 2, sz); ctx.fill();
+      ctx.globalAlpha = a; poly(SHAPES[h.shape], cx, cy + 70, -Math.PI / 2, sz); ctx.fillStyle = h.col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
     // readout: day counter, route, progress and arrival day
     const day = tr.d0 + tr.days * prog, inside = Math.min(tr.days, Math.floor(tr.days * prog + 1e-6));
     // soft elliptical backing so the text reads over the rings (a squashed circle: no hard edges)

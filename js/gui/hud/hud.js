@@ -7,7 +7,16 @@ const powerLabel = () => P.charging ? 'Power · Shields charging' : 'Power';
 const helmLabel = () => F.auto ? `AUTOPILOT${helmsman() ? `: ${helmsman().name}` : ''}` : '';
 function bar(x, y, w, h, v, max, col, label) {
   ctx.fillStyle = 'rgba(10,14,28,0.7)'; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(v / max, 0, 1), h);
+  const fill = w * clamp(v / max, 0, 1);
+  if (astra) {
+    const tint = ctx.createLinearGradient(x, y, x + w, y);
+    tint.addColorStop(0, col + '37'); tint.addColorStop(1, col + '85');
+    ctx.fillStyle = tint; ctx.fillRect(x, y, fill, h);
+    ctx.fillStyle = col; ctx.fillRect(x, y + h - 2, fill, 2);
+    for (let i = 1; i < 10; i++) {
+      ctx.fillStyle = '#030711b0'; ctx.fillRect(x + w * i / 10, y + h - 3, 1.5, 3);
+    }
+  } else { ctx.fillStyle = col; ctx.fillRect(x, y, fill, h); }
   ctx.fillStyle = '#e8eefc'; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left';
   ctx.fillText(`${label}  ${Math.round(v)}/${Math.round(max)}`, x + 6, y + h - 4);
 }
@@ -51,6 +60,15 @@ function drawHUD() {
   }
   // scan ring
   if (F.scan) { const p = w2s(P.x, P.y); ctx.strokeStyle = '#7ff6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * F.scan.t / F.scan.need); ctx.stroke(); }
+  // Keep the readouts legible when the camera passes over a sun.
+  if (astra) {
+    ctx.save();
+    const veil = ctx.createLinearGradient(0, 0, 0, VH);
+    veil.addColorStop(0, '#020615d9'); veil.addColorStop(Math.min(0.46, 122 / VH), 'transparent');
+    veil.addColorStop(Math.max(0.54, 1 - 172 / VH), 'transparent'); veil.addColorStop(1, '#020615d9');
+    ctx.fillStyle = veil; ctx.fillRect(0, 0, VW, VH);
+    ctx.restore();
+  }
   // top-left: system
   ctx.textAlign = 'left'; ctx.fillStyle = '#eef3ff'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   ctx.fillText(s.name, 18, 34);
