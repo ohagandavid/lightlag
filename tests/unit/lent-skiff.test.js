@@ -20,7 +20,7 @@ function career() {
 // Everything a capital ship can be fitted with: the gate is in a worldship's cradle.
 const LOADED = `({
   lv: { armor: 5, shield: 5, reactor: 5, engine: 5, sensor: 5 }, side: true, retro: true, weapons: ['plasma', 'ion', 'driver'],
-  mods: ['habitat', 'barracks', 'flak'], wards: 3, huds: ['tactical', 'mining'], hudOff: { tactical: true }, pods: 2, quarters: 1,
+  mods: ['habitat', 'barracks', 'flak'], wards: 3, huds: ['tactical', 'mining'], hudOff: { tactical: true }, pods: 2, quarters: 1, cryo: 2,
   gatekits: [{ kit: 'small', from: G.sys, d: 0 }]
 })`;
 
@@ -78,7 +78,7 @@ test('A lent Wren Skiff is as the yard built it: all 5 systems at Mk 0, 1 Pulse 
         ship: {
           hull: p.hull, lv: p.lv, weapons: p.weapons, mods: p.mods, residents: residents(p).length, marines: marines(p),
           wards: p.wards, huds: p.huds || [], hudOff: Object.keys(p.hudOff || {}).filter(k => p.hudOff[k]),
-          craft: p.craft || 0, gatekits: (p.gatekits || []).length, pods: p.pods, quarters: p.quarters
+          craft: p.craft || 0, gatekits: (p.gatekits || []).length, pods: p.pods, quarters: p.quarters, cryo: p.cryo
         }
       };
       // a HUD bought for the skiff comes on, whatever was switched off on the lost ship
@@ -91,7 +91,7 @@ test('A lent Wren Skiff is as the yard built it: all 5 systems at Mk 0, 1 Pulse 
     want[way] = {
       ship: {
         hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, weapons: ['pulse'], mods: [], residents: 0, marines: 0,
-        wards: 0, huds: [], hudOff: [], craft: 0, gatekits: 0, pods: 0, quarters: 0
+        wards: 0, huds: [], hudOff: [], craft: 0, gatekits: 0, pods: 0, quarters: 0, cryo: 0
       },
       hudComesOn: true, credits, rep: { somebody: 7 },
       // after a mutiny the crew are gone; after a battle as many as the skiff berths stay
@@ -104,7 +104,7 @@ test('A lent Wren Skiff is as the yard built it: all 5 systems at Mk 0, 1 Pulse 
 test('A ship the insurer replaces for the deductible, 12% of the hull\'s price on Medium, comes back with its strafe engines, forward engine, system upgrades, weapons, facilities, transit wards, HUDs, cargo pods, crew quarters, escort craft, and gates as they were', () => {
   const ordinary = `({
     lv: { armor: 1, shield: 2, reactor: 3, engine: 4, sensor: 5 }, side: true, retro: true, weapons: ['plasma', 'ion', 'driver'],
-    mods: ['flak'], wards: 2, huds: ['tactical', 'mining'], hudOff: { tactical: true }, pods: 2, quarters: 1
+    mods: ['flak'], wards: 2, huds: ['tactical', 'mining'], hudOff: { tactical: true }, pods: 2, quarters: 1, cryo: 2
   })`;
   for (const [hull, fitted] of [['worldship', LOADED], ['kestrel', ordinary]]) {
     for (const [way, mutiny] of [['the rider after a mutiny', true], ['the deductible after a battle', false]]) {
@@ -116,7 +116,7 @@ test('A ship the insurer replaces for the deductible, 12% of the hull\'s price o
         p.credits = 10000000;
         const snap = () => JSON.parse(JSON.stringify({
           hull: p.hull, side: p.side, retro: p.retro, lv: p.lv, weapons: p.weapons, mods: p.mods, wards: p.wards, huds: p.huds,
-          hudOff: p.hudOff, pods: p.pods, quarters: p.quarters, craft: p.craft, gatekits: p.gatekits
+          hudOff: p.hudOff, pods: p.pods, quarters: p.quarters, cryo: p.cryo, craft: p.craft, gatekits: p.gatekits
         }));
         const before = snap(), cost = deathCost();
         T.lose(mutiny);
