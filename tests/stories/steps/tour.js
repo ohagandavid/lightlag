@@ -9,7 +9,7 @@ Then('every screen read cleanly', function () {
   assert.deepEqual((this.problems || []).slice(0, 15), []);
 });
 
-When('{captain} docks/dock at every port within five jumps and opens/open every desk', { timeout: 5 * 60 * 1000 }, async function (c) {
+When('{captain} docks/dock at every port within five jumps, opens/open every desk, and looks/look at the gate map over the dock', { timeout: 5 * 60 * 1000 }, async function (c) {
   const r = await this.play(() => {
     const out = [], ports = nearSystems(5, 70).flatMap(s => s.locs.filter(l => l.settle && l.dock));
     for (const l of ports) {
@@ -20,6 +20,10 @@ When('{captain} docks/dock at every port within five jumps and opens/open every 
       try { STORY.dockAt(l); } catch (e) { out.push(`${name}: ${e.message}`); continue; }
       if (!PORT.loc || PORT.loc.id !== l.id) { out.push(`${name}: E docked at ${PORT.loc ? locName(PORT.loc) : 'nothing'} instead`); continue; }
       for (const t of STORY.tabs()) { STORY.click('tab', t); for (const s of STORY.slips()) out.push(`${name}, ${t}: ${s}`); }
+      // the gate map over the dock, with this port's own system picked: its side panel and its frame must read cleanly too
+      STORY.map.open(); STORY.map.pick(STORY.map.name(l.sys)); STORY.frames(2);
+      for (const s of STORY.slips()) out.push(`${name}, the gate map: ${s}`);
+      STORY.press('KeyM'); if (mapOn() || !PORT.loc || PORT.loc.id !== l.id) out.push(`${name}: M did not put her back at her berth`);
     }
     STORY.undock();
     return { ports: ports.length, problems: out };

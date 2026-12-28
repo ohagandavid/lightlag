@@ -21,7 +21,7 @@ addEventListener('keydown', e => {
     if (UI.open === 'dock') return ACT.undock();
     if (UI.open === 'land') return ACT.leave();
     if (UI.open === 'death' || UI.open === 'intro') return;
-    if (G.mode === 'map') return UI.mapClose();
+    if (mapOn()) return UI.mapClose();
     if (UI.open) return UI.close();
     return UI.menu();
   }
@@ -29,8 +29,11 @@ addEventListener('keydown', e => {
   if (e.code === 'Backspace' && encShowing()) { e.preventDefault(); return ACT.encback(); }
   if (e.code === 'KeyI' && UI.open === 'dock') return UI.encOpen('index');
   if (UI.open === 'dock' && /^Digit[1-7]$/.test(e.code)) { const b = $panel.querySelectorAll('.tabs button')[+e.code.slice(5) - 1]; if (b) b.click(); return; }
-  if (e.code === 'KeyM' && !UI.open) { G.mode === 'map' ? UI.mapClose() : (G.mode === 'fly' && UI.mapOpen()); return; }
-  if (G.mode === 'map' && !UI.open) {
+  // M opens the map in flight and at a berth, from any tab of the docked screen and from an entry read over it (not over the
+  // papers), and closes it again
+  const mayM = !UI.open || (G.mode === 'dock' && !mapOn() && (UI.open === 'dock' || (UI.open === 'enc' && UI.encFrom !== 'papers')));
+  if (e.code === 'KeyM' && mayM) { mapOn() ? UI.mapClose() : PORT.mayMap() && (G.mode === 'fly' || G.mode === 'dock') && UI.mapOpen(); return; }
+  if (mapOn() && !UI.open) {
     if (e.code === 'Tab') { mapToggle(); UI.mapSide(); }
     // [screen axis, radians]: arrows and WASD swing your viewpoint round your system (so the map
     // turns the other way, as before), Q and E roll the map; Home levels the map again

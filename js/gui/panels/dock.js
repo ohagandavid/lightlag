@@ -18,10 +18,11 @@ UI.render = function () {
     <nav class="tabs">${tabs.map((t, i) => `<button data-a="tab" data-v="${t}" class="${t === UI.tab ? 'on' : ''}">${TABN[t]}<small>${i + 1}</small></button>`).join('')}</nav>
     ${PORT.notes.length ? `<div class="notes">${PORT.notes.slice(-4).map(n => `<p>${encTxt(n)}</p>`).join('')}</div>` : ''}
     <section class="body">${TAB[UI.tab](l, st)}</section>
-    <footer><span class="day">Day ${G.day.toFixed(1)}</span>${btn('undock', '', 'Undock (Esc)', false, 'big')}</footer></div>`, 'dock');
+    <footer><span class="day">Day ${G.day.toFixed(1)}</span><span class="fbtns">${btn('dockmap', '', 'Gate map (M)')}${btn('undock', '', 'Undock (Esc)', false, 'big')}</span></footer></div>`, 'dock');
 };
 ACT.tab = v => { UI.tab = v; UI.render(); };
 ACT.undock = () => { UI.close(); PORT.castOff(); };
+ACT.dockmap = () => UI.mapOpen();
 const TAB = {};
 TAB.overview = (l, st) => {
   const s = SYS(l.sys), o = ORG(l.owner), who = whoLives(l);

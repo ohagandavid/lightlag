@@ -27,6 +27,15 @@ function encHolder(s, vis) {
   if (!s.owner) return encField('Held by', vis ? STATUSN[s.status] : 'Unknown');
   return encField('Held by', encLink(encOrgRef(s.owner)), s.capital ? ' (capital)' : '');
 }
+// The system an entry's "Show on the map" would pick: a system's own, a settlement's system. Null for any
+// other entry, and wherever the map may not be opened.
+ENC.mapOf = function (ref) {
+  const i = typeof ref === 'string' ? ref.indexOf(':') : -1; if (i < 0 || !PORT.mayMap()) return null;
+  const t = ref.slice(0, i), id = ref.slice(i + 1);
+  if (t === 'system') return encSysOk(id) ? id : null;
+  if (t === 'settlement') { const l = encTry(() => locById(id)); return l && l.settle ? l.sys : null; }
+  return null;
+};
 ENC_ENTRY.system = function (id, ref) {
   if (!encSysOk(id)) return null;
   const s = SYS(id), vis = G.visited[id] != null, near = isNear(id), w = encWhere(id), home = homeOf(id);

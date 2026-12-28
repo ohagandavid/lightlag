@@ -6,10 +6,9 @@ Feature: Plan from the dock
   the map opens over the dock, shows where the board's offers are bound, and puts her back
   where she was.
 
-  The work comes in two parts, in this order, and each can be approved, built, and tested alone:
+  The work comes in two parts, in this order, and David approved both on 2026-12-28:
     Part 1. The Gate Network while docked: what David asked for. Rules 1 to 8.
-    Part 2. A route with more than one stop: a suggestion, for David to take or leave. Rules 9
-            to 17. Without it, Part 1 stands whole: "Plot route here" plots to one system.
+    Part 2. A route with more than one stop. Rules 9 to 18.
 
   Part 1: the Gate Network while docked.
 
@@ -20,7 +19,8 @@ Feature: Plan from the dock
       mouse or a phone. It is on every tab, so a ship on a cargo tether, which has no Jobs
       tab, has it too;
     - "Show on the map", a new button beside every contract on the Jobs tab, offered or held,
-      which opens the map with that contract's system picked;
+      which opens the map with that contract's system picked. It is on the Jobs tab alone, and
+      not on the console's Contracts page;
     - "Show on the map" on a star system's entry, which is no longer greyed at the dock and no
       longer says "(cast off first)". A settlement's entry gains the same button, in flight and
       docked, and it picks the settlement's system.
@@ -36,7 +36,9 @@ Feature: Plan from the dock
   stands when she casts off.
 
   Closing it. M, Escape, B or View on a gamepad, and "Back to port (M)", a new button at the
-  top of the side panel that is there only while she is docked, all close the map. She is back
+  top of the side panel that is there only while she is docked, all close the map. The button
+  stays at the top of the panel while the panel scrolls, on an opaque strip, so a long route or
+  many offers never carry it out of sight: a phone has no M and no Escape. She is back
   on the tab she left, scrolled where it was, or on the entry she left, with its trail as it
   was, so Back and Close there still lead home to her tab. Escape on the map closes the map and
   does not cast her off; the next Escape, on the docked screen, casts off as it always has.
@@ -53,7 +55,13 @@ Feature: Plan from the dock
   reach, and the map marks no offers, as now.
 
   Where it does not open. With a landing party on a world, aboard a derelict, in a gate
-  crossing, and once the ship is lost there is no map, as now: M does nothing there.
+  crossing, and once the ship is lost there is no map, as now: M does nothing there, and an
+  entry read there has no "Show on the map" button at all, greyed or otherwise.
+
+  Over the captain's papers. With her papers open M still does nothing, nor does it from an
+  entry read over them: the docked screen's keys wait for the papers, as now. "Show on the map"
+  on that entry does open the map, as she is at a berth; closing the map returns to the entry,
+  and Close there leads back to the papers.
 
   Choices made here that David did not make:
     - the button is in the footer, on every tab, and not on the Jobs tab alone. The cost: the
@@ -70,12 +78,25 @@ Feature: Plan from the dock
   stop to the next by the fastest chain of gates. One thing goes otherwise: a system the route
   already passes through becomes a stop where it lies, as going back for it would add jumps to
   no purpose.
-    - "Plot route here" does what it does today: it replaces the whole route with 1 stop.
+    - "Plot route here" does what it does today: it replaces the whole route with 1 stop. If no
+      safe chain of gates reaches the system, the route she has, its stops and all, stands as it
+      was, and she is told "No safe route to Nezandar found within reach." alone when she had
+      no route, and with "Your route stands as it was." after it when she had one: a toast on the
+      map, docked and in flight, and the port's note from the Jobs tab. Her own system keeps its
+      note, "No jump needed", and a route she has stands then too.
     - "Add to route" adds the picked system as a further stop. It is on the map's side panel,
       and beside "Plot route" on each contract she holds, on the Jobs tab and on the console's
       Contracts page. With no route yet, it plots one.
     - "Clear route" clears every stop. It moves from the row of buttons to the new "Your route"
       section, and is there whenever she has a route, whichever system is picked.
+  Adding what is already there. The route's last stop, added again, changes nothing, and she is
+  told it is already the last stop. A system that is already a stop, but not the last, changes
+  nothing either, and she is told it is already a stop. Her own system, with no route, leaves
+  nothing to plot, and she is told she is there; with a route it is a further stop, the way
+  back, and "Add to route" is offered for it on the map.
+  What she is told. On the map, what adding a stop has to say (the route it made, or why
+  nothing was added) is a toast, as the map has no notes; on the Jobs tab it is a note, as
+  "Plot route" leaves today. With a gamepad, RB on the map does what "Add to route" does.
   "Your route" stands in the side panel whenever she has a route: each stop in order with the
   jumps and gate days from the stop before and the day she would arrive, then the total
   ("2 stops · 5 jumps · 39 days in gates"). Under each stop is every contract she holds that is
@@ -86,22 +107,38 @@ Feature: Plan from the dock
   under each contract and offer whose system is a stop ("On your route: arrive day 39, 6 days
   to spare").
 
-  Flying it. Entering a stop's system strikes that stop and keeps the rest of the route. The
-  autopilot stands down there, even with a pilot at the helm, as she has come to do something;
-  her nav target is the port of the first contract she holds that is bound there, or else the
-  route's next gate. Casting off with a route plotted sets her nav target to the route's next
-  gate, so the route goes on from a stop without her plotting it again.
+  Flying it. Entering a stop's system strikes that stop and keeps the rest of the route. Her
+  nav target is the port of the first contract she holds that is bound there, or else the
+  route's next gate. Only a contract with a port counts: a survey, a bounty, a tour, or an
+  inspection has none. Out of a gate, or out of hyperdrive, the autopilot stands down at a
+  stop, even with a pilot at the helm, as she has come to do something. Crawling between the
+  stars of one multiple-star group is not a gate: the ship flies on through one map, so there
+  the autopilot carries on as it does today, to the port of the contract bound there, or to the
+  star's main port when the route ends there. Casting off with a route plotted sets her nav
+  target to the route's next gate, so the route goes on from a stop without her plotting it
+  again.
+
+  Leaving the route. Until now a ship that took a gate off her route, or a hyperdrive jump,
+  kept the old route, though its first gate was no longer in her system and its days were
+  wrong. Now entering a system off the route, by a gate or by hyperdrive, runs the route afresh
+  from there, through the stops she has left, in her order. If the system she enters is itself
+  one of the stops, that 1 stop is struck, whichever it was. If no safe chain of gates reaches
+  a stop from there, that stop and those after it are dropped, and a message says so.
 
   Choices made here that David did not make: the limit of 6 stops; a system already on the
   route becoming a stop where it lies; no removing or reordering of single stops (Clear route,
-  and plot again); and the autopilot standing down at every stop.
+  and plot again); the autopilot standing down at every stop entered by a gate or by
+  hyperdrive; and the route run afresh, with her stops kept, when she leaves it.
 
-  The rules this story adds or changes. Rules 1, 3 to 7, and 9 to 17 each have a unit test
-  titled with the rule in tests/unit/plan-from-the-dock.test.js, which plays it with only its
-  own part of the game and no page: rule 3 with part('society'), rules 9 to 13, 16, and 17 with
-  part('flight'), rules 1, 4, 5, 14, and 15 with part('port'), and rules 6 and 7 with
-  part('encyclopedia'). Rules 2 and 8 are about the GUI, and are tested with the whole page in
-  tests/unit/gui-dock-map.test.js.
+  The rules this story adds or changes. Each rule is the title of a unit test. A file of unit
+  tests of the rules loads 1 part of the game and no page (one-part-at-a-time), so the tests
+  are in 5 files, one for each part and one for the GUI:
+    - tests/unit/plan-bound.test.js, with part('society'): rule 3;
+    - tests/unit/plan-routes.test.js, with part('flight'): rules 9 to 13 and 16 to 18;
+    - tests/unit/plan-from-the-dock.test.js, with part('port'): rules 1, 4, 5, 14, and 15;
+    - tests/unit/plan-entries.test.js, with part('encyclopedia'): rules 6 and 7;
+    - tests/unit/gui-dock-map.test.js, with the whole page, as they are about the GUI: rules 2
+      and 8.
   Part 1:
     1. The gate map may be opened in flight and at a berth, and in 0 other places: not with a
        landing party, not aboard a derelict, not in a gate crossing, and not once the ship is lost.
@@ -122,41 +159,50 @@ Feature: Plan from the dock
     9. A route has from 1 to 6 stops, in the order she added them, and runs from each stop to
        the next by the fastest chain of gates.
     10. Plotting a route to a system replaces the whole route with 1 stop.
+    10b. Plotting a route to a system no safe chain of gates reaches leaves the route and its
+        stops as they were, and says so.
     11. Adding a system the route already passes through makes it a stop where it lies, and
         adds 0 jumps and 0 gate days.
     12. Adding the route's last stop again, a 7th stop, or a system no safe chain of gates
         reaches leaves the route as it was, and a note says why.
     13. Clearing the route leaves 0 stops and 0 jumps.
-    14. Entering a stop's system strikes that 1 stop and keeps the rest of the route; the
-        autopilot stands down, and the nav target is the port of the 1st contract she holds
-        that is bound there, or else the route's next gate.
+    14. Entering a stop's system strikes that 1 stop and keeps the rest of the route; the nav
+        target is the port of the 1st contract she holds that is bound there, or else the
+        route's next gate; and out of a gate the autopilot stands down.
     15. Casting off with a route plotted sets the nav target to the route's next gate.
     16. The day she would arrive at a stop is today plus the gate days of every jump before it;
         against a deadline, days to spare are rounded down and days late are rounded up.
     17. A career saved before this change loads with 1 stop, the last system of its route, or
         with 0 stops if it had no route.
+    18. Entering a system off the route, by a gate or by hyperdrive, runs the route afresh from
+        there through the stops left, in her order.
 
   Saved careers. Part 1 saves nothing new. Part 2 saves the stops beside the route; rule 17
   is how an older save loads.
 
-  Stories that change with this one, and how (none is edited until David approves):
-    - the-encyclopedia-galactica: in "What an entry says", a star system's button no longer
-      greys at the dock, and a settlement's entry gains the button; "Back and Close" gains
-      that, docked, closing the map returns to the entry; the scenario "Docked, the map must
-      wait" goes, and "From an entry at the dock, to the map and back" below takes its place.
-      Its 16 rules stand.
-    - gamepad: the table's "View: gate map" becomes "View: gate map, in flight and docked";
-      "B goes back (undocks, leaves, or closes the panel ...)" gains "on the map over the dock,
-      back to port"; with Part 2 the map's line gains "RB adds the picked system to the route".
-      How to play (js/gui/panels/menu.js) says the same.
-    - the-map-button and hyperdrive-target-button: no word changes; "Set Hyperdrive Target"
+  Stories that changed with this one, and how:
+    - the-encyclopedia-galactica: in "What an entry says", a star system's button is no longer
+      greyed at the dock, and a settlement's entry has the button; "Back and Close" says that,
+      docked, closing the map returns to the entry; the scenario "Docked, the map must wait" is
+      gone, and "From an entry at the dock, to the map and back" below takes its place. Its 17
+      rules stand.
+    - gamepad: the table's "View: gate map" is "View: gate map, in flight and docked"; "B goes
+      back (undocks, leaves, or closes the panel ...)" has "on the gate map over the dock, back
+      to port"; and the map's line has "RB adds the system picked to the route". How to play
+      (js/gui/panels/menu.js) says the same.
+    - the-map-button and hyperdrive-target-button: no word changed; "Set Hyperdrive Target"
       still sits next to "Plot route here".
     - the-small-print: no change; "Plot route" from the Jobs tab still replaces the route.
-    - one-part-at-a-time: its table gains plan-from-the-dock.test.js and gui-dock-map.test.js.
-    - inspectors-tour: the tour of every screen opens the map over the dock too.
-    - screens: with Part 1 every docked picture gains the footer's button, and jobs gains "Show
-      on the map" on each contract; with Part 2 map, map-small, and hypertarget gain "Your
-      route", and jobs gains "Add to route". New pictures are listed in the hand-back.
+    - shared-gates: no change; after a crawl the autopilot still brings her in to the star's
+      main port when the route ends there.
+    - one-part-at-a-time: its table has plan-bound.test.js, plan-routes.test.js,
+      plan-from-the-dock.test.js, and plan-entries.test.js, each on its 1 part.
+      gui-dock-map.test.js loads the page, and is held to its name by that story's third
+      scenario.
+    - inspectors-tour: at every port the tour looks at the gate map over the dock too.
+    - screens: every docked picture has the footer's button, and jobs has "Show on the map" and
+      "Add to route" on each contract; map, map-small, and hypertarget have "Your route". Five
+      pictures are new: dock-map, dock-map-narrow, route-stops, route-late, and jobs-route.
     - docs/make-design-doc.js: "Gate map (M)" and the encyclopedia's "Where a star is" say that
       the map opens at the dock, and the route's line tells of stops.
 
@@ -170,7 +216,8 @@ Feature: Plan from the dock
     #   a survey in Shalo, 1,540 cr, deadline day 57, 4 jumps, 41 days;
     #   stargazers to fly across Nezandar, 3,250 cr, deadline day 67, 5 jumps, 47 days.
     # Akux and Vecotal are one gate of 6 days apart, and Shalo is the last system before
-    # Belrha on the fastest route there.
+    # Belrha on the fastest route there. Sarsarmi has 4 gates; the fastest route to Akux leaves
+    # by the gate to Rhataloss, and the gate to Saris, 8 days long, leads away from it.
     Given Signe Aldana, a new captain in galaxy 21
 
   # ====================== Part 1: the Gate Network while docked ======================
@@ -389,6 +436,14 @@ Feature: Plan from the dock
     And she clicks "Plot route here"
     Then her route has 1 stop, Shalo, of 4 jumps and 41 days in gates
 
+  Scenario: Plot route here to a system no safe gates reach leaves the route as it was
+    Given Signe has plotted a route to Akux and on to Vecotal
+    And every gate of Nezandar is worn through
+    When she presses M
+    And she picks Nezandar and clicks "Plot route here"
+    Then the game says "No safe route to Nezandar found within reach. Your route stands as it was."
+    And her route has 2 stops, Akux and then Vecotal, of 5 jumps and 39 days in gates
+
   Scenario: Clear route clears every stop
     Given Signe has plotted a route to Akux and on to Vecotal
     When she presses M and picks Nezandar
@@ -428,6 +483,15 @@ Feature: Plan from the dock
     Then her nav target is the gate to Vecotal
     When she follows her route to Vecotal
     Then she has no route
+
+  Scenario: Leaving the route, the stops stay
+    # From Saris the fastest way to Akux is back through Sarsarmi: 8 days, and then the 33.
+    Given Signe has 99 transit wards
+    And she has plotted a route to Akux and on to Vecotal
+    When she casts off
+    And she jumps through the gate to Saris, which is not on her route
+    Then her route has 2 stops, Akux and then Vecotal, of 6 jumps and 47 days in gates
+    And her nav target is the gate to the first system of her route
 
   Scenario: A career saved before stops loads with its route whole
     Given Signe has cast off from the capital, which saves the game

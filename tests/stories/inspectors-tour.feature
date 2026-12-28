@@ -7,7 +7,7 @@ Feature: An inspector's tour
     And she flies a refitted Guild Pathfinder with an env-suit locker and a hardsuit bay
     And a Kesh gunner has signed on
     And she has 300,000 credits and plenty of food
-    When she docks at every port within five jumps and opens every desk
+    When she docks at every port within five jumps, opens every desk, and looks at the gate map over the dock
     Then every screen read cleanly
 
     Examples:

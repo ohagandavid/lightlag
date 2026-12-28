@@ -158,7 +158,7 @@ function runCheat(code) {
   } else if (k === 'goto' && a === 'cylinder') {
     const d = deepNode(); if (!d) return { ok: false, text: 'This galaxy has no cylinder in the dark.' };
     PORT.away();
-    if (G.sys !== d.id) enterSystem(d.id);
+    if (G.sys !== d.id) enterSystem(d.id, undefined, true);
     const l = SYS(d.id).locs.find(x => x.giant), pos = locPos(l, G.day);
     P.x = pos.x + l.radius + 260; P.y = pos.y; P.vx = 0; P.vy = 0;
     text = `You are beside ${l.sname}, in the dark at ${SYS(d.id).name}.`;
@@ -167,7 +167,7 @@ function runCheat(code) {
     for (const s of nearSystems(16, 4000)) if (s.rogue && (l = s.locs.find(x => x.cold))) break;
     if (!l) return { ok: false, text: 'No ice-hold within sixteen jumps.' };
     PORT.away();
-    if (G.sys !== l.sys) enterSystem(l.sys);
+    if (G.sys !== l.sys) enterSystem(l.sys, undefined, true);
     F.ents = F.ents.filter(e => e.bounty || !hostileTo(e, P));
     const pos = locPos(l, G.day), v = locVel(l, G.day); P.x = pos.x + (l.radius || 30) + 25; P.y = pos.y; P.vx = v.x; P.vy = v.y;
     arrive(l); text = `Docked at ${l.sname}.`;
@@ -175,7 +175,7 @@ function runCheat(code) {
     const [what, pred] = GOTO_STAR[a], sid = nearestSystem(pred);
     if (!sid) return { ok: false, text: `No ${what} within reach of the gate network.` };
     PORT.away();
-    if (G.sys !== sid) enterSystem(sid);
+    if (G.sys !== sid) enterSystem(sid, undefined, true);
     F.ents = F.ents.filter(e => e.bounty || !hostileTo(e, P));
     const s = SYS(sid), g = s.locs.find(l => l.type === 'gate') || s.locs.find(l => l.type === 'farstar'), gp = g ? locPos(g, G.day) : polar(s.extent, 0), d = hyp(gp.x, gp.y) || 1;
     P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = 0; P.vy = 0; P.a = Math.atan2(-gp.y, -gp.x);

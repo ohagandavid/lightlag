@@ -167,7 +167,7 @@ var STORY = (function () {
   function lineUpFor(to) {
     const g = gateFor(here(), to);
     if (!g) throw new Error(`no gate from ${here().name} to ${SYS(to).name}`);
-    if (g.links.length > 1 && G.route[0] !== to) G.route = [to];
+    if (g.links.length > 1 && G.route[0] !== to) { G.route = [to]; G.stops = [to]; }
     return parkBeside(g);
   }
   // Waits out a gate transit in real frames. With "Pause on gate exit" on (the default) the game

@@ -7,7 +7,7 @@ function newGame(cfgOrSeed) {
   const home = U.homeCiv.cap;
   G = {
     v: 2, gen: U.cfg, seed: U.cfg.seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, wear: {}, mode: 'fly',
-    jobs: [], route: [], rep: {}, grav: true, gates: [], hyper: null,
+    jobs: [], route: [], stops: [], rep: {}, grav: true, gates: [], hyper: null,
     codex: { [U.species]: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
       sp: U.species, credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
@@ -75,6 +75,7 @@ function applySave(g) {
   const d = { told: {}, hints: {}, taken: {}, expo: {}, scanned: {}, looted: {}, seen: {}, markets: {}, etiqKnown: {}, log: [], route: [], wear: {}, rep: {}, met: {}, gates: [] };
   if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0; if (G.p.craft == null) G.p.craft = HULL[G.p.hull].hangar ? HULL[G.p.hull].hangar[1] : 0; if (!G.p.gatekits) G.p.gatekits = []; if (!G.p.mag) { G.p.mag = {}; G.p.magSize = launcher(G.p.hull).size; }
   for (const k in d) if (G[k] == null) G[k] = d[k];
+  if (!Array.isArray(G.stops)) G.stops = G.route.length ? [G.route[G.route.length - 1]] : [];
   G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
   const x = G.p.x, y = G.p.y, a = G.p.a;
   enterSystem(G.sys);

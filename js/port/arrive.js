@@ -51,7 +51,9 @@ PORT.castOff = function () {
   const l = PORT.loc; G.mode = 'fly'; if (!l) return;
   const p = locPos(l, G.day), v = locVel(l, G.day), a = Math.atan2(p.y, p.x);
   P.x = p.x + Math.cos(a) * ((l.radius || 30) + 70); P.y = p.y + Math.sin(a) * ((l.radius || 30) + 70); P.vx = v.x + Math.cos(a) * 60; P.vy = v.y + Math.sin(a) * 60; P.a = a;
-  PORT.loc = null; announce('save');
+  PORT.loc = null;
+  if (G.route.length) { const g = navFor(SYS(G.sys), G.route[0]); if (g) F.nav = g; }
+  announce('save');
 };
 // Back in open space at once, from wherever the ship was (a cheat code's doing).
 PORT.away = function () { announce('away'); G.mode = 'fly'; PORT.loc = null; };

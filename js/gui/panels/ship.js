@@ -40,4 +40,4 @@ function drawShipCanvases() {
 }
 const _render = UI.render;
 UI.render = function () { _render(); drawShipCanvases(); };
-UI.renderAny = function () { if (UI.open === 'dock') UI.render(); else if (UI.open === 'ship') UI.ship(UI.sub); else if (G.mode === 'map') UI.mapSide(); };
+UI.renderAny = function () { if (UI.open === 'dock') UI.render(); else if (UI.open === 'ship') UI.ship(UI.sub); else if (mapOn()) UI.mapSide(); };

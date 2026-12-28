@@ -70,7 +70,7 @@ function crossGate(tr) {
     damage = `Rough transit: the ${condLabel(tr.c)} link shook the hull (−${Math.round(d * 0.6)} hull).`;
     msg(damage, '#ffcf7a');
   }
-  if (tr.watch) resumeWatch(); // a pilot who had the helm at the gate flies on to the next (pilot.js)
+  if (tr.watch && !F.atStop) resumeWatch(); // a pilot who had the helm at the gate flies on to the next, but not from a stop (pilot.js)
   // What happened in the gate, for the gate-exit panel (and anything else that reports on it).
   const last = G.route.length ? G.route[G.route.length - 1] : null;
   tr.sum = F.lastTransit = {

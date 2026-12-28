@@ -41,6 +41,8 @@ small{display:block;color:var(--mut);font-size:13px}
 .body{padding:18px 24px;overflow-y:auto;flex:1}
 footer{display:flex;justify-content:space-between;align-items:center;padding:12px 24px;border-top:1px solid var(--line)}
 footer .day{color:var(--mut)}
+footer .fbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}footer .fbtns button{min-height:44px}
+#side .mapback{position:sticky;top:-24px;z-index:1;margin:-24px -24px 12px;padding:12px 24px;background:#0a0d1a;border-bottom:1px solid var(--line)}#side .mapback button{width:100%}
 .body h3{font-size:17px;margin:18px 0 8px;color:#fff}
 .body h3:first-child{margin-top:0}
 .lead{font-size:18px;color:#f0f3fa}
@@ -114,6 +116,7 @@ dl.keys dt{font-weight:700;color:var(--acc)}
 #side ul.links{list-style:none;padding:0;margin:0}
 #side ul.links li{padding:3px 0;border-bottom:1px solid rgba(160,180,230,.08)}
 #side ul.links small{display:block}
+#side ol.route{list-style:none;padding:0;margin:0}#side ol.route>li{padding:4px 0;border-bottom:1px solid rgba(160,180,230,.08)}#side ol.route small{color:var(--mut)}#side ol.route .bad{color:#ff8a72}#side .atstop{margin:2px 0 2px 12px}#side .tag{display:inline-block;padding:0 5px;border:1px solid var(--line);border-radius:3px;font-size:11px;letter-spacing:.04em;text-transform:uppercase}#side .total{font-weight:700}
 #side .mapbtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #side button.hyperon{background:#c9b6ff;color:#1a1230;border-color:#c9b6ff;font-weight:700}
 dd small{display:block;opacity:.75}

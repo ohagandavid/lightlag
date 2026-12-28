@@ -274,7 +274,11 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, a pilot's helm, and the captain's papers (see below) |
 | `warship.test.js` | `port` | The "warship" cheat code, one test for each of the 11 rules of `a-warship-on-demand.feature`: the hull; its systems and bays; its hardpoints; its magazine; its hangar, wards, and HUD; the crew; the berths; the purse and the hold; the repair; entering it again; and its reply |
 | `who-you-are.test.js` | `port` | When a career posts the captain's papers (rule 5 of `who-you-are.feature`) |
-| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`), and where the gist of an encyclopedia link stands (`gui-gist.test.js`) |
+| `plan-bound.test.js` | `society` | Plan from the dock: the 1 system a contract is bound for (rule 3 of `plan-from-the-dock.feature`) |
+| `plan-routes.test.js` | `flight` | Plan from the dock, Part 2: a route of stops (their order and the fastest chain of gates, replacing, passing through, refusals, clearing), the day of arrival and the days to spare or late, an older save, and entering a system off the route (rules 9 to 13 and 16 to 18) |
+| `plan-from-the-dock.test.js` | `port` | Plan from the dock: where the gate map may be opened, the offers on the board at her berth and those bound for 1 system, entering a stop's system, and casting off with a route (rules 1, 4, 5, 14, and 15) |
+| `plan-entries.test.js` | `encyclopedia` | Plan from the dock: where an entry's "Show on the map" leads, and the trail set aside while the map is open (rules 6 and 7) |
+| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`), where the gist of an encyclopedia link stands (`gui-gist.test.js`), and the gate map over the dock (`gui-dock-map.test.js`, rules 2 and 8 of `plan-from-the-dock.feature`) |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
 Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the

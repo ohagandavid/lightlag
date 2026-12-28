@@ -11,13 +11,16 @@
 // sens: radians turned per pixel dragged (halved from 0.008 so a sliver view turns slowly).
 // R: the map's orientation, a rotation matrix whose rows are the screen's right, down and
 // toward-the-viewer axes in galaxy coordinates. It turns freely about the captain's own system.
-const MAP = { sel: null, hover: null, u: 1, zoom: 1, goal: null, R: null, turned: [0, 0, 0], drag: null, proj: [], cache: null, sens: 0.002 };
+const MAP = { sel: null, hover: null, offers: new Map(), u: 1, zoom: 1, goal: null, R: null, turned: [0, 0, 0], drag: null, proj: [], cache: null, sens: 0.002 };
 // The starting view: turned half a radian, tipped 0.75 radians from straight down on the galactic plane.
 function mapOrient(yaw = -0.5, pitch = 0.75) {
   const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   return [[c, -s, 0], [s * cp, c * cp, -sp], [s * sp, c * sp, cp]];
 }
 MAP.R = mapOrient();
+// Whether the map is showing. In flight G.mode is 'map'; at a berth G.mode stays 'dock' (she is docked, and
+// nothing in the game may think she has cast off) and UI.mapFrom holds what she left (js/gui/map/over.js).
+const mapOn = () => G.mode === 'map' || !!UI.mapFrom;
 const mapHome = () => { MAP.R = mapOrient(); MAP.turned = [0, 0, 0]; };
 // Turns the map about one of the screen's own axes, like a trackball: ax 0 tips it (positive:
 // the near side swings down), ax 1 turns it (positive: the near side swings right), ax 2 rolls

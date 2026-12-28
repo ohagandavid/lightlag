@@ -11,7 +11,12 @@ const ENC = {
   back() { ENC.steps.pop(); return ENC.here(); },
   here() { return ENC.steps.length ? ENC.steps[ENC.steps.length - 1] : null; },
   trail() { return ENC.steps.slice(); },
-  close() { ENC.steps = []; }
+  close() { ENC.steps = []; },
+  // The trail put aside while the gate map is open over a berth, and given back whole, once, when it closes.
+  // What she reads while the map is open is a trail of its own, and is dropped.
+  aside: null,
+  setAside() { ENC.aside = ENC.steps; ENC.steps = []; },
+  takeUp() { if (ENC.aside) { ENC.steps = ENC.aside; ENC.aside = null; } return ENC.trail(); }
 };
 // The 13 kinds of entry, in the order of the index.
 const ENC_KINDS = [

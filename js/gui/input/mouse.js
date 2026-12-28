@@ -3,7 +3,7 @@
 INPUT.aimAt = () => screenToWorld(INPUT.mx, INPUT.my);
 cv.addEventListener('mousemove', e => {
   INPUT.mx = e.clientX; INPUT.my = e.clientY;
-  if (G && G.mode === 'map') {
+  if (G && mapOn()) {
     const d = MAP.drag;
     if (d) {
       // turn by each move, faster the quicker the pointer moves (up to 3x), so fine aiming stays slow
@@ -19,15 +19,15 @@ cv.addEventListener('mousemove', e => {
 cv.addEventListener('mousedown', e => {
   initAudio();
   if (!G) return;
-  if (G.mode === 'map') { MAP.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; return; }
+  if (mapOn()) { MAP.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; return; }
   if (e.button === 0 && G.mode === 'fly' && !UI.open) INPUT.mdown = true;
 });
 addEventListener('mouseup', e => {
   INPUT.mdown = false;
-  if (G && G.mode === 'map' && MAP.drag) { const d = MAP.drag; MAP.drag = null; if (!d.moved && MAP.u > 0.5) { const s = mapPick(e.clientX, e.clientY); if (s != null) { MAP.sel = s; UI.mapSide(); } } }
+  if (G && mapOn() && MAP.drag) { const d = MAP.drag; MAP.drag = null; if (!d.moved && MAP.u > 0.5) { const s = mapPick(e.clientX, e.clientY); if (s != null) { MAP.sel = s; UI.mapSide(); } } }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => {
   if (G && G.mode === 'fly') { CAM.z = clamp(CAM.z * (e.deltaY > 0 ? 0.9 : 1.1), 0.2, 1.6); e.preventDefault(); }
-  else if (G && G.mode === 'map') { mapZoomStep(e.deltaY > 0 ? -1 : +1, 0.05); e.preventDefault(); }
+  else if (G && mapOn()) { mapZoomStep(e.deltaY > 0 ? -1 : +1, 0.05); e.preventDefault(); }
 }, { passive: false });

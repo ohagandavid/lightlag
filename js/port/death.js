@@ -19,7 +19,7 @@ PORT.replaceShip = function () {
   p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
   p.xpdr = true; // the new ship leaves port under its own name
   G.mode = 'fly';
-  enterSystem(l.sys); const lp = locPos(l, G.day); P.x = lp.x + 150; P.y = lp.y; syncP();
+  enterSystem(l.sys, undefined, true); const lp = locPos(l, G.day); P.x = lp.x + 150; P.y = lp.y; syncP();
   // the hauler drops you somewhere quiet: a bounty's pack is not sent away but moved out together from the dock
   movePackOut(lp);
   F.ents = F.ents.filter(e => e.bounty || !hostileTo(e, P) || hyp(e.x - P.x, e.y - P.y) > 2500);

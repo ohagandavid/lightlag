@@ -103,6 +103,16 @@ and in `tests/stories/page/catalogue.js`.
   What a captain knows of a system she has not visited is `isNear` (`js/society/charts.js`).
 - **The screens:** one script per panel in `js/gui/panels`, the gate map in `js/gui/map`, the
   HUDs in `js/gui/hud`, and the keyboard, mouse, and gamepad in `js/gui/input`.
+- **The gate map at a berth:** `PORT.mayMap`, `PORT.offers`, and `PORT.offersFor` (`js/port/offers.js`) say where it
+  may open and what the board offers; `jobSystem` (`js/society/contracts.js`) says which system a contract is bound
+  for; `ENC.mapOf`, `ENC.setAside`, and `ENC.takeUp` serve an entry's "Show on the map". The GUI asks `mapOn()`
+  whether the map is showing (at a berth `G.mode` stays `'dock'`), and `UI.mapOpen` and `UI.mapClose`
+  (`js/gui/map/over.js`) put the screen she left away and back.
+
+- **A route with stops:** `G.stops` and `G.route` (`js/flight/navigation.js`): `plotRoute`, `addStop`, `clearRoute`, `layRoute`
+  (the fastest chain of gates for each leg), `routeStops` (jumps, gate days, and day of arrival for each stop),
+  and `slack` (days to spare or late). `followRoute` strikes a stop on entering its system and runs the route afresh
+  when she leaves it (`enterSystem`, `js/flight/arrive.js`); `UI.routeHTML` (`js/gui/map/route.js`) draws "Your route".
 
 ## Trying a part on its own
 

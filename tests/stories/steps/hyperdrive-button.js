@@ -42,14 +42,18 @@ Given('{captain} flies/fly her/his/their starting ship, which has no hyperdrive'
 When('{captain} opens/open the map and selects/select a system she/he/they has/have no gate to', async function (c) {
   this.first = await play(this, () => STORY.mem.pickFar([])); await look(this);
 });
-Then('a {string} button sits next to {string}', function (label, route) {
-  const s = this.side;
+Then('a {string} button sits next to {string}', async function (label, route) {
+  const s = await look(this);
   assert.equal(s.route, route); assert.ok(s.hb, 'there is no hyperdrive target button');
   assert.equal(s.hb.text, label); assert.ok(s.together, 'the hyperdrive button is not beside the route button');
 });
 Then('the system\'s status does not say {string}', function (w) { assert.doesNotMatch(this.side.status, new RegExp(`\\b${w}\\b`, 'i')); });
 Then('the system\'s status still does not say {string}', function (w) { assert.doesNotMatch(this.side.status, new RegExp(`\\b${w}\\b`, 'i')); });
+// Any other button of the panel or of the map's side panel is clicked by its words.
 When('{captain} clicks/click {string}', async function (c, label) {
+  if (label !== 'Set Hyperdrive Target') {
+    return this.play(label => { const b = STORY.map.button(label); if (!b || b.disabled) throw new Error(`there is no "${label}" button to click`); b.click(); STORY.frames(1); }, label);
+  }
   const t = await play(this, label => { const b = document.querySelector('#side [data-a="hyper"]'); if (!b || b.textContent.trim() !== label) throw new Error(`no "${label}" button`); STORY.click('hyper', MAP.sel); STORY.frames(1); return b.textContent; }, label);
   await look(this);
 });
