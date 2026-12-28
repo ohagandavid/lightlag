@@ -14,6 +14,8 @@ const fly = (world, hull, eng = {}) => world.play((hull, eng) => {
   if (UI.open === 'dock') UI.render();
 }, hull, eng);
 
+module.exports = { fly };
+
 // Out in open space, alone, at rest, nose along +x.
 const openSpace = world => world.play(() => {
   STORY.undock(); F.ents = []; F.roids = []; F.auto = false; F.flip = null;

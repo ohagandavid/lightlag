@@ -379,6 +379,16 @@ Feature: Screens
     And the insurer's offer comes up a couple of seconds later
     Then the screen reads cleanly
 
+  @lentskiff
+  Scenario: Ship taken by mutineers, and a skiff lent
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has no food in the hold, 100,000 credits, and a crew morale of 10
+    And she flies a Kestrel Interceptor with strafe engines
+    And she has cast off from the capital
+    When 3 days pass
+    And the insurer's offer comes up
+    Then the screen reads cleanly
+
   @menu
   Scenario: The pause menu
     Given Kit Ashby, a new captain in galaxy 424242

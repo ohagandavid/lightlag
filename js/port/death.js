@@ -7,6 +7,12 @@ function insurerTerms() {
   const cost = deathCost(), covered = !F.mutiny || riderOn(), short = G.p.credits < cost;
   return { cost, covered, short, skiff: !covered || short };
 }
+// The lent skiff is as the yard built it: nothing fitted to the lost ship comes with it (nor the
+// people who lived in its modules), and only as many of the crew as it can berth.
+function lendSkiff(p) {
+  Object.assign(p, yardSkiff(), { side: false, retro: false, huds: [], hudOff: {}, folk: [] });
+  while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); }
+}
 // The captain wakes at the last port they docked at, in the replacement ship or a lent skiff.
 PORT.replaceShip = function () {
   const l = locById(G.p.lastDock), p = G.p, cost = deathCost();
@@ -14,7 +20,7 @@ PORT.replaceShip = function () {
   p.mag = {}; // the missiles went with the ship
   const mut = F.mutiny, covered = !mut || riderOn();
   if (mut) { p.crew = []; p.hands = 0; p.grumble = 0; }
-  if (covered && p.credits >= cost) p.credits -= cost; else { p.hull = 'skiff'; p.weapons = p.weapons.slice(0, 1); p.mods = p.mods.slice(0, 1); p.pods = 0; p.quarters = 0; while (crewCount() > HULL.skiff.crew) { if (p.hands) p.hands--; else p.crew.pop(); } }
+  if (covered && p.credits >= cost) p.credits -= cost; else lendSkiff(p);
   p.magSize = launcher(p.hull).size;
   p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
   p.xpdr = true; // the new ship leaves port under its own name

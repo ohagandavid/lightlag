@@ -2,6 +2,11 @@
 // Flight: a new career, each day's upkeep aboard, and contracts paid off.
 // What the game says of a career saved before the peoples were redrawn (it cannot be loaded).
 const OLD_SAVE = 'This career is from a galaxy as it was before its peoples were redrawn. It cannot be loaded.';
+// What a Wren Skiff carries as the yard builds it: a new captain's, and one Halvorsen Mutual lends.
+const yardSkiff = () => ({
+  hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0,
+  weapons: ['pulse'], mods: [], wards: 0, craft: 0, gatekits: []
+});
 function newGame(cfgOrSeed) {
   genUniverse(cfgOrSeed);
   const home = U.homeCiv.cap;
@@ -10,8 +15,8 @@ function newGame(cfgOrSeed) {
     jobs: [], route: [], stops: [], rep: {}, grav: true, gates: [], hyper: null,
     codex: { [U.species]: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
-      sp: U.species, credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
-      mag: {}, magSize: 'light', msel: 'conv-u', cargo: { food: 12 }, crew: [], hands: 1, craft: 0, gatekits: [], morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
+      sp: U.species, credits: 3000, ...yardSkiff(),
+      mag: {}, magSize: 'light', msel: 'conv-u', cargo: { food: 12 }, crew: [], hands: 1, morale: 70, armor: null, shield: null, energy: 100, x: 0, y: 0, vx: 0, vy: 0, a: 0, lastDock: null
     }
   };
   rebuildLinks([]);
