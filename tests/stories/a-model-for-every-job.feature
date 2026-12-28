@@ -1,6 +1,6 @@
 Feature: A model for every job
   David has chosen a Claude model for each kind of work on Lightlag, and for some an effort
-  level. The session that owns a task coordinates it on Claude Opus 5.5 and hands the other
+  level. The session that owns a task coordinates it on Claude Opus 5.6 and hands the other
   jobs out: the story and the review to Claude Fable 5.2, the unit tests and the code to Claude
   Sonnet 5.5, and the test runs, the describing of changed screens, and the handling at the end
   (the commit, the bundle, the artifact's files, and the push) to Claude Haiku 5.5. The review,
@@ -37,7 +37,7 @@ Feature: A model for every job
 
   Scenario: CLAUDE.md lists the same jobs, models, and efforts
     Then CLAUDE.md lists each of these jobs in the same words, beside its agent, its model, and its effort
-    And it says the session that owns the task coordinates it, on claude-opus-5-5
+    And it says the session that owns the task coordinates it, on claude-opus-5-6
     And it says the order a task goes round in: story, unit tests, code, full run, changed screens, review, and commit
 
   Scenario: The agents that only look are given no tool for editing a file
