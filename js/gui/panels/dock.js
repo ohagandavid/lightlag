@@ -13,10 +13,10 @@ UI.render = function () {
   const tabs = PORT.tether ? ['overview', 'market'] : ['overview', 'market', 'cantina', 'jobs'].concat(l.yard ? ['yard'] : [], l.outfit ? ['outfit'] : [], ['services']);
   if (!tabs.includes(UI.tab)) UI.tab = 'overview';
   UI.show(`<div class="dock" style="--sp:${orgColor(l.owner)}">
-    <header class="dh"><div><h2>${esc(l.sname)}</h2><p>${locType(l)} · ${esc(orgName(l.owner))} · ${esc(SYS(l.sys).name)} system</p></div>
+    <header class="dh"><div><h2>${encLnk(ENC.ref.settlement(l.id), l.sname)}</h2><p>${encLnk(ENC.ref.kind(l.stype), locType(l))} · ${encLnk(ENC.ref.org(l.owner), orgName(l.owner))} · ${encLnk(ENC.ref.system(l.sys))} system</p></div>
       <div class="cr"><b>${fmt(G.p.credits)} cr</b><span>Cargo ${cargoUsed()}/${st.cargo} · Crew ${crewCount()}/${st.berths} · Morale ${Math.round(G.p.morale)}</span></div></header>
     <nav class="tabs">${tabs.map((t, i) => `<button data-a="tab" data-v="${t}" class="${t === UI.tab ? 'on' : ''}">${TABN[t]}<small>${i + 1}</small></button>`).join('')}</nav>
-    ${PORT.notes.length ? `<div class="notes">${PORT.notes.slice(-4).map(n => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
+    ${PORT.notes.length ? `<div class="notes">${PORT.notes.slice(-4).map(n => `<p>${encTxt(n)}</p>`).join('')}</div>` : ''}
     <section class="body">${TAB[UI.tab](l, st)}</section>
     <footer><span class="day">Day ${G.day.toFixed(1)}</span>${btn('undock', '', 'Undock (Esc)', false, 'big')}</footer></div>`, 'dock');
 };
@@ -37,31 +37,36 @@ TAB.overview = (l, st) => {
     rimehold: 'Halls cut deep in the ice of a world with no sun, lit only by starlight and the slow heat of its core.',
     elderhold: 'Warm, dim halls turned toward a small white sun, older than most stars in the sky. Nothing here is hurried.'
   }[l.stype] || '';
-  const items = [['Population', fmt(l.pop)], ['Peoples', residentsHTML(who, l.pops || s.peoples)], ['Built by', builtByHTML(l.sp)], ['Run by', `<span style="color:${o.color}">${esc(o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', ECON[l.econ].name], ['Exports', ECON[l.econ].prod.map(g => GOOD[g].name).join(', ')], ['Imports', ECON[l.econ].cons.map(g => GOOD[g].name).join(', ')], ['Interior', interiorHTML(l)], ['Your standing', repLabel(rep(l.owner))]];
+  const items = [['Population', fmt(l.pop)], ['Peoples', residentsHTML(who, l.pops || s.peoples)], ['Built by', builtByHTML(l.sp)], ['Run by', `<span style="color:${o.color}">${encLnk(ENC.ref.org(l.owner), o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${encLnk(ENC.ref.org(o.ally), orgName(o.ally))}` : ''}</small>`], ['Economy', encLnk(ENC.ref.econ(l.econ), ECON[l.econ].name)], ['Exports', ECON[l.econ].prod.map(g => encLnk(ENC.ref.good(g), GOOD[g].name)).join(', ')], ['Imports', ECON[l.econ].cons.map(g => encLnk(ENC.ref.good(g), GOOD[g].name)).join(', ')], ['Interior', interiorHTML(l)], ['Your standing', repLabel(rep(l.owner))]];
   const evs = G.events.filter(e => e.sys === l.sys && evtActive(e) && knows(e, l.sys));
   const rivals = s.govs.filter(g => g !== l.owner);
   return `<div class="ov"><div><p class="lead">${esc(flavour)}</p>${whoLivesHTML(who)}
-    ${rivals.length ? `<p class="hint">This system is split between ${s.govs.length} governments: ${s.govs.map(g => esc(orgName(g))).join(', ')}. Newer civilisations rarely agree on one.</p>` : ''}
-    ${evs.length ? `<h3>Local situation</h3>${evs.map(e => `<p class="ev">${esc(e.text)}</p>`).join('')}` : ''}${l.cold ? coldCompany(l) : ''}</div>
+    ${rivals.length ? `<p class="hint">This system is split between ${s.govs.length} governments: ${s.govs.map(g => encLnk(ENC.ref.org(g), orgName(g))).join(', ')}. Newer civilisations rarely agree on one.</p>` : ''}
+    ${evs.length ? `<h3>Local situation</h3>${evs.map(e => `<p class="ev">${encTxt(e.text, ENC.aboutNews(e))}</p>`).join('')}` : ''}${l.cold ? coldCompany(l) : ''}</div>
     <dl>${items.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
 };
 function coldCompany(l) {
-  const sp = SP[l.sp], who = esc(sp.name);
+  const sp = SP[l.sp], who = encLnk(ENC.ref.species(l.sp), sp.name), hull = encLnk(ENC.ref.hull(G.p.hull), HULL[G.p.hull].name);
   if (G.met[l.id]) return `<h3>Cold company</h3><p class="tip">You hosted the envoys of the ${who} here on day ${G.met[l.id].toFixed(1)}. They remember you.</p>`;
-  if (!roomy(G.p.hull)) return `<h3>Cold company</h3><p class="hint">The ${who} decline to meet you: your ${HULL[G.p.hull].name} is too small to host them. Only a large-class hull has a hold big enough to chill into a hall for their envoys.</p>`;
-  return `<h3>Cold company</h3><p>The ${who} will send envoys aboard your ${HULL[G.p.hull].name}, if you chill a hold for them.</p>${btn('hostcold', l.id, 'Host them in a chilled hold')}`;
+  if (!roomy(G.p.hull)) return `<h3>Cold company</h3><p class="hint">The ${who} decline to meet you: your ${hull} is too small to host them. Only a large-class hull has a hold big enough to chill into a hall for their envoys.</p>`;
+  return `<h3>Cold company</h3><p>The ${who} will send envoys aboard your ${hull}, if you chill a hold for them.</p>${btn('hostcold', l.id, 'Host them in a chilled hold')}`;
 }
 ACT.hostcold = id => { if (PORT.hostCold(id)) UI.render(); };
 // The overview's "Who lives here": the count in words, then an entry for each people (rules are in js/system/residents.js).
 function whoLivesHTML(who) {
-  return `<h3>Who lives here</h3><p class="count">${esc(who.count)}</p>${who.rows.map(r => `<div class="res" style="--sp:${SP[r.sp].color}"><h4>${esc(r.head)}</h4><p>${esc(r.text)}</p></div>`).join('')}`;
+  return `<h3>Who lives here</h3><p class="count">${esc(who.count)}</p>${who.rows.map(r => `<div class="res" style="--sp:${SP[r.sp].color}"><h4>${residentHeadHTML(r)}</h4><p>${esc(r.text)}</p></div>`).join('')}`;
 }
-const nameHTML = k => `<span style="color:${SP[k].color}">${esc(peopleTitle(k))}</span>`;
+// A people's entry is headed by its name, a link, and then what else the heading says.
+const residentHeadHTML = r => { const t = peopleTitle(r.sp); return encLnk(ENC.ref.species(r.sp), t) + esc(r.head.slice(t.length)); };
+const nameHTML = k => `<span style="color:${SP[k].color}">${encLnk(ENC.ref.species(k), peopleTitle(k))}</span>`;
 const builtByHTML = k => nameHTML(k);
 // Every people of a count with its share and how it came there; a port nobody has counted names its builders alone.
 function peoplesHTML(pops) {
-  return peoplesShown(pops || []).map(p => `<span class="pp"><span style="color:${SP[p.sp].color}">${p.shown} ${esc(SP[p.sp].name)}</span> <small>${ORIGIN[p.origin] || p.origin}</small></span>`).join('');
+  return peoplesShown(pops || []).map(p => `<span class="pp"><span style="color:${SP[p.sp].color}">${p.shown} ${encLnk(ENC.ref.species(p.sp), SP[p.sp].name)}</span> <small>${ORIGIN[p.origin] || p.origin}</small></span>`).join('');
 }
 const residentsHTML = (who, pops) => who.counted ? peoplesHTML(pops) : nameHTML(who.builders);
 // The Interior row: a line for each of the port's quarters (rules are in js/system/residents.js).
-const interiorHTML = l => interiorLines(l).map(q => `<span class="qt">${q.name ? esc(q.name) + ': ' : ''}${esc(q.hazText)} · ${hz(q.hazard)}</span>`).join('');
+const interiorHTML = l => {
+  const qs = quartersOf(l);
+  return interiorLines(l).map((q, i) => `<span class="qt">${q.name ? encLnk(ENC.ref.species(qs[i].sp), SP[qs[i].sp].name) + esc(q.name.slice(SP[qs[i].sp].name.length)) + ': ' : ''}${esc(q.hazText)} · ${hz(q.hazard)}</span>`).join('');
+};

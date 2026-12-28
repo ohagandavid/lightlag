@@ -10,17 +10,18 @@ Feature: One part at a time
   Scenario: A test asks for a part of the game by name
     When a test asks the harness for the part "society"
     Then it is given js/core, js/catalog, js/galaxy, js/system, and js/society, in the page's order
-    And nothing of js/flight, js/port, js/render, js/gui, or js/main.js, and no page
+    And nothing of js/flight, js/port, js/encyclopedia, js/render, js/gui, or js/main.js, and no page
     And a part the game does not have is refused, with the names of the parts it has
 
   Scenario: The unit tests of the rules load only the part they test
     Then these unit tests load these parts, and never the whole page
-      | unit tests         | what they check                                                            | part   |
-      | galaxy.test.js     | the galaxy creator: the same galaxy from the same seed, and its gates      | galaxy |
-      | system.test.js     | the in-system map generator: suns, worlds, settlements, and gates          | system |
-      | markets.test.js    | the price of every good at a station                                       | flight |
-      | transit.test.js    | a gate transit from end to end, and its summary                            | flight |
-      | difficulty.test.js | what Easy, Medium, and Hard change: damage, raiders, insurance, and prices | port   |
+      | unit tests           | what they check                                                                            | part         |
+      | galaxy.test.js       | the galaxy creator: the same galaxy from the same seed, and its gates                      | galaxy       |
+      | system.test.js       | the in-system map generator: suns, worlds, settlements, and gates                          | system       |
+      | markets.test.js      | the price of every good at a station                                                       | flight       |
+      | transit.test.js      | a gate transit from end to end, and its summary                                            | flight       |
+      | difficulty.test.js   | what Easy, Medium, and Hard change: damage, raiders, insurance, and prices                 | port         |
+      | encyclopedia.test.js | the Encyclopedia Galactica: its entries, the names found in a text, the box, and the trail | encyclopedia |
 
   Scenario: Only the unit tests of the GUI and of the harness load the whole page
     Then a file of unit tests loads the whole page only when its name begins with "gui-", or it is harness.test.js

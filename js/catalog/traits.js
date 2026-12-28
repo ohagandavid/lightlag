@@ -1,7 +1,7 @@
 'use strict';
 // Catalogue: the traits a people can have. A people has two. Eight of them do something in the
 // game (five etiquettes, Post-scarcity, Cloud-dwelling, and Closed ports); every other trait is a
-// name and a sentence in the codex for now.
+// name and a sentence in the encyclopedia for now.
 const TRAITS = {
   // ---------- the five etiquettes: what offends them ----------
   speedshy: { name: 'Speed-shy', etiq: 'speed', desc: 'They read speed as a shout: keep under 170 near their ships.' },

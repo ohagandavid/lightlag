@@ -17,7 +17,7 @@ async function enter(world, code) {
     if (UI.open === 'menu') UI.close();
     return out;
   }, code);
-  world.cheatOut = r;
+  world.cheatOut = r; world.cheatCode = code;
 }
 When('{captain} enters/enter the cheat code {string}', function (c, code) { return enter(this, code); });
 When('{captain} enters/enter the cheat codes {string} and {string}', async function (c, a, b) { await enter(this, a); await enter(this, b); });
@@ -34,8 +34,8 @@ Then('her/his/their log does not mention cheating', async function () {
   assert.equal(r.cheated, false); assert.ok(!r.log.some(t => /cheat/i.test(t)), r.log.join(' | '));
 });
 Then('the game says it doesn\'t know that code and lists the ones it does', function () {
-  assert.match(this.cheatOut, /Unknown cheat code "make me rich"/);
-  for (const c of ['credits N', 'hull NAME', 'weapon NAME', 'standing home N', 'invincible', 'invisible', 'spawn raider', 'goto ice-hold']) assert.ok(this.cheatOut.includes(c), `missing ${c}`);
+  assert.ok(this.cheatOut.includes(`Unknown cheat code "${this.cheatCode}"`), this.cheatOut);
+  for (const c of ['credits N', 'warship [NAME]', 'hull NAME', 'weapon NAME', 'standing home N', 'invincible', 'invisible', 'spawn raider', 'goto ice-hold']) assert.ok(this.cheatOut.includes(c), `missing ${c}`);
 });
 
 // ---------- ships and weapons ----------

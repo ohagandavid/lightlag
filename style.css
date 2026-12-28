@@ -59,7 +59,7 @@ table.mk{width:100%;border-collapse:collapse;font-size:15px}
 .n{font-variant-numeric:tabular-nums;text-align:right}
 i.t{font-style:normal;font-size:11px;padding:1px 6px;border-radius:9px;margin-left:6px;vertical-align:2px;background:rgba(255,255,255,.08);color:var(--mut)}
 i.t.ex{background:rgba(110,200,140,.18);color:#9fe0b0}i.t.im{background:rgba(110,170,255,.18);color:#a9ccff}i.t.nw{background:rgba(255,207,90,.2);color:var(--acc)}i.t.il{background:rgba(255,120,100,.18);color:#ff9a86}
-ul.menu,ul.gossip,ul.crew,ul.jobs,ul.shop,ul.codex{list-style:none;padding:0;margin:0}
+ul.menu,ul.gossip,ul.crew,ul.jobs,ul.shop,ul.codex,ul.enc-index{list-style:none;padding:0;margin:0}
 ul.menu li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(160,180,230,.07)}
 ul.gossip li{padding:8px 0 8px 12px;border-left:2px solid var(--line);margin-bottom:6px}
 ul.gossip li.news{border-left-color:var(--acc)}ul.gossip li.tip{border-left-color:#9fe0b0}ul.gossip li.hint,ul.gossip li.transit{border-left-color:#c9b6ff}
@@ -128,3 +128,23 @@ body.pad .padfocus{outline:3px solid #ffe28a;outline-offset:2px;box-shadow:0 0 0
 .pp{display:block;margin-bottom:5px}
 .qt{display:block}.qt+.qt{margin-top:5px}
 .pp small{display:inline;margin-left:6px}
+/* the Encyclopedia Galactica: a term is a link, drawn as the word with a dotted underline */
+.lnk{border-bottom:1px dotted currentColor;cursor:pointer}
+.lnk:hover{color:var(--acc)}
+#gist{position:fixed;z-index:50;max-width:min(480px,calc(100vw - 8px));padding:4px 8px;background:#10162a;border:1px solid var(--line);border-radius:6px;font-size:13px;pointer-events:none}
+@media(max-width:600px){.mk .lnk{display:inline-block;padding:6px 0;min-height:30px;box-sizing:border-box}}
+.enc-bar{display:flex;gap:8px;margin:0 0 12px}
+.enc-box{width:100%;margin:0 0 10px}
+ul.enc-found{margin:0 0 12px}
+ul.enc-found:empty{display:none}
+ul.enc-found li{padding:2px 0;border:0;margin:0}
+ul.enc-index li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0;border-bottom:1px solid rgba(160,180,230,.08)}
+ul.enc-index .n{color:var(--acc);font-weight:700}
+ul.enc-rows li{padding:6px 0 6px 12px;margin-bottom:6px}
+.enc-entry h3{font-size:24px}
+.enc-entry h4{margin:16px 0 6px}
+.enc-kind{color:var(--mut);margin:2px 0 8px}
+.enc-mark{color:var(--acc)}
+.enc-gist{font-size:17px;margin:0 0 12px}
+.enc-entry dd{margin:0}
+.enc-see{display:flex;flex-wrap:wrap;gap:6px}

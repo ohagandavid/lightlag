@@ -16,7 +16,7 @@ function padCurrent() {
   const items = padItems();
   if (PAD.focus && items.includes(PAD.focus)) { PAD.focus.classList.add('padfocus'); return PAD.focus; }
   // a new panel (or tab) starts on its open tab or its main button; the same one redrawn keeps the place
-  const where = UI.open + ':' + (UI.open === 'dock' ? UI.tab : UI.open === 'ship' ? UI.sub : '');
+  const where = UI.open + ':' + (UI.open === 'dock' ? UI.tab : UI.open === 'ship' ? UI.sub : '') + (encShowing() ? ':' + ENC.here() : '');
   const same = PAD.panel === where; PAD.panel = where;
   const start = $panel.querySelector('.tabs button.on') || $panel.querySelector('button.big:not(:disabled)');
   const el = same && PAD.focusAt >= 0 && items[PAD.focusAt] ? items[PAD.focusAt] : (start || items[0] || null);
@@ -69,9 +69,9 @@ function padMenu(p, now, hit, ax, dt) {
     else cur.focus();
     return;
   }
-  if (hit(PB.B)) { padKey('Escape'); return; }
+  if (hit(PB.B)) { padKey(encShowing() ? 'Backspace' : 'Escape'); return; } // in the encyclopedia B is Back, and Back from the first step closes it
   if (hit(PB.MENU) && G && UI.open === 'menu') { padKey('Escape'); return; }
-  if (hit(PB.L3) && G && UI.open === 'ship') { padKey('KeyI'); return; }
+  if (hit(PB.L3) && G && ['ship', 'dock', 'enc'].includes(UI.open)) { padKey('KeyI'); return; }
 }
 
 // The nearest system that way on the screen from the selected one (or your own).
@@ -98,6 +98,7 @@ function padMap(p, hit, ax, dt) {
   const d = padDir(PAD.held, [0, 0], dt); if (d) mapStep(d);
   if (hit(PB.A) && MAP.sel != null && MAP.sel !== G.sys) { plotRoute(MAP.sel); UI.mapSide(); }
   if (hit(PB.X)) padKey('KeyJ');
+  if (hit(PB.L3)) padKey('KeyI');
   if (hit(PB.Y)) padKey('Tab');
   if (hit(PB.B) || hit(PB.VIEW)) padKey('KeyM');
   if (hit(PB.MENU)) padKey('Escape');

@@ -1,6 +1,6 @@
 'use strict';
 // Galactic species, ships and records: no ship has disappeared, a shipyard among the Sessari,
-// the codex that tells species and civilisations apart, and a career saved before the peoples changed.
+// the encyclopedia that tells species and civilisations apart, and a career saved before the peoples changed.
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
 
@@ -51,33 +51,11 @@ Then('the Wren Skiff and the Guild Pathfinder are for sale', async function () {
   for (const n of ['Wren Skiff', 'Guild Pathfinder']) assert.ok(r.sold.includes(n) && listed.includes(n), `${n} is not among ${listed}`);
 });
 
-// ---------- the codex ----------
+// ---------- the encyclopedia ----------
 Given('{captain} has/have met every civilisation round the start', function (c) {
   return this.play(() => { for (const o of U.pinned) G.codex[o.id] = G.codex[o.sp] = 1; });
 });
-const codexText = world => world.play(() => ({ text: STORY.panelText(), met: Object.keys(G.codex).filter(k => MAJOR.includes(k)) }));
-Then('each species {captain} has met is described by its proper name, its common name, its body, its mass, its height, its home, and its two traits', async function (c) {
-  const r = await codexText(this); assert.ok(r.met.length >= 5, r.met.join());
-  const spec = await this.play(met => met.map(k => ({ k, proper: SP[k].proper, common: SP[k].common, body: SP[k].body, traits: SP[k].traits.map(t => TRAITS[t].name) })), r.met);
-  for (const s of spec) {
-    for (const f of [s.proper, s.common, s.body, ...s.traits]) assert.ok(r.text.includes(f), `${s.k}: "${f}" missing from the codex`);
-  }
-  for (const w of ['Mass', 'height', 'Home:', 'Traits:']) assert.ok(r.text.includes(w), w);
-});
-Then('a galactic species is marked as galactic, with its homeworld named, or given as lost', async function () {
-  const r = await this.play(() => ({ text: STORY.panelText(), g: GALACTIC.filter(k => G.codex[k]).map(k => ({ k, lost: !!U.homeworld[k].lost, name: sysName(stub(U.homeworld[k].id)) })) }));
-  assert.ok(r.g.length > 0, 'no galactic species met'); assert.ok(r.text.includes('galactic'));
-  for (const h of r.g) assert.ok(r.text.includes(h.lost ? 'Homeworld: lost' : `Homeworld: ${h.name}`), h.k);
-});
-Then('each civilisation is listed apart, with the species that founded it and her standing with it', async function () {
-  const r = await this.play(() => ({ text: STORY.panelText(), civs: U.pinned.filter(o => o.kind === 'empire').map(o => ({ name: o.name, by: SP[o.sp].name })) }));
-  assert.ok(r.text.includes('Civilisations') && r.text.includes('Standing:'));
-  for (const c of r.civs) assert.ok(r.text.toLowerCase().includes(c.name.toLowerCase()) && r.text.includes(`founded by ${c.by}`), c.name);
-});
-Then('no standing is given for a species', async function () {
-  const h = await this.play(() => [...document.querySelectorAll('#panel .codex')].map(ul => ({ title: ul.previousElementSibling && ul.previousElementSibling.textContent, standing: [...ul.querySelectorAll('li')].filter(li => /Standing:/.test(li.textContent)).length })));
-  const sp = h.find(x => /Species/.test(x.title)); assert.ok(sp && sp.standing === 0, JSON.stringify(h));
-});
+// (what the encyclopedia tells of species and civilisations is read in encyclopedia.js)
 
 // ---------- a career from before ----------
 Given('a career saved in this browser by the game as it was before this change', async function () {

@@ -1,15 +1,17 @@
 Feature: Who you are
   A career used to open straight onto the docked screen, and a new captain had to piece together
-  who she was from the message feed, the codex, and the ship console. Now the first thing a new
-  career shows is one window, the captain's papers, which says who she is and what she flies.
+  who she was from the message feed, the encyclopedia, and the ship console. Now the first
+  thing a new career shows is one window, the captain's papers, which says who she is and what
+  she flies.
   When she closes it, the docked screen of the port she starts at is there, on its Overview.
 
   The papers are headed "Captain's papers", open with the first day's own line ("Day 0. <system>,
   heart of the <civilisation>. Your Wren Skiff is paid off. Mostly."), and have two parts.
     Who you are:
       - her people, by its proper name and its common one, and that people's own line from the
-        codex ("Human (humanoids)", "Loud, curious, and everywhere the gates allowed; ...");
-      - its body, its mass, and its size, each as the codex gives it ("Featherless biped,
+        encyclopedia ("Human (humanoids)", "Loud, curious, and everywhere the gates allowed;
+        ...");
+      - its body, its mass, and its size, each as the encyclopedia gives it ("Featherless biped,
         warm-blooded", 70 kg, and a height of 1.7 m; a Thalm's size is a length of 2.6 m);
       - its 2 traits, each with what it means ("Adaptable", "Twice-risen");
       - the civilisation she belongs to, and her standing with it in the game's usual words,
@@ -31,7 +33,7 @@ Feature: Who you are
   The papers come up on every new career: New game, Advanced World Generation, and New game from
   the pause menu. They never come up on Continue, on an imported career, or on any later docking,
   and nothing in the game opens them again. Everything in them can still be found where it was,
-  in the codex and the ship console.
+  in the encyclopedia and the ship console.
 
   The window has one button, "To the dock (Enter)", worded for every people and every kind of
   port: a Thalm at a flooded cylinder does not step ashore. Enter, Space, and Esc close the
@@ -64,7 +66,7 @@ Feature: Who you are
   about the window itself, and are tested in tests/unit/gui-who-you-are.test.js. The words and
   figures are the game's: js/flight works the papers out, and the GUI only draws them.
     1. A new captain's papers name her people by its proper name and its common name, with its
-       body, its mass, its size as the codex gives it, and its 2 traits.
+       body, its mass, its size as the encyclopedia gives it, and its 2 traits.
     2. A new captain's papers name the civilisation she belongs to, her standing with it, which
        is Neutral (10), and the port and the system she starts at.
     3. A new captain's papers give her ship as a Wren Skiff by Halvorsen Yards, paid off, mostly,
@@ -170,15 +172,16 @@ Feature: Who you are
     When she presses Enter
     Then she is docked at the capital, on the Overview
 
-  Scenario: The papers agree with the codex and the ship console
+  Scenario: The papers agree with the encyclopedia and the ship console
     Given Juno Adeyemi is at the title screen
     When she starts a new game in galaxy 21
     And she notes what her papers say, and goes to the dock
     And she casts off and presses I
     Then the ship console gives the same hull, armour, shield, hold, and crew as her papers
-    When she opens the codex page
-    Then the codex describes her people in the same words, and with the same size, as her papers
-    And it gives the same standing with her own civilisation
+    When she looks up her people
+    Then the entry describes her people in the same words, and with the same size, as her papers
+    When she opens the Encyclopedia Galactica's civilisations
+    Then it gives the same standing with her own civilisation
 
   # ---------- when the papers stay shut ----------
 

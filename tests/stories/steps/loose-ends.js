@@ -12,7 +12,7 @@ Then('it is day {int}', async function (d) {
 const readNews = world => world.play(() => {
   if (UI.open === 'dock') STORY.undock();
   STORY.press('KeyI'); STORY.click('stab', 'news');
-  const r = { items: [...document.querySelectorAll('#panel ul.gossip > li')].map(li => li.firstChild.textContent),
+  const r = { items: [...document.querySelectorAll('#panel ul.gossip > li')].map(li => [...li.childNodes].filter(n => n.nodeName !== 'SMALL').map(n => n.textContent).join('')),
     known: G.events.filter(e => e.id in G.known).sort((a, b) => b.t - a.t).slice(0, 30).map(e => e.text) };
   STORY.press('Escape'); return r;
 });

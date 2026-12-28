@@ -32,7 +32,7 @@ Feature: Cold company
     Then she arrives only after the gate days have passed
     And she can host the cold aliens aboard
     When she hosts them in a chilled hold
-    Then she has met them, and her codex records the meeting
+    Then she has met them, and her encyclopedia records the meeting
     And their people think better of her
     And she is paid for the first-contact data
     When she hosts them again

@@ -11,7 +11,7 @@ Feature: Other minds
     Given a <species> trader is 200 metres away
     When she <slip>
     Then the <species> ship takes offence or warns her off
-    And her codex now explains <species> etiquette
+    And her encyclopedia now explains <species> etiquette
 
     Examples:
       | species | slip                       |
