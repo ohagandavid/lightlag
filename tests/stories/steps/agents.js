@@ -158,7 +158,8 @@ Then('an agent listed twice in CLAUDE.md, and a model whose name and id disagree
   const slip = this.md.replace(/(\|[^|\n]*`coder`[^|\n]*\| )Sonnet 5\.5(, `claude-sonnet-5-5`)/, '$1Opus 5.5$2');
   assert.notEqual(slip, this.md, 'the coder\'s model name could not be changed in the copy');
   assert.ok(agents.check(fresh(), slip).some(c => c.includes('coder')), 'the check did not name an agent whose model name and id disagree');
-  const boss = this.md.replace('Opus 5.5, `claude-opus-5-5`', 'Haiku 5.5, `claude-opus-5-5`');
+  // whichever Opus coordinates: the row keeps its id and is given another model's name
+  const boss = this.md.replace(/(\| the session that owns the task \| )Opus [\d.]+(, `claude-opus-[\d-]+`)/, '$1Haiku 5.5$2');
   assert.notEqual(boss, this.md, 'the coordinating session\'s model name could not be changed in the copy');
   assert.ok(agents.check(fresh(), boss).some(c => c.includes('session that owns the task')), 'the check did not name the session whose model name and id disagree');
 });
