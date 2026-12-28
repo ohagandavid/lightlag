@@ -169,6 +169,14 @@ var STORY = (function () {
     return crossing(600, keep);
   }
 
+  // Plots a route to a system on the map and crosses each gate with J, as in play. The ship ends where
+  // the chain does (in space, or dead): { arrived, dead }.
+  function routeTo(to) {
+    press('KeyM'); MAP.sel = to; UI.mapSide(); click('route', to); press('KeyM');
+    for (let guard = 0; G.route.length && guard < 100; guard++) { parkBeside(F.nav); press('KeyJ'); crossing(); if (F.dead) break; }
+    return { arrived: G.sys === to, dead: !!F.dead };
+  }
+
   // ---------- news ----------
   // News of a kind from the game's EVT table, breaking now in a system. o overrides fields.
   function breakNews(type, sid, o = {}) {
@@ -211,6 +219,21 @@ var STORY = (function () {
     const m = text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Infinity/);
     return m ? text.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\s+/g, ' ') : null;
   }
+  // The overview of a docked port (or of one drawn into root), as plain data: its headings, the count of peoples,
+  // each people's entry, the rows beside it, and the lines of its Peoples row.
+  function overview(root) {
+    const ov = (root || $('panel')).querySelector('.ov'), t = e => e.textContent.replace(/\s+/g, ' ').trim();
+    if (!ov) throw new Error('there is no overview on screen');
+    const rows = {}, lines = {};
+    for (const dt of ov.querySelectorAll('dt')) { rows[t(dt)] = t(dt.nextElementSibling); lines[t(dt)] = [...dt.nextElementSibling.querySelectorAll('.pp')].map(t); }
+    return { headings: [...ov.querySelectorAll('h3')].map(t), count: ov.querySelector('.count') ? t(ov.querySelector('.count')) : null,
+      entries: [...ov.querySelectorAll('.res')].map(e => ({ head: t(e.querySelector('h4')), text: t(e.querySelector('p')) })), rows, lines, text: t(ov) };
+  }
+  // The lines of the gate map's "Peoples" section, as the side panel shows them.
+  function sidePeoples() {
+    const h = [...$('side').querySelectorAll('h3')].find(e => e.textContent === 'Peoples');
+    return h ? [...h.nextElementSibling.querySelectorAll('.pp')].map(e => e.textContent.replace(/\s+/g, ' ').trim()) : [];
+  }
   // Slips on whatever is showing: the panel and the map's side bar.
   function slips() {
     const out = [];
@@ -226,5 +249,5 @@ var STORY = (function () {
     };
   }
 
-  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, newCareer, designGalaxy, here, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, neighbourCap, around, lineUpFor, crossing, jumpTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, badText, slips, state };
+  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, newCareer, designGalaxy, here, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, neighbourCap, around, lineUpFor, crossing, jumpTo, routeTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, overview, sidePeoples, badText, slips, state };
 })();

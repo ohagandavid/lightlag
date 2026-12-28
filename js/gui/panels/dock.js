@@ -24,7 +24,7 @@ ACT.tab = v => { UI.tab = v; UI.render(); };
 ACT.undock = () => { UI.close(); PORT.castOff(); };
 const TAB = {};
 TAB.overview = (l, st) => {
-  const s = SYS(l.sys), sp = SP[l.sp], o = ORG(l.owner);
+  const s = SYS(l.sys), sp = SP[l.sp], o = ORG(l.owner), who = whoLives(l);
   const flavour = {
     city: 'Domes and towers spread across the surface; shuttles come and go from the orbital tether.',
     colony: 'Pressurised warrens dug into the moon\'s crust, lit like a necklace across the dark side.',
@@ -37,10 +37,10 @@ TAB.overview = (l, st) => {
     rimehold: 'Halls cut deep in the ice of a world with no sun, lit only by starlight and the slow heat of its core.',
     elderhold: 'Warm, dim halls turned toward a small white sun, older than most stars in the sky. Nothing here is hurried.'
   }[l.stype] || '';
-  const items = [['Population', fmt(l.pop)], ['Peoples', peoplesHTML(l.pops || s.peoples)], ['Run by', `<span style="color:${o.color}">${esc(o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', ECON[l.econ].name], ['Exports', ECON[l.econ].prod.map(g => GOOD[g].name).join(', ')], ['Imports', ECON[l.econ].cons.map(g => GOOD[g].name).join(', ')], ['Interior', `${esc(l.stype === 'concourse' ? 'Shirt-sleeve concourse' : sp.hazText)} · ${hz(l.hazard)}`], ['Your standing', repLabel(rep(l.owner))]];
+  const items = [['Population', fmt(l.pop)], ['Peoples', residentsHTML(who, l.pops || s.peoples)], ['Built by', builtByHTML(l.sp)], ['Run by', `<span style="color:${o.color}">${esc(o.name)}</span><small>${ORGKIND[o.kind]} · ${alignName(o)}${o.ally ? ` · member of the ${esc(orgName(o.ally))}` : ''}</small>`], ['Economy', ECON[l.econ].name], ['Exports', ECON[l.econ].prod.map(g => GOOD[g].name).join(', ')], ['Imports', ECON[l.econ].cons.map(g => GOOD[g].name).join(', ')], ['Interior', `${esc(l.stype === 'concourse' ? 'Shirt-sleeve concourse' : sp.hazText)} · ${hz(l.hazard)}`], ['Your standing', repLabel(rep(l.owner))]];
   const evs = G.events.filter(e => e.sys === l.sys && evtActive(e) && knows(e, l.sys));
   const rivals = s.govs.filter(g => g !== l.owner);
-  return `<div class="ov"><div><p class="lead">${esc(flavour)}</p><p>${esc(sp.desc)}</p>
+  return `<div class="ov"><div><p class="lead">${esc(flavour)}</p>${whoLivesHTML(who)}
     ${rivals.length ? `<p class="hint">This system is split between ${s.govs.length} governments: ${s.govs.map(g => esc(orgName(g))).join(', ')}. Newer civilisations rarely agree on one.</p>` : ''}
     ${evs.length ? `<h3>Local situation</h3>${evs.map(e => `<p class="ev">${esc(e.text)}</p>`).join('')}` : ''}${l.cold ? coldCompany(l) : ''}</div>
     <dl>${items.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
@@ -52,7 +52,14 @@ function coldCompany(l) {
   return `<h3>Cold company</h3><p>The ${who} will send envoys aboard your ${HULL[G.p.hull].name}, if you chill a hold for them.</p>${btn('hostcold', l.id, 'Host them in a chilled hold')}`;
 }
 ACT.hostcold = id => { if (PORT.hostCold(id)) UI.render(); };
-function peoplesHTML(pops) {
-  if (!pops || !pops.length) return 'Unknown';
-  return pops.slice(0, 4).map(p => `<span style="color:${SP[p.sp].color}">${Math.round(p.share * 100)}% ${esc(SP[p.sp].name)}</span> <small>${ORIGIN[p.origin] || p.origin}</small>`).join('<br>');
+// The overview's "Who lives here": the count in words, then an entry for each people (rules are in js/system/residents.js).
+function whoLivesHTML(who) {
+  return `<h3>Who lives here</h3><p class="count">${esc(who.count)}</p>${who.rows.map(r => `<div class="res" style="--sp:${SP[r.sp].color}"><h4>${esc(r.head)}</h4><p>${esc(r.text)}</p></div>`).join('')}`;
 }
+const nameHTML = k => `<span style="color:${SP[k].color}">${esc(peopleTitle(k))}</span>`;
+const builtByHTML = k => nameHTML(k);
+// Every people of a count with its share and how it came there; a port nobody has counted names its builders alone.
+function peoplesHTML(pops) {
+  return peoplesShown(pops || []).map(p => `<span class="pp"><span style="color:${SP[p.sp].color}">${p.shown} ${esc(SP[p.sp].name)}</span> <small>${ORIGIN[p.origin] || p.origin}</small></span>`).join('');
+}
+const residentsHTML = (who, pops) => who.counted ? peoplesHTML(pops) : nameHTML(who.builders);
