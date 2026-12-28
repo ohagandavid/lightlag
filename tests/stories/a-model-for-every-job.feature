@@ -12,6 +12,12 @@ Feature: A model for every job
   screen describer, and the reviewer) are given no tool for editing a file and are told to
   change nothing, and the one that pushes does so only on David's word.
 
+  Seven advisory specialists also have jobs: game design, playtesting, economic review,
+  science review, usability review, performance review, and adversarial testing. The coordinator
+  calls them when the task warrants their expertise; they are not mandatory stages and they
+  change nothing. Their tools are explicitly limited to reading, with Bash only for the four
+  specialists who need to play or measure the game through the approved Docker workflow.
+
   docker-test.sh now hands the container the UNIT_TESTS and RULES_EDIT settings, so one file of
   unit tests can be run there, as tests/README.md has always said, and a rule's number can be
   changed for a run there too.
@@ -29,6 +35,13 @@ Feature: A model for every job
       | Describing changed screens from their diff pictures               | screen-describer | claude-haiku-5-5  | low           |
       | The review of a branch before it is handed back                   | reviewer         | claude-fable-5-2  | low           |
       | Committing, bundling, gathering the artifact's files, and pushing | shipper          | claude-haiku-5-5  | low           |
+      | Game design: gameplay loops, player choices, and progression | game-designer | claude-fable-5-2 | high |
+      | Playtesting: complete careers, pacing, and enjoyment | playtester | claude-sonnet-5-5 | high |
+      | Economic review: prices, incentives, and production balance | economist | claude-fable-5-2 | high |
+      | Science review: astronomy and physical plausibility | science-reviewer | claude-fable-5-2 | high |
+      | Usability review: interfaces, accessibility, and information overload | ux-reviewer | claude-sonnet-5-5 | high |
+      | Performance review: profiling and long-running careers | performance-engineer | claude-sonnet-5-5 | high |
+      | Adversarial testing: exploits, saves, and progression edge cases | adversarial-tester | claude-fable-5-2 | high |
 
   Scenario: Each job has an agent, and each agent has its model and effort
     Then .claude/agents/ holds an agent for each of these jobs, and no others
@@ -44,6 +57,11 @@ Feature: A model for every job
     Then the test-runner, the screen-describer, and the reviewer have no tool that edits or writes a file
     And the test-runner's file says it accepts no changed screen and mends no failing test
     And the screen-describer has no tool that runs a command, so it can accept no screen
+
+  Scenario: The seven advisory specialists change nothing
+    Then the game-designer, playtester, economist, science-reviewer, ux-reviewer, performance-engineer, and adversarial-tester have no tool that edits or writes a file
+    And the advisory specialists have only their approved tools and say to change nothing
+    And CLAUDE.md says the specialists are advisory and called when relevant
 
   Scenario: The shipper pushes only on David's word
     Then the shipper's file says it pushes only when its brief quotes David asking for the push
