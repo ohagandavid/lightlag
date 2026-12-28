@@ -267,9 +267,12 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `galactic-species.test.js` | `catalog`, `galaxy`, `system`, and `port` | The 26 major species and where they live: the roster, a galactic species' sectors and lost homeworlds, the homeworlds, the civilisations round the start, and the captain's species (rules 1 to 14 of `galactic-species.feature`) |
 | `galactic-species-traits.test.js` | `society`, `flight`, `system`, and `port` | What a people's traits do: standing held with a civilisation, the five etiquettes, rent, reefs, closed ports, the cargo tether, and the hulls each people sells and flies (rules 15 to 23) |
 | `encyclopedia.test.js` | `encyclopedia` | The Encyclopedia Galactica: its 13 kinds and every entry (title, gist, links, See also), what a species, a civilisation, and a star system tell of what is not yet met or visited, the names found in free text, the box, and the trail of Back (rules 1 to 16 of `the-encyclopedia-galactica.feature`) |
+| `who-lives-here.test.js` | `catalog` and `system` | The port descriptors of the 28 peoples who live at ports or build them, and who lives at a port: the entries in order of share, the full descriptor for the largest and the opening sentence for the rest, the heading and the count in words, the builders, a port with no count, and shares that sum to 1 and read as whole percentages that sum to 100 (rules 1 to 11 of `who-lives-here.feature`) |
 | `scans-and-crawls.test.js` | `flight` | Studying an anomaly with a scan (its data, its lab bonus, its four effects), and where the autopilot heads after a crawl into a system |
-| `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, and a pilot's helm (see below) |
-| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, and the save key (`gui-galactic-saves.test.js`, rule 24) |
+| `raiders-close-to-home.test.js` | `port` | A bounty signed in port: its pack put out at once in the port's own system, the note, and the pack kept when the captain wakes at a station after losing her ship (rules 2, 3, and 8 of `raiders-close-to-home.feature`; rules 1 and 4 to 7 are in `rules-contracts.test.js`) |
+| `rules-*.test.js` | `flight` or `society` | One test for each rule of combat, missiles and flak, mutiny, the hyperdrive, contracts, a pilot's helm, and the captain's papers (see below) |
+| `who-you-are.test.js` | `port` | When a career posts the captain's papers (rule 5 of `who-you-are.feature`) |
+| `gui-*.test.js` | the whole page | The GUI itself: the difficulty button, the pause on gate exit, the sound button, the save key (`gui-galactic-saves.test.js`, rule 24), and the captain's papers window (`gui-who-you-are.test.js`, rules 6 and 7 of `who-you-are.feature`) |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
 
 Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the
@@ -283,9 +286,9 @@ file's tests.
 A rule of the game with a number in it (what a shot takes from a shield, when a warhead arms,
 what a courier is paid) gets a unit test of its own, named for the rule in a plain sentence that
 holds the number. It goes in the rules file for its subject, `tests/unit/rules-<subject>.test.js`:
-so far combat, missiles (with flak), mutiny, hyperdrive, contracts, and pilot. The story
-`rules-one-at-a-time.feature` lists every rule of the first five (`a-pilot-at-the-helm.feature` lists
-the pilot's), and fails if a rule has no passing test of exactly
+so far combat, missiles (with flak), mutiny, hyperdrive, contracts, pilot, and papers. The story
+`rules-one-at-a-time.feature` lists every rule of the first five and of the papers
+(`a-pilot-at-the-helm.feature` lists the pilot's), and fails if a rule has no passing test of exactly
 that name, or if a rules file holds a test the story does not list. So a new rule means a new
 line in the story, and a test whose title is that line.
 

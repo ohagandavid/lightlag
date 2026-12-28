@@ -27,7 +27,7 @@ function mkSettle(loc, org, sp, r, type, econ, opt = {}) {
   loc.hazard = opt.hazard != null ? opt.hazard : SP[sp].hab;
   loc.yard = !!opt.yard; loc.outfit = !!opt.outfit;
   loc.dock = !SP[sp].nodock || sp === U.species; // Closed ports: only their own captain docks
-  if (opt.pops) loc.pops = opt.pops;
+  if (opt.pops) loc.pops = wholeShares(opt.pops);
 }
 const govFor = (s, sp, r) => { const g = s.govs.filter(id => ORG(id).sp === sp); return g.length ? r.pick(g) : s.govs.length ? r.pick(s.govs) : s.owner; };
 // A people that builds stations: not one that is closed to visitors, or that lives only in the clouds.

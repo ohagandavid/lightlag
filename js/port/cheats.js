@@ -132,7 +132,7 @@ function runCheat(code) {
     if (!l) return { ok: false, text: 'No ice-hold within sixteen jumps.' };
     PORT.away();
     if (G.sys !== l.sys) enterSystem(l.sys);
-    F.ents = F.ents.filter(e => !hostileTo(e, P));
+    F.ents = F.ents.filter(e => e.bounty || !hostileTo(e, P));
     const pos = locPos(l, G.day), v = locVel(l, G.day); P.x = pos.x + (l.radius || 30) + 25; P.y = pos.y; P.vx = v.x; P.vy = v.y;
     arrive(l); text = `Docked at ${l.sname}.`;
   } else if (k === 'goto' && GOTO_STAR[a]) {
@@ -140,7 +140,7 @@ function runCheat(code) {
     if (!sid) return { ok: false, text: `No ${what} within reach of the gate network.` };
     PORT.away();
     if (G.sys !== sid) enterSystem(sid);
-    F.ents = F.ents.filter(e => !hostileTo(e, P));
+    F.ents = F.ents.filter(e => e.bounty || !hostileTo(e, P));
     const s = SYS(sid), g = s.locs.find(l => l.type === 'gate') || s.locs.find(l => l.type === 'farstar'), gp = g ? locPos(g, G.day) : polar(s.extent, 0), d = hyp(gp.x, gp.y) || 1;
     P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = 0; P.vy = 0; P.a = Math.atan2(-gp.y, -gp.x);
     text = `You are beside ${g ? g.name : 'the edge of the system'}, at the ${what} ${s.name}.`;

@@ -22,7 +22,7 @@ function boardJobs(l) {
       const cands = near(0, 3, s => s.pirate > 0.2 && !(s.owner && SP[ORG(s.owner).sp].nodock));
       if (!cands.length) continue;
       const ts = r.pick(cands); j.sys = ts.id; j.count = r.int(2, 5); j.pay = 1200 + 650 * j.count; j.deadline = G.day + lag(l.sys, ts.id) + 12; j.target = raiderOrg(ts);
-      j.desc = `Destroy a pack of ${j.count} raiders from ${orgName(j.target)} operating in ${ts.name}. They'll find you when you arrive.`;
+      j.desc = `Destroy a pack of ${j.count} raiders from ${orgName(j.target)} operating in ${ts.name}. They'll find you when you ${ts.id === l.sys ? 'leave the dock' : 'arrive'}.`;
     } else if (type === 'mining') {
       j.good = r.pick(['ore', 'ore', 'water', 'crystal', 'iso']); j.qty = j.good === 'iso' || j.good === 'crystal' ? r.int(3, 8) : r.int(10, 30);
       j.pay = Math.round(j.qty * GOOD[j.good].base * 1.9); j.deadline = G.day + 15; j.to = l.id;

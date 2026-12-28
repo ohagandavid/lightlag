@@ -82,6 +82,8 @@ function applySave(g) {
   syncP();
   msg(`Welcome back, captain. Day ${G.day.toFixed(1)}, ${SYS(G.sys).name}.`, '#9cf');
 }
+// The first day's own line, in the log and at the head of the captain's papers.
+const firstDayLine = () => `Day 0. ${SYS(G.sys).name}, heart of the ${U.homeCiv.name}. Your Wren Skiff is paid off. Mostly.`;
 // The first morning of a career: the Wren Skiff lies beside the capital, with one deckhand aboard.
 function firstDay(st) {
   F.msgs = []; F.dead = false; F.mutiny = false; F.pod = null;
@@ -89,7 +91,7 @@ function firstDay(st) {
   const p = locPos(st, G.day); P.x = p.x + 200; P.y = p.y; syncP();
   G.p.hands = 1;
   const g = U.gal;
-  msg(`Day 0. ${SYS(G.sys).name}, heart of the ${U.homeCiv.name}. Your Wren Skiff is paid off. Mostly.`, '#9cf', true);
+  msg(firstDayLine(), '#9cf', true);
   msg(`A ${GALAGE[g.cfg.age].name.toLowerCase()} ${GALTYPE[g.cfg.type].name.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
   msg(`Dock (${keyName('F')}) to trade, find contracts, and hear the news. Press ${keyName('M')} for the gate map, ${keyName('I')} for your ship.`, '#9cf');
 }

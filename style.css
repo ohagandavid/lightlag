@@ -97,6 +97,12 @@ dl.keys dt{font-weight:700;color:var(--acc)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .dh,.tabs,.notes,footer{flex:none}
 .body,#side{scrollbar-color:rgba(160,180,230,.35) transparent}
+/* the captain's papers, at the start of a career */
+.dock.papers{width:min(960px,100%)}
+.papers footer{justify-content:flex-end}
+.papers .cols h3{margin-top:0}
+.papers .cols p{margin:0 0 10px}
+.papers dl{margin-bottom:12px}
 /* advanced world generation */
 .wg{--sp:#c9b6ff}
 .wg .opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
@@ -114,6 +120,13 @@ dd small{display:block;opacity:.75}
 .cheat{display:flex;gap:8px;align-items:center}.cheat input{flex:1;min-width:0}#cheatout p{margin:6px 0 0}
 /* gamepad: the outline on the chosen button, shown while the pad is the last thing used */
 body.pad .padfocus{outline:3px solid #ffe28a;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,226,138,.25)}
+.res{border-left:3px solid var(--sp);padding-left:10px;margin:8px 0}
+.res h4{margin:0 0 2px;font-size:15px;color:var(--sp)}
+.res p{margin:0;font-size:14px;color:var(--mut)}
+.res:first-of-type p{color:#f0f3fa;font-size:15px}
+.count{margin:0 0 6px}
+.pp{display:block;margin-bottom:5px}
+.pp small{display:inline;margin-left:6px}
 /* the Encyclopedia Galactica: a term is a link, drawn as the word with a dotted underline */
 .lnk{border-bottom:1px dotted currentColor;cursor:pointer}
 .lnk:hover{color:var(--acc)}

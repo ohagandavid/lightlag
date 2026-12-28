@@ -97,6 +97,11 @@ Feature: Rules checked one at a time
       | A passage for 1 to 4 passengers goes 1 to 4 jumps, pays 200 cr and 260 for each passenger for each jump, and is due when a delivery would be |
       | Deliveries, courier runs, and passages go only to systems where someone other than a people with Closed ports has settled |
       | A bounty is on 2 to 5 raiders, in a system within 3 jumps where raiders are common; it pays 1,200 cr and 650 a raider, and is due in the gate days there plus 12 |
+      | A bounty on the board's own system ends "They'll find you when you leave the dock.", and any other ends "They'll find you when you arrive." |
+      | Every entry to a bounty's system puts out the raiders still owed, 2,500 to 5,000 from the system's centre and with their armour whole |
+      | The first time a pack is put out on arrival the note reads "Bounty target located in <system>. Marked red on radar.", and every time after it reads "Bounty target still in <system>: N left. Marked red on radar." |
+      | A bounty that is done, abandoned, or lapsed puts out no raiders |
+      | A marked raider destroyed by any ship takes 1 off what its bounty still owes, and the last one completes the contract |
       | A mining contract asks for 10 to 30 units of Raw Ore or Water Ice, or 3 to 8 of Lattice Crystal or Rare Isotopes, brought to the board that posted it within 15 days, and pays 1.9 times their base price |
       | A survey asks for 2 or 3 unscanned worlds in a system 1 to 4 jumps away; it pays 700 cr, 420 a world, and 500 more in unclaimed space, and is due in the gate days there plus 16 |
       | Every contract's pay is rounded to the nearest 10 cr |
@@ -104,6 +109,15 @@ Feature: Rules checked one at a time
       | A quest pays 1,500 cr and 380 a jump to carry a researcher to a black hole's station, 1,300 and 340 to carry a historian to the Vesperi, 1,700 and 300 to inspect a derelict, and 600, 450 a sun, and 260 a jump for a tour of a multiple star |
       | A completed contract pays in full, earns 4 standing with its client, and is counted among the contracts done |
       | A contract past its deadline is struck off at the next day's reckoning, and costs 4 standing with its client |
+
+  Scenario: The captain's papers, as js/flight works them out
+    When the unit tests in tests/unit/rules-papers.test.js are run
+    Then every one of them passes
+    And each of these rules has a test named for it
+      | A new captain's papers name her people by its proper name and its common name, with its body, its mass, its size as the codex gives it, and its 2 traits |
+      | A new captain's papers name the civilisation she belongs to, her standing with it, which is Neutral (10), and the port and the system she starts at |
+      | A new captain's papers give her ship as a Wren Skiff by Halvorsen Yards, paid off, mostly, with 60 armour, 40 shield, a hold of 20, 1 weapon mount fitted with a Pulse Laser, 3 berths, and 1 deckhand at 5 cr a day |
+      | Working out the papers changes nothing in the career |
 
   Scenario: A contract taken leaves the board, and the others stay as they were
     Given Ilse Varga, a new captain in galaxy 21

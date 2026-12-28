@@ -132,6 +132,8 @@ T(['Pillar', 'What it means in play', 'Where it lives'], [
 H(1, '3. Setting');
 P('Gates ring every star. They are the work of high-technology civilisations. Many of the oldest were raised billions of years ago by species long extinct and still hold, but new gates are made to this day: capital ships carry small and medium gates to new systems, and large ones are built where they stand. A ship entering a gate is held in its throat for days while the universe moves on, and arrives at the paired gate in the next system. Signals do not cross gates any faster than ships do, so every message, price list, and declaration of war travels as cargo.');
 P('The player starts a new game as a newly made captain docked at the capital of a civilisation of her own species (a Human, by default): a Wren Skiff that is paid off (mostly), a crew to pay, and a name nobody has heard yet. The ship plays by the same rules as every other. A crossing takes the same days for it as for anyone, and the crew eat and draw wages through every one of them. Information is cargo like any other, and the first hold to carry it sets the price. News waits on each station until the next mail run or trader heads the right way, for half a day at a capital up to four days in empty space, so whoever sails the hour they hear something delivers it first, ahead of the news by those waits at each hop.');
+P('The new game opens on the captain\'s papers, a window over the docked screen that says who she is, with her people, their body, size, and traits, her civilisation and standing, and the port and system she starts at, and what her ship is: its hull, builder, armour, shield, hold, weapons, berths, and crew. Enter, Space, Esc, or the button To the dock puts them away.');
+IMG('papers.png', 15, 'The captain\'s papers at the start of a career: who you are, and your ship.');
 P('In play a crossing lasts about two seconds: the ship dives into the ring, the throat of the gate rushes past while a day counter climbs through the crossing, and the gate opens onto the next system. Afterwards the log sums up the days spent, the wages paid, and the rations eaten. Contract deadlines, route plotting, and the gate map all count gate days.');
 P('Because news is slow, empires are small. A polity can only hold systems within a few weeks\' lightlag of its capital; beyond that, orders arrive too late to matter. The galaxy is therefore mostly unclaimed: empty stars, raider dens, wildlife, and the wreckage of ships that never arrived.');
 
@@ -355,7 +357,7 @@ T(['Activity', 'How it works', 'Reward'], [
   ['Delivery', 'Sealed freight (takes hold space) to a settlement 1–4 jumps away', '`140 × jumps + 25% of cargo value + 150`'],
   ['Courier', 'A sealed message 2–6 jumps away, carried now instead of waiting for the mail runs', '`300 + 170 × jumps + 12 × lag days`'],
   ['Passengers', '1–4 passengers (take berths, eat food)', '`260 × passengers × jumps + 200`'],
-  ['Bounty', 'A raider pack of 2–5 spawns when you enter the target system', '`1,200 + 650 × raiders`'],
+  ['Bounty', 'A raider pack of 2–5, out in the target system each time you enter it until the last is destroyed; signed at a port of that same system, the pack is waiting when you leave the dock. A kill by any ship counts', '`1,200 + 650 × raiders`'],
   ['Mining contract', 'Bring raw ore, water, crystal, or isotopes back to the issuer', '1.9 × base value'],
   ['Survey contract', 'Scan, or survey on foot, 2–3 unsurveyed worlds in a system up to 4 jumps away', '`700 + 420 × worlds` (+500 if unclaimed)'],
   ['Exploration', 'First visit to a system; scan planets (C); study anomalies', '200 / 600 cr (claimed / unclaimed); 140 + 90 × hazard per world; 1,100–2,600 per anomaly'],
@@ -410,6 +412,7 @@ T(['Control', 'In flight'], [
 ], [4, 12], 'Gamepad controls in flight.');
 P('In every panel and menu a bright outline marks the chosen button. The D-pad or the left stick moves it to the nearest button that way on the screen, A presses it, B goes back (undocks, leaves, or closes), LB and RB change tabs, and the right stick scrolls. On the gate map the left stick turns the view, the right stick zooms and rolls, the D-pad moves the selection to the nearest system that way, A plots a route, X sets the hyperdrive target, Y switches between the gate network and the whole galaxy, and B closes the map. Once the pad has been used, the hints and the docking prompt name its buttons ("[A] Dock at") until a key is pressed again.');
 IMG('gamepad-dock.png', 12, 'Docked, on a phone in landscape (844 by 390), with the gamepad: the outline on the +1 button of the market.');
+P('The overview of a port opens with who lives there, not who built it: a count of the peoples in words, then an entry for each, largest share first, the largest described in full and every other by its opening sentence. On a phone held upright it all stacks in one column, with the Peoples and Built by rows below the entries.');
 IMG('gamepad-phone.png', 12, 'Flying on a phone in landscape with a gamepad: the hint line at the bottom names the pad\'s buttons.');
 
 H(1, '14. Technical architecture');

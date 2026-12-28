@@ -109,7 +109,7 @@ When('{captain} chooses/choose a(n) {shape} of {stars} stars with {word} civilis
   return this.play(choose, { ...shape, stars, civ });
 });
 When('{captain} names/name the seed {string} and generates/generate the galaxy', function (c, seed) {
-  return this.play(seed => { STORY.type('#wgseed', seed); STORY.click('wgstart'); }, seed);
+  return this.play(seed => { STORY.type('#wgseed', seed); STORY.click('wgstart'); STORY.readPapers(); }, seed);
 });
 Then('the galaxy is a(n) {shape} of {stars} stars with {word} civilisations', async function (shape, stars, civ) {
   const g = await this.play(() => G.gen);

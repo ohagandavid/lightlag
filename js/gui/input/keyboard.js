@@ -7,9 +7,16 @@ addEventListener('keydown', e => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (!G) return;
+  // the captain's papers: Enter, Space, or Esc closes them, unless still held from before they
+  // opened (which must not click their button either); the docked screen's keys wait
+  if (UI.open === 'papers') {
+    if (['Enter', 'NumpadEnter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) UI.closePapers(); }
+    return;
+  }
   if (F.transit || F.spool) { INPUT.k = {}; return; } // nothing to steer inside a gate or while the hyperdrive spools; no menu either
   if (UI.open === 'transit' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { if (!e.repeat) UI.close(); return; }
   if (e.code === 'Escape') {
+    if (e.repeat) return; // a held Esc does one thing, however long it stays down
     if (UI.open === 'enc') return ACT.encclose(); // alone over the dock or the gate map: Close, and nothing else
     if (UI.open === 'dock') return ACT.undock();
     if (UI.open === 'land') return ACT.leave();

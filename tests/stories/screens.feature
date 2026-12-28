@@ -154,10 +154,42 @@ Feature: Screens
     When she travels to the nearest ice-hold on a rogue planet in an Atlas Freighter and docks
     Then the screen reads cleanly
 
+  @papers
+  Scenario: The captain's papers, at the start of a career
+    Given Kit Ashby is at the title screen
+    When she starts a new game in galaxy 424242
+    Then the captain's papers are open
+    And the screen reads cleanly
+
+  @papers2
+  Scenario: A Thalm captain's papers
+    Given Kit Ashby is at the title screen
+    When she opens Advanced World Generation
+    And she chooses a Thalm captain
+    And she names the seed "tide", generates the galaxy, and stops at her papers
+    Then the captain's papers are open
+    And the screen reads cleanly
+
+  @papers-narrow
+  Scenario: The captain's papers on a phone
+    Given a 420 by 860 pixel window
+    And Kit Ashby is at the title screen
+    When she starts a new game in galaxy 424242
+    Then the captain's papers are open
+    And the screen reads cleanly
+
   @overview
   Scenario: Docked at the capital
     Given Kit Ashby, a new captain in galaxy 424242
     And she has 250,000 credits
+    Then the screen reads cleanly
+
+  @peoples
+  Scenario: Five peoples at one port, each of them described
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has plenty of food
+    And she has cast off from the capital
+    When she travels to the nearest port where five peoples live, built by a people who are not the largest of them, and docks
     Then the screen reads cleanly
 
   @market
@@ -187,6 +219,15 @@ Feature: Screens
     Given Kit Ashby, a new captain in galaxy 424242
     And she has 250,000 credits
     When she accepts the first contract she can take on the board
+    Then the screen reads cleanly
+
+  @home-bounty
+  Scenario: A bounty on the port's own system, signed
+    Given Kit Ashby, a new captain in galaxy 35
+    And 10 days pass
+    And she docks at Annox Ring, a port in the capital's system
+    And its contract board offers a bounty on 4 raiders in that same system, due in 12 days
+    When she accepts it
     Then the screen reads cleanly
 
   @yard
