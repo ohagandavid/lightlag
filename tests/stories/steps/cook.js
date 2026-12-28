@@ -114,7 +114,8 @@ When('{captain} gives/give the order to jump', function (c) {
     STORY.mem.said = STORY.msgs();
   });
 });
-const warnings = world => world.play(() => STORY.mem.said.filter(t => /^Warning: the crossing/.test(t)));
+// what was said when the order to jump was given, or else what the ship has said since (a crossing already made)
+const warnings = world => world.play(() => (STORY.mem.said || STORY.msgs()).filter(t => /^Warning: the crossing/.test(t)));
 Then('{captain} is/are not warned that the galley holds too few rations', async function (c) { assert.deepEqual(await warnings(this), []); });
 Then('{captain} is/are warned that the galley holds half the rations the crew will eat', async function (c) {
   const w = await warnings(this);

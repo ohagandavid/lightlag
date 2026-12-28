@@ -15,6 +15,9 @@ async function act(world, fn, ...args) {
 // A fitting by the name the outfitter gives it: its id, and the buttons that fit and remove it.
 // A weapon is removed by its hardpoint, an engine by its mount.
 const fitting = (world, name) => world.play(name => {
+  // a room: removed by its own button, and (the pod and the module) sold back for part of what it cost
+  if (/^cryobed modules?$/i.test(name)) return { buy: ['cryo', null], sell: ['uncryo', null] };
+  if (/^cargo pods?$/i.test(name)) return { buy: ['pod', null], sell: ['unpod', null] };
   const is = e => e.name.toLowerCase() === name.toLowerCase();
   const w = Object.values(WEAPONS).find(is), f = Object.values(FAC).find(is), h = Object.values(HUDS).find(is), t = Object.values(THRUST).find(e => is(e) || e.name.toLowerCase() + 's' === name.toLowerCase());
   if (w) return { buy: ['buyw', w.id], sell: ['unw', G.p.weapons.indexOf(w.id)] };
