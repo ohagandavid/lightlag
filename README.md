@@ -1,8 +1,14 @@
 # Lightlag
 
-A top-down space opera trading and combat game in plain HTML5 and JavaScript.
+A free, open-source top-down space opera trading and combat game in plain HTML5 and JavaScript.
 
-**Play in your browser: https://ohagandavid.github.io/lightlag/**
+**Play for free in your browser: https://ohagandavid.github.io/lightlag/**
+
+**Get the source, fork or download the game on GitHub: https://github.com/ohagandavid/lightlag**
+
+Lightlag is free to play and free to use, study, modify, and redistribute, including
+for commercial purposes, under the [MIT License](LICENSE), subject to its terms.
+The bundled Alegreya Sans fonts have their own [SIL Open Font License 1.1](fonts/OFL.txt).
 
 > **Authorship:** Lightlag was generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, tests, design document, and this documentation. David O'Hagan supplied the concept and direction through prompts; no code or assets were written by hand.
 
@@ -26,6 +32,19 @@ a career between browsers or machines.
 Controls: WASD to fly (hold S to flip and burn), Q and E to strafe once you fit strafe engines, Space to fire, F to dock, J to jump, M for the 3D gate map (Tab for the whole galaxy), G for the gravitic
 HUD, Z for autopilot, H to hail, C to scan, I for the captain's console, and Esc for the menu and the
 full list.
+
+## License
+
+Lightlag's original code, assets, and documentation are made available under the
+[MIT License](LICENSE), to the extent that the project holds rights in them. You may
+use, copy, modify, fork, redistribute, and sell copies, provided you retain the
+copyright and license notices as required by the MIT License. The game is provided
+without warranty. This license does not claim copyright in material that is not
+copyrightable or grant rights in third-party material.
+
+The bundled Alegreya Sans font files are distributed separately under the
+[SIL Open Font License, Version 1.1](fonts/OFL.txt), with their original copyright
+notice. Third-party test dependencies retain their respective licenses.
 
 ## Project layout
 
