@@ -543,6 +543,14 @@ Feature: Screens
     When she presses I and opens the crew page
     Then the screen reads cleanly
 
+  @galley-hand
+  Scenario: The console's crew page, with a Galley, a deckhand to work it, and no cook
+    Given Kit Ashby, a new captain in galaxy 424242
+    And a Galley is fitted to her ship
+    And she has cast off from the capital
+    When she presses I and opens the crew page
+    Then the screen reads cleanly
+
   @encyclopedia
   Scenario: The Encyclopedia Galactica's index, with a name half typed
     Given Kit Ashby, a new captain in galaxy 424242

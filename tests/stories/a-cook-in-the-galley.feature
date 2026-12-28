@@ -5,19 +5,22 @@ Feature: A cook in the galley
   takes a berth, eats, and draws pay like everyone aboard, and makes both of the galley's gifts
   better.
 
-  With a cook in the galley one crate feeds 16 mouths a day instead of 8, still rounded up to
-  whole crates, and a fed crew's morale settles at 90 instead of 80. Above 80 the ship performs
-  at 105%, so a cook's galley lifts a crew past 80 by itself, which a galley alone never does.
-  A crew of 8 mouths or fewer already eats only 1 crate a day with a galley, so there a cook
-  saves no food and earns the pay in morale. Food is saved from 9 mouths up, counting the cook:
-  12 mouths eat 3 crates a day, 2 with a galley, and 1 with a cook; 40 mouths eat 10, 5, and 3.
+  With a cook in the galley one crate feeds 16 mouths a day, where a galley alone feeds 8, and
+  12 with a deckhand working it (a-hand-in-the-galley.feature), still rounded up to whole
+  crates, and a fed crew's morale settles at 90 instead of 80. Above 80 the ship performs at
+  105%, so a cook's galley lifts a crew past 80 by itself, which a galley alone never does. A
+  crew of 12 mouths or fewer with a deckhand among them already eats only 1 crate a day with a
+  galley, so there a cook saves no food and earns the pay in morale. Against a deckhand's
+  galley a cook first saves food at 13 mouths, counting the cook: 12 mouths eat 3 crates a day,
+  2 with a galley and no deckhand, and 1 with a deckhand or a cook; 16 mouths eat 4, 2, 2 with a
+  deckhand, and 1 with a cook; 40 mouths eat 10, 5, 4, and 3.
 
   One cook is enough for a galley, and a second adds nothing. A cook with no galley aboard
   helps nobody and still eats and draws pay; the console's crew page says so. A cook can't feed
   a crew from an empty hold. If the cook or the galley goes, the old rules are back the same
   day. The ration warning on entering a gate counts what a cook's galley will use. Each officer
   for hire has a 1 in 8 chance of being a cook, and the cheat code "crew cook" signs one on.
-  Nothing else changes: a galley with no cook works as it always has.
+  Nothing else changes: a galley with no cook is left to a deckhand, or to nobody.
 
   The rules this story adds are listed in its last scenario. Each has a unit test titled with
   the rule, in tests/unit/rules-cook.test.js, which loads only the part of the game its rule
@@ -36,7 +39,7 @@ Feature: A cook in the galley
 
   Scenario: The outfitter's Galley mentions the cook
     When Ilse looks over the modules at an outfitter
-    Then the Galley is described as "Halves food use and lifts crew morale every day. A cook aboard halves food use again and lifts morale higher."
+    Then the Galley is described as "With a Galley a crate feeds 8 a day, 12 with a deckhand to work it, and 16 with a cook. A fed crew's morale settles at 80, or 90 with a cook."
 
   Scenario: A cheat code signs a cook on
     Given Ilse has cast off from the capital
@@ -48,14 +51,14 @@ Feature: A cook in the galley
 
   Scenario: A cook halves again what a big crew eats
     Given Ilse takes command of an Atlas Freighter
-    And a Galley is fitted to her ship
-    And she has 11 deckhands, 10 crates of food staples, 2,000 credits, and a crew morale of 50
+    And a Galley and 2 crew quarters are fitted to her ship
+    And she has 15 deckhands, 10 crates of food staples, 2,000 credits, and a crew morale of 50
     When a day passes
     Then the crew have eaten 2 crates of food staples
     When a cook, Odile Marchetti, has signed on
     And a day passes
     Then the crew have eaten 1 crate of food staples
-    And she has paid 67 credits in wages
+    And she has paid 87 credits in wages
 
   Scenario: A small crew saves no food by hiring a cook
     Given Ilse takes command of an Atlas Freighter
@@ -70,8 +73,8 @@ Feature: A cook in the galley
 
   Scenario: With a cook, a crate a day is enough for a gate crossing
     Given Ilse takes command of an Atlas Freighter
-    And a Galley is fitted to her ship
-    And she has 11 deckhands
+    And a Galley and 2 crew quarters are fitted to her ship
+    And she has 15 deckhands
     And a cook, Odile Marchetti, has signed on
     And her hold has one crate of food staples for each day of the crossing ahead
     When she gives the order to jump
@@ -79,8 +82,8 @@ Feature: A cook in the galley
 
   Scenario: Without the cook, the same crate a day is half what the crossing needs
     Given Ilse takes command of an Atlas Freighter
-    And a Galley is fitted to her ship
-    And she has 11 deckhands
+    And a Galley and 2 crew quarters are fitted to her ship
+    And she has 15 deckhands
     And her hold has one crate of food staples for each day of the crossing ahead
     When she gives the order to jump
     Then she is warned that the galley holds half the rations the crew will eat
@@ -128,11 +131,13 @@ Feature: A cook in the galley
     And she has paid 67 credits in wages
     And the console shows a morale of 51
     And the console's crew page says of her cook "No galley aboard to cook in"
+    When a Galley is fitted to her ship
+    Then the console's crew page no longer says "No galley aboard to cook in"
 
-  Scenario: When the cook goes, the galley is an ordinary galley the same day
+  Scenario: When the cook goes, the galley is left to a deckhand the same day
     Given Ilse takes command of an Atlas Freighter
-    And a Galley is fitted to her ship
-    And she has 11 deckhands, 10 crates of food staples, 2,000 credits, and a crew morale of 50
+    And a Galley and 2 crew quarters are fitted to her ship
+    And she has 15 deckhands, 10 crates of food staples, 2,000 credits, and a crew morale of 50
     And a cook, Odile Marchetti, has signed on
     And she has cast off from the capital
     When she dismisses the cook from the console
@@ -141,12 +146,12 @@ Feature: A cook in the galley
 
   Scenario: When the galley goes, the cook has nowhere to cook the same day
     Given Ilse takes command of an Atlas Freighter
-    And a Galley is fitted to her ship
-    And she has 11 deckhands, 10 crates of food staples, 2,000 credits, and a crew morale of 50
+    And a Galley and 2 crew quarters are fitted to her ship
+    And she has 15 deckhands, 10 crates of food staples, 2,000 credits, and a crew morale of 50
     And a cook, Odile Marchetti, has signed on
     When she has the Galley removed at an outfitter
     And a day passes
-    Then the crew have eaten 3 crates of food staples
+    Then the crew have eaten 4 crates of food staples
 
   # ---------- the rules ----------
 

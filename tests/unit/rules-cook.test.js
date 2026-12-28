@@ -9,10 +9,11 @@ const { flight, rule: ruleIn, close } = require('../rules');
 const harness = require('../harness');
 const g = flight(), rule = ruleIn(g);
 
-// In the game: a crew set aboard (deckhands, cooks, a galley or none, food, credits, morale,
+// In the game: a crew set aboard (deckhands, officers who do nothing for food or morale, cooks, a galley or none, food, credits, morale,
 // passengers), and one day of it played out.
 g.run(`function scene(o) {
-  G.p.hands = o.hands; G.p.crew = [];
+  G.p.hands = o.hands || 0; G.p.crew = [];
+  for (let i = 0; i < (o.officers || 0); i++) G.p.crew.push(crewMember('Tamsin Okoro', 'human', 'linguist'));
   for (let i = 0; i < (o.cooks || 0); i++) G.p.crew.push(crewMember('Odile Marchetti', 'human', 'cook'));
   G.p.mods = o.galley ? ['galley'] : [];
   G.p.credits = o.credits != null ? o.credits : 1e6;
@@ -38,12 +39,13 @@ const same = (a, b, why) => { assert.equal(a.eaten, b.eaten, `${why}: food`); cl
 rule('A Cook\'s usual fee is 500 cr and wage 12 cr a day, and a cook takes a berth and eats like anyone aboard', () => {
   const r = g.play(() => {
     KIT.fresh(); scene({ hands: 4 });
-    const crew0 = crewCount(), d0 = oneDay(); scene({ hands: 4 });
+    const crew0 = crewCount(), free0 = pstats().berths - crewCount() - paxCount(), d0 = oneDay(); scene({ hands: 4 });
     G.p.crew.push(crewMember('Odile Marchetti', 'human', 'cook')); syncP();
-    return { role: ROLES.cook, crew0, crew1: crewCount(), berths: pstats().berths, d0, d1: oneDay(), handWage: ROLES.hand.wage };
+    return { role: ROLES.cook, crew0, crew1: crewCount(), free0, free1: pstats().berths - crewCount() - paxCount(), d0, d1: oneDay(), handWage: ROLES.hand.wage };
   });
   assert.deepEqual([r.role.fee, r.role.wage], [500, 12]);
-  assert.equal(r.crew1, r.crew0 + 1, 'a cook is one more of the crew, in a berth');
+  assert.equal(r.crew1, r.crew0 + 1, 'a cook is one more of the crew');
+  assert.equal(r.free1, r.free0 - 1, 'a cook fills a berth');
   assert.equal(r.d0.eaten, 1, 'four mouths eat one crate'); assert.equal(r.d1.eaten, 2, 'the cook is a fifth mouth');
   assert.equal(r.d0.paid, 4 * r.handWage); assert.equal(r.d1.paid, 4 * r.handWage + r.role.wage, 'the cook draws the cook\'s wage');
 });
@@ -53,6 +55,7 @@ rule('With a Galley and a cook, a day\'s food is one crate for every 16 of the c
   const eaten = (mouths, pax = 0) => day({ hands: mouths - 1 - pax, cooks: 1, galley: true, pax }).eaten;
   assert.deepEqual([1, 8, 9, 16, 17, 32, 33, 40].map(n => eaten(n)), [1, 1, 1, 1, 2, 2, 3, 3], 'crew alone');
   assert.equal(eaten(17, 6), 2, 'seventeen mouths with six of them passengers');
+  assert.equal(eaten(16, 4), 1, 'sixteen mouths with four of them passengers: the crew and the passengers are not rounded up apart');
   const r = g.play(() => { KIT.fresh(); scene({ hands: 5, cooks: 1, galley: true, food: 0 }); G.p.cargo = { food: 1, protein: 3, delic: 2 }; dailyTick(); return G.p.cargo; });
   assert.deepEqual(r, { protein: 3, delic: 2 }, 'the crate comes from the staples first');
 });
@@ -104,22 +107,22 @@ rule('The day the cook goes the Galley feeds and cheers as a Galley with no cook
   // a day with the cook and the Galley, then the cook goes (or the Galley does), and a second day
   const second = (o, drop) => g.play((o, drop) => {
     KIT.fresh(); scene(o); dailyTick(); const m1 = G.p.morale;
-    if (drop === 'cook') G.p.crew = []; else G.p.mods = [];
+    if (drop === 'cook') G.p.crew = G.p.crew.filter(c => c.role !== 'cook'); else G.p.mods = [];
     syncP();
     return Object.assign({ m1 }, oneDay());
   }, o, drop);
-  const base = { hands: 11, cooks: 1, galley: true, morale: 50 };
-  const cookGone = second(base, 'cook'), galleyOnly = day({ hands: 11, galley: true, morale: cookGone.m1 });
+  const base = { officers: 11, cooks: 1, galley: true, morale: 50 };
+  const cookGone = second(base, 'cook'), galleyOnly = day({ officers: 11, galley: true, morale: cookGone.m1 });
   same(cookGone, galleyOnly, 'the cook gone');
   assert.ok(cookGone.morale > 0 && galleyOnly.eaten > 1, 'the galley is feeding at its own rate again');
-  const galleyGone = second(base, 'galley'), neither = day({ hands: 11, cooks: 1, galley: false, morale: galleyGone.m1 });
+  const galleyGone = second(base, 'galley'), neither = day({ officers: 11, cooks: 1, galley: false, morale: galleyGone.m1 });
   same(galleyGone, neither, 'the Galley gone');
 });
 
 rule('The ration warning on entering a gate counts the same food a day as the crew will eat', () => {
   const crew = [
-    { hands: 11, cooks: 1, galley: true }, { hands: 11, galley: true }, { hands: 39, cooks: 1, galley: true },
-    { hands: 2, cooks: 1, galley: true }, { hands: 11, cooks: 1, galley: false }, { hands: 20, cooks: 2, galley: true, pax: 6 }
+    { hands: 11, cooks: 1, galley: true }, { hands: 11, galley: true }, { officers: 11, galley: true }, { officers: 5, hands: 1, galley: true }, { hands: 39, cooks: 1, galley: true },
+    { hands: 2, cooks: 1, galley: true }, { hands: 11, cooks: 1, galley: false }, { hands: 20, cooks: 2, galley: true, pax: 6 }, { hands: 9, cooks: 2, galley: true, pax: 6 }
   ];
   for (const o of crew) {
     const perDay = day(o).eaten;
@@ -134,6 +137,49 @@ rule('The ration warning on entering a gate counts the same food a day as the cr
     const enough = jumpWith(perDay * none.days);
     assert.ok(!enough.said.some(t => /^Warning: the crossing/.test(t)), `${why}: a crate for each day it eats is enough: ${enough.said.join(' / ')}`);
   }
+});
+
+rule('With a Galley, no cook, and at least 1 deckhand aboard, a day\'s food is one crate for every 12 of the crew and passengers, or part of 12', () => {
+  // one deckhand, and officers who do nothing for food for the rest of the mouths
+  const eaten = (mouths, pax = 0) => day({ hands: 1, officers: mouths - 1 - pax, galley: true, pax }).eaten;
+  assert.deepEqual([1, 12, 13, 24, 25, 40].map(n => eaten(n)), [1, 1, 2, 2, 3, 4], 'one deckhand and officers');
+  assert.equal(eaten(13, 5), 2, 'thirteen mouths with five of them passengers');
+  assert.equal(day({ hands: 40, galley: true }).eaten, 4, 'forty deckhands');
+});
+
+rule('A deckhand leaves the Galley to a cook, and with no Galley aboard a deckhand feeds nobody: either way the crew eat as they would with officers in the deckhands\' berths', () => {
+  for (const n of [11, 39]) {
+    same(day({ hands: n, cooks: 1, galley: true, morale: 50 }), day({ officers: n, cooks: 1, galley: true, morale: 50 }), `${n} with a cook`);
+    same(day({ hands: n, galley: false, morale: 50 }), day({ officers: n, galley: false, morale: 50 }), `${n} with no Galley`);
+  }
+});
+
+rule('A deckhand working the Galley leaves a fed crew\'s morale closing on the same mark as a Galley alone, and still draws pay, eats, and counts toward the hull\'s minimum crew', () => {
+  for (const morale of [50, 95]) {
+    same(day({ hands: 3, galley: true, morale }), day({ officers: 3, galley: true, morale }), `from ${morale}`);
+  }
+  // draws pay: a deckhand's wage, and no more than an officer's
+  const pay = day({ hands: 3, galley: true });
+  assert.equal(pay.paid, 3 * g.run('ROLES.hand.wage'));
+  // counts toward the minimum crew: on a hull that needs more than the captain, a deckhand makes up the crew as an officer does
+  const acc = o => g.play(o => { KIT.fresh(); KIT.hull('atlas'); scene(o); return pstats().acc; }, o);
+  close(acc({ hands: 1, galley: true }), acc({ officers: 1, galley: true }), 'one short of the minimum');
+  close(acc({ hands: 2, galley: true }), acc({ officers: 2, galley: true }), 'at the minimum');
+  assert.ok(acc({ hands: 2, galley: true }) > acc({ hands: 1, galley: true }), 'the second deckhand lifts a short crew to its minimum');
+});
+
+rule('The day the last deckhand leaves, a Galley with no cook feeds as one with only officers aboard, and the day one signs on it feeds as one with a deckhand', () => {
+  // a day, then the deckhands change, and a second day
+  const second = (o, hands) => g.play((o, hands) => {
+    KIT.fresh(); scene(o); dailyTick(); const m1 = G.p.morale;
+    G.p.hands = hands; syncP();
+    return Object.assign({ m1 }, oneDay());
+  }, o, hands);
+  const left = second({ hands: 2, officers: 10, galley: true, morale: 50 }, 0);
+  same(left, day({ officers: 10, galley: true, morale: left.m1 }), 'the last deckhand gone');
+  const came = second({ officers: 11, galley: true, morale: 50 }, 1);
+  same(came, day({ hands: 1, officers: 11, galley: true, morale: came.m1 }), 'a deckhand signed on');
+  assert.ok(left.eaten > came.eaten, 'the crew with no deckhand eat the more');
 });
 
 rule('Each officer for hire has a 1 in 8 chance of being a cook, drawn apart from the rest, so every other candidate keeps the name, people, role, and fee they would have had', () => {
@@ -158,17 +204,28 @@ rule('Each officer for hire has a 1 in 8 chance of being a cook, drawn apart fro
   ['-2388.510.0.1:12', ['Priya Nair,human,pilot,611 | Yuki Tanabe,human,gunner,778 | Wen Li,human,linguist,784', 'Wen Li,human,engineer,729 | Sol Reyes,human,gunner,547 | Sol Reyes,human,engineer,856', 'Orro Windrider,dvae,gunner,486 | Sable-and-Sable,dvae,gunner,670 | Jun Park,human,pilot,906']],
   ];
   // The share: 66 ports within three jumps of the start, on 40 five-day spells (2,640 lists of
-  // officers). The draw is seeded, so this never varies; the room allowed is 5 standard deviations
-  // of a fair 1 in 8, in which a share that is truly 1 in 8 is never found wanting.
+  // officers). The draw is seeded, so this never varies; the room allowed is 3 standard deviations
+  // of a fair 1 in 8.
   const all = p.play(() => {
     const ports = []; for (const sid of region(U.start, 3, 400)) for (const l of settlements(sid)) ports.push(l);
-    const out = { ports: ports.length, n: 0, cooks: 0, fees: [], wages: [] };
-    for (let spell = 0; spell < 40; spell++) { G.day = spell * 5; for (const l of ports) for (const c of crewCands(l)) { out.n++; if (c.role === 'cook') { out.cooks++; out.fees.push(c.fee); out.wages.push(c.wage); } } }
+    const out = { ports: ports.length, n: 0, cooks: 0, fees: [], wages: [], spells: [], first: 0, own: 0 };
+    for (let spell = 0; spell < 40; spell++) {
+      G.day = spell * 5; let firsts = 0;
+      for (const l of ports) for (const c of crewCands(l)) {
+        out.n++;
+        if (c.role === 'cook') { out.cooks++; out.fees.push(c.fee); out.wages.push(c.wage); if (c.id.endsWith('/0')) { firsts++; out.first++; if (c.sp === l.sp) out.own++; } }
+      }
+      out.spells.push(firsts);
+    }
     G.day = 0; return out;
   });
   assert.equal(all.ports, 66); assert.ok(all.n > 7000, `officers offered: ${all.n}`);
   const mean = all.n / 8, sd = Math.sqrt(all.n * (1 / 8) * (7 / 8));
-  assert.ok(Math.abs(all.cooks - mean) <= 5 * sd, `${all.cooks} cooks of ${all.n} officers; one in eight is ${mean} give or take ${Math.round(5 * sd)}`);
+  assert.ok(Math.abs(all.cooks - mean) <= 3 * sd, `${all.cooks} cooks of ${all.n} officers; one in eight is ${mean} give or take ${Math.round(3 * sd)}`);
+  // the draw looks at the port: each spell, some ports have a cook in the first berth and not all
+  assert.ok(all.spells.every(n => n > 0 && n < all.ports), `ports with a cook in the first berth, by spell: ${all.spells.join(' ')}`);
+  // and it has a seed of its own: the first-berth cooks are not the port's own people alone
+  assert.ok(all.own < 0.8 * all.first, `${all.own} of ${all.first} first-berth cooks are the port's own people`);
   assert.ok(all.fees.every(f => f >= Math.round(p.run('ROLES.cook.fee') * 0.8) && f <= Math.round(p.run('ROLES.cook.fee') * 1.4)), 'a cook\'s fee is the usual fee varied from 0.8 to 1.4 times, as any officer\'s is');
   assert.deepEqual([...new Set(all.wages)], [p.run('ROLES.cook.wage')]);
   // Nobody else changed: the same lists, candidate for candidate.
@@ -180,7 +237,12 @@ rule('Each officer for hire has a 1 in 8 chance of being a cook, drawn apart fro
     wasList.forEach((w, n) => {
       const [name, sp, role, fee] = nowList[n].split(','), [wname, wsp] = w.split(',');
       assert.deepEqual([name, sp], [wname, wsp], `${id} on day ${k * 5}, berth ${n}: the name and people`);
-      if (role === 'cook') cooks++; else assert.equal(nowList[n], w, `${id} on day ${k * 5}, berth ${n}: role and fee`);
+      if (role === 'cook') {
+        cooks++;
+        // the officer who would have stood there, at the cook's usual fee in the same proportion
+        const [, , wrole, wfee] = w.split(','), usual = p.run('ROLES.cook.fee'), was = p.run(`ROLES.${wrole}.fee`);
+        assert.ok(Math.abs(+fee - usual * +wfee / was) <= 1, `${id} on day ${k * 5}, berth ${n}: a cook's fee ${fee}, the officer's was ${wfee} of ${was}`);
+      } else assert.equal(nowList[n], w, `${id} on day ${k * 5}, berth ${n}: role and fee`);
       held++;
     });
   }));
