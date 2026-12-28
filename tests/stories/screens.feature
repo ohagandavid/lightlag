@@ -62,6 +62,14 @@ Feature: Screens
     And she lines up on an asteroid and holds the trigger for a second and a half
     Then the screen reads cleanly
 
+  @classicplanet
+  Scenario: Switching back to Classic during flight
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she flies close past the biggest planet in the system and zooms out a little
+    And she switches to Classic graphics in flight
+    Then the screen reads cleanly
+
   @planet
   Scenario: Close to a big planet
     Given Kit Ashby, a new captain in galaxy 424242

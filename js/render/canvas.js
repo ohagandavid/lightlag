@@ -2,6 +2,7 @@
 // Drawing: the canvas, the camera, and where a point in space falls on the screen.
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 let VW = 0, VH = 0, DPR = 1;
+let astra = true; // Higher-detail drawing. The GUI restores the browser preference at startup.
 const CAM = { x: 0, y: 0, z: 0.8 };
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; cv.style.width = VW + 'px'; cv.style.height = VH + 'px'; }
 addEventListener('resize', resize);

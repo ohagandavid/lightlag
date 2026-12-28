@@ -95,6 +95,11 @@ and in `tests/stories/page/catalogue.js`.
 - **The autopilot:** `toggleAutopilot` (Z) and a hired pilot's flying, `pilotHelm`, in
   `js/flight/pilot.js`, with its numbers in `PILOT`; the ship's own computer flies in
   `js/flight/update.js`, and the way round a gravity well is `avoidWell` in `js/flight/gravity.js`.
+- **Graphics:** `js/gui/settings.js` restores the browser's choice of Astra or Classic.
+  The renderer owns the `astra` flag in `js/render/canvas.js`. The original drawing paths
+  serve Classic. The `astra-*.js` scripts draw the new scenes, sharing a bounded texture
+  cache and seeded noise in `js/render/astra.js`. Keep visual randomness separate from
+  flight. The two modes must leave the same next draw from `R`.
 - **The screens:** one script per panel in `js/gui/panels`, the gate map in `js/gui/map`, the
   HUDs in `js/gui/hud`, and the keyboard, mouse, and gamepad in `js/gui/input`.
 

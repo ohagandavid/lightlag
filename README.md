@@ -4,7 +4,7 @@ A top-down space opera trading and combat game in plain HTML5 and JavaScript.
 
 **Play in your browser: https://ohagandavid.github.io/lightlag/**
 
-> **Authorship:** Lightlag was generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, tests, design document, and this documentation. David O'Hagan supplied the concept and direction through prompts; no code or assets were written by hand.
+> **Authorship:** The original Lightlag was generated entirely by Claude (Anthropic's AI model, Claude Opus 5.5) working in Claude Code: the game code, procedural art, sound, tests, design document, and this documentation. David O'Hagan supplied the concept and direction through prompts; no code or assets were written by hand. ChatGPT added the Astra graphics mode and the switch back to Classic.
 
 Gates thread the galaxy, a couple of AU out from every gravity well, and crossing one
 takes days. News travels only as fast as ordinary ships and waits at every station for
@@ -22,6 +22,11 @@ upkeep, and lawlessness.
 Play online at https://ohagandavid.github.io/lightlag/, or open `index.html` in Firefox, Chrome, or Edge on Linux or Windows. No install, no build,
 no server. Progress autosaves in the browser; use **Export save** in the Esc menu to move
 a career between browsers or machines.
+
+Choose **Astra** for detailed graphics or **Classic** for the original look. You can switch
+on the title screen, under **Esc → Settings → Graphics**, or by pressing **L** in flight.
+Astra is the default. The browser remembers your choice separately from your career.
+Both modes work offline.
 
 Controls: WASD to fly (hold S to flip and burn), Q and E to strafe once you fit strafe engines, Space to fire, F to dock, J to jump, M for the 3D gate map (Tab for the whole galaxy), G for the gravitic
 HUD, Z for autopilot, H to hail, C to scan, I for the captain's console, and Esc for the menu and the

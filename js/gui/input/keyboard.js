@@ -1,10 +1,12 @@
 'use strict';
 // GUI: the keyboard.
+let graphicsToast;
 addEventListener('keydown', e => {
   initAudio();
   if (!e.fromPad && PAD.last) padUsed(false);
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.code === 'Tab' && (UI.open === 'intro' || UI.open === 'menu')) return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (!G) return;
   // the captain's papers: Enter, Space, or Esc closes them, unless still held from before they
@@ -44,6 +46,14 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyI' && (G.mode === 'fly' || UI.open === 'ship')) { UI.open === 'ship' ? UI.close() : UI.ship('ship'); return; }
   if (UI.open || G.mode !== 'fly' || F.dead) { INPUT.k = {}; return; }
+  if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (!e.repeat) {
+      ACT.graphics(astra ? 'classic' : 'astra');
+      graphicsToast?.remove();
+      graphicsToast = UI.toast(astra ? 'Graphics · Astra' : 'Graphics · Classic');
+    }
+    return;
+  }
   INPUT.k[e.code] = true;
   if (e.repeat) return;
   switch (e.code) {

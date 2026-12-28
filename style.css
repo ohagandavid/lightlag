@@ -128,3 +128,36 @@ body.pad .padfocus{outline:3px solid #ffe28a;outline-offset:2px;box-shadow:0 0 0
 .pp{display:block;margin-bottom:5px}
 .qt{display:block}.qt+.qt{margin-top:5px}
 .pp small{display:inline;margin-left:6px}
+
+/* The two graphics modes are available before loading a save and while paused. */
+.graphics{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.graphics span{color:#c9d2e6;margin-right:10px}
+.graphics button{padding:6px 16px;margin:0;border-radius:6px}
+.graphics [aria-pressed=true]{background:#bceaff;color:#071221;border-color:transparent}
+.graphics [aria-pressed=true]:hover:not(:disabled){background:#daffff}
+.menu-b .graphics{margin:6px 2px}
+.intro{max-height:100%;overflow-y:auto}
+.intro .graphics{margin-top:20px}
+.astra #panel:has(.intro.title){background:linear-gradient(90deg,#030712fa,rgba(4,8,20,.86) 34%,transparent 70%);justify-content:flex-start}
+.astra .intro.title{width:min(670px,56vw);margin-left:5vw;padding:24px;background:none;border:none;--sp:#bceaff}
+.astra .title h1{font-size:clamp(48px,7.1vw,108px);letter-spacing:.105em;text-transform:uppercase;background-image:linear-gradient(180deg,#fff 25%,#bceaff 74%,#829ece);line-height:1}
+.astra .title .sub{color:#bceaff;margin:14px 0 30px}
+.astra .title p{max-width:53ch}
+.astra .title .hint{font-size:15px;margin-top:12px;color:#a8b7ce}
+.astra .title .graphics{border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:900px){
+  .astra #panel:has(.intro.title){background:linear-gradient(0deg,#04091afc 15%,#04091ac9 75%,#04091a44);justify-content:center}
+  .astra .intro.title{margin:0;width:min(640px,100%);padding:20px 10px}
+  .astra .title h1{font-size:clamp(32px,11vw,78px)}
+  .astra .title .sub{margin-bottom:16px}
+}
+@media(max-height:675px){
+  .astra .intro.title{padding-block:8px}
+  .astra .title h1{font-size:clamp(32px,7vw,60px)}
+  .astra .title .sub,.astra .title p{margin-block:10px;line-height:1.35}
+  .astra .title .row{margin-top:12px;row-gap:6px}
+  .astra .title .graphics{margin-top:10px;padding-top:10px}
+}
+@media(min-width:901px) and (max-width:1200px){
+  .astra #panel:has(.intro.title){background:linear-gradient(90deg,#030712fa,rgba(4,8,20,.8) 52%,transparent 71%)}
+}
