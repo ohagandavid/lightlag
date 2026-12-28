@@ -44,6 +44,7 @@ function crossGate(tr) {
   const dest = SYS(tr.to);
   if (tr.fail && !(p.wards > 0)) {
     msg(`The link to ${dest.name} failed mid-transit. The ship came apart in the throat of the gate.`, '#ff6a5a', true);
+    P.x = tr.gx; P.y = tr.gy; // it never reached the far side: the pod is found at the gate it entered by
     playerDie(null); F.transit = null; return;
   }
   const f1 = FOODS.reduce((a, f) => a + (p.cargo[f] || 0), 0), paid = c0 - p.credits, ate = f0 - f1;

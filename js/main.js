@@ -6,7 +6,7 @@ function frame(now) {
   try {
     padTick(dt);
     if (G && U) {
-      const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro' || UI.open === 'gate' || UI.open === 'transit' || UI.open === 'papers' || UI.open === 'enc';
+      const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro' || UI.open === 'gate' || UI.open === 'transit' || UI.open === 'papers' || UI.open === 'enc' || UI.open === 'death';
       if (G.mode === 'fly' && !paused) updateFlight(dt);
       if (mapOn()) drawMap();
       else { drawWorld(); if (G.mode === 'fly') { drawHUD(); drawTransit(); } }

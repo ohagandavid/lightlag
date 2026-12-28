@@ -389,7 +389,7 @@ Feature: Screens
     And the insurer's offer comes up
     Then the screen reads cleanly
 
-  @nearthemutiny
+  @nearthewreck
   Scenario: Ship taken by mutineers in a system with no port
     Given Kit Ashby, a new captain in galaxy 21
     And she has 2 deckhands and 100,000 credits

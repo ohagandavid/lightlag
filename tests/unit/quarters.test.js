@@ -200,10 +200,10 @@ test('A captain who goes aboard through any quarters has every tab the port has 
   // ordinary prices: neither 118% bought nor 82% sold
   assert.equal(r.buy, r.ordinaryBuy, 'bought at the port\'s own price');
   assert.equal(r.sell, r.ordinarySell, 'sold at the port\'s own price');
-  // a lawful port searches the hold, and a berth is the place to wake
+  // a lawful port searches the hold, and a berth she goes aboard becomes her last port
   assert.equal(r.customs, true, 'customs found the dreamspore');
   assert.equal(r.narc, 0);
-  assert.equal(r.lastDock, r.id, 'wakes here after a lost ship');
+  assert.equal(r.lastDock, r.id, 'berthing here makes it the last port she went aboard');
   // the same through quarters that are not her own people's
   const other = human({ sp: 'chelth', hazard: 3, pops: [pop('chelth', 0.6), pop('kiriit', 0.4)] }, { narc: true });
   assert.deepEqual([other.tether, other.drones, other.buy === other.ordinaryBuy, other.sell === other.ordinarySell, other.customs, other.lastDock === other.id], [false, false, true, true, true, true]);

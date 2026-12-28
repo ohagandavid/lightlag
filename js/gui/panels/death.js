@@ -1,10 +1,11 @@
 'use strict';
 // GUI: the ship is lost.
 UI.death = function () {
-  const l = locById(G.p.lastDock), h = HULL[G.p.hull], { cost, covered, short, skiff } = insurerTerms();
+  const l = PORT.wakesAt(), h = HULL[G.p.hull], { cost, covered, short, skiff } = insurerTerms();
+  const at = esc(l.sname) + (l.sys !== (F.lost ? F.lost.sys : G.sys) ? `, in ${esc(SYS(l.sys).name)}` : '');
   const lead = F.mutiny
-    ? `The mutineers were decent about it: a few days of rations, a working beacon, and a shove out of the airlock. Your ${h.name} is last seen making for the gate with your cargo and your crew. A passing hauler picks up the pod, and you wake in the infirmary at ${esc(l.sname)}.`
-    : `The escape pod's beacon is picked up by a passing hauler. You wake in the infirmary at ${esc(l.sname)}.`;
+    ? `The mutineers were decent about it: a few days of rations, a working beacon, and a shove out of the airlock. Your ${h.name} is last seen making for the gate with your cargo and your crew. A passing hauler picks up the pod, and you wake in the infirmary at ${at}.`
+    : `The escape pod's beacon is picked up by a passing hauler. You wake in the infirmary at ${at}.`;
   const plain = `The skiff comes as the yard built it: nothing fitted to your lost ${h.name} comes with it.`;
   const terms = !covered
     ? `Halvorsen Mutual's basic policy excludes mutiny ("barratry", in the small print), so there is no payout for the ${h.name}. Out of goodwill they lend you a used Wren Skiff. ${plain} A mutiny rider, sold at any shipyard, would have covered the loss.`

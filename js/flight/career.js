@@ -80,7 +80,7 @@ function applySave(g) {
   if (G.grav == null) G.grav = true; if (G.p.wards == null) G.p.wards = 0; if (G.p.craft == null) G.p.craft = HULL[G.p.hull].hangar ? HULL[G.p.hull].hangar[1] : 0; if (!G.p.gatekits) G.p.gatekits = []; if (!G.p.mag) { G.p.mag = {}; G.p.magSize = launcher(G.p.hull).size; }
   for (const k in d) if (G[k] == null) G[k] = d[k];
   if (!Array.isArray(G.stops)) G.stops = G.route.length ? [G.route[G.route.length - 1]] : [];
-  G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
+  G.mode = 'fly'; F.dead = false; F.lost = null; F.mutiny = false; F.pod = null; F.msgs = [];
   const x = G.p.x, y = G.p.y, a = G.p.a;
   enterSystem(G.sys);
   G.p.x = x; G.p.y = y; G.p.a = a; G.p.vx = 0; G.p.vy = 0; G.p.cd = [];
@@ -91,7 +91,7 @@ function applySave(g) {
 const firstDayLine = () => `Day 0. ${SYS(G.sys).name}, heart of the ${U.homeCiv.name}. Your Wren Skiff is paid off. Mostly.`;
 // The first morning of a career: the Wren Skiff lies beside the capital, with one deckhand aboard.
 function firstDay(st) {
-  F.msgs = []; F.dead = false; F.mutiny = false; F.pod = null;
+  F.msgs = []; F.dead = false; F.lost = null; F.mutiny = false; F.pod = null;
   enterSystem(G.sys);
   const p = locPos(st, G.day); P.x = p.x + 200; P.y = p.y; syncP();
   G.p.hands = 1;
