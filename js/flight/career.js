@@ -82,7 +82,7 @@ function applySave(raw) {
     // (and every system her route and stops name: a well-formed id of no system refuses the save)
     stub(g.sys);
     for (const id of g.route.concat(g.stops)) stub(id);
-    G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
+    G.mode = 'fly'; F.dead = false; F.lost = null; F.mutiny = false; F.pod = null; F.msgs = [];
     F.transit = null; F.quiet = false; PORT.loc = null; PORT.notes = []; PORT.rumors = [];
     const x = G.p.x, y = G.p.y, a = G.p.a;
     enterSystem(G.sys, null, false, false);
@@ -104,7 +104,7 @@ function applySave(raw) {
 const firstDayLine = () => `Day 0. ${SYS(G.sys).name}, heart of the ${U.homeCiv.name}. Your Wren Skiff is paid off. Mostly.`;
 // The first morning of a career: the Wren Skiff lies beside the capital, with one deckhand aboard.
 function firstDay(st) {
-  F.msgs = []; F.dead = false; F.mutiny = false; F.pod = null;
+  F.msgs = []; F.dead = false; F.lost = null; F.mutiny = false; F.pod = null;
   enterSystem(G.sys);
   const p = locPos(st, G.day); P.x = p.x + 200; P.y = p.y; syncP();
   G.p.hands = 1;

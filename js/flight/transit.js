@@ -44,6 +44,7 @@ function crossGate(tr) {
   const dest = SYS(tr.to);
   if (tr.fail && !(p.wards > 0)) {
     msg(`The link to ${dest.name} failed mid-transit. The ship came apart in the throat of the gate.`, '#ff6a5a', true);
+    P.x = tr.gx; P.y = tr.gy; // it never reached the far side: the pod is found at the gate it entered by
     playerDie(null); F.transit = null; return;
   }
   p.morale = clamp(p.morale + wakeMorale(sleep), 0, 100);

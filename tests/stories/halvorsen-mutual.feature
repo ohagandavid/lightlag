@@ -1,11 +1,12 @@
 Feature: Halvorsen Mutual
-  When a ship is lost, the escape pod gets its captain home and the insurer replaces
-  the hull, for a deductible. Cargo and freight contracts are gone for good.
+  When a ship is lost, a passing hauler picks up the escape pod and sets its captain down
+  at the nearest port, and the insurer replaces the hull, for a deductible. Cargo and
+  freight contracts are gone for good.
 
   Background:
     Given Amara Osei, a new captain in galaxy 21
 
-  Scenario: Insurance puts a lost captain back at her last port of call
+  Scenario: Insurance puts a lost captain back at the nearest port
     Given Amara has 100,000 credits and 5 crates of raw ore
     And she has cast off from the capital
     When her ship is destroyed

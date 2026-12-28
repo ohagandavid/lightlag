@@ -18,6 +18,7 @@ function mutinyDaily(p) {
 // fly off with the ship, its cargo and the whole crew, making for the farthest gate.
 function mutiny() {
   const p = G.p, h = HULL[p.hull], s = SYS(G.sys);
+  F.lost = { sys: G.sys, x: P.x, y: P.y, day: G.day }; // where her pod goes over the side (js/port/wake.js)
   F.dead = true; F.deadT = 0; F.mutiny = true; F.spool = null; F.auto = false;
   const out = P.a + Math.PI / 2;
   F.pod = { x: P.x, y: P.y, vx: P.vx + Math.cos(out) * 40, vy: P.vy + Math.sin(out) * 40, a: P.a };

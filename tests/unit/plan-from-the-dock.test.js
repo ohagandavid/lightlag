@@ -180,7 +180,7 @@ test('Casting off with a route plotted sets the nav target to the route\'s next 
   assert.equal(r.fromStop, true, 'cast off from the stop, the nav target is the gate to Vecotal');
 });
 
-test('Waking at the last port after the ship is lost runs the route afresh from there, so its days are true', () => {
+test('Waking at a port after the ship is lost runs the route afresh from that port, so its days are true', () => {
   const g = career();
   g.run(`var SCENE = ${SCENE};`);
   const r = g.play(ids => {

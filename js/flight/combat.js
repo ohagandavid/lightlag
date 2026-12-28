@@ -60,8 +60,10 @@ function kill(e, src) {
     msg(`You destroyed a vessel of ${orgName(e.org)}. They will remember.`, '#ff9a7a', true);
   }
 }
+// Where and when the ship was lost: the hauler that finds the pod starts from here (js/port/wake.js).
 function playerDie(src) {
   if (F.dead) return;
+  F.lost = { sys: G.sys, x: P.x, y: P.y, day: G.day };
   F.dead = true; F.deadT = 0; P.armor = 0; F.spool = null;
   explode(P.x, P.y, P.size * 2, '#ffd0a0'); sfx('boom');
   msg('Hull breach. Escape pods away.', '#ff6a5a', true);

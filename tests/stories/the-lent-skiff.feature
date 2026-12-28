@@ -17,10 +17,10 @@ Feature: The lent skiff
   A ship the insurer replaces does not change: for the deductible (12% of the hull's price on
   Medium: 5,520 credits for a Kestrel Interceptor) it comes back as it was fitted. Cargo,
   missiles, and, after a mutiny, the crew are lost either way; cargo pods and crew quarters
-  only when a skiff is lent. A captain who loses a suit locker or a hardsuit bay this way can
-  wake at a port that now deals with her only through a cargo tether, and she can still cast
-  off and fly on. The mutiny rider is insurance and not a fitting, so it stays as it is,
-  outside this story. A skiff lent before this fix keeps what it has.
+  only when a skiff is lent. A captain who loses a suit locker or a hardsuit bay this way is
+  set down at a port she can go aboard in the skiff, and not at one that would hold her to a
+  cargo tether (see near-the-wreck.feature). The mutiny rider is insurance and not a fitting, so
+  it stays as it is, outside this story. A skiff lent before this fix keeps what it has.
 
   The rules this story adds or keeps. Each has a unit test titled with the rule, which plays it
   with only its own part of the game and no page (rule 4 is the panel's, so its test loads the
@@ -88,7 +88,7 @@ Feature: The lent skiff
     Given she flies a Kestrel Interceptor with strafe engines and a forward engine
     And she has 1 credit
     And she has cast off from the capital
-    When her ship is destroyed
+    When her ship is destroyed beside Port Belith
     And the insurer's offer comes up a couple of seconds later
     Then it says she cannot pay the deductible
     And it says the skiff comes as the yard built it, with nothing fitted to her lost Kestrel Interceptor
@@ -119,7 +119,7 @@ Feature: The lent skiff
     Given she has cast off from the capital
     And she enters the cheat code "warship"
     And she has 1 credit
-    When her ship is destroyed
+    When her ship is destroyed beside Port Belith
     And the insurer's offer comes up a couple of seconds later
     Then it says the skiff comes as the yard built it, with nothing fitted to her lost Ironside Cruiser
     When she accepts

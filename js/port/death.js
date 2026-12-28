@@ -13,16 +13,17 @@ function lendSkiff(p) {
   Object.assign(p, yardSkiff(), { side: false, retro: false, huds: [], hudOff: {}, folk: [] });
   while (crewCount() > HULL.skiff.crew) { if (p.hands) dismissHand(); else p.crew.pop(); }
 }
-// The captain wakes at the last port they docked at, in the replacement ship or a lent skiff.
+// The captain wakes at the port nearest where the ship was lost (PORT.wakesAt, js/port/wake.js), in the
+// replacement ship or a lent skiff, and the port becomes her last port of call.
 PORT.replaceShip = function () {
-  const l = locById(G.p.lastDock), p = G.p, cost = deathCost();
+  const l = PORT.wakesAt(), p = G.p, cost = deathCost();
   p.cargo = {}; G.jobs = G.jobs.filter(j => j.type !== 'deliver' && !j.pax);
   p.mag = {}; // the missiles went with the ship
   const mut = F.mutiny, covered = !mut || riderOn();
   if (mut) { p.crew = []; p.hands = 0; p.handSpecies = []; p.grumble = 0; }
   if (covered && p.credits >= cost) p.credits -= cost; else lendSkiff(p);
   p.magSize = launcher(p.hull).size;
-  p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null;
+  p.armor = null; p.shield = null; p.shOff = false; p.morale = mut ? 60 : clamp(p.morale - 15, 0, 100); F.dead = false; F.mutiny = false; F.pod = null; F.lost = null;
   p.xpdr = true; // the new ship leaves port under its own name
   G.mode = 'fly';
   enterSystem(l.sys, undefined, true); const lp = locPos(l, G.day); P.x = lp.x + 150; P.y = lp.y; syncP();

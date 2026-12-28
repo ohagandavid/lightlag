@@ -397,6 +397,15 @@ Feature: Screens
     And the insurer's offer comes up
     Then the screen reads cleanly
 
+  @nearthewreck
+  Scenario: Ship taken by mutineers in a system with no port
+    Given Kit Ashby, a new captain in galaxy 21
+    And she has 2 deckhands and 100,000 credits
+    And she has travelled gate by gate to Saris, 1 jump from the capital
+    When her starved crew take the ship there
+    And the insurer's offer comes up
+    Then the screen reads cleanly
+
   @menu
   Scenario: The pause menu
     Given Kit Ashby, a new captain in galaxy 424242
