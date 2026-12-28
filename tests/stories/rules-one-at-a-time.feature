@@ -105,6 +105,15 @@ Feature: Rules checked one at a time
       | A completed contract pays in full, earns 4 standing with its client, and is counted among the contracts done |
       | A contract past its deadline is struck off at the next day's reckoning, and costs 4 standing with its client |
 
+  Scenario: The captain's papers, as js/flight works them out
+    When the unit tests in tests/unit/rules-papers.test.js are run
+    Then every one of them passes
+    And each of these rules has a test named for it
+      | A new captain's papers name her people by its proper name and its common name, with its body, its mass, its size as the codex gives it, and its 2 traits |
+      | A new captain's papers name the civilisation she belongs to, her standing with it, which is Neutral (10), and the port and the system she starts at |
+      | A new captain's papers give her ship as a Wren Skiff by Halvorsen Yards, paid off, mostly, with 60 armour, 40 shield, a hold of 20, 1 weapon mount fitted with a Pulse Laser, 3 berths, and 1 deckhand at 5 cr a day |
+      | Working out the papers changes nothing in the career |
+
   Scenario: A contract taken leaves the board, and the others stay as they were
     Given Ilse Varga, a new captain in galaxy 21
     When she signs for the first courier run on the capital's board

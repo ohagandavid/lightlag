@@ -59,5 +59,6 @@ PORT.away = function () { announce('away'); G.mode = 'fly'; PORT.loc = null; };
 
 // Pays n credits if the captain has them.
 const spend = n => { if (G.p.credits < n) return false; G.p.credits -= n; sfx('cash'); return true; };
-// A new career: a galaxy made, the first morning, and a berth at the capital.
-function beginCareer(cfgOrSeed) { const st = newGame(cfgOrSeed); firstDay(st); arrive(st); return st; }
+// A new career: a galaxy made, the first morning, a berth at the capital, and the captain's papers
+// (posted whether or not the berth was given).
+function beginCareer(cfgOrSeed) { const st = newGame(cfgOrSeed); firstDay(st); arrive(st); announce('papers', captainsPapers()); return st; }

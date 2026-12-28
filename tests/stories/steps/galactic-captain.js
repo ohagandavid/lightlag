@@ -58,7 +58,7 @@ Then('{captain} is/are one of the {int} major species, docked at the capital of 
 });
 // A second captain, from the title screen of the same page.
 const another = (world, species, seed) => world.play((species, seed) => {
-  UI.intro(); STORY.click('worldgen'); STORY.click('wgset', 'species:' + species); STORY.type('#wgseed', seed); STORY.click('wgstart');
+  UI.intro(); STORY.click('worldgen'); STORY.click('wgset', 'species:' + species); STORY.type('#wgseed', seed); STORY.click('wgstart'); STORY.readPapers();
   return { sp: G.p.sp, civ: U.homeCiv.cap };
 }, species, seed);
 When('another captain does the same with the seed {string}', async function (seed) { this.second = await another(this, 'random', seed); });
@@ -70,7 +70,7 @@ When('{captain} casts/cast off and asks/ask the capital for a berth', async func
 });
 When('a Human captain begins in the same galaxy and asks that port for a berth', async function () {
   this.refused = await this.play(() => {
-    UI.intro(); STORY.click('worldgen'); STORY.click('wgset', 'species:human'); STORY.type('#wgseed', 'hush'); STORY.click('wgstart');
+    UI.intro(); STORY.click('worldgen'); STORY.click('wgset', 'species:human'); STORY.type('#wgseed', 'hush'); STORY.click('wgstart'); STORY.readPapers();
     const l = SYS(U.homeworld.quiet.id).locs.find(x => x.settle && x.sp === 'quiet'); STORY.undock(); STORY.parkBeside(l); STORY.press('KeyF');
     return { open: UI.open, last: STORY.lastMsg(), human: G.p.sp };
   });

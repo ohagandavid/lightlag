@@ -63,8 +63,8 @@ defineParameterType({ name: 'hull', regexp: new RegExp(Object.keys(HULLS).join('
 
 // Keys, as a player names them: "J", "Escape", "2".
 defineParameterType({
-  name: 'key', regexp: /Escape|Enter|Tab|Space|[A-Z]|[0-9]/,
-  transformer: s => /^[A-Z]$/.test(s) ? 'Key' + s : /^[0-9]$/.test(s) ? 'Digit' + s : s
+  name: 'key', regexp: /Escape|Esc|Enter|Tab|Space|[A-Z]|[0-9]/,
+  transformer: s => s === 'Esc' ? 'Escape' : /^[A-Z]$/.test(s) ? 'Key' + s : /^[0-9]$/.test(s) ? 'Digit' + s : s
 });
 
 // A galaxy's look: "barred spiral", "ancient elliptical", "young irregular galaxy".

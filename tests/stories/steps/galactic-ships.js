@@ -91,7 +91,7 @@ Given('a career saved in this browser by the game as it was before this change',
 When('{captain} opens the title screen', function (c) { return this.play(() => UI.intro()); });
 Then('{captain} is/are not offered Continue', async function (c) { assert.equal(await this.play(() => !!document.querySelector('#panel [data-a="continue"]')), false); });
 When('{captain} starts/start a new game, casts/cast off, and docks/dock again', async function (c) {
-  this.newText = await this.play(() => { STORY.click('start'); STORY.undock(); STORY.dockAt(PORT.loc || locById(G.p.lastDock)); return localStorage.getItem('lightlag.save.v3'); });
+  this.newText = await this.play(() => { STORY.click('start'); STORY.readPapers(); STORY.undock(); STORY.dockAt(PORT.loc || locById(G.p.lastDock)); return localStorage.getItem('lightlag.save.v3'); });
 });
 Then('the old career is still in the browser, untouched, beside the new one', async function () {
   const r = await this.play(() => ({ old: localStorage.getItem('lightlag.save.v2'), now: localStorage.getItem('lightlag.save.v3') }));

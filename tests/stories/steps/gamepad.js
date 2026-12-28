@@ -7,22 +7,25 @@ const assert = require('assert');
 const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, View: 8, Menu: 9, L3: 10, R3: 11, up: 12, down: 13, left: 14, right: 15 };
 
 // Connects the stand-in pad and gives the page helpers to work it.
-Given('{captain} has/have a gamepad connected', function (c) {
-  return this.play(() => {
-    const pad = window.__pad = { id: 'Story pad (STANDARD GAMEPAD)', index: 0, mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
-    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad, null, null, null], configurable: true });
-    const set = (i, v) => { pad.buttons[i] = { pressed: v > 0.5, value: v }; };
-    // presses and lets go, a few frames each, as a thumb would
-    window.__padPress = i => { set(i, 1); STORY.frames(3); set(i, 0); STORY.frames(3); };
-    window.__padHold = (i, s) => { set(i, 1); STORY.frames(Math.round(s * 60)); set(i, 0); STORY.frames(1); };
-    window.__padSet = set;
-    window.__stick = (x, y) => { pad.axes[0] = x; pad.axes[1] = y; };
-    STORY.frames(3); // the game notices the pad
-  });
+const connect = world => world.play(() => {
+  const pad = window.__pad = { id: 'Story pad (STANDARD GAMEPAD)', index: 0, mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+  Object.defineProperty(navigator, 'getGamepads', { value: () => [pad, null, null, null], configurable: true });
+  const set = (i, v) => { pad.buttons[i] = { pressed: v > 0.5, value: v }; };
+  // presses and lets go, a few frames each, as a thumb would
+  window.__padPress = i => { set(i, 1); STORY.frames(3); set(i, 0); STORY.frames(3); };
+  window.__padHold = (i, s) => { set(i, 1); STORY.frames(Math.round(s * 60)); set(i, 0); STORY.frames(1); };
+  window.__padSet = set;
+  window.__stick = (x, y) => { pad.axes[0] = x; pad.axes[1] = y; };
+  STORY.frames(3); // the game notices the pad
 });
+Given('{captain} has/have a gamepad connected', function (c) { return connect(this); });
 
 const press = (world, b, n = 1) => world.play((i, n) => { for (let k = 0; k < n; k++) window.__padPress(i); return STORY.state(); }, BTN[b], n);
-When('{captain} presses/press {word} on the gamepad', function (c, b) { return press(this, b); });
+// (a story that only says she presses a button has not said she plugged the pad in)
+When('{captain} presses/press {word} on the gamepad', async function (c, b) {
+  if (!await this.play(() => !!window.__pad)) await connect(this);
+  return press(this, b);
+});
 When('{captain} presses/press {word} on the gamepad twice', function (c, b) { return press(this, b, 2); });
 
 Given('{captain} has/have opened New game from the pause menu', async function (c) {
@@ -32,6 +35,8 @@ Given('{captain} has/have opened New game from the pause menu', async function (
 When('{captain} presses/press A on the gamepad until a career has begun', async function (c) {
   const n = await this.play(i => { for (let k = 1; k <= 5; k++) { window.__padPress(i); if (UI.open !== 'intro') return k; } return 0; }, BTN.A);
   assert.ok(n > 0, 'pressing A five times never began a career');
+  // and once more, on the captain's papers
+  assert.equal(await this.play(i => { const was = UI.open; window.__padPress(i); return was; }, BTN.A), 'papers');
 });
 
 // ---------- flight ----------

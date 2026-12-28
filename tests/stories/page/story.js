@@ -51,11 +51,18 @@ var STORY = (function () {
   }
 
   // ---------- careers ----------
-  // From the title screen: types a galaxy seed and presses New game.
-  function newCareer(seed) {
+  // A new career opens on the captain's papers: the captain reads them and presses Enter.
+  function readPapers() {
+    if (UI.open !== 'papers') throw new Error(`the captain's papers are not open (${UI.open || G && G.mode})`);
+    press('Enter');
+  }
+  // From the title screen: types a galaxy seed and presses New game, and stops at the papers.
+  function newGameToPapers(seed) {
     if (UI.open !== 'intro') throw new Error('the title screen is not showing');
     type('#seed', seed); click('start');
   }
+  // The same, and on to the dock.
+  function newCareer(seed) { newGameToPapers(seed); readPapers(); }
   // From the title screen: describes a galaxy in Advanced World Generation and starts it.
   // o: { type, age, civ, empires, upkeep, lawless, stars (a power of ten), seed (text) }
   function designGalaxy(o, start = true) {
@@ -63,7 +70,7 @@ var STORY = (function () {
     for (const k of ['type', 'age', 'civ', 'empires', 'upkeep', 'lawless']) if (o[k]) click('wgset', `${k}:${o[k]}`);
     if (o.stars) type('[data-in="wgstars"]', Math.log10(o.stars));
     if (o.seed != null) type('#wgseed', o.seed);
-    if (start) click('wgstart');
+    if (start) { click('wgstart'); readPapers(); }
   }
 
   // ---------- places ----------
@@ -226,5 +233,5 @@ var STORY = (function () {
     };
   }
 
-  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, newCareer, designGalaxy, here, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, neighbourCap, around, lineUpFor, crossing, jumpTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, badText, slips, state };
+  return { mem, frames, framesUntil, days, press, keyDown, keyUp, hold, wheel, button, click, tryClick, type, readPapers, newGameToPapers, newCareer, designGalaxy, here, unsurveyed, undock, visit, hover, parkBeside, reaches, dockAt, cylinder, neighbourCap, around, lineUpFor, crossing, jumpTo, breakNews, near, dice, lastMsg, msgs, panelText, tabs, notes, report, badText, slips, state };
 })();
