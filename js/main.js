@@ -8,7 +8,7 @@ function frame(now) {
     if (G && U) {
       const paused = UI.open === 'menu' || UI.open === 'ship' || UI.open === 'help' || UI.open === 'intro' || UI.open === 'gate' || UI.open === 'transit' || UI.open === 'papers' || UI.open === 'enc';
       if (G.mode === 'fly' && !paused) updateFlight(dt);
-      if (G.mode === 'map') drawMap();
+      if (mapOn()) drawMap();
       else { drawWorld(); if (G.mode === 'fly') { drawHUD(); drawTransit(); } }
     } else { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, VW, VH); CAM.x += 0.4; CAM.y += 0.1; drawStars(); }
   } catch (err) { console.error(err); }

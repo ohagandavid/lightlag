@@ -19,17 +19,20 @@ Feature: Playing with a gamepad
     Right stick in   nearest hostile        Left stick in ship screen; docked, the Encyclopedia
                                                           Galactica; on the gate map, the entry of the
                                                           system picked
-    View             gate map               Menu          pause menu
+    View             gate map, in flight    Menu          pause menu
+                     and docked
 
   Docked, and in every panel and menu, a bright outline marks the chosen button. The D-pad or
   the left stick moves it to the nearest button that way, A presses it, B goes back (undocks,
-  leaves, or closes the panel; in the Encyclopedia Galactica, one step Back), LB and RB change tabs,
-  and the right stick scrolls the panel.
+  leaves, or closes the panel; in the Encyclopedia Galactica, one step Back; on the gate map over
+  the dock, back to port), LB and RB change tabs, and the right stick scrolls the panel.
 
   On the gate map the left stick turns the view and the right stick zooms in and out (up and
   down) or rolls it (left and right). The D-pad moves the selection to the nearest system that
-  way on the screen. A plots a route there, X makes it the hyperdrive target, Y switches between
-  the gate network and the whole galaxy, and B or View closes the map.
+  way on the screen. A plots a route there, RB adds the system picked to the route, X makes it
+  the hyperdrive target, Y switches between the gate network and the whole galaxy, and B or View
+  closes the map. The map opens over the dock as it does in flight, and there B or View puts her
+  back on the tab she left, still docked.
 
   The stick ignores a dead zone of 20% so a worn stick doesn't drift. Once the gamepad has been
   used, the game's hints name its buttons ("Press A to dock") instead of keys, until a key is

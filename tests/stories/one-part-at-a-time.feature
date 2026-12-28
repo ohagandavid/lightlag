@@ -15,13 +15,17 @@ Feature: One part at a time
 
   Scenario: The unit tests of the rules load only the part they test
     Then these unit tests load these parts, and never the whole page
-      | unit tests           | what they check                                                                            | part         |
-      | galaxy.test.js       | the galaxy creator: the same galaxy from the same seed, and its gates                      | galaxy       |
-      | system.test.js       | the in-system map generator: suns, worlds, settlements, and gates                          | system       |
-      | markets.test.js      | the price of every good at a station                                                       | flight       |
-      | transit.test.js      | a gate transit from end to end, and its summary                                            | flight       |
-      | difficulty.test.js   | what Easy, Medium, and Hard change: damage, raiders, insurance, and prices                 | port         |
-      | encyclopedia.test.js | the Encyclopedia Galactica: its entries, the names found in a text, the box, and the trail | encyclopedia |
+      | unit tests                 | what they check                                                                            | part         |
+      | galaxy.test.js             | the galaxy creator: the same galaxy from the same seed, and its gates                      | galaxy       |
+      | system.test.js             | the in-system map generator: suns, worlds, settlements, and gates                          | system       |
+      | markets.test.js            | the price of every good at a station                                                       | flight       |
+      | transit.test.js            | a gate transit from end to end, and its summary                                            | flight       |
+      | difficulty.test.js         | what Easy, Medium, and Hard change: damage, raiders, insurance, and prices                 | port         |
+      | encyclopedia.test.js       | the Encyclopedia Galactica: its entries, the names found in a text, the box, and the trail | encyclopedia |
+      | plan-bound.test.js         | the 1 system a contract is bound for                                                       | society      |
+      | plan-routes.test.js        | a route of up to 6 stops: plotting, adding, clearing, arrival days, and leaving the route  | flight       |
+      | plan-from-the-dock.test.js | where the gate map opens, the offers it marks, and reaching and leaving a stop             | port         |
+      | plan-entries.test.js       | "Show on the map" on an entry, and the trail given back when the map closes                | encyclopedia |
 
   Scenario: Only the unit tests of the GUI and of the harness load the whole page
     Then a file of unit tests loads the whole page only when its name begins with "gui-", or it is harness.test.js

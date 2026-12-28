@@ -70,6 +70,7 @@ function padMenu(p, now, hit, ax, dt) {
     return;
   }
   if (hit(PB.B)) { padKey(encShowing() ? 'Backspace' : 'Escape'); return; } // in the encyclopedia B is Back, and Back from the first step closes it
+  if (hit(PB.VIEW) && G.mode === 'dock' && (UI.open === 'dock' || UI.open === 'enc')) { padKey('KeyM'); return; } // the gate map, from the dock
   if (hit(PB.MENU) && G && UI.open === 'menu') { padKey('Escape'); return; }
   if (hit(PB.L3) && G && ['ship', 'dock', 'enc'].includes(UI.open)) { padKey('KeyI'); return; }
 }
@@ -96,7 +97,8 @@ function padMap(p, hit, ax, dt) {
   if (rx) mapTurn(2, -rx * 1.2 * dt);
   if (ry) mapZoomBy(-ry * 12 * dt, 0.05); // 0.6 of the scale a second, and on in past the Gate Network
   const d = padDir(PAD.held, [0, 0], dt); if (d) mapStep(d);
-  if (hit(PB.A) && MAP.sel != null && MAP.sel !== G.sys) { plotRoute(MAP.sel); UI.mapSide(); }
+  if (hit(PB.A) && MAP.sel != null && MAP.sel !== G.sys) UI.mapPlot(MAP.sel);
+  if (hit(PB.RB) && MAP.sel != null) UI.mapAddStop(MAP.sel);
   if (hit(PB.X)) padKey('KeyJ');
   if (hit(PB.L3)) padKey('KeyI');
   if (hit(PB.Y)) padKey('Tab');

@@ -58,7 +58,7 @@ function drawHUD() {
   ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${starLabel(s)}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
   ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}`, 18, 72);
   if (xpdrStatus()) { const x = 18 + ctx.measureText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}   ·   `).width; ctx.fillStyle = '#ffb35a'; ctx.fillText(xpdrStatus(), x, 72); }
-  if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${G.route.length} jump${G.route.length > 1 ? 's' : ''}, ${routeDays()} days to ${SYS(G.route[G.route.length - 1]).name}`, 18, 90); }
+  if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${plural(G.route.length, 'jump')}, ${plural(routeDays(), 'day')} to ${SYS(G.route[G.route.length - 1]).name}${G.stops.length > 1 ? `, next stop ${SYS(G.stops[0]).name}` : ''}`, 18, 90); }
   else if (G.hyper && G.hyper !== G.sys) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Hyperdrive: ${SYS(G.hyper).name}, ${hyperDays(G.sys, G.hyper)} days${capOf() ? ' (J away from gates)' : ' (capital ships only)'}`, 18, 90); }
   if (F.spool) { ctx.textAlign = 'center'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#c9b6ff'; ctx.fillText(`HYPERDRIVE SPOOLING ${Math.max(0, SPOOL - F.spool.t).toFixed(1)} s · SHIELDS DOWN · HELM LOCKED`, VW / 2, VH * 0.36); ctx.textAlign = 'left'; }
   // messages

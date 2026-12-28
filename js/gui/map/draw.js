@@ -80,7 +80,7 @@ function drawMap() {
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
     }
     if (G.route.length) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 3; ctx.beginPath(); let p = pts.get(G.sys); ctx.moveTo(p.x, p.y); for (const id of G.route) { const q = pts.get(id); if (!q) break; ctx.lineTo(q.x, q.y); } ctx.stroke(); }
-    const jobSys = new Set(G.jobs.map(j => j.sys != null ? j.sys : j.to ? j.to.slice(0, j.to.lastIndexOf(':')) : null));
+    const marks = UI.mapMarks(), jobSys = new Set(marks.solid), offerSys = new Set(marks.dotted), stopSys = new Set(marks.stops);
     const evSys = new Set(G.events.filter(e => G.known[e.id] != null && (evtActive(e) || e.type === 'war')).map(e => e.sys));
     const order = [...pts.values()].sort((a, b) => a.d - b.d), depthK = 1 / (D.maxD * 2);
     ctx.textAlign = 'center';
@@ -97,7 +97,9 @@ function drawMap() {
       else { ctx.beginPath(); ctx.arc(p.x, p.y, r0, 0, TAU); ctx.fill(); ctx.stroke(); }
       ctx.globalAlpha = netA;
       if (evSys.has(id)) { ctx.fillStyle = '#ffcf5a'; ctx.font = '800 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillText('!', p.x + 9, p.y - 5); }
+      if (stopSys.has(id)) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 8 * f + 2, 0, TAU); ctx.stroke(); }
       if (jobSys.has(id)) { ctx.strokeStyle = '#ffe28a'; poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 10); ctx.stroke(); }
+      if (offerSys.has(id)) { ctx.strokeStyle = '#ffe28a'; ctx.setLineDash([3, 3]); poly([[1, 0], [0, 1], [-1, 0], [0, -1]], p.x, p.y, 0, 14); ctx.stroke(); ctx.setLineDash([]); }
       if (vis && SYS(id).locs.some(l => G.hints[l.id] && G.looted[l.id] == null)) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
       if (id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
       if (MAP.sel === id || MAP.hover === id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
@@ -122,15 +124,16 @@ function drawMap() {
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
   if (MAP.u > 0.5) {
-    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel in to look closer or out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.');
+    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel in to look closer or out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.', UI.mapFrom && !PORT.tether ? 'Dotted diamonds: offers on this port\'s board.' : null);
   } else {
     const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
     mapTitle(`${GALTYPE[g.cfg.type].name} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
   }
 }
-function mapTitle(a, b, c) {
+function mapTitle(a, b, c, d) {
   ctx.textAlign = 'left'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText(a, 20, 34);
   const w = VW - (VW > 900 ? 400 : 40);
   ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#9aa3b5'; wrapClip(b, 20, 54, w);
   if (c) { ctx.fillStyle = 'rgba(201,182,255,0.75)'; wrapClip(c, 20, 72, w); }
+  if (d) { ctx.fillStyle = 'rgba(255,226,138,0.9)'; wrapClip(d, 20, 90, w); }
 }

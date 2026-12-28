@@ -22,6 +22,7 @@ When('{captain} presses/press the link on {}', function (c, what) {
     else if (w === 'a system one of its gates leads to') { STORY.mem.gate = click(lnks('system:', '#side').find(x => x.dataset.v !== 'system:' + MAP.sel)); }
     else if (/^(?:a hand's|her) people, and then the link to one of their traits$/.test(w)) { click(lnks('species:')[0]); click(lnks('trait:')[0]); }
     else if (/^a hand's people$/.test(w)) click(lnks('species:')[0]);
+    else if (/^\w+, where a courier run is bound$/.test(w)) STORY.enc.follow(w.split(',')[0]);
     else STORY.enc.follow(w);
   }, what);
 });

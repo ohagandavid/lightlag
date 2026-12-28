@@ -1,5 +1,12 @@
 'use strict';
 // The living galaxy: the contracts a settlement posts on its board.
+// The 1 system a contract is bound for: the one it names, or else the system of its port. A
+// place's id reads "<system>:<place>", so the system is what stands before the last ":", worked
+// out from the id alone, without generating the system. A contract with neither is bound nowhere.
+function jobSystem(j) {
+  if (j.sys != null) return j.sys;
+  return j.to ? j.to.slice(0, j.to.lastIndexOf(':')) : null;
+}
 function boardJobs(l) {
   const bucket = Math.floor(G.day / 5);
   const r = RNG(hashStr(l.id + '/' + bucket + '/' + U.seed));

@@ -601,3 +601,52 @@ Feature: Screens
     When she opens the market tab
     And she presses the link on Electronics
     Then the screen reads cleanly
+
+  # The five below are plan-from-the-dock.feature's. In galaxy 21 the capital's board offers,
+  # on day 0, courier runs to Akux Claim Station (Akux) and to Gen-ship Zanli (Vecotal), one
+  # gate apart, a delivery to Darorpri, and a courier run to Belrha.
+
+  @dock-map
+  Scenario: The Gate Network over the dock, with the board's offers marked and one picked
+    Given Kit Ashby, a new captain in galaxy 21
+    When she presses M and picks Akux
+    Then the side panel has a "Back to port (M)" button at its top
+    And the screen reads cleanly
+
+  @dock-map-narrow
+  Scenario: The Gate Network over the dock on a phone
+    Given a 420 by 860 pixel window
+    And Kit Ashby, a new captain in galaxy 21
+    When she presses M and picks Akux
+    Then the side panel has a "Back to port (M)" button at its top
+    And the side panel scrolled to its end still shows its "Back to port (M)" button, on top of the panel
+    And the screen reads cleanly
+
+  @route-stops
+  Scenario: Two courier runs along one route, with days to spare
+    Given Kit Ashby, a new captain in galaxy 21
+    And she has accepted the courier runs to Akux Claim Station and to Gen-ship Zanli
+    When she presses M and picks Akux
+    And she clicks "Plot route here"
+    And she picks Vecotal and clicks "Add to route"
+    Then her route has 2 stops, Akux and then Vecotal, of 5 jumps and 39 days in gates
+    And the screen reads cleanly
+
+  @route-late
+  Scenario: A route with a stop 10 days late, in red
+    Given Kit Ashby, a new captain in galaxy 21
+    When she presses M and picks Darorpri
+    And she clicks "Plot route here"
+    And she picks Belrha and clicks "Add to route"
+    Then under Belrha, the offer of a courier run is marked "offer", 10 days late, in red
+    And the screen reads cleanly
+
+  @jobs-route
+  Scenario: The contract board, with two runs on one route
+    Given Kit Ashby, a new captain in galaxy 21
+    And she has accepted the courier runs to Akux Claim Station and to Gen-ship Zanli
+    When she opens the jobs tab
+    And she clicks "Plot route" beside the run to Akux Claim Station
+    And she clicks "Add to route" beside the run to Gen-ship Zanli
+    Then the run to Gen-ship Zanli reads "On your route: arrive day 39, 6 days to spare"
+    And the screen reads cleanly

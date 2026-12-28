@@ -161,7 +161,7 @@ Then('that button has been pressed', async function () {
 });
 
 // ---------- the map ----------
-Then('the gate map is open', async function () { assert.equal(await this.play(() => G.mode), 'map'); });
+Then('the gate map is open', async function () { assert.equal(await this.play(() => mapOn()), true); });
 Then('a system to the right of her/his/their own on the screen is selected', async function () {
   const r = await this.play(() => {
     STORY.frames(1);

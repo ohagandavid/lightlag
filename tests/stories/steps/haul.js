@@ -55,7 +55,7 @@ When('they fly at random through {int} systems', { timeout: 30 * 60 * 1000 }, as
       const g = R.pick(SYS(G.sys).locs.filter(x => x.type === 'gate'));
       const to = g && R.pick(g.links.filter(t => linkCond(linkBetween(G.sys, t).key) > 0.02));
       if (to) {
-        G.route = g.links.length > 1 ? [to] : []; STORY.parkBeside(g); STORY.press('KeyJ');
+        G.route = g.links.length > 1 ? [to] : []; G.stops = G.route.slice(); STORY.parkBeside(g); STORY.press('KeyJ');
         if (!F.transit && !F.dead) STORY.press('KeyJ'); // a worn link only warns the first time
         if (F.transit) try { STORY.crossing(); } catch (e) { errs.push(`${where}: ${e.message}`); }
       }

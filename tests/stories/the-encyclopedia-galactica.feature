@@ -86,11 +86,12 @@ Feature: The Encyclopedia Galactica
     - a star system: where it lies from the ship she is in (jumps, light-years, above or below
       her plane, days in gates by the fastest route, and days of lightlag), its star (a link to
       the star class), who holds it, its peoples, its settlements, and its gate links, with a
-      button, "Show on the map", that opens the gate map with that system picked. Docked, the
-      button is greyed and reads "Show on the map (cast off first)", as the gate map opens only
-      in flight;
+      button, "Show on the map", that opens the gate map with that system picked, in flight
+      and docked. Where the map may not be opened the entry has no such button
+      (plan-from-the-dock has where that is);
     - a settlement: its kind, its system, who runs it, its people, and its economy, each a
-      link, and any meeting she has had there;
+      link, and any meeting she has had there, with the same button, "Show on the map", that
+      opens the gate map with the settlement's system picked;
     - a ship: its builder, its class, its description, its figures, and the peoples whose yards
       sell it; her own hull is marked "your ship". A builder lists its hulls;
     - a good: its usual price, whether it is contraband, and the economies that make it and want it;
@@ -180,9 +181,12 @@ Feature: The Encyclopedia Galactica
   page, for a phone; Backspace is Back and Escape is Close. Docked, Escape closes the
   encyclopedia and does not cast her off. Over the papers, Escape closes the entry and not
   the papers, which wait for a press of their own; I does nothing while the papers are open,
-  as none of the docked screen's keys do. "Show on the map" ends the reading: the trail is
-  forgotten, and closing the map leaves her in flight. Choosing another of the console's tabs
-  from inside an entry also ends it. Reading costs nothing: no day passes, and nothing in her
+  as none of the docked screen's keys do. In flight, "Show on the map" ends the reading: the
+  trail is forgotten, and closing the map leaves her in flight. Docked, it does not: the trail
+  is set aside while the map is open, and closing the map returns her to the entry she left,
+  with its trail as it was, so Back and Close there still lead home to her tab, or to the
+  papers when the entry was read over them. Choosing another of the console's tabs from inside
+  an entry also ends the reading. Reading costs nothing: no day passes, and nothing in her
   career changes.
 
   With a gamepad. Left stick in opens the encyclopedia, in flight and docked, and on the gate
@@ -467,9 +471,9 @@ Feature: The Encyclopedia Galactica
     When she presses Back
     Then the gate map is open, with the same system picked
 
-  Scenario: Docked, the map must wait
-    When Odile presses I and looks up the capital's system
-    Then the button reads "Show on the map (cast off first)", and is greyed
+  # Docked, the map no longer waits: "From an entry at the dock, to the map and back" and "A
+  # settlement's entry leads to the map of its system", in plan-from-the-dock.feature, say what
+  # "Show on the map" does at a berth.
 
   # ---------- what the ships are ----------
 

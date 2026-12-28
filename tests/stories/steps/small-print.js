@@ -246,7 +246,9 @@ Then('the survey fee is paid, and {captain} has/have no contracts left', feesPai
 Then('both survey fees are paid, and {captain} has/have no contracts left', feesPaid(2));
 When('{captain} lands/land on an unsurveyed world and sends/send a landing party', function (c) {
   return this.play(() => {
-    const w = STORY.unsurveyed().find(p => p.hazard <= pstats().env);
+    let w = STORY.unsurveyed().find(p => p.hazard <= pstats().env);
+    // none here: the nearest system that has one
+    if (!w) for (const s of nearSystems(8, 300)) { const c = STORY.unsurveyed(s).find(p => p.hazard <= pstats().env); if (c) { STORY.visit(s.id); w = c; break; } }
     if (!w) throw new Error('no unsurveyed world here that the crew could stand on');
     STORY.mem.place = w.id; STORY.dockAt(w);
     STORY.mem.c0 = G.p.credits; STORY.dice({ f: 1, chance: () => false }, () => STORY.click('expedition', w.id));

@@ -41,7 +41,7 @@ function padTick(dt) {
   }
   if (UI.open) return padMenu(p, now, hit, ax, dt);
   padClear();
-  if (G.mode === 'map') return padMap(p, hit, ax, dt);
+  if (mapOn()) return padMap(p, hit, ax, dt);
   if (G.mode !== 'fly' || F.dead) return;
   // held controls
   const [lx, ly, , ry] = ax;

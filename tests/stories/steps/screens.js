@@ -100,7 +100,7 @@ When('{captain} jumps/jump through four gates picked at random', function (c) {
   return this.play(() => {
     for (let i = 0; i < 4; i++) {
       const g = R.pick(STORY.here().locs.filter(x => x.type === 'gate')), to = R.pick(g.links);
-      G.route = g.links.length > 1 ? [to] : []; STORY.parkBeside(g); STORY.press('KeyJ');
+      G.route = g.links.length > 1 ? [to] : []; G.stops = G.route.slice(); STORY.parkBeside(g); STORY.press('KeyJ');
       if (F.transit) STORY.crossing();
     }
   });

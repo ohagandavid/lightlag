@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 // Inside the page: the helpers the steps share, kept in STORY.mem.
 function helpers() {
-  STORY.mem.openMap = () => { STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('the map did not open'); STORY.frames(1); };
+  STORY.mem.openMap = () => { STORY.press('KeyM'); if (!mapOn()) throw new Error('the map did not open'); STORY.frames(1); };
   STORY.mem.glide = () => STORY.framesUntil(() => MAP.goal == null, 'the map to stop gliding', 300);
   // Light-years from her own system to the edge of the map (the map's radius), as drawn now.
   STORY.mem.view = () => {
@@ -134,7 +134,7 @@ Then('the map glides back in to the whole Gate Network, not zoomed in', async fu
 });
 
 When('{captain} closes/close the map and opens/open it again', function (c) {
-  return play(this, () => { STORY.press('KeyM'); if (G.mode === 'map') throw new Error('the map did not close'); STORY.frames(1); STORY.mem.openMap(); });
+  return play(this, () => { STORY.press('KeyM'); if (mapOn()) throw new Error('the map did not close'); STORY.frames(1); STORY.mem.openMap(); });
 });
 Then('it is still at full zoom', async function () {
   const v = await play(this, () => STORY.mem.view());

@@ -5,7 +5,7 @@ function newGame(cfgOrSeed) {
   const home = U.homeCiv.cap;
   G = {
     v: CAREER_SCHEMA, gen: U.cfg, seed: U.cfg.seed, day: 0, sys: home, evSeq: 1, events: [], known: {}, markets: {}, seen: {}, visited: {}, surveyed: {}, looted: {}, scanned: {}, hints: {}, taken: {}, told: {}, wear: {}, mode: 'fly',
-    jobs: [], route: [], rep: {}, grav: true, gates: [], hyper: null,
+    jobs: [], route: [], stops: [], rep: {}, grav: true, gates: [], hyper: null,
     codex: { [U.species]: 1 }, met: {}, etiqKnown: {}, log: [], expo: {}, stats: { kills: 0, jobs: 0, systems: 0, surveys: 0, earned: 0, news: 0 }, nextEvt: 1, lastFood: 0,
     p: {
       sp: U.species, credits: 3000, hull: 'skiff', lv: { armor: 0, shield: 0, reactor: 0, engine: 0, sensor: 0 }, pods: 0, quarters: 0, weapons: ['pulse'], mods: [], wards: 0,
@@ -73,10 +73,12 @@ function applySave(raw) {
     G = g; genUniverse(g.gen); rebuildLinks(g.gates);
     // Resolve the saved system before entry, and reject a galaxy that cannot identify it.
     stub(g.sys);
+    // The stops of her route, for a career saved before there were any, whatever its version.
+    if (!Array.isArray(G.stops)) G.stops = G.route.length ? [G.route[G.route.length - 1]] : [];
     G.mode = 'fly'; F.dead = false; F.mutiny = false; F.pod = null; F.msgs = [];
     F.transit = null; F.quiet = false; PORT.loc = null; PORT.notes = []; PORT.rumors = [];
     const x = G.p.x, y = G.p.y, a = G.p.a;
-    enterSystem(G.sys, null, false);
+    enterSystem(G.sys, null, false, false);
     G.p.x = x; G.p.y = y; G.p.a = a; G.p.vx = 0; G.p.vy = 0; G.p.cd = [];
     syncP();
     msg(`Welcome back, captain. Day ${G.day.toFixed(1)}, ${SYS(G.sys).name}.`, '#9cf');

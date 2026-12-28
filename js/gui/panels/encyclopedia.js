@@ -24,11 +24,10 @@ function encListHTML(kind) {
   return `<h3>${esc(encKindName(kind))}</h3>${encRowsHTML(ENC.list(kind))}${unmet ? `<p class="muted"><b>${unmet} known species not yet contacted</b><br>And more out in the dark.</p>` : ''}`;
 }
 function encEntryHTML(e) {
-  const docked = G.mode === 'dock';
-  const sys = e.kind === 'systems' ? e.ref.slice(e.ref.indexOf(':') + 1) : null;
+  const sys = ENC.mapOf(e.ref); // where "Show on the map" leads, wherever the map may be opened
   return `<article class="enc-entry"><h3>${esc(e.title)}</h3><p class="enc-kind">${esc(encKindName(e.kind))}${e.mark ? ` · <b class="enc-mark">${esc(e.mark)}</b>` : ''}</p><p class="enc-gist">${esc(e.gist)}</p>
     <dl>${e.fields.map(f => `<dt>${esc(f.label)}</dt><dd>${f.parts.map(encPartHTML).join('')}</dd>`).join('')}</dl>
-    ${sys ? `<p>${btn('encmap', sys, docked ? 'Show on the map (cast off first)' : 'Show on the map', docked)}</p>` : ''}
+    ${sys ? `<p>${btn('encmap', sys, 'Show on the map')}</p>` : ''}
     ${e.see.length ? `<h4>See also</h4><p class="enc-see">${e.see.map(r => `<button data-a="enc" data-v="${esc(r)}">${esc(encTitle(r))}</button>`).join('')}</p>` : ''}</article>`;
 }
 // The page now open, with the box above it and Back and Close.
@@ -67,17 +66,13 @@ ACT.encclose = () => {
   const from = UI.encFrom; ENC.close(); UI.encFrom = null;
   if (from === 'papers') UI.papers(UI.papersOf);
   else if (from && UI.open === 'ship') UI.ship(from);
-  else if (UI.open === 'enc' && G.mode === 'dock' && PORT.loc) UI.render();
+  else if (UI.open === 'enc' && G.mode === 'dock' && PORT.loc && !mapOn()) UI.render();
   else UI.close();
   encReturn();
 };
-// "Show on the map" ends the reading: the gate map opens with that system picked.
-ACT.encmap = id => {
-  if (G.mode === 'dock') return;
-  UI.close();
-  if (G.mode !== 'map') UI.mapOpen();
-  MAP.sel = id; MAP.cache = null; UI.mapSide();
-};
+// "Show on the map" opens the gate map with that system picked. In flight it ends the reading. At a berth it only
+// puts the entry aside: the map brings her back to it, with its trail (js/gui/map/over.js).
+ACT.encmap = id => UI.mapOpen(id);
 // The box lists entries as she types, without redrawing the page (the box keeps its place).
 ACT.encfind = v => {
   const out = $panel.querySelector('#encfound'); if (!out) return;

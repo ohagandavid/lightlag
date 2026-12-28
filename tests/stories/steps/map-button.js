@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 // Steps run inside the page, so the helpers they share are put there once, in STORY.mem.
 function helpers() {
   STORY.mem.glide = () => STORY.framesUntil(() => MAP.goal == null, 'the map to stop gliding', 300);
-  STORY.mem.openMap = () => { STORY.press('KeyM'); if (G.mode !== 'map') throw new Error('the map did not open'); STORY.frames(1); };
-  STORY.mem.closeMap = () => { STORY.press('KeyM'); if (G.mode === 'map') throw new Error('the map did not close'); };
+  STORY.mem.openMap = () => { STORY.press('KeyM'); if (!mapOn()) throw new Error('the map did not open'); STORY.frames(1); };
+  STORY.mem.closeMap = () => { STORY.press('KeyM'); if (mapOn()) throw new Error('the map did not close'); };
 }
 const play = (world, fn) => world.play(helpers).then(() => world.play(fn));
 

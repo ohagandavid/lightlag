@@ -239,7 +239,7 @@ Then(/^everything for sale on the market, at the outfitter, and in the shipyard 
       buythr: v => I.engines[v], buyhud: v => I.huds[v], buymis: v => I.warheads[kindOf(part(v)).wh] && I.missiles[launcher().size],
       rider: () => I.policies.rider, buyship: v => S.hulls[v] || S.capitals[v], buygate: v => I.gatekits[v], buycraft: () => S.craft[HULL[G.p.hull].hangar[0]]
     };
-    const OTHER = ['tab', 'undock', 'sell', 'unw', 'unf', 'unthr', 'unhud', 'recruit']; // moving about, and selling back
+    const OTHER = ['tab', 'undock', 'dockmap', 'sell', 'unw', 'unf', 'unthr', 'unhud', 'recruit']; // moving about, and selling back
     const out = { sold: {}, strangers: [], tabs: [] };
     const look = () => {
       for (const tab of ['market', 'outfit', 'yard']) {

@@ -14,8 +14,9 @@ function contactPeoples(s) {
   if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the Encyclopedia Galactica (${keyName('I')}).`, orgColor(s.owner), true); }
   for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
 }
+// lay: whether the route is run afresh from here when she is off it (by gate and hyperdrive, and where she wakes or is put).
 // save: false when a loaded career is put back where it was, since nothing new has happened to keep.
-function enterSystem(sid, from, save = true) {
+function enterSystem(sid, from, lay = from != null, save = true) {
   G.sys = sid; const s = SYS(sid);
   F.ents = []; F.shots = []; F.mis = []; F.launchQ = []; F.tracers = []; F.flak = { bursts: 0, power: 0 }; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
   syncP();
@@ -30,8 +31,7 @@ function enterSystem(sid, from, save = true) {
   contactPeoples(s);
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
   tourEnter(sid, from);
-  if (G.route.length && G.route[0] === sid) G.route.shift();
-  if (G.route.length) { const g = navFor(s, G.route[0]); if (g) F.nav = g; } else G.route = [];
+  F.atStop = followRoute(sid, lay);
   // traffic: governments, local companies and lone captains, raiders, fauna
   const inh = INHABITED.includes(s.status), nSet = settlements(sid).length;
   if (inh) for (let i = 0; i < Math.min(9, 2 + nSet * 1.3); i++) spawnNPC(R.pick(s.govs), R.chance(0.65) ? 'trader' : 'patrol', i < 3 ? 'scatter' : 'gate');
