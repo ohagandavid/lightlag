@@ -258,6 +258,7 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `galaxy.test.js` | `galaxy` | The galaxy creator: the same galaxy from the same seed, and its gate network |
 | `system.test.js` | `system` | The in-system map generator: suns, worlds, settlements, and gates |
 | `markets.test.js` | `flight` | The price of every good at a station (a career's books are opened in `js/flight`) |
+| `save-schema.test.js` | `flight` | Versioned career migrations, data preservation, compatibility, malformed saves, and activation rollback |
 | `transit.test.js` | `flight` | A gate transit from end to end, and its summary |
 | `difficulty.test.js` | `port` | What Easy, Medium, and Hard change: damage, raiders, insurance, and prices |
 | `core.test.js` | `core` | The toolbox on its own: seeded dice, hashes, number wording, escaping, and the notice board |

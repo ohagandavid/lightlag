@@ -1,6 +1,6 @@
 'use strict';
 // Flight: entering a system, and the ships met there.
-function enterSystem(sid, from) {
+function enterSystem(sid, from, save = true) {
   G.sys = sid; const s = SYS(sid);
   F.ents = []; F.shots = []; F.mis = []; F.launchQ = []; F.tracers = []; F.flak = { bursts: 0, power: 0 }; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
   syncP();
@@ -36,7 +36,7 @@ function enterSystem(sid, from) {
     for (const o of foes) { for (let i = 0; i < R.int(1, 3); i++) spawnNPC(o, 'patrol', 'gate'); msg(`Warning: ${orgName(o)} warships active. This system is at war with them.`, '#ff9a7a'); }
   }
   bountyPacks(sid);
-  announce('save');
+  if (save) announce('save');
 }
 // A trader turned smuggler: Dreamspore in the hold, transponder off.
 function smuggle(e) { e.smuggler = true; e.cargo = 'narc'; return e; }
