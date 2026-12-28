@@ -13,6 +13,8 @@ Given('{captain}, a new captain in galaxy {int}', async function (name, seed) {
 });
 Given('{captain} is/are at the title screen', async function (name) {
   cast(this, name);
+  // a feature with a Background has begun a career: the title screen is where she leaves it
+  if (await this.play(() => UI.open) !== 'intro') await this.play(() => UI.intro());
   assert.equal(await this.play(() => UI.open), 'intro');
 });
 Given('{captain} began in a(n) {shape} of {stars} stars from seed {int}', async function (name, shape, stars, seed) {

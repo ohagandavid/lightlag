@@ -66,7 +66,7 @@ Feature: Rules checked one at a time
       | The captain is put over the side in an escape pod, pushed out abeam at 40 m/s, and the ship is lost with its autopilot and hyperdrive off |
       | The mutineers keep the hull's armour and shields as they stood, and make for the gate farthest from where they took the ship |
       | The loss goes in the captain's log, with the hull and the system |
-      | A day's food is one crate for every four of the crew and passengers, or part of four, and one for every eight with a Galley |
+      | A day's food is one crate for every four of the crew and passengers, or part of four, and one for every eight with a Galley and no deckhand or cook to work it |
       | A day without food costs 6 morale and a day without wages 8; a fed crew's morale closes 6% of its distance to 60 each day, or to 80 with a Galley |
 
   Scenario: The hyperdrive, from the target to the crossing
@@ -114,7 +114,7 @@ Feature: Rules checked one at a time
     When the unit tests in tests/unit/rules-papers.test.js are run
     Then every one of them passes
     And each of these rules has a test named for it
-      | A new captain's papers name her people by its proper name and its common name, with its body, its mass, its size as the codex gives it, and its 2 traits |
+      | A new captain's papers name her people by its proper name and its common name, with its body, its mass, its size as the encyclopedia gives it, and its 2 traits |
       | A new captain's papers name the civilisation she belongs to, her standing with it, which is Neutral (10), and the port and the system she starts at |
       | A new captain's papers give her ship as a Wren Skiff by Halvorsen Yards, paid off, mostly, with 60 armour, 40 shield, a hold of 20, 1 weapon mount fitted with a Pulse Laser, 3 berths, and 1 deckhand at 5 cr a day |
       | Working out the papers changes nothing in the career |

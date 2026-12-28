@@ -16,12 +16,15 @@ Feature: Playing with a gamepad
     X                missile salvo          D-pad down    next nav target
     Y                next target            D-pad left    change missile kind
     Right stick      zoom (up and down)     D-pad right   scan
-    Right stick in   nearest hostile        Left stick in ship screen
+    Right stick in   nearest hostile        Left stick in ship screen; docked, the Encyclopedia
+                                                          Galactica; on the gate map, the entry of the
+                                                          system picked
     View             gate map               Menu          pause menu
 
   Docked, and in every panel and menu, a bright outline marks the chosen button. The D-pad or
   the left stick moves it to the nearest button that way, A presses it, B goes back (undocks,
-  leaves, or closes the panel), LB and RB change tabs, and the right stick scrolls the panel.
+  leaves, or closes the panel; in the Encyclopedia Galactica, one step Back), LB and RB change tabs,
+  and the right stick scrolls the panel.
 
   On the gate map the left stick turns the view and the right stick zooms in and out (up and
   down) or rolls it (left and right). The D-pad moves the selection to the nearest system that

@@ -15,7 +15,7 @@ Feature: An inspector's tour
       | 7      |
       | 424242 |
 
-  Scenario: The console, the codex, the map, the menu and the title screens
+  Scenario: The console, the encyclopedia, the map, the menu, and the title screens
     Given Sela Moreau, a new captain in galaxy 9
     And she carries 3 crates of raw ore
     And she has met everyone within six jumps and learnt their etiquette

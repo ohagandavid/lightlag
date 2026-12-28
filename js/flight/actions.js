@@ -108,7 +108,7 @@ function offend(e, byScan = false) {
     e.hostP = true; addRep(e.org, -3); msgFrom(e, R.pick(sp.offend)); sfx('alarm');
     for (const o of F.ents) if (o.org === e.org && o !== e && hyp(o.x - e.x, o.y - e.y) < 1400 && R.chance(0.6)) o.hostP = true;
   }
-  if (!G.etiqKnown[e.fac]) { G.etiqKnown[e.fac] = 1; msg(`Codex: ${sp.etiqText}`, '#ffe28a', true); }
+  if (!G.etiqKnown[e.fac]) { G.etiqKnown[e.fac] = 1; msg(`Encyclopedia: ${sp.etiqText}`, '#ffe28a', true); }
 }
 function etiquette() {
   const sp = hyp(P.vx, P.vy);

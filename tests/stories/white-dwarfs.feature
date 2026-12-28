@@ -34,4 +34,4 @@ Feature: White dwarfs
     When she takes the job and travels there gate by gate
     And she docks at the ancient race's settlement
     Then the elders receive the historian and tell of their sun when it was young
-    And she is paid, and her codex records the meeting with the ancient race
+    And she is paid, and her encyclopedia records the meeting with the ancient race

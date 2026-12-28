@@ -290,9 +290,9 @@ Then(/^every sun, world, moon, asteroid, gate, settlement, and structure in the 
   for (const what of ['sun', 'world', 'moon', 'asteroid', 'gate', 'settlement', 'structure']) assert.ok(r.seen[what] > 0, `no ${what} was found within three jumps`);
 });
 
-Then('the crew catalogue lists the gunner, engineer, pilot, xenolinguist, tactician, medic, deckhand, marine, and resident', async function () {
+Then('the crew catalogue lists the gunner, engineer, pilot, xenolinguist, tactician, medic, cook, deckhand, marine, and resident', async function () {
   const names = await this.play(() => [].concat(...Object.values(CATALOG.crew).map(Object.values)).map(e => e.name.toLowerCase()));
-  assert.deepEqual(names.sort(), ['gunner', 'engineer', 'pilot', 'xenolinguist', 'tactician', 'medic', 'deckhand', 'marine', 'resident'].sort());
+  assert.deepEqual(names.sort(), ['gunner', 'engineer', 'pilot', 'xenolinguist', 'tactician', 'medic', 'cook', 'deckhand', 'marine', 'resident'].sort());
 });
 Then('every one of them has a name, what they do aboard, and what they cost or pay each day', async function () {
   none(await this.play(lacking, 'crew', null, [NAME, ['account of what they do aboard', 'e => typeof e.desc === "string" && e.desc.length > 8'],

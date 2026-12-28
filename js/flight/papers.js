@@ -3,14 +3,10 @@
 // The GUI draws them; working them out changes nothing in the career.
 function captainsPapers() {
   const sp = SP[G.p.sp], h = HULL[G.p.hull], st = pstats(), l = locById(G.p.lastDock);
-  // the size as the codex gives it: a note that only restates the height as another measurement
-  // stands alone, and any other follows the height
-  const restated = /^an? [a-z -]+ of ([\d.]+) m$/.exec(sp.sizeNote || '');
-  const size = restated && +restated[1] === sp.height ? sp.sizeNote : `a height of ${sp.height} m${sp.sizeNote ? ` (${sp.sizeNote})` : ''}`;
   return {
     first: firstDayLine(),
     people: {
-      proper: sp.proper, common: sp.common, desc: sp.desc, body: sp.body, mass: sp.mass, size,
+      proper: sp.proper, common: sp.common, desc: sp.desc, body: sp.body, mass: sp.mass, size: speciesSize(sp),
       traits: sp.traits.map(t => ({ name: TRAITS[t].name, desc: TRAITS[t].desc }))
     },
     civ: U.homeCiv.name, standing: repLabel(rep(U.homeCiv.id)),

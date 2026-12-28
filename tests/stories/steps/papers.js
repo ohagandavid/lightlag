@@ -215,16 +215,15 @@ Then('the ship console gives the same hull, armour, shield, hold, and crew as he
   const crew = con.facts.Berths.match(/^(\d+) crew/)[1];
   assert.ok(f.Berths.includes(`with ${crew} deckhand aboard`), `${crew} crew aboard, the papers say ${f.Berths}`);
 });
-When('{captain} opens/open the codex page', function (c) { return this.play(() => STORY.click('stab', 'codex')); });
-Then('the codex describes her people in the same words, and with the same size, as her papers', async function () {
-  const t = await truth(this);
-  const entry = await this.play(() => [...document.querySelectorAll('#panel .codex li')].map(li => li.textContent.replace(/\s+/g, ' ')).find(x => x.startsWith(`${SP[G.p.sp].proper} (`)));
-  const size = this.papers.facts.Size.match(/[\d.]+ m/)[0];
-  says(entry, `${t.proper} (${t.common})`, t.desc, this.papers.facts.Body, `Mass ${this.papers.facts.Mass}`, size);
+Then('the entry describes her people in the same words, and with the same size, as her papers', async function () {
+  const t = await truth(this), e = await this.play(() => STORY.enc.entry());
+  const f = label => (e.fields.find(x => x.label === label) || { text: '' }).text;
+  says(e.text, `${t.proper} (${t.common})`, t.desc);
+  assert.deepEqual({ body: f('Body'), mass: f('Mass'), size: f('Size') }, { body: `${this.papers.facts.Body}.`, mass: this.papers.facts.Mass, size: this.papers.facts.Size });
 });
 Then('it gives the same standing with her own civilisation', async function () {
-  const own = await this.play(() => [...document.querySelectorAll('#panel .codex li')].map(li => li.textContent.replace(/\s+/g, ' ')).find(x => x.includes('your own')));
-  says(own.toLowerCase(), this.papers.facts.Civilisation.toLowerCase(), `standing: ${this.papers.facts['Your standing']}`.toLowerCase());
+  const text = await this.play(() => STORY.enc.text());
+  says(text.toLowerCase(), this.papers.facts.Civilisation.toLowerCase(), `standing ${this.papers.facts['Your standing']}`.toLowerCase());
 });
 
 // ---------- when they stay shut ----------

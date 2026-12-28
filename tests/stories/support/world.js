@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path');
 const harness = require('../../harness');
 const screens = require('../../screens');
 
-const STORY_JS = 'tests/stories/page/story.js';
+const STORY_JS = 'tests/stories/page/story.js', PAGE_JS = [STORY_JS, 'tests/stories/page/encyclopedia.js'];
 const OUT = process.env.SHOTS_OUT || path.join(harness.ROOT, 'tests', 'out'); // run-tests.sh: tests/out/<browser> for a second browser
 const LABEL = process.env.SHOTS_LABEL || 'tests/out';
 const SEED = () => +process.env.TEST_SEED || 1;
@@ -22,7 +22,7 @@ setDefaultTimeout(60 * 1000);
 
 class JsdomEngine {
   get name() { return 'jsdom'; }
-  async open({ width, height }) { this.g = harness.load({ seed: SEED(), width, height, scripts: [STORY_JS] }); this.errors = this.g.errors; this.slips = this.g.slips; }
+  async open({ width, height }) { this.g = harness.load({ seed: SEED(), width, height, scripts: PAGE_JS }); this.errors = this.g.errors; this.slips = this.g.slips; }
   async play(fn, args) { return this.g.play(fn, ...args); }
   async resize(width, height) {
     this.g.play((w, h) => { innerWidth = w; innerHeight = h; dispatchEvent(new Event('resize')); }, width, height);
@@ -60,7 +60,7 @@ class BrowserEngine {
     // drawn before "LL Figures" arrives shows its digits in the fallback, so the same screen
     // came out slightly different from run to run.
     await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())));
-    await page.addScriptTag({ path: path.join(harness.ROOT, STORY_JS) });
+    for (const f of PAGE_JS) await page.addScriptTag({ path: path.join(harness.ROOT, f) });
   }
   async play(fn, args) {
     return this.page.evaluate(async ([src, args]) => {

@@ -1,5 +1,20 @@
 'use strict';
 // Flight: entering a system, and the ships met there.
+// Charts a system she has not been to: the day, the count, and the exploration data.
+function chartSystem(sid) {
+  if (G.visited[sid] != null) return;
+  const s = SYS(sid);
+  G.visited[sid] = G.day; G.stats.systems++;
+  const v = Math.round((INHABITED.includes(s.status) ? 200 : s.rogue ? 900 : 600) * (hasFac('lab') ? 1.5 : 1));
+  G.p.data = (G.p.data || 0) + v;
+  msg(`New system charted: ${s.name}${s.rogue ? ' (rogue planet)' : ''}. Exploration data +${v} cr.`, '#ffe28a', true);
+}
+// First contact with whoever holds a system and the peoples who live there.
+function contactPeoples(s) {
+  if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the Encyclopedia Galactica (${keyName('I')}).`, orgColor(s.owner), true); }
+  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
+}
+// save: false when a loaded career is put back where it was, since nothing new has happened to keep.
 function enterSystem(sid, from, save = true) {
   G.sys = sid; const s = SYS(sid);
   F.ents = []; F.shots = []; F.mis = []; F.launchQ = []; F.tracers = []; F.flak = { bursts: 0, power: 0 }; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
@@ -11,14 +26,8 @@ function enterSystem(sid, from, save = true) {
     P.x = gp.x - gp.x / d * 260; P.y = gp.y - gp.y / d * 260; P.vx = -gp.x / d * 120; P.vy = -gp.y / d * 120; P.a = Math.atan2(-gp.y, -gp.x);
   }
   F.roids = genRoids(s);
-  if (G.visited[sid] == null) {
-    G.visited[sid] = G.day; G.stats.systems++;
-    const v = Math.round((INHABITED.includes(s.status) ? 200 : s.rogue ? 900 : 600) * (hasFac('lab') ? 1.5 : 1));
-    G.p.data = (G.p.data || 0) + v;
-    msg(`New system charted: ${s.name}${s.rogue ? ' (rogue planet)' : ''}. Exploration data +${v} cr.`, '#ffe28a', true);
-  }
-  if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the codex (${keyName('I')}).`, orgColor(s.owner), true); }
-  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
+  chartSystem(sid);
+  contactPeoples(s);
   const n = learnNews(sid); if (n) msg(`${n} news item${n > 1 ? 's' : ''} received from local channels.`, '#9fd');
   tourEnter(sid, from);
   if (G.route.length && G.route[0] === sid) G.route.shift();
