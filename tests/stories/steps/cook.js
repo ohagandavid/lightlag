@@ -35,6 +35,9 @@ Then('the cheat code\'s own description names the cook among the crew it signs o
 
 // ---------- aboard ----------
 Given('a Galley is fitted to her/his/their ship', function () { return this.play(() => { G.p.mods.push('galley'); syncP(); UI.renderAny(); }); });
+Given('a Galley and {count} crew quarters are fitted to her/his/their ship', function (n) {
+  return this.play(n => { G.p.mods.push('galley'); G.p.quarters = n; syncP(); UI.renderAny(); }, n);
+});
 const cooks = n => world => world.play(n => { for (let i = 0; i < n; i++) G.p.crew.push(crewMember('Odile Marchetti', 'human', 'cook')); syncP(); UI.renderAny(); }, n);
 Given(/^a cook, (.+), has signed on$/, function (name) {
   return this.play(name => { G.p.crew.push(crewMember(name, 'human', 'cook')); syncP(); UI.renderAny(); }, name);
@@ -42,13 +45,14 @@ Given(/^a cook, (.+), has signed on$/, function (name) {
 Given('{count} cooks have signed on', function (n) { return cooks(n)(this); });
 
 // The console's crew page, opened as the captain opens it in open space: I, then the Crew tab.
-const crewPage = world => world.play(() => {
+const consolePage = (world, tab) => world.play(tab => {
   STORY.undock(); if (UI.open) UI.close();
-  STORY.press('KeyI'); STORY.click('stab', 'crew');
-  const r = { text: STORY.panelText(), cooks: [...document.querySelectorAll('#panel ul.crew li')].filter(li => /Cook/.test(li.textContent)).map(li => li.textContent) };
+  STORY.press('KeyI'); STORY.click('stab', tab);
+  const r = { text: STORY.panelText(), hands: [...document.querySelectorAll('#panel ul.crew li')].filter(li => /deckhand/.test(li.textContent)).map(li => li.textContent), cooks: [...document.querySelectorAll('#panel ul.crew li')].filter(li => /Cook/.test(li.textContent)).map(li => li.textContent) };
   UI.close();
   return r;
-});
+}, tab);
+const crewPage = world => consolePage(world, 'crew');
 When('{captain} dismisses/dismiss the cook from the console', function (c) {
   return this.play(() => { STORY.undock(); if (UI.open) UI.close(); STORY.press('KeyI'); STORY.click('stab', 'crew'); STORY.click('dismiss', G.p.crew.findIndex(x => x.role === 'cook')); UI.close(); });
 });
@@ -61,6 +65,25 @@ Then('the console\'s crew page says of her/his/their cook {string}', async funct
   const r = await crewPage(this);
   assert.equal(r.cooks.length, 1, r.cooks.join(' | '));
   assert.ok(r.cooks[0].includes(text), r.cooks[0]);
+});
+
+Then('the console\'s crew page no longer says {string}', async function (text) { assert.ok(!(await crewPage(this)).text.includes(text), text); });
+Then('the console\'s crew page says of her/his/their deckhands {string}', async function (text) {
+  const r = await crewPage(this);
+  assert.equal(r.hands.length, 1, r.hands.join(' | '));
+  assert.ok(r.hands[0].includes(text), r.hands[0]);
+});
+Then('the console\'s crew page says nothing of the galley', async function () { assert.doesNotMatch((await crewPage(this)).text, /galley/i); });
+Then('the console\'s cargo page says {string}', async function (text) {
+  const t = (await consolePage(this, 'cargo')).text;
+  assert.ok(t.includes(text), t);
+});
+When('{captain} dismisses/dismiss her/his/their deckhand from the console', function (c) {
+  return this.play(() => { STORY.undock(); if (UI.open) UI.close(); STORY.press('KeyI'); STORY.click('stab', 'crew'); STORY.click('dismisshand'); UI.close(); });
+});
+Then('the entry describes the Deckhand as {string}', async function (text) {
+  const e = await this.play(() => STORY.enc.entry());
+  assert.ok(e.text.includes(text), e.text);
 });
 
 // What the crew's morale does for the ship: its damage with the morale it has over its damage with

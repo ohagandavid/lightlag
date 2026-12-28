@@ -48,6 +48,11 @@ Feature: A hand in the galley
     Then the console's cargo page says "one crate feeds 8 a day aboard this ship"
     And the console's crew page says nothing of the galley
 
+  Scenario: A ship with no Galley aboard hears nothing of one
+    Given a pilot, Ines Vidal, has signed on
+    And she has cast off from the capital
+    Then the console's crew page says nothing of the galley
+
   Scenario: A deckhand's cooking lifts nobody's spirits past a Galley's 80
     Given Ilse takes command of an Atlas Freighter
     And a Galley is fitted to her ship

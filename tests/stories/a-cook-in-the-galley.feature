@@ -11,9 +11,10 @@ Feature: A cook in the galley
   105%, so a cook's galley lifts a crew past 80 by itself, which a galley alone never does. A
   crew of 12 mouths or fewer with a deckhand among them already eats only 1 crate a day with a
   galley, so there a cook saves no food and earns the pay in morale. Against a deckhand's
-  galley a cook first saves food at 13 mouths, counting the cook: 12 mouths eat 3 crates a day,
-  2 with a galley and no deckhand, and 1 with a deckhand or a cook; 16 mouths eat 4, 2, 2 with a
-  deckhand, and 1 with a cook; 40 mouths eat 10, 5, 4, and 3.
+  galley a cook first saves food for a crew of 13, which eats 2 crates a day before the cook
+  signs on and 1 after. So 12 mouths eat 3 crates a day, 2 with a galley and no deckhand, and 1
+  with a deckhand or a cook; 16 mouths eat 4, 2, 2 with a deckhand, and 1 with a cook; 40 mouths
+  eat 10, 5, 4, and 3.
 
   One cook is enough for a galley, and a second adds nothing. A cook with no galley aboard
   helps nobody and still eats and draws pay; the console's crew page says so. A cook can't feed
@@ -131,8 +132,11 @@ Feature: A cook in the galley
     And she has paid 67 credits in wages
     And the console shows a morale of 51
     And the console's crew page says of her cook "No galley aboard to cook in"
+    And the console's cargo page says "one crate feeds 4 a day aboard this ship"
     When a Galley is fitted to her ship
     Then the console's crew page no longer says "No galley aboard to cook in"
+    And the console's crew page no longer says "One works the galley"
+    And the console's cargo page says "one crate feeds 16 a day aboard this ship"
 
   Scenario: When the cook goes, the galley is left to a deckhand the same day
     Given Ilse takes command of an Atlas Freighter

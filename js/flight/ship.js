@@ -4,9 +4,10 @@ function crewCount() { return G.p.crew.length + G.p.hands; }
 function paxCount() { return G.jobs.filter(j => j.pax).reduce((a, j) => a + j.pax, 0); }
 function nRole(r) { return G.p.crew.filter(c => c.role === r).length; }
 function hasFac(f) { return G.p.mods.includes(f) || (HULL[G.p.hull].works || []).includes(f); }
-// How the crew is fed: 'cook' for a Galley with a cook aboard (a second adds nothing), 'galley' for
-// a Galley alone, 'none' otherwise (a cook with no Galley cooks nothing). Keys of MESS.
-function messKind() { return !hasFac('galley') ? 'none' : nRole('cook') > 0 ? 'cook' : 'galley'; }
+// How the crew is fed: 'cook' for a Galley with a cook aboard (a second adds nothing), 'hand' for a
+// Galley with no cook and a deckhand to work it, 'galley' for a Galley alone, 'none' otherwise
+// (a cook or a deckhand with no Galley cooks nothing). Keys of MESS.
+function messKind() { return !hasFac('galley') ? 'none' : nRole('cook') > 0 ? 'cook' : G.p.hands > 0 ? 'hand' : 'galley'; }
 // The crates of food the crew and passengers eat in a day, rounded up to whole crates.
 function foodPerDay() { return Math.ceil((crewCount() + paxCount()) / MESS.mouths[messKind()]); }
 // The morale a fed crew settles at.

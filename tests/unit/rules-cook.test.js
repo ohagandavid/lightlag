@@ -134,6 +134,8 @@ rule('The ration warning on entering a gate counts the same food a day as the cr
     const why = JSON.stringify(o);
     assert.equal(says.length, 1, `${why}: warned with an empty hold: ${none.said.join(' / ')}`);
     assert.deepEqual(says[0].slice(1).map(Number), [none.days, 0, perDay * none.days], why);
+    const other = g.play((o, n) => { KIT.fresh(); scene(o); G.p.cargo = { protein: n - 1, delic: 1 }; const s = soundGate(); jump(s.gate, s.to); return KIT.said(); }, o, perDay * none.days);
+    assert.ok(!other.some(t => /^Warning: the crossing/.test(t)), `${why}: protein and delicacies are rations too: ${other.join(' / ')}`);
     const enough = jumpWith(perDay * none.days);
     assert.ok(!enough.said.some(t => /^Warning: the crossing/.test(t)), `${why}: a crate for each day it eats is enough: ${enough.said.join(' / ')}`);
   }
@@ -144,7 +146,10 @@ rule('With a Galley, no cook, and at least 1 deckhand aboard, a day\'s food is o
   const eaten = (mouths, pax = 0) => day({ hands: 1, officers: mouths - 1 - pax, galley: true, pax }).eaten;
   assert.deepEqual([1, 12, 13, 24, 25, 40].map(n => eaten(n)), [1, 1, 2, 2, 3, 4], 'one deckhand and officers');
   assert.equal(eaten(13, 5), 2, 'thirteen mouths with five of them passengers');
+  assert.equal(eaten(12, 5), 1, 'twelve mouths with five of them passengers: they are counted');
   assert.equal(day({ hands: 40, galley: true }).eaten, 4, 'forty deckhands');
+  // on a hull that needs more than the captain, one deckhand is still enough
+  assert.equal(g.play(() => { KIT.fresh(); KIT.hull('atlas'); scene({ hands: 1, officers: 11, galley: true }); return oneDay().eaten; }), 1, 'one deckhand and eleven officers on an Atlas Freighter');
 });
 
 rule('A deckhand leaves the Galley to a cook, and with no Galley aboard a deckhand feeds nobody: either way the crew eat as they would with officers in the deckhands\' berths', () => {
@@ -230,6 +235,12 @@ rule('Each officer for hire has a 1 in 8 chance of being a cook, drawn apart fro
   assert.deepEqual([...new Set(all.wages)], [p.run('ROLES.cook.wage')]);
   // Nobody else changed: the same lists, candidate for candidate.
   const now = p.play(ids => ids.map(([id, days]) => days.map((_, k) => { G.day = k * 5; return crewCands(locById(id)).map(c => [c.name, c.sp, c.role, c.fee].join(',')).join(' | '); })), WAS.map(([id, days]) => [id, days]));
+  // a berth is the same all through a five-day spell
+  const spell = p.play(ids => [5, 6, 9.5].map(d => { G.day = d; return ids.map(id => crewCands(locById(id))); }), WAS.map(([id]) => id));
+  assert.deepEqual(spell[1], spell[0], 'day 6 is day 5'); assert.deepEqual(spell[2], spell[0], 'day 9.5 is day 5');
+  // each berth has its own draw: some lists have one cook, or two, not all or none alike
+  const share = now.flat().map(list => list.split(' | ').filter(c => c.split(',')[2] === 'cook').length);
+  assert.ok(share.some(n => n === 1 || n === 2), `cooks in each list: ${share.join(' ')}`);
   let held = 0, cooks = 0;
   WAS.forEach(([id, days], i) => days.forEach((was, k) => {
     const wasList = was.split(' | '), nowList = now[i][k].split(' | ');

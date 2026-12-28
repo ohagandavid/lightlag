@@ -17,7 +17,7 @@ const ROOM = {
 };
 const FAC = {
   refinery: { name: 'Ore Refinery', price: 8000, desc: 'Turns raw ore into refined metals while you fly (2 ore to 1 metal, about one batch a day).' },
-  galley: { name: 'Galley', price: 4000, desc: 'Halves food use and lifts crew morale every day. A cook aboard halves food use again and lifts morale higher.' },
+  galley: { name: 'Galley', price: 4000, desc: 'With a Galley a crate feeds 8 a day, 12 with a deckhand to work it, and 16 with a cook. A fed crew\'s morale settles at 80, or 90 with a cook.' },
   lab: { name: 'Science Lab', price: 9000, desc: '+50% value from surveys, anomalies, and derelict data.' },
   medbay: { name: 'Medbay', price: 6000, desc: 'Treats injuries: safer expeditions and safer alien cuisine.' },
   xlat: { name: 'Translator Matrix', price: 7000, desc: 'Better odds that an etiquette slip reads as an accident, and that hails calm things down.' },
