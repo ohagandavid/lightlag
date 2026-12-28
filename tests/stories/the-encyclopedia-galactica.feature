@@ -75,7 +75,8 @@ Feature: The Encyclopedia Galactica
   description, it is the entry's text. Beyond that:
     - a species: both names, its one line and then, where the catalogue has one, its port
       descriptor, the three sentences the overview's "Who lives here" tells of it, in full;
-      body, mass, height, home (each kind of world a link), its two traits (links), its
+      body, mass, height, home (each kind of world a link), its two traits (links), whether a
+      cryobed can hold it, its
       homeworld's system (a link) or that the homeworld is lost, the civilisations it founded
       that she has met (links), its etiquette once learnt, her meetings with it, and "Where
       you have found them": up to 6 systems she has visited where they live, nearest first;
