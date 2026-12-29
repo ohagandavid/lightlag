@@ -17,8 +17,8 @@ TAB.jobs = (l, st) => {
 };
 // Under a contract or an offer bound for one of the route's stops: when she would arrive, and the days to spare or late.
 const onRouteHTML = j => { const r = routeStops().find(r => r.sys === jobSystem(j)); return r ? `<small class="onroute">On your route: arrive day ${Math.floor(r.arrive)}, ${spareHTML(r.arrive, j.deadline)}</small>` : ''; };
-// The button that opens the gate map with the system a contract is bound for picked (on the Jobs tab alone).
-const mapJobBtn = j => jobSystem(j) != null ? btn('mapjob', jobSystem(j), 'Show on the map') : '';
+// The button that opens the gate map with the system a contract is bound for picked (on the Contracts tab alone).
+const mapJobBtn = j => jobSystem(j) != null ? btn('mapjob', jobSystem(j), 'Show on gate map') : '';
 function activeJobs(abandon = false, onMap = false) {
   return G.jobs.length ? `<ul class="jobs">${G.jobs.map(j => `<li><b>${cap(j.type)}</b> <span class="n">${fmt(j.pay)} cr</span><p>${encTxt(j.desc, ENC.aboutJob(j))}</p><small>To: ${jobTargetHTML(j)} · ${Math.max(0, Math.round(j.deadline - G.day))} days left${j.type === 'survey' ? ` · ${j.done}/${j.need} surveyed` : ''}${j.type === 'bounty' && j.spawned ? ` · ${j.left} left` : ''}</small>${onRouteHTML(j)}${btn('route', jobSystem(j), 'Plot route')}${btn('addstop', jobSystem(j), 'Add to route')}${onMap ? mapJobBtn(j) : ''}${abandon ? btn('abandon', j.id, 'Abandon') : ''}</li>`).join('')}</ul>` : '<p class="muted">None.</p>';
 }

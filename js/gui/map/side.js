@@ -1,7 +1,7 @@
 'use strict';
 // GUI: the gate map's side panel.
 // The view button names the view Tab will take the captain to.
-const mapViewLabel = () => mapView() === 1 ? 'Whole Galaxy [Tab]' : 'Gate Network [Tab]';
+const mapViewLabel = () => mapView() === 1 ? 'Whole galaxy [Tab]' : 'Gate network [Tab]';
 // Called every map frame: the wheel and + − move the map without redrawing the side panel.
 UI.mapViewButton = function () { const b = $side.querySelector('[data-a="mapview"]'), l = mapViewLabel(); if (b && b.textContent !== l) b.textContent = l; };
 UI.mapSide = function () {
@@ -27,9 +27,9 @@ UI.mapSide = function () {
     <h3>News you know</h3>${known.length ? known.map(e => `<p class="ev">${encTxt(e.text, ENC.aboutNews(e))}<small>happened ${ago(G.day - e.t)}${evtActive(e) ? ', probably still going on' : e.dur ? ', probably over' : ''}</small></p>`).join('') : '<p class="muted">Nothing.</p>'}
     ${setl.length ? `<h3>Settlements</h3>${setl.map(l => `<p><b style="color:${orgColor(l.owner)}">${encLnk(ENC.ref.settlement(l.id), l.sname)}</b><small>${encLnk(ENC.ref.kind(l.stype), locType(l))} · ${encLnk(ENC.ref.econ(l.econ), ECON[l.econ].name)} · ${encLnk(ENC.ref.org(l.owner), orgName(l.owner))}${G.seen[l.id] ? ` · prices seen ${ago(G.day - G.seen[l.id].t)}` : ''}${!l.dock ? ' · no docking' : ''}</small></p>`).join('')}` : vis ? `<p class="muted">${s.status === 'abandoned' ? 'Abandoned. Only ruins remain.' : s.primitive ? `No spacefarers. A pre-spaceflight ${esc(SP[s.primitive].name)} world.` : 'No settlements. More stars than minds to visit them.'}</p>` : ''}`;
 };
-// An offer on this port's board, as the Jobs tab words it: what it is, what it pays, its deadline, and how far it is.
+// An offer on this port's board, as the Contracts tab words it: what it is, what it pays, its deadline, and how far it is.
 const offerHTML = o => `<p class="offer">${encTxt(o.job.desc, ENC.aboutJob(o.job))}<small>${o.kind} · ${fmt(o.pay)} cr · Deadline: day ${Math.floor(o.deadline)} (${plural(o.left, 'day')}) · ${o.jumps ? `${plural(o.jumps, 'jump')}, ${plural(o.days, 'day')} in transit` : 'here, in this system'}</small></p>`;
 const sbtn = (a, v, l) => `<button data-a="${a}" data-v="${v}">${l}</button>`;
 // With a hyperdrive, the button beside "Plot route here" sets the target and then shows it.
-const hyperBtn = sid => !capOf() || sid === G.sys ? '' : G.hyper === sid ? '<button data-a="hyper" data-v="' + sid + '" class="hyperon">Hyperdrive Target</button>' : sbtn('hyper', sid, 'Set Hyperdrive Target');
+const hyperBtn = sid => !capOf() || sid === G.sys ? '' : G.hyper === sid ? '<button data-a="hyper" data-v="' + sid + '" class="hyperon">Hyperdrive target</button>' : sbtn('hyper', sid, 'Set hyperdrive target');
 $side.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'enc') return UI.encOpen(b.dataset.v); if (b.dataset.a === 'mapback') return UI.mapClose(); if (b.dataset.a === 'route') UI.mapPlot(b.dataset.v); if (b.dataset.a === 'addstop') UI.mapAddStop(b.dataset.v); if (b.dataset.a === 'clearroute') clearRoute(); if (b.dataset.a === 'mapview') mapToggle(); if (b.dataset.a === 'hyper' && G.hyper !== b.dataset.v) UI.mapHyper(b.dataset.v); UI.mapSide(); });

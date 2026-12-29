@@ -1,6 +1,6 @@
 'use strict';
 // GUI: docked: the tabs, and the overview.
-const TABN = { overview: 'Overview', market: 'Market', cantina: 'Cantina', jobs: 'Jobs', yard: 'Shipyard', outfit: 'Outfitter', services: 'Services' };
+const TABN = { overview: 'Overview', market: 'Market', cantina: 'Cantina', jobs: 'Contracts', yard: 'Shipyard', outfit: 'Outfitter', services: 'Services' };
 // Coming alongside something is the game's business (port/arrive.js); the GUI shows what came of it.
 UI.dock = l => arrive(l);
 listen('docked', () => { UI.tab = 'overview'; UI.render(); });

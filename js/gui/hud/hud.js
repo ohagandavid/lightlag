@@ -56,10 +56,10 @@ function drawHUD() {
   ctx.fillText(s.name, 18, 34);
   ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = s.owner ? orgColor(s.owner) : '#9aa3b5';
   ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${starLabel(s)}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
-  ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF [G]'}`, 18, 72);
-  if (xpdrStatus()) { const x = 18 + ctx.measureText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF [G]'}   ·   `).width; ctx.fillStyle = '#ffb35a'; ctx.fillText(xpdrStatus(), x, 72); }
+  ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   Gravitic assist disabled [G]'}`, 18, 72);
+  if (xpdrStatus()) { const x = 18 + ctx.measureText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   Gravitic assist disabled [G]'}   ·   `).width; ctx.fillStyle = '#ffb35a'; ctx.fillText(xpdrStatus(), x, 72); }
   if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${plural(G.route.length, 'jump')}, ${plural(routeDays(), 'day')} to ${SYS(G.route[G.route.length - 1]).name}${G.stops.length > 1 ? `, next stop ${SYS(G.stops[0]).name}` : ''}`, 18, 90); }
-  else if (G.hyper && G.hyper !== G.sys) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Hyperdrive: ${SYS(G.hyper).name}, ${hyperDays(G.sys, G.hyper)} days${capOf() ? ' (J away from gates)' : ' (capital ships only)'}`, 18, 90); }
+  else if (G.hyper && G.hyper !== G.sys) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Hyperdrive: ${SYS(G.hyper).name}, ${hyperDays(G.sys, G.hyper)} days${capOf() ? ` · ${keyHint('J')} Jump away from gates` : ' (capital ships only)'}`, 18, 90); }
   if (F.spool) { ctx.textAlign = 'center'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#c9b6ff'; ctx.fillText(`HYPERDRIVE SPOOLING ${Math.max(0, SPOOL - F.spool.t).toFixed(1)} s · SHIELDS DOWN · HELM LOCKED`, VW / 2, VH * 0.36); ctx.textAlign = 'left'; }
   // messages
   ctx.font = '700 14px "LL Figures","Alegreya Sans",system-ui,sans-serif';
@@ -68,16 +68,17 @@ function drawHUD() {
   ctx.globalAlpha = 1;
   // bottom-left bars
   const bx = 18, by = VH - 128, bw = Math.min(280, VW * 0.35);
+  const readoutWidth = Math.min(500, VW * 0.45);
   bar(bx, by, bw, 18, P.shield, st.maxShield, '#3d8fd6', shieldsLabel());
   bar(bx, by + 22, bw, 18, P.armor, st.maxArmor, '#d6763d', 'Hull');
   bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', powerLabel());
   ctx.fillStyle = '#dfe6f5'; ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
-  ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
+  ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80, readoutWidth);
   { const L = launcher(), n = magCount(), k = G.p.mag[G.p.msel] ? G.p.msel : MKINDS.find(x => G.p.mag[x]);
     ctx.fillStyle = n ? '#ffcf8a' : '#7d8597';
-    ctx.fillText(`Missiles ${n}/${L.mag}${k ? `: ${G.p.mag[k]} ${kindName(k)} (${keyHint('X')} fire, ${keyHint('B')} choose)${F.mcd > 0 ? ' · reloading' : ''}` : ''}${flakCount() ? `   ·   Flak ×${flakCount()}` : ''}`, bx, by + 116);
+    ctx.fillText(`Missiles ${n}/${L.mag}${k ? `: ${G.p.mag[k]} ${kindName(k)} (${keyHint('X')} Fire salvo · ${keyHint('B')} Choose missile)${F.mcd > 0 ? ' · reloading' : ''}` : ''}${flakCount() ? `   ·   Flak ×${flakCount()}` : ''}`, bx, by + 116, readoutWidth);
     ctx.fillStyle = '#dfe6f5'; }
-  ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? `   ·   ${helmLabel()}` : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}${F.flip ? (F.flip.burn ? '   ·   REVERSE BURN' : F.flip.t >= FLIP_HOLD ? '   ·   FLIPPING' : '') : ''}`, bx, by + 98);
+  ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? `   ·   ${helmLabel()}` : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}${F.flip ? (F.flip.burn ? '   ·   REVERSE BURN' : F.flip.t >= FLIP_HOLD ? '   ·   FLIPPING' : '') : ''}`, bx, by + 98, readoutWidth);
   // prompt
   const t = hudPrompt();
   if (t) {
@@ -88,7 +89,7 @@ function drawHUD() {
   // minimap: this system, or, out between the suns of a multiple-star group, the whole group
   const fars = s.locs.filter(l => l.type === 'farstar'), crawling = fars.length > 0 && hyp(P.x, P.y) > s.extent;
   F.miniView = crawling ? 'group' : 'system';
-  if (crawling) { drawGroupMini(s, fars, st); return drawTargetBox(s, st); }
+  if (crawling) { drawGroupMini(s, fars, st); return drawTargetBox(s, st, readoutWidth); }
   const ms = Math.min(210, VW * 0.26), mx = VW - ms - 14, my = 14, sc = ms / (s.extent * 2.1);
   ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(mx, my, ms, ms); ctx.strokeStyle = 'rgba(150,170,210,0.3)'; ctx.strokeRect(mx, my, ms, ms);
   const mc = (x, y) => [mx + ms / 2 + x * sc, my + ms / 2 + y * sc];
@@ -113,5 +114,5 @@ function drawHUD() {
   for (const e of F.ents) { if (hyp(e.x - P.x, e.y - P.y) > st.radar) continue;[a, b] = mc(e.x, e.y); ctx.fillStyle = e.bounty ? '#ff2a2a' : hostileTo(e, P) ? '#ff5b4f' : SP[e.fac].color; ctx.fillRect(a - 1.5, b - 1.5, 3, 3); }
   [a, b] = mc(P.x, P.y); ctx.fillStyle = '#fff'; poly([[1, 0], [-0.7, 0.6], [-0.7, -0.6]], a, b, P.a, 5); ctx.fill();
   ctx.restore();
-  drawTargetBox(s, st);
+  drawTargetBox(s, st, readoutWidth);
 }
