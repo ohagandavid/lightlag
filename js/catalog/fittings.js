@@ -42,8 +42,8 @@ const WORKS = {
 };
 // The two kinds of engine sold at outfitters: price grows with the mount and the hull.
 const THRUST = {
-  side: { name: 'Strafe engines', mount: 'strafe', base: 4000, desc: 'Side engines: Q and E (or A and D with mouse aim) push the ship sideways without turning it.' },
-  retro: { name: 'Forward engine', mount: 'fwd', base: 3500, desc: 'Faces forward: S backs the ship off along its nose, with no flip and burn.' }
+  side: { name: 'Strafe engines', mount: 'strafe', base: 4000, desc: 'Side engines: [Q] and [E] (or [A] and [D] with mouse aim) push the ship sideways without turning it.' },
+  retro: { name: 'Forward engine', mount: 'fwd', base: 3500, desc: 'Faces forward: [S] backs the ship off along its nose, with no flip and burn.' }
 };
 const thrustPrice = (k, h) => { h = typeof h === 'string' ? HULL[h] : h; return Math.round(THRUST[k].base * h[THRUST[k].mount] * h.size / 12 / 100) * 100; };
 // Two heads-up displays sold at outfitters, fitted on the console (no facility bay):

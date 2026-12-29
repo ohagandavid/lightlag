@@ -39,7 +39,7 @@ function boardJobs(l) {
       if (!cands.length) continue;
       const ts = r.pick(cands); j.sys = ts.id; j.need = Math.min(3, ts.locs.filter(p => p.type === 'planet' && G.surveyed[p.id] == null).length);
       j.pay = 700 + 420 * j.need + (ts.owner ? 0 : 500); j.deadline = G.day + lag(l.sys, ts.id) + 16; j.done = 0;
-      j.desc = `Survey ${j.need} unscanned worlds in ${ts.name}${ts.owner ? '' : ' (unclaimed space)'}. Scan with C.`;
+      j.desc = `Survey ${j.need} unscanned worlds in ${ts.name}${ts.owner ? '' : ' (unclaimed space)'}. Scan with [C].`;
     }
     j.pay = Math.round(j.pay / 10) * 10;
     if (!G.taken[id]) jobs.push(j); // a contract taken is still drawn, so those after it stay as they were
@@ -73,7 +73,7 @@ function questJob(l, bucket, reach) {
   const name = r.pick(['Dr. Imre Tal', 'Professor Ama Quaye', 'Senior Fellow Ruo Wen', 'Dr. Ilse Varga', 'Archivist Tomé Sá']);
   if (c.k === 'well') Object.assign(j, { type: 'passenger', pax: 1, to: c.t.id, who: name, pay: 1500 + 380 * h, deadline: G.day + j.days + h * 2.5 + 6, desc: `Carry ${name}, a researcher, to ${c.t.sname} in orbit round the black hole at ${s.name}. Keep outside the no-go ring your gravitic-assist HUD marks: inside it your engines can't climb out.` });
   if (c.k === 'elders') Object.assign(j, { type: 'passenger', pax: 1, to: c.t.id, who: name, pay: 1300 + 340 * h, deadline: G.day + j.days + h * 2.5 + 8, desc: `Carry ${name}, a historian, to ${c.t.sname} at the white dwarf ${s.name}, to hear the ancient Vesperi tell their histories.` });
-  if (c.k === 'inspect') Object.assign(j, { type: 'inspect', sys: s.id, loc: c.t.id, pay: 1700 + 300 * h, deadline: G.day + j.days + 14, desc: `A ${c.t.name.replace(/^Derelict /, '')} is adrift close to the neutron star at ${s.name}. Fly within scanning range, staying clear of the star's pull, and scan it (C).` });
+  if (c.k === 'inspect') Object.assign(j, { type: 'inspect', sys: s.id, loc: c.t.id, pay: 1700 + 300 * h, deadline: G.day + j.days + 14, desc: `A ${c.t.name.replace(/^Derelict /, '')} is adrift close to the neutron star at ${s.name}. Fly within scanning range, staying clear of the star's pull, and scan it [C].` });
   if (c.k === 'tour') {
     const n = s.suns.length, kind = n === 3 ? 'ternary' : 'binary';
     Object.assign(j, { type: 'tour', sys: s.id, suns: n, seen: [], pax: r.int(1, 2), pay: 600 + 450 * n + 260 * h, deadline: G.day + j.days + h * 2 + 10 });

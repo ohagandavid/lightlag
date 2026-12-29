@@ -1,6 +1,6 @@
 'use strict';
 // GUI: docked: the tabs, and the overview.
-const TABN = { overview: 'Overview', market: 'Market', cantina: 'Cantina', jobs: 'Jobs', yard: 'Shipyard', outfit: 'Outfitter', services: 'Services' };
+const TABN = { overview: 'Overview', market: 'Market', cantina: 'Cantina', jobs: 'Contracts', yard: 'Shipyard', outfit: 'Outfitter', services: 'Services' };
 // Coming alongside something is the game's business (port/arrive.js); the GUI shows what came of it.
 UI.dock = l => arrive(l);
 listen('docked', () => { UI.tab = 'overview'; UI.render(); });
@@ -15,10 +15,10 @@ UI.render = function () {
   UI.show(`<div class="dock" style="--sp:${orgColor(l.owner)}">
     <header class="dh"><div><h2>${encLnk(ENC.ref.settlement(l.id), l.sname)}</h2><p>${encLnk(ENC.ref.kind(l.stype), locType(l))} · ${encLnk(ENC.ref.org(l.owner), orgName(l.owner))} · ${encLnk(ENC.ref.system(l.sys))} system</p></div>
       <div class="cr"><b>${fmt(G.p.credits)} cr</b><span>Cargo ${cargoUsed()}/${st.cargo} · Crew ${crewCount()}/${st.berths} · Morale ${Math.round(G.p.morale)}</span></div></header>
-    <nav class="tabs">${tabs.map((t, i) => `<button data-a="tab" data-v="${t}" class="${t === UI.tab ? 'on' : ''}">${TABN[t]}<small>${i + 1}</small></button>`).join('')}</nav>
+    <nav class="tabs">${tabs.map((t, i) => `<button data-a="tab" data-v="${t}" class="${t === UI.tab ? 'on' : ''}">${TABN[t]}<small>[${i + 1}]</small></button>`).join('')}</nav>
     ${PORT.notes.length ? `<div class="notes">${PORT.notes.slice(-4).map(n => `<p>${encTxt(n)}</p>`).join('')}</div>` : ''}
     <section class="body">${TAB[UI.tab](l, st)}</section>
-    <footer><span class="day">Day ${G.day.toFixed(1)}</span><span class="fbtns">${btn('dockmap', '', 'Gate map (M)')}${btn('undock', '', 'Undock (Esc)', false, 'big')}</span></footer></div>`, 'dock');
+    <footer><span class="day">Day ${G.day.toFixed(1)}</span><span class="fbtns">${btn('dockmap', '', 'Gate map [M]')}${btn('undock', '', 'Undock [Esc]', false, 'big')}</span></footer></div>`, 'dock');
 };
 ACT.tab = v => { UI.tab = v; UI.render(); };
 ACT.undock = () => { UI.close(); PORT.castOff(); };

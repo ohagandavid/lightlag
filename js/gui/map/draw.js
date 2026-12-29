@@ -156,7 +156,7 @@ function drawMap() {
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
   ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
   if (MAP.u > 0.5) {
-    mapTitle('Gate Network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or arrows to turn, Q/E to roll, Home to level; click a system, wheel in to look closer or out to see the galaxy.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.', UI.mapFrom && !PORT.tether ? 'Dotted diamonds: offers on this port\'s board.' : null);
+    mapTitle('Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or use [←] [→] [↑] [↓] to turn, [Q]/[E] to roll, [Home] to level. Click a system. [Wheel] zooms.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.', UI.mapFrom && !PORT.tether ? 'Dotted diamonds: offers on this port\'s board.' : null);
   } else {
     const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
     mapTitle(`${GALTYPE[g.cfg.type].name} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);

@@ -24,10 +24,10 @@ function encListHTML(kind) {
   return `<h3>${esc(encKindName(kind))}</h3>${encRowsHTML(ENC.list(kind))}${unmet ? `<p class="muted"><b>${unmet} known species not yet contacted</b><br>And more out in the dark.</p>` : ''}`;
 }
 function encEntryHTML(e) {
-  const sys = ENC.mapOf(e.ref); // where "Show on the map" leads, wherever the map may be opened
+  const sys = ENC.mapOf(e.ref); // where "Show on gate map" leads, wherever the map may be opened
   return `<article class="enc-entry"><h3>${esc(e.title)}</h3><p class="enc-kind">${esc(encKindName(e.kind))}${e.mark ? ` · <b class="enc-mark">${esc(e.mark)}</b>` : ''}</p><p class="enc-gist">${esc(e.gist)}</p>
     <dl>${e.fields.map(f => `<dt>${esc(f.label)}</dt><dd>${f.parts.map(encPartHTML).join('')}</dd>`).join('')}</dl>
-    ${sys ? `<p>${btn('encmap', sys, 'Show on the map')}</p>` : ''}
+    ${sys ? `<p>${btn('encmap', sys, 'Show on gate map')}</p>` : ''}
     ${e.see.length ? `<h4>See also</h4><p class="enc-see">${e.see.map(r => `<button data-a="enc" data-v="${esc(r)}">${esc(encTitle(r))}</button>`).join('')}</p>` : ''}</article>`;
 }
 // The page now open, with the box above it and Back and Close.
@@ -70,7 +70,7 @@ ACT.encclose = () => {
   else UI.close();
   encReturn();
 };
-// "Show on the map" opens the gate map with that system picked. In flight it ends the reading. At a berth it only
+// "Show on gate map" opens the gate map with that system picked. In flight it ends the reading. At a berth it only
 // puts the entry aside: the map brings her back to it, with its trail (js/gui/map/over.js).
 ACT.encmap = id => UI.mapOpen(id);
 // The box lists entries as she types, without redrawing the page (the box keeps its place).

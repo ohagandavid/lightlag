@@ -20,7 +20,7 @@ TAB.outfit = (l, st) => {
   <div><h3>Weapons</h3><ul class="shop">${wl}</ul><h3>Facilities (${p.mods.length + thrustBays(p)}/${h.bays} bays${thrustBays(p) ? `, ${thrustBays(p)} for engines` : ''})</h3><ul class="shop">${fac}</ul></div></div>`;
 };
 // Heads-up displays: console fittings, no bay.
-const hudShop = p => Object.entries(HUDS).map(([k, u]) => `<li data-hud="${k}"><b>${encLnk(ENC.ref.hud(k), u.name)}</b>${hasHud(k, p) ? ' <i class="t ex">fitted</i>' : ''}<small>${u.desc} Fitted on the console: no bay. ${u.key} turns it on and off.</small>${hasHud(k, p) ? btn('unhud', k, `Remove (+${fmt(u.price / 2)})`) : btn('buyhud', k, `${fmt(u.price)} cr`, p.credits < u.price)}</li>`).join('');
+const hudShop = p => Object.entries(HUDS).map(([k, u]) => `<li data-hud="${k}"><b>${encLnk(ENC.ref.hud(k), u.name)}</b>${hasHud(k, p) ? ' <i class="t ex">fitted</i>' : ''}<small>${u.desc} Fitted on the console: no bay. [${u.key}] turns it on and off.</small>${hasHud(k, p) ? btn('unhud', k, `Remove (+${fmt(u.price / 2)})`) : btn('buyhud', k, `${fmt(u.price)} cr`, p.credits < u.price)}</li>`).join('');
 ACT.buyhud = k => { PORT.buyHud(k); UI.render(); };
 ACT.unhud = k => { PORT.sellHud(k); UI.render(); };
 ACT.upg = k => { PORT.upgrade(k); UI.render(); };

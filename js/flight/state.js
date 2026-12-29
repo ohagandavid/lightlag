@@ -7,6 +7,8 @@ const F = { ents: [], shots: [], mis: [], launchQ: [], tracers: [], flak: { burs
 const INPUT = { k: {}, mx: null, my: null, mdown: false, mouseAim: false, pad: {}, aimAt: null };
 // What a control is called in a hint: the key's own letter, until a gamepad says otherwise.
 let keyName = k => k;
+// Keep each button in a controller combination in its own brackets.
+const keyHint = k => `[${keyName(k).replace(/\+(?=.)/g, ']+[')}]`;
 // Where the ship is berthed, if it is, and what this visit has turned up. Not saved: a loaded
 // game starts in open space. js/port adds what a captain can do there.
 //   loc: the settlement; tether: trading through a cargo tether because the crew can't go in;

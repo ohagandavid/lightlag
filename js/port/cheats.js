@@ -144,7 +144,7 @@ function runCheat(code) {
   } else if (k === 'hud' && HUDS[a]) {
     if (!hasHud(a)) p.huds = (p.huds || []).concat(a);
     if (p.hudOff) delete p.hudOff[a];
-    text = `${HUDS[a].name} fitted and on (${HUDS[a].key}).`;
+    text = `${HUDS[a].name} fitted and on [${HUDS[a].key}].`;
   } else if (k === 'crew' && ROLES[a] && a !== 'hand') {
     const sp = SP.human; p.crew.push(crewMember(R.pick(sp.crewNames), 'human', a)); syncP();
     text = `A ${ROLES[a].name.toLowerCase()} signs on, at ${ROLES[a].wage} cr a day.`;

@@ -17,7 +17,7 @@ Regional events are generated from the galaxy seed and calendar without simulati
 star. News still reaches you only after its ordinary travel delay.
 See [the background news design](docs/background-news.md).
 
-Every galaxy is generated as you explore. **Advanced World Generation** on the title
+Every galaxy is generated as you explore. **Advanced world generation** on the title
 screen picks the galaxy type (spiral, barred, elliptical, lenticular, irregular), age,
 size (10 thousand to a trillion stars), how common civilisations and empires are, gate
 upkeep, and lawlessness.
@@ -25,18 +25,18 @@ upkeep, and lawlessness.
 ## Play
 
 Play online at https://ohagandavid.github.io/lightlag/, or open `index.html` in Firefox, Chrome, or Edge on Linux or Windows. No install, no build,
-no server. Progress autosaves in the browser; use **Export save** in the Esc menu to move
+no server. Progress autosaves in the browser; use **Export save as text** in the [Esc] menu to move
 a career between browsers or machines. Compatible older save schemas are upgraded automatically;
 when replacing an older browser save, its original text is retained as a migration backup.
 See [save schema compatibility](docs/save-schema.md).
 
 Choose **Astra** for detailed graphics or **Classic** for the original look. You can switch
-on the title screen, under **Esc → Settings → Graphics**, or by pressing **L** in flight.
+on the title screen, under **[Esc] → Settings → Graphics**, or by pressing [L] in flight.
 Astra is the default. The browser remembers your choice separately from your career.
 Both modes work offline.
 
-Controls: WASD to fly (hold S to flip and burn), Q and E to strafe once you fit strafe engines, Space to fire, F to dock, J to jump, M for the 3D gate map (Tab for the whole galaxy), G for the gravitic
-HUD, Z for autopilot, H to hail, C to scan, I for the captain's console, and Esc for the menu and the
+Controls: [W] [A] [S] [D] to fly (hold [S] to flip and burn), [Q] and [E] to strafe once you fit strafe engines, [Space] to fire, [F] to dock, [J] to jump, [M] for the 3D gate map ([Tab] for the whole galaxy), [G] to toggle gravitic
+assist, [N] to cycle destinations, [Z] to toggle autopilot, [H] to hail, [C] to scan, [I] to open the captain’s console, and [Esc] for the menu and the
 full list.
 
 ## Project layout

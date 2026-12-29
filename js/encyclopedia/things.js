@@ -27,7 +27,7 @@ const ENC_FIG = {
   upgrades: [['base', 'Base price', cr]], rooms: [['base', 'Price', cr], ['max', 'At most', num], ['cargo', 'Cargo each', num], ['beds', 'Beds each', num], ['free', 'Fitted before they fill the hold', num], ['space', 'Cargo space each after that', num]], facilities: [['price', 'Price', cr]], engines: [['base', 'Base price', cr]],
   missiles: [['price', 'Price', cr], ['dmg', 'Damage', num], ['hits', 'Hits to kill', num], ['speed', 'Speed', num], ['blast', 'Blast radius', num], ['reload', 'Reload, in seconds', v => v]],
   warheads: [['price', 'Price', cr], ['mult', 'Damage multiple', v => `${v}×`], ['blast', 'Extra blast radius', num]],
-  huds: [['price', 'Price', cr], ['key', 'Key', v => v]], wards: [['price', 'Price', cr], ['max', 'Most carried', num]], policies: [['share', 'Share of the day\'s earnings', v => `${Math.round(v * 100)}%`]],
+  huds: [['price', 'Price', cr], ['key', 'Key', v => `[${v}]`]], wards: [['price', 'Price', cr], ['max', 'Most carried', num]], policies: [['share', 'Share of the day\'s earnings', v => `${Math.round(v * 100)}%`]],
   gatekits: [['price', 'Price', cr], ['units', 'Small-gate units', num], ['ring', 'Ring size', num]], hired: [['fee', 'Fee', cr], ['wage', 'Wage a day', cr]], aboard: [['wage', 'Wage a day', cr]],
   galaxies: [], stars: [['r', 'Radius', num], ['m', 'Mass (suns)', num], ['L', 'Luminosity (suns)', num]], wells: [['gm', 'Pull', num]],
   planets: [['hz', 'Ground', v => HAZ[v]]], asteroids: [], gates: [['size', 'Ring size', num]], settlements: [], structures: []

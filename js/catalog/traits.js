@@ -48,6 +48,6 @@ const ETIQUETTE = {
   speed: '%N read speed as a shout. Keep under 170 near their ships.',
   weapons: 'A weapon fired near a %N ship is a formal challenge. Hold fire within 800 of them.',
   scan: '%N feel an active sensor sweep as an assault. Never scan their ships.',
-  hail: '%N treat a silent approach as predation. Always hail (H) before you come within 380.',
+  hail: '%N treat a silent approach as predation. Always hail [H] before you come within 380.',
   proximity: '%N keep a strict perimeter round their vessels. Do not come within 320.'
 };

@@ -1,7 +1,7 @@
 'use strict';
 // GUI: how the tactical and mining HUDs are drawn.
 // The status line's warning while the ship flies dark.
-const xpdrStatus = () => xpdrOn() ? '' : `TRANSPONDER OFF (${keyName('P')})`;
+const xpdrStatus = () => xpdrOn() ? '' : `Transponder off ${keyHint('P')}`;
 const HUD_FONT = w => `${w} 12px "LL Figures","Alegreya Sans",system-ui,sans-serif`;
 // Corner brackets round a point on screen.
 function hudBracket(x, y, r, col) {
@@ -52,8 +52,8 @@ function drawTacBox(tx, ty, w) {
 // The HUD keys, once there is something to name: a line above the key strip.
 function hudHints() {
   const out = [];
-  if (hasHud('tactical')) out.push(`${keyName('T')} tactical HUD`);
-  if (hasHud('mining')) out.push(`${keyName('O')} mining HUD`);
-  out.push(`${keyName('P')} transponder`);
+  if (hasHud('tactical')) out.push(`${keyHint('T')} Toggle tactical HUD`);
+  if (hasHud('mining')) out.push(`${keyHint('O')} Toggle mining HUD`);
+  out.push(`${keyHint('P')} Toggle transponder`);
   return out.join(' · ');
 }
