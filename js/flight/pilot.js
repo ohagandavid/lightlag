@@ -21,7 +21,7 @@ const stopShort = l => (l.radius || 40) + (l.type === 'gate' ? 60 : 70);
 
 // Z: the autopilot on or off. It needs somewhere to go.
 function toggleAutopilot() {
-  if (!F.nav) return msg('Set a nav target first with [N] or plot a route on the map.', '#889');
+  if (!F.nav) return msg(`Choose a destination with ${keyHint('N')} or plot a route on the gate map ${keyHint('M')}.`, '#889');
   F.auto = !F.auto; F.helm = null; F.watch = null;
   const h = helmsman();
   msg(F.auto ? `Autopilot: ${locName(F.nav)}${h ? `. ${h.name} has the helm.` : ''}` : 'Autopilot off.', '#9cf');

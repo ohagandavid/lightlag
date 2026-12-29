@@ -16,7 +16,7 @@ UI.ship = function (sub = 'ship') {
   if (sub === 'news') { const ev = G.events.filter(e => G.known[e.id] != null).sort((a, b) => b.t - a.t).slice(0, 30); body = `<p class="hint">Everything here arrived with ships, with you, or (from far off) by the slow hyperlight signal. Ages are from when it happened, not when you heard.</p><ul class="gossip">${ev.map(e => `<li>${encTxt(e.text, ENC.aboutNews(e))}<small>${encLnk(ENC.ref.system(e.sys))} · happened ${ago(G.day - e.t)} · you heard ${ago(G.day - G.known[e.id])}${e.dur ? (evtActive(e) ? ' · likely ongoing' : ' · likely over') : ''}</small></li>`).join('')}</ul>`; }
   if (sub === 'enc') { if (!ENC.here()) ENC.open('index'); body = encBodyHTML(true); }
   if (sub === 'log') body = `<ul class="gossip">${G.log.map(l => `<li${l.kind ? ` class="${l.kind}"` : ''}>${encTxt(l.text)}<small>day ${l.d.toFixed(1)}</small></li>`).join('') || '<li class="muted">Empty.</li>'}</ul>`;
-  UI.show(`<div class="dock"><header class="dh"><div><h2>Captain's console</h2><p>${fmt(p.credits)} cr · day ${G.day.toFixed(1)}</p></div></header>
+  UI.show(`<div class="dock"><header class="dh"><div><h2>Captain’s console</h2><p>${fmt(p.credits)} cr · day ${G.day.toFixed(1)}</p></div></header>
     <nav class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-a="stab" data-v="${k}" class="${k === sub ? 'on' : ''}">${v}</button>`).join('')}</nav>
     <section class="body">${body}</section><footer>${btn('closeany', '', 'Close [Esc]', false, 'big')}</footer></div>`, 'ship');
   drawShipCanvases();

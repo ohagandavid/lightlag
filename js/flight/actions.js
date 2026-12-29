@@ -132,5 +132,5 @@ function cycleNav() {
   const s = SYS(G.sys);
   const list = s.locs.filter(l => l.settle || l.type === 'gate' || l.type === 'derelict' || l.type === 'anomaly' || (l.type === 'planet' && !l.moon)).sort((a, b) => { const pa = locPos(a, G.day), pb = locPos(b, G.day); return hyp(pa.x - P.x, pa.y - P.y) - hyp(pb.x - P.x, pb.y - P.y); });
   const i = list.indexOf(F.nav); F.nav = list[(i + 1) % list.length];
-  msg(`Nav: ${locName(F.nav)} (${locType(F.nav)})`, '#9cf');
+  msg(`Destination: ${locName(F.nav)} (${locType(F.nav)})`, '#9cf');
 }

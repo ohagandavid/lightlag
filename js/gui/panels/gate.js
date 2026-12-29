@@ -3,7 +3,7 @@
 // A gate's one destination, listed: for a capital ship, to cross where the ring fits or set a
 // hyperdrive target where it is too small.
 UI.gatePick = function (g) {
-  const rows = g.links.map(to => { const L = linkBetween(G.sys, to), c = linkCond(L.key), t = SYS(to), vis = G.visited[to] != null, fit = fitsRing(linkRing(L)); return `<li><b>${esc(t.name)}</b> <small>${L.ly.toFixed(1)} ly · ${L.days} days · ${vis ? (t.owner ? esc(orgName(t.owner)) : STATUSN[t.status]) : 'uncharted'} · ${GATECLS[linkRing(L)].sz} gate · link <span class="${c < 0.55 ? 'bad' : ''}">${condLabel(c)} ${Math.round(c * 100)}%</span>${fit ? '' : ` · too small for your ship: ${hyperDays(G.sys, to)} days by hyperdrive`}</small>${btn('gatejump', to, fit ? 'Jump' : 'Hyperdrive target', fit && c <= 0.02)}</li>`; }).join('');
+  const rows = g.links.map(to => { const L = linkBetween(G.sys, to), c = linkCond(L.key), t = SYS(to), vis = G.visited[to] != null, fit = fitsRing(linkRing(L)); return `<li><b>${esc(t.name)}</b> <small>${L.ly.toFixed(1)} ly · ${L.days} days · ${vis ? (t.owner ? esc(orgName(t.owner)) : STATUSN[t.status]) : 'uncharted'} · ${GATECLS[linkRing(L)].sz} gate · link <span class="${c < 0.55 ? 'bad' : ''}">${condLabel(c)} ${Math.round(c * 100)}%</span>${fit ? '' : ` · too small for your ship: ${hyperDays(G.sys, to)} days by hyperdrive`}</small>${btn('gatejump', to, fit ? 'Jump' : 'Set hyperdrive target', fit && c <= 0.02)}</li>`; }).join('');
   UI.gateLoc = g;
   UI.show(`<div class="dock small" style="--sp:#c9b6ff"><header class="dh"><div><h2>${esc(g.name)}</h2><p>${GATECLS[g.cls].name} · paired with the ${esc(g.farName || 'far gate')}</p></div></header><section class="body"><p class="hint">${esc(GATECLS[g.cls].desc)} Your transit wards: ${G.p.wards}.</p><ul class="shop">${rows}</ul></section><footer>${btn('closeany', '', 'Cancel [Esc]', false, 'big')}</footer></div>`, 'gate');
 };
@@ -21,7 +21,7 @@ UI.gatePause = function (t) {
   UI.show(`<div class="dock small${t.damage ? ' hurt' : ''}"><header class="dh"><div><h2>Gate transit</h2><p>${nm(t.from)} → ${nm(t.to)}</p></div></header><section class="body">
     <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     ${news.length ? `<h3>News on arrival</h3><ul class="gossip">${news.join('')}</ul>` : ''}
-    <p class="hint">Paused. This can be turned off in the menu [Esc], under Settings.</p></section>
+    <p class="hint">To skip this pause, open the menu [Esc] and turn off “Pause on gate exit” under Settings.</p></section>
     <footer>${btn('closeany', '', 'Continue [Enter]', false, 'big')}</footer></div>`, 'transit');
 };
 listen('gate-choice', g => UI.gatePick(g));

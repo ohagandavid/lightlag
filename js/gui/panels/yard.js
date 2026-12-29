@@ -36,7 +36,7 @@ function capitalPanel(p, h) {
   return `<h3>Capital works</h3><ul class="shop">${h.works.map(w => `<li><b>${WORKS[w].name}</b><small>${WORKS[w].desc}</small></li>`).join('')}</ul>
     ${aboardPanel(p)}
     <h3>Hangar</h3><p>${p.craft || 0} of ${h.hangar[1]} ${CRAFT[h.hangar[0]].name.toLowerCase()}s aboard.</p>
-    <h3>Hyperdrive</h3><p>${G.hyper ? `Target: ${encLnk(ENC.ref.system(G.hyper))}, ${hyperDays(G.sys, G.hyper)} days. Press [J] away from the gates.` : 'No target. Pick one on the gate map [M]: Set Hyperdrive Target.'}</p>
+    <h3>Hyperdrive</h3><p>${G.hyper ? `Target: ${encLnk(ENC.ref.system(G.hyper))}, ${hyperDays(G.sys, G.hyper)} days. Press [J] away from the gates.` : 'Open the gate map [M], choose a system and select “Set hyperdrive target”.'}</p>
     ${h.gates ? `<h3>Gate cradle (${gateUnits(kits)}/${h.gates})</h3>${kits.length ? `<ul class="shop">${kits.map((k, i) => `<li><b>${encLnk(ENC.ref.gatekit(k.kit), GATEKIT[k.kit].name)}</b><small>Tied to ${encLnk(ENC.ref.system(k.from))}</small>${GATEKIT[k.kit].ring === 1 ? btn('setgate', i, 'Set it down here', G.mode !== 'fly' || k.from === G.sys) : `<em>${half ? 'Fly up to the unfinished gate and press [F]' : 'Needs a waiting half'}</em>`}</li>`).join('')}</ul>` : '<p class="muted">Empty.</p>'}` : ''}`;
 }
 ACT.setgate = i => { const e = setDownGate(+i, null); if (e) UI.toast(e); UI.close(); };
