@@ -96,7 +96,7 @@ Feature: A pilot at the helm
     And she has plotted a route to a system two jumps away
     When she engages the autopilot and it brings her to the first gate of her route
     And she presses J and comes out of the gate
-    Then the autopilot is off, and the next gate of her route is still her nav target
+    Then the autopilot is off, and the next gate of her route is still her destination
 
   Scenario: A captain who flies to the gate herself keeps the helm on the far side
     Given a pilot, Tamsin Okoro, has signed on
@@ -104,7 +104,7 @@ Feature: A pilot at the helm
     And she has plotted a route to a system two jumps away
     When she flies to the first gate of her route by hand
     And she presses J and comes out of the gate
-    Then the autopilot is off, and the next gate of her route is still her nav target
+    Then the autopilot is off, and the next gate of her route is still her destination
 
   Scenario: A touch of the helm takes the ship back from the pilot
     Given a pilot, Tamsin Okoro, has signed on
@@ -119,7 +119,7 @@ Feature: A pilot at the helm
     When the unit tests in tests/unit/rules-pilot.test.js are run
     Then every one of them passes
     And each of these rules has a test named for it
-      | Engaging the autopilot needs a nav target, and with a pilot aboard it says who has the helm |
+      | Engaging the autopilot needs a destination, and with a pilot aboard it says who has the helm |
       | With a pilot aboard the autopilot pushes the ship along its nose and no other way, and lights the drive only once the nose is within 0.15 radians of its burn |
       | A pilot's run through open space is one burn out, a coast, a flip, and one burn to brake: the drive is lit twice |
       | A pilot lights the afterburner once on a run of more than 2,500 m, on the way out, with at least half the reactor's power in hand, and lets go with a quarter left or at the afterburner's top speed |

@@ -131,9 +131,9 @@ Then(/^a note says a route has at most (\d+) stops$/, async function (n) {
 
 // ---------- flying it ----------
 const gateTo = () => !!F.nav && F.nav.type === 'gate' && G.route.length > 0 && F.nav.links.includes(G.route[0]);
-Then('her nav target is the gate to the first system of her route', async function () { assert.equal(await this.play(gateTo), true); });
-Then(new RegExp(`^her nav target is the gate to ${SYSTEM}$`), async function (n) {
-  const r = await this.play(n => ({ gate: !!F.nav && F.nav.type === 'gate' && F.nav.links.includes(STORY.map.sys(n)), nav: F.nav && F.nav.type }), n); assert.equal(r.gate, true, `the nav target is ${r.nav}`);
+Then('her destination is the gate to the first system of her route', async function () { assert.equal(await this.play(gateTo), true); });
+Then(new RegExp(`^her destination is the gate to ${SYSTEM}$`), async function (n) {
+  const r = await this.play(n => ({ gate: !!F.nav && F.nav.type === 'gate' && F.nav.links.includes(STORY.map.sys(n)), nav: F.nav && F.nav.type }), n); assert.equal(r.gate, true, `the destination is ${r.nav}`);
 });
 When(new RegExp(`^${CAPTAIN} follows her route to ${SYSTEM}$`), function (n) {
   return this.play(n => {
@@ -154,7 +154,7 @@ When(new RegExp(`^${CAPTAIN} jumps through the gate to ${SYSTEM}, which is not o
     if (!F.transit) throw new Error(`J at the gate did nothing: ${STORY.lastMsg()}`); STORY.crossing();
   }, n);
 });
-Then(new RegExp(`^the autopilot is off, and her nav target is ${PLACE}$`), async function (place) {
+Then(new RegExp(`^the autopilot is off, and her destination is ${PLACE}$`), async function (place) {
   const r = await this.play(() => ({ auto: F.auto, nav: F.nav && (F.nav.sname || F.nav.name) })); assert.deepEqual(r, { auto: false, nav: place });
 });
 When(new RegExp(`^${CAPTAIN} docks there$`), function () {

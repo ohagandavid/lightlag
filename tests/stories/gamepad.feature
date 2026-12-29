@@ -13,7 +13,7 @@ Feature: Playing with a gamepad
     Left trigger     afterburner (hold)
     A                dock, land, board or jump; with nothing in reach, start the hyperdrive
     B                hail                   D-pad up      autopilot on or off
-    X                missile salvo          D-pad down    next nav target
+    X                missile salvo          D-pad down    next destination
     Y                next target            D-pad left    change missile kind
     Right stick      zoom (up and down)     D-pad right   scan
     Right stick in   nearest hostile        Left stick in ship screen; docked, the Encyclopedia
@@ -35,7 +35,7 @@ Feature: Playing with a gamepad
   back on the tab she left, still docked.
 
   The stick ignores a dead zone of 20% so a worn stick doesn't drift. Once the gamepad has been
-  used, the game's hints name its buttons ("Press A to dock") instead of keys, until a key is
+  used, the game's hints name its buttons ("Press [A] to dock") instead of keys, until a key is
   pressed again. How to play lists the gamepad controls.
 
   Background:

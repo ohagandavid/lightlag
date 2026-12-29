@@ -19,7 +19,7 @@ Feature: Galactic species
   collapses, and not everyone kept the address. The other 21 species each have one homeworld,
   still lived on, and found their civilisations only round it.
 
-  A new game still begins with a Human captain. Advanced World Generation lets the player choose
+  A new game still begins with a Human captain. Advanced world generation lets the player choose
   a captain of any major species, or a random one. The career starts docked at the capital of a
   civilisation of the captain's own species, which thinks well of her.
 
@@ -65,7 +65,7 @@ Feature: Galactic species
     12. The homeworlds of 8 species that are not galactic lie 18 to 70 light-years from the start.
     13. A career starts docked at the capital of a civilisation founded by the captain's
         species; for a species that is not galactic, that capital is in its homeworld's system.
-    14. A new game's captain is Human; Advanced World Generation offers each of the 26 major
+    14. A new game's captain is Human; Advanced world generation offers each of the 26 major
         species and Random, and Random picks 1 of the 26 from the seed.
     15. The captain's own civilisation starts at a standing of 10, a civilisation of a people
         with Closed ports at −10 with a captain of another species, and every other at 0.
@@ -199,9 +199,9 @@ Feature: Galactic species
     And that civilisation thinks well of her from the start, with a standing of 10
     And every other civilisation round the start neither likes nor dislikes her, but one whose people have Closed ports, which starts at −10
 
-  Scenario: Advanced World Generation offers a captain of any major species
+  Scenario: Advanced world generation offers a captain of any major species
     Given Sabine Okoro is at the title screen
-    When she opens Advanced World Generation
+    When she opens Advanced world generation
     Then the captain's species is set to Human
     And she is offered each of the 26 major species, and Random
     When she chooses a Thalm captain
@@ -216,7 +216,7 @@ Feature: Galactic species
 
   Scenario: A random captain comes from the seed
     Given Sabine Okoro is at the title screen
-    When she opens Advanced World Generation
+    When she opens Advanced world generation
     And she chooses a captain of a random species
     And she names the seed "dice" and generates the galaxy
     Then she is one of the 26 major species, docked at the capital of a civilisation her own species founded
@@ -225,7 +225,7 @@ Feature: Galactic species
 
   Scenario: The Quiet let their own captain dock, and nobody else
     Given Sabine Okoro is at the title screen
-    When she opens Advanced World Generation
+    When she opens Advanced world generation
     And she chooses a Quiet captain
     And she names the seed "hush" and generates the galaxy
     Then she is docked at the capital

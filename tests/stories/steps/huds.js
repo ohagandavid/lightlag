@@ -173,7 +173,7 @@ Then('the target readout lists the smuggler as a threat, transponder off', async
 // ---------- flying dark ----------
 Then('her/his/their transponder is off and the HUD says so', async function () {
   const s = await this.play(() => ({ on: xpdrOn(), status: xpdrStatus() }));
-  assert.equal(s.on, false); assert.match(s.status, /TRANSPONDER OFF/);
+  assert.equal(s.on, false); assert.match(s.status, /Transponder off/);
 });
 Then('a raider {amount} m away does not notice her/him/them', async function (d) {
   const noticed = await this.play(d => {
@@ -269,5 +269,5 @@ Then('the Tactical HUD is off', async function () { assert.deepEqual(await this.
 Then('the Mining HUD is off', async function () { assert.deepEqual(await this.play(() => [hasHud('mining'), hudOn('mining')]), [true, false]); });
 Then('the map did not open', async function () { assert.equal(await this.play(() => G.mode), 'fly'); });
 Then('the key strip names View with the D-pad for the HUDs and the transponder', async function () {
-  assert.equal(await this.play(() => hudHints()), 'View+↑ tactical HUD · View+→ mining HUD · View+↓ transponder');
+  assert.equal(await this.play(() => hudHints()), '[View]+[↑] Toggle tactical HUD · [View]+[→] Toggle mining HUD · [View]+[↓] Toggle transponder');
 });

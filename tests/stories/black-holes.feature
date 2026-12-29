@@ -4,7 +4,7 @@ Feature: Black holes
   wide orbit around one. Nothing can cross a black hole the way a ship can skim over a sun:
   its gravity well is so deep that inside two AU not even the fastest ship with its
   afterburner lit can climb out, and inside the event horizon nothing comes back at all. The
-  gravitic-assist HUD (G) rings the no-go zone for the ship you fly: the distance at which
+  gravitic-assist HUD [G] rings the no-go zone for the ship you fly: the distance at which
   your own engines, without the afterburner, can no longer hold you against the pull (about
   3.7 AU for a Wren Skiff, 5.3 AU for an Atlas Freighter). Just inside that ring the
   afterburner can still drag you out, but its power lasts only a second or two, so a little

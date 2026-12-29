@@ -5,7 +5,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const { load } = require('../harness');
 
-const BUTTON = 'To the dock (Enter)', PAD_A = 0, PAD_B = 1;
+const BUTTON = 'Continue to dock [Enter]', PAD_A = 0, PAD_B = 1;
 const state = g => g.play(() => ({ open: UI.open, tab: UI.tab, mode: G && G.mode, berth: PORT.loc && PORT.loc.id }));
 const papersButton = `[...document.querySelectorAll('#panel button')].find(b => b.textContent.trim() === '${BUTTON}')`;
 // A key pressed, or (with repeat) still held down, and let go unless it is held; tells whether

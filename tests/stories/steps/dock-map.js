@@ -1,5 +1,5 @@
 'use strict';
-// Plan from the dock, Part 1: the Gate Network while docked. These steps play the map over a berth
+// Plan from the dock, Part 1: the gate network while docked. These steps play the map over a berth
 // with STORY.map (tests/stories/page/map.js) and read what it marks, its legend, and its side panel.
 // A system is named as the stories name it ("Akux"); a place by its full name ("Akux Claim Station").
 const { Given, When, Then } = require('@cucumber/cucumber');
@@ -9,7 +9,7 @@ const SYSTEM = '(Akux|Vecotal|Darorpri|Belrha|Shalo|Nezandar|Saris)';
 const CAPTAIN = '(?:[A-Z][a-z]+(?: [A-Z][a-z]+)?|she|he|they)';
 
 // ---------- opening and closing ----------
-When('{captain} opens/open the jobs tab and scrolls/scroll down to the last offer on the board', function (c) {
+When('{captain} opens/open the contracts tab and scrolls/scroll down to the last offer on the board', function (c) {
   return this.play(() => {
     STORY.click('tab', 'jobs');
     const b = document.querySelector('#panel .body'), offers = [...document.querySelectorAll('#panel ul.jobs')[0].children];
@@ -28,7 +28,7 @@ When('{captain} clicks/click {string} beside that offer', function (c, label) {
 Then('the system that offer is bound for is the one picked', async function () {
   assert.equal(await this.play(() => MAP.sel), await this.play(() => STORY.mem.board.last));
 });
-Then('the jobs tab is open, scrolled where {captain} left it', async function (c) {
+Then('the contracts tab is open, scrolled where {captain} left it', async function (c) {
   const r = await this.play(() => ({ look: STORY.map.dockLook(), want: STORY.mem.board.scroll, on: mapOn() }));
   assert.deepEqual([r.look.open, r.look.tab, r.look.scroll, r.on], ['dock', 'jobs', r.want, false]);
 });
@@ -40,7 +40,7 @@ Then('the footer has a {string} button beside {string}', async function (a, b) {
   assert.ok(r.i >= 0 && r.j >= 0, `the footer's buttons are ${JSON.stringify(r.texts)}`);
   assert.ok(r.kin && Math.abs(r.i - r.j) === 1, `"${a}" is not beside "${b}": ${JSON.stringify(r.texts)}`);
 });
-Then('the docked screen has no Jobs tab, and its footer has a {string} button', async function (label) {
+Then('the docked screen has no Contracts tab, and its footer has a {string} button', async function (label) {
   const r = await this.play(() => ({ tabs: STORY.tabs(), tether: PORT.tether, foot: [...document.querySelectorAll('#panel footer button')].map(b => b.textContent.trim()) }));
   assert.ok(r.tether, 'she is not on a cargo tether'); assert.ok(!r.tabs.includes('jobs'), `the tabs are ${r.tabs}`); assert.ok(r.foot.includes(label), `the footer has ${r.foot}`);
 });

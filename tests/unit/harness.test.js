@@ -81,3 +81,9 @@ test('a part is seeded and dated as the page is, and carries data and errors the
   assert.deepEqual(g.play((a, b) => ({ sum: a.n + b }), { n: 2 }, 3), { sum: 5 });
   assert.throws(() => g.run('nosuchthing.x'), e => e instanceof Error && /nosuchthing/.test(e.message));
 });
+
+test('load({ drawn: true }) notes each word and box the canvas is asked to draw, with its font, alignment, and width', () => {
+  const g = load({ drawn: true });
+  g.run(`const c = document.createElement('canvas').getContext('2d'); c.font = '700 12px sans-serif'; c.textAlign = 'right'; c.fillText('Hail', 90, 20, 60); c.fillRect(1, 2, 3, 4)`);
+  assert.deepEqual(g.drawn, [{ op: 'fillText', text: 'Hail', x: 90, y: 20, maxWidth: 60, font: '700 12px sans-serif', align: 'right' }, { op: 'fillRect', x: 1, y: 2, w: 3, h: 4 }]);
+});

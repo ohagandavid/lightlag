@@ -119,7 +119,7 @@ Then('the afterburner was never lit', async function () { assert.equal((await ru
 Then('{captain} arrives/arrive at the port, ready to dock', async function (c) {
   const r = await this.play(() => Object.assign({}, STORY.mem.run, { port: STORY.mem.port, name: locName(locById(STORY.mem.port)) }));
   assert.ok(!r.lost && !r.auto, r.last);
-  assert.ok(r.said.includes(`Arrived: ${r.name}. Press F to dock.`), r.said.join(' / '));
+  assert.ok(r.said.includes(`Arrived: ${r.name}. Press [F] to dock.`), r.said.join(' / '));
   assert.equal(r.reach, r.port, 'the place F would reach');
   assert.ok(r.speed < 170, `still doing ${Math.round(r.speed)} m/s past the port: too fast to dock`);
 });
@@ -170,7 +170,7 @@ Given('{captain} has/have plotted a route to a system two jumps away', async fun
 });
 const toGate = async world => {
   const r = await fly(world);
-  assert.ok(!r.auto && !r.lost && /^Arrived: .+ gate\. Press J to jump\.$/.test(r.last), r.last);
+  assert.ok(!r.auto && !r.lost && /^Arrived: .+ gate\. Press \[J\] to jump\.$/.test(r.last), r.last);
 };
 When('{captain} engages/engage the autopilot and it brings her/him/them to the first gate of her/his/their route', async function (c) {
   await this.play(() => { STORY.mem.gate = F.nav.id; STORY.press('KeyZ'); });
@@ -199,7 +199,7 @@ Then('the autopilot is engaged again, making for the next gate of her/his/their 
   assert.deepEqual([r.auto, r.left, r.type], [true, 1, 'gate'], r.last);
   assert.equal(r.nav, r.next);
 });
-Then('the autopilot is off, and the next gate of her/his/their route is still her/his/their nav target', async function () {
+Then('the autopilot is off, and the next gate of her/his/their route is still her/his/their destination', async function () {
   const r = await helm(this);
   assert.deepEqual([r.auto, r.left, r.type], [false, 1, 'gate'], r.last);
   assert.equal(r.nav, r.next);

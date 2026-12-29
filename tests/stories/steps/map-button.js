@@ -1,6 +1,6 @@
 'use strict';
-// The map's view button names the view Tab will take the captain to: "Whole Galaxy (Tab)"
-// close in, "Gate Network (Tab)" far out. These steps read the button as drawn in the side
+// The map's view button names the view Tab will take the captain to: "Whole galaxy [Tab]"
+// close in, "Gate network [Tab]" far out. These steps read the button as drawn in the side
 // panel and the map's heading as drawn on the canvas, after real frames of the game.
 const { When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
@@ -24,7 +24,7 @@ When('{captain} glides/glide back in with the button', function (c) {
 When('{captain} presses/press Tab twice, two frames apart', function (c) {
   return play(this, () => { STORY.press('Tab'); STORY.frames(2); STORY.press('Tab'); });
 });
-Then('the map glides back in to the Gate Network', async function () {
+Then('the map glides back in to the gate network', async function () {
   const u = await play(this, () => { STORY.mem.glide(); STORY.frames(1); return MAP.u; });
   assert.equal(u, 1, `the second Tab did not turn the glide back: the map stopped ${u} of the way in`);
 });
@@ -35,7 +35,7 @@ When('{captain} opens/open the map and rolls/roll the wheel out past halfway', f
     STORY.frames(1);
   });
 });
-When('{captain} rolls/roll the wheel back in to the Gate Network', function (c) {
+When('{captain} rolls/roll the wheel back in to the gate network', function (c) {
   return play(this, () => {
     for (let i = 0; MAP.u < 1; i++) { if (i === 100) throw new Error(`a hundred notches left the map at ${MAP.u}`); STORY.wheel(-1); }
     STORY.frames(1);
@@ -77,7 +77,7 @@ Then('the view button reads {string}', async function (want) {
   assert.equal(b.text, want, `the map is ${b.u} of the way in${b.goal != null ? `, gliding to ${b.goal}` : ''}`);
 });
 // The other view from where the map is heading: gliding, the glide's end; stopped, the side of halfway it is on.
-const other = b => (b.goal != null ? b.goal : b.u > 0.5 ? 1 : 0) === 1 ? 'Whole Galaxy (Tab)' : 'Gate Network (Tab)';
+const other = b => (b.goal != null ? b.goal : b.u > 0.5 ? 1 : 0) === 1 ? 'Whole galaxy [Tab]' : 'Gate network [Tab]';
 Then('the view button names the other view from where the map stopped', async function () {
   const b = await button(this);
   assert.equal(b.goal, null, 'the wheel did not stop the glide');
@@ -87,5 +87,5 @@ Then('the view button names the view Tab will take her/him/them to', async funct
   const b = await button(this);
   assert.equal(b.text, other(b), `the map is ${b.u} of the way in${b.goal != null ? `, gliding to ${b.goal}` : ''}`);
   const after = await this.play(() => { STORY.press('Tab'); STORY.framesUntil(() => MAP.goal == null, 'the map to stop gliding', 300); return MAP.u; });
-  assert.equal(after, b.text.startsWith('Whole Galaxy') ? 0 : 1, `"${b.text}" but Tab took the map to ${after}`);
+  assert.equal(after, b.text.startsWith('Whole galaxy') ? 0 : 1, `"${b.text}" but Tab took the map to ${after}`);
 });

@@ -239,7 +239,7 @@ test('A career starts docked at the capital of a civilisation founded by the cap
   assert.deepEqual(wrong, [], 'a captain starts at a settlement of her own people, never on a cargo tether');
 });
 
-test('A new game\'s captain is Human; Advanced World Generation offers each of the 26 major species and Random, and Random picks 1 of the 26 from the seed', () => {
+test('A new game\'s captain is Human; Advanced world generation offers each of the 26 major species and Random, and Random picks 1 of the 26 from the seed', () => {
   const g = part('port');
   assert.equal(g.run('GEN_DEFAULT.species'), 'human');
   const fresh = g.run(`(() => { newGame(21); return { sp: G.p.sp, species: U.species }; })()`);

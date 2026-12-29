@@ -126,10 +126,10 @@ const FOLLOW = `(target) => {
   }
   return G.sys === target;
 }`;
-// What the captain has on arrival: the stops and the route left, whether the autopilot is on, and the nav target.
+// What the captain has on arrival: the stops and the route left, whether the autopilot is on, and the destination.
 const ARRIVAL = `() => ({ sys: G.sys, stops: G.stops, route: G.route, auto: F.auto, nav: F.nav ? { id: F.nav.id, type: F.nav.type, links: F.nav.links || null } : null })`;
 
-test('Entering a stop\'s system strikes that 1 stop and keeps the rest of the route; the nav target is the port of the 1st contract she holds that is bound there, or else the route\'s next gate; and out of a gate the autopilot stands down', () => {
+test('Entering a stop\'s system strikes that 1 stop and keeps the rest of the route; the destination is the port of the 1st contract she holds that is bound there, or else the route\'s next gate; and out of a gate the autopilot stands down', () => {
   const g = career();
   g.run(`var SCENE = ${SCENE}, FOLLOW = ${FOLLOW}, ARRIVAL = ${ARRIVAL};`);
   const STATION = SYS_ID.Akux + ':1', ZANLI = SYS_ID.Vecotal + ':13';
@@ -140,22 +140,22 @@ test('Entering a stop\'s system strikes that 1 stop and keeps the rest of the ro
   assert.deepEqual(akux.now.stops, [SYS_ID.Vecotal], 'Akux, the 1st stop, is struck and Vecotal is kept');
   assert.deepEqual(akux.now.route, [SYS_ID.Vecotal], 'the route that is left is the last gate, to Vecotal');
   assert.equal(akux.now.auto, false, 'the autopilot stands down, with a pilot at the helm');
-  assert.equal(akux.now.nav && akux.now.nav.id, STATION, 'the nav target is the port of the 1st contract she holds that is bound there (the survey has none)');
-  // with no contract bound there, the nav target is the route's next gate
+  assert.equal(akux.now.nav && akux.now.nav.id, STATION, 'the destination is the port of the 1st contract she holds that is bound there (the survey has none)');
+  // with no contract bound there, the destination is the route's next gate
   const bare = run({ pilot: true, jobs: [ZANLI] }, SYS_ID.Akux);
   assert.deepEqual(bare.now.stops, [SYS_ID.Vecotal], 'Akux is struck');
   assert.equal(bare.now.auto, false, 'the autopilot stands down');
-  assert.equal(bare.now.nav && bare.now.nav.type, 'gate', 'the nav target is a gate');
+  assert.equal(bare.now.nav && bare.now.nav.type, 'gate', 'the destination is a gate');
   assert.ok(bare.now.nav && bare.now.nav.links && bare.now.nav.links.includes(SYS_ID.Vecotal), 'the gate to Vecotal, the route\'s next');
-  // the last stop: nothing of the route is left, and the nav target is the port she holds a contract for there
+  // the last stop: nothing of the route is left, and the destination is the port she holds a contract for there
   const last = run({ pilot: true, jobs: [STATION, ZANLI] }, SYS_ID.Vecotal);
   assert.deepEqual(last.now.stops, [], 'Vecotal, the last stop, is struck');
   assert.deepEqual(last.now.route, [], 'and the route is done');
   assert.equal(last.now.auto, false, 'the autopilot stands down');
-  assert.equal(last.now.nav && last.now.nav.id, ZANLI, 'the nav target is Gen-ship Zanli');
+  assert.equal(last.now.nav && last.now.nav.id, ZANLI, 'the destination is Gen-ship Zanli');
 });
 
-test('Casting off with a route plotted sets the nav target to the route\'s next gate', () => {
+test('Casting off with a route plotted sets the destination to the route\'s next gate', () => {
   const g = career();
   g.run(`var SCENE = ${SCENE}, FOLLOW = ${FOLLOW};`);
   const r = g.play(ids => {
@@ -173,11 +173,11 @@ test('Casting off with a route plotted sets the nav target to the route\'s next 
     out.fromStop = gateTo(ids.Vecotal);
     return out;
   }, SYS_ID);
-  assert.equal(r.fromBerth, true, 'cast off with a route, the nav target is the gate to its first system');
-  assert.ok(r.gateId, 'the nav target is a gate of the system');
+  assert.equal(r.fromBerth, true, 'cast off with a route, the destination is the gate to its first system');
+  assert.ok(r.gateId, 'the destination is a gate of the system');
   assert.equal(r.docked, true, 'she docks at Akux Claim Station, the 1st stop');
   assert.deepEqual(r.left, [SYS_ID.Vecotal], 'the route that is left runs to Vecotal');
-  assert.equal(r.fromStop, true, 'cast off from the stop, the nav target is the gate to Vecotal');
+  assert.equal(r.fromStop, true, 'cast off from the stop, the destination is the gate to Vecotal');
 });
 
 test('Waking at a port after the ship is lost runs the route afresh from that port, so its days are true', () => {

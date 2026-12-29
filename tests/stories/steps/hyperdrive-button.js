@@ -1,6 +1,6 @@
 'use strict';
-// The hyperdrive target button on the gate map: "Set Hyperdrive Target" beside "Plot route
-// here", turning into a lit "Hyperdrive Target" once clicked. The system's status no longer
+// The hyperdrive target button on the gate map: "Set hyperdrive target" beside "Plot route
+// here", turning into a lit "Hyperdrive target" once clicked. The system's status no longer
 // names the target. These steps read the side panel as drawn and click its buttons.
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
@@ -51,7 +51,7 @@ Then('the system\'s status does not say {string}', function (w) { assert.doesNot
 Then('the system\'s status still does not say {string}', function (w) { assert.doesNotMatch(this.side.status, new RegExp(`\\b${w}\\b`, 'i')); });
 // Any other button of the panel or of the map's side panel is clicked by its words.
 When('{captain} clicks/click {string}', async function (c, label) {
-  if (label !== 'Set Hyperdrive Target') {
+  if (label !== 'Set hyperdrive target') {
     return this.play(label => { const b = STORY.map.button(label); if (!b || b.disabled) throw new Error(`there is no "${label}" button to click`); b.click(); STORY.frames(1); }, label);
   }
   const t = await play(this, label => { const b = document.querySelector('#side [data-a="hyper"]'); if (!b || b.textContent.trim() !== label) throw new Error(`no "${label}" button`); STORY.click('hyper', MAP.sel); STORY.frames(1); return b.textContent; }, label);

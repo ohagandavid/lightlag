@@ -31,7 +31,7 @@ rule('A hyperdrive target can be any system but the one the ship is in, and a sh
   });
   assert.deepEqual(r.skiff, [r.far, [`Target set: ${r.name}. Only capital ships have a hyperdrive.`]]);
   assert.deepEqual(r.here, [null, []], 'the system the ship is in is no target');
-  assert.deepEqual(r.cruiser, [r.far, [`Hyperdrive target: ${r.name}, ${r.ly} ly, ${r.days} days. Away from the gates, press J to jump.`]]);
+  assert.deepEqual(r.cruiser, [r.far, [`Hyperdrive target: ${r.name}, ${r.ly} ly, ${r.days} days. Away from the gates, press [J] to jump.`]]);
 });
 
 rule('The hyperdrive starts only on a capital ship with a target, and not while it spools, during a crossing, or after the ship is lost', () => {

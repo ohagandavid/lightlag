@@ -20,7 +20,7 @@ Feature: The Encyclopedia Galactica
   each, the etiquette she has learnt, and her meetings, which now stand on the entry of the
   species met and of the settlement where it happened ("Hosted aboard in a chilled hold on day
   12.4"). The game's notes that said "See the codex (I)" say "See the Encyclopedia Galactica
-  (I)", and "Codex: ..." when etiquette is learnt says "Encyclopedia: ...".
+  [I]", and "Codex: ..." when etiquette is learnt says "Encyclopedia: ...".
 
   The entries. There are 13 kinds, and the front page is an index of them, each with the number
   of entries it lists for her:
@@ -87,11 +87,11 @@ Feature: The Encyclopedia Galactica
     - a star system: where it lies from the ship she is in (jumps, light-years, above or below
       her plane, days in gates by the fastest route, and days of lightlag), its star (a link to
       the star class), who holds it, its peoples, its settlements, and its gate links, with a
-      button, "Show on the map", that opens the gate map with that system picked, in flight
+      button, "Show on gate map", that opens the gate map with that system picked, in flight
       and docked. Where the map may not be opened the entry has no such button
       (plan-from-the-dock has where that is);
     - a settlement: its kind, its system, who runs it, its people, and its economy, each a
-      link, and any meeting she has had there, with the same button, "Show on the map", that
+      link, and any meeting she has had there, with the same button, "Show on gate map", that
       opens the gate map with the settlement's system picked;
     - a ship: its builder, its class, its description, its figures, and the peoples whose yards
       sell it; her own hull is marked "your ship". A builder lists its hulls;
@@ -123,7 +123,7 @@ Feature: The Encyclopedia Galactica
   already shows it; nothing is added beside it, so a phone's market is no wider, and the word
   stays easy to tap beside the +1 and +10 buttons. Links are on: the encyclopedia's own
   entries; the console's pages (ship, cargo, crew, contracts, news, and log); the docked header
-  and tabs (overview, market, cantina, jobs, shipyard, outfitter, and services); the captain's
+  and tabs (overview, market, cantina, contracts, shipyard, outfitter, and services); the captain's
   papers, the window a new career opens on; and the gate map's side panel. On the overview,
   "Who lives here" names each people in its entry's heading as a link, and so do the Peoples
   row, beside each share, the "Built by" row, and the Interior row, where a port has quarters
@@ -182,7 +182,7 @@ Feature: The Encyclopedia Galactica
   page, for a phone; Backspace is Back and Escape is Close. Docked, Escape closes the
   encyclopedia and does not cast her off. Over the papers, Escape closes the entry and not
   the papers, which wait for a press of their own; I does nothing while the papers are open,
-  as none of the docked screen's keys do. In flight, "Show on the map" ends the reading: the
+  as none of the docked screen's keys do. In flight, "Show on gate map" ends the reading: the
   trail is forgotten, and closing the map leaves her in flight. Docked, it does not: the trail
   is set aside while the map is open, and closing the map returns her to the entry she left,
   with its trail as it was, so Back and Close there still lead home to her tab, or to the
@@ -447,7 +447,7 @@ Feature: The Encyclopedia Galactica
     Then the entry says how many jumps away it lies, how many light-years, and whether above or below her plane
     And it gives the days in gates by the fastest route, and the days of lightlag
     And its star's class, its holder, its peoples, its settlements, and its gate links are links
-    When she presses "Show on the map"
+    When she presses "Show on gate map"
     Then the gate map is open
     And the capital's system is the one picked
     When she closes the map
@@ -474,7 +474,7 @@ Feature: The Encyclopedia Galactica
 
   # Docked, the map no longer waits: "From an entry at the dock, to the map and back" and "A
   # settlement's entry leads to the map of its system", in plan-from-the-dock.feature, say what
-  # "Show on the map" does at a berth.
+  # "Show on gate map" does at a berth.
 
   # ---------- what the ships are ----------
 
@@ -634,13 +634,13 @@ Feature: The Encyclopedia Galactica
 
   Scenario: Links on the contract board
     Given the contract board at the capital offers a delivery or a courier run
-    When Odile opens the jobs tab
+    When Odile opens the contracts tab
     Then the contract names its destination port and system as links, though she has never been there
     When she presses the link on the destination system
     Then the entry is marked "uncharted"
     And it says how many jumps away it lies, how many light-years, and whether above or below her plane
     When she presses Back
-    Then the jobs tab is open
+    Then the contracts tab is open
     When she accepts it
     Then the contract is listed under her contracts, with the same links
 

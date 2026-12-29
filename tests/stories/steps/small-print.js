@@ -84,7 +84,7 @@ Given('{captain} holds/hold a mining contract that ends at the capital', functio
 Given('every link out of the capital\'s system has collapsed', function () {
   return this.play(() => { for (const e of links(G.sys)) { const L = linkInfo(e.key); G.wear[e.key] = L.base - L.decay * Math.max(0, G.day); } });
 });
-When('{captain} plots/plot a route to it from the Jobs tab', async function (c) {
+When('{captain} plots/plot a route to it from the Contracts tab', async function (c) {
   this.route = await this.play(() => {
     const j = STORY.mem.job, to = j.sys != null ? j.sys : locById(j.to).sys;
     STORY.click('tab', 'jobs'); STORY.click('route', to);

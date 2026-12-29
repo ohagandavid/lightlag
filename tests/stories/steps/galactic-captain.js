@@ -1,6 +1,6 @@
 'use strict';
 // Galactic species, the captain: a Human by default, any major species (or a random one) from
-// Advanced World Generation, the Quiet's closed ports, and what a trait does to a meeting.
+// Advanced world generation, the Quiet's closed ports, and what a trait does to a meeting.
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
 
@@ -25,7 +25,7 @@ Then(/^every other civilisation round the start neither likes nor dislikes (?:he
   assert.ok(r.length >= 7); for (const o of r) assert.equal(o.rep, o.closed ? -10 : 0, o.sp);
 });
 
-// ---------- Advanced World Generation ----------
+// ---------- Advanced world generation ----------
 Then('the captain\'s species is set to {species}', async function (sp) {
   assert.deepEqual(await this.play(() => ({ on: [...document.querySelectorAll('#panel [data-v^="species:"].on')].map(b => b.dataset.v) })), { on: ['species:' + sp] });
 });

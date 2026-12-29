@@ -25,7 +25,7 @@ Feature: One part at a time
       | plan-bound.test.js         | the 1 system a contract is bound for                                                       | society      |
       | plan-routes.test.js        | a route of up to 6 stops: plotting, adding, clearing, arrival days, and leaving the route  | flight       |
       | plan-from-the-dock.test.js | where the gate map opens, the offers it marks, and reaching and leaving a stop             | port         |
-      | plan-entries.test.js       | "Show on the map" on an entry, and the trail given back when the map closes                | encyclopedia |
+      | plan-entries.test.js       | "Show on gate map" on an entry, and the trail given back when the map closes               | encyclopedia |
 
   Scenario: Only the unit tests of the GUI and of the harness load the whole page
     Then a file of unit tests loads the whole page only when its name begins with "gui-", or it is harness.test.js

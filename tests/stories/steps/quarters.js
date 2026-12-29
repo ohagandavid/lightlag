@@ -28,7 +28,7 @@ function helpers() {
     thalm: (l, qs, env, own, a) => l.sp === a.builder && l.stype !== 'concourse' && qs.every(q => q.sp === a.builder || q.hazard > SP[a.builder].hab)
   };
   STORY.mem.q = {
-    // From the title screen (or a game's menu): describes the galaxy in Advanced World Generation, with the captain's people, and starts it.
+    // From the title screen (or a game's menu): describes the galaxy in Advanced world generation, with the captain's people, and starts it.
     newOf(sp, seed) { UI.intro(); STORY.click('worldgen'); STORY.click('wgset', 'species:' + sp); STORY.type('#wgseed', seed); STORY.click('wgstart'); STORY.readPapers(); },
     find(kind, hops, a = {}, cap = 3000) {
       for (const s of nearSystems(hops, cap)) for (const l of s.locs) if (ok(l) && FIND[kind](l, quartersOf(l), pstats().env, G.p.sp, a)) return l;

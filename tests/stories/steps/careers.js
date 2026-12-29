@@ -1,6 +1,6 @@
 'use strict';
 // Careers that outlast a browser tab: saving, loading, exporting and importing, and
-// designing a galaxy in Advanced World Generation.
+// designing a galaxy in Advanced world generation.
 const { When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
 
@@ -94,9 +94,9 @@ Then('the console\'s Log tab shows {string}, and nothing else', async function (
   assert.equal(r.n, 1); assert.deepEqual(r.slips, []);
 });
 
-// ---------- Advanced World Generation ----------
-When('{captain} opens/open Advanced World Generation', async function (c) {
-  assert.match(await this.play(() => { STORY.click('worldgen'); return STORY.panelText(); }), /Advanced World Generation/);
+// ---------- Advanced world generation ----------
+When('{captain} opens/open Advanced world generation', async function (c) {
+  assert.match(await this.play(() => { STORY.click('worldgen'); return STORY.panelText(); }), /Advanced world generation/);
 });
 // Clicks the galaxy's type, age and civilisations, and slides the star count.
 const choose = o => {

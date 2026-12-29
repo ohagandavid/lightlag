@@ -4,7 +4,7 @@
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
 
-const BUTTON = 'To the dock (Enter)';
+const BUTTON = 'Continue to dock [Enter]';
 const PAD_A = 0;
 
 // What the papers on screen say: their text, the first line, each labelled figure, and the parts.

@@ -38,7 +38,7 @@ function drawTargetBox(s, st, readoutWidth) {
   const hintWidth = VW - readoutWidth - 46;
   ctx.fillText(hudHints(), VW - 14, VH - 46, hintWidth);
   ctx.fillText(`${keyHint('M')} Gate map · ${keyHint('I')} Captain’s console · ${keyHint('N')} Cycle destination · ${keyHint('Z')} Toggle autopilot`, VW - 14, VH - 30, hintWidth);
-  const grav = PAD.last ? '' : ' · [G] Toggle gravitic assist';
+  const grav = PAD.last ? '' : ` · ${keyHint('G')} Toggle gravitic assist`;
   ctx.fillText(`${keyHint('H')} Hail · ${keyHint('C')} Scan${grav} · ${keyHint('Tab')} Cycle target · ${keyHint('Esc')} Menu`, VW - 14, VH - 14, hintWidth);
   // gravitic assist: gates are invisible to the eye, so mark them off-screen too
   if (G.grav) for (const l of s.locs) if (l.type === 'gate' && l !== F.nav) { const p = locPos(l, G.day); if (hyp(p.x - P.x, p.y - P.y) < st.radar * 2.2) edgeArrow(p.x, p.y, 'rgba(201,182,255,0.55)', ''); }

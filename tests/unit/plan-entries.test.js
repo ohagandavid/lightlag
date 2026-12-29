@@ -1,10 +1,10 @@
 'use strict';
 // Plan from the dock, the two rules that live in js/encyclopedia (tests/stories/plan-from-the-dock.feature,
-// rules 6 and 7): where an entry's "Show on the map" leads, and the trail set aside while the map is open.
+// rules 6 and 7): where an entry's "Show on gate map" leads, and the trail set aside while the map is open.
 // Each test is titled with its rule and reads only js/encyclopedia (and the folders under it), with no page.
 //
 // What these tests ask of the game:
-//   ENC.mapOf(ref)   the id of the system an entry's "Show on the map" would pick (a system's own, a
+//   ENC.mapOf(ref)   the id of the system an entry's "Show on gate map" would pick (a system's own, a
 //                    settlement's system), or null for any other entry and wherever PORT.mayMap() is false
 //   ENC.setAside()   puts the trail aside and leaves it empty
 //   ENC.takeUp()     gives the same trail back whole, once (ENC.trail() reads it again)
@@ -18,7 +18,7 @@ const career = () => { made = made || part('encyclopedia'); made.run('beginCaree
 test('A star system\'s entry offers the map wherever the map may be opened, and a settlement\'s entry offers it for its 1 system', () => {
   const g = career();
   const AKUX = '-2387.511.0.0', STATION = '-2387.511.0.0:1', HOME = '-2388.510.0.2';
-  // what "Show on the map" would pick, for a system, a settlement of another system, and some entries that are neither
+  // what "Show on gate map" would pick, for a system, a settlement of another system, and some entries that are neither
   const ask = () => g.play((a, s, h) => ({
     system: ENC.mapOf('system:' + a), home: ENC.mapOf('system:' + h), settlement: ENC.mapOf('settlement:' + s),
     other: [ENC.mapOf('species:' + G.p.sp), ENC.mapOf('org:' + U.homeCiv.id), ENC.mapOf('index'), ENC.mapOf('system:no-such-system')]

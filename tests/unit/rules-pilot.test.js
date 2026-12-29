@@ -57,7 +57,7 @@ g.run(`const DT = 1 / 60, STOP = 110; // a mark's stopping place: its radius of 
   function through(gate) { F.msgs = []; jump(gate); const went = !!F.transit; finishTransit(); return went; }`);
 const DT = 1 / 60;
 
-rule('Engaging the autopilot needs a nav target, and with a pilot aboard it says who has the helm', () => {
+rule('Engaging the autopilot needs a destination, and with a pilot aboard it says who has the helm', () => {
   const r = g.play(() => {
     const out = {}, last = () => [F.auto, KIT.said().pop()];
     openSpace();
@@ -68,7 +68,7 @@ rule('Engaging the autopilot needs a nav target, and with a pilot aboard it says
     toggleAutopilot(); out.offAgain = last();
     return out;
   });
-  assert.deepEqual(r.nowhere, [false, 'Set a nav target first (N, or plot a route on the map).']);
+  assert.deepEqual(r.nowhere, [false, 'Choose a destination with [N] or plot a route on the gate map [M].']);
   assert.deepEqual(r.computer, [true, 'Autopilot: Mark']);
   assert.deepEqual(r.off, [false, 'Autopilot off.']);
   assert.deepEqual(r.pilot, [true, 'Autopilot: Mark. Tamsin Okoro has the helm.']);
@@ -327,7 +327,7 @@ rule('An autopilot that brought the ship to a gate under a pilot is engaged agai
     return out;
   });
   assert.deepEqual(r.arrived.slice(0, 1), [false]);
-  assert.match(r.arrived[1], /^Arrived: .+ gate\. Press J to jump\.$/);
+  assert.match(r.arrived[1], /^Arrived: .+ gate\. Press \[J\] to jump\.$/);
   assert.ok(r.arrived[2], 'stopped at the gate');
   assert.deepEqual([r.went, r.in, r.left], [true, true, 1], 'through the first gate, with one jump to go');
   assert.deepEqual([r.auto, r.nav], [true, true], 'engaged again, for the next gate');

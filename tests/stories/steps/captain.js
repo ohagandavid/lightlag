@@ -90,7 +90,7 @@ Then('{captain} is/are flying', async function (c) {
 });
 Then('the {word} tab is open', async function (tab) {
   const s = await this.play(() => ({ open: UI.open, tab: UI.tab, on: (document.querySelector('#panel .tabs button.on') || {}).textContent }));
-  assert.equal(s.open, 'dock'); assert.equal(s.tab, tab); assert.match(s.on, new RegExp(tab, 'i'));
+  assert.equal(s.open, 'dock'); assert.equal(s.tab, tab === 'contracts' ? 'jobs' : tab); assert.match(s.on, new RegExp(tab, 'i'));
 });
 Then('the game says {string}', async function (text) {
   const toasts = await this.play(() => [...document.querySelectorAll('#toast div')].map(d => d.textContent));

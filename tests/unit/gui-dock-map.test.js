@@ -8,8 +8,8 @@
 //   UI.mapOpen(sid = G.sys)   opens the map with that system picked and, over the dock, remembers what she left:
 //                   the tab or the entry, its trail (ENC.setAside), UI.encFrom, and how far each was scrolled
 //   UI.mapClose()   closes it and puts her there again
-//   a "Back to port (M)" button at the top of the map's side panel while she is docked
-//   a "Show on the map" button on a star system's entry, which opens the map with that system picked
+//   a "Back to port [M]" button at the top of the map's side panel while she is docked
+//   a "Show on gate map" button on a star system's entry, which opens the map with that system picked
 // The game is galaxy 21 and the captain a new one docked at Port Belith in Sarsarmi.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { load } = require('../harness');
@@ -53,7 +53,7 @@ function unchanged(was, now, how) {
 test('Opening and closing the map at a berth passes 0 days, moves the ship 0, saves nothing, and leaves her docked on the tab or the entry she left, scrolled where it was', () => {
   const g = load();
   g.run('startNew(21)');
-  // the papers open: M does nothing, nor from an entry read over them; "Show on the map" there opens the map,
+  // the papers open: M does nothing, nor from an entry read over them; "Show on gate map" there opens the map,
   // closing it returns to the entry, and the entry's Close leads back to the papers
   key(g, 'KeyM');
   assert.equal(look(g).on, false, 'with the captain\'s papers open M does nothing');
@@ -62,7 +62,7 @@ test('Opening and closing the map at a berth passes 0 days, moves the ship 0, sa
   assert.equal(look(g).encFrom, 'papers', 'the entry was opened over the papers');
   key(g, 'KeyM');
   assert.equal(look(g).on, false, 'M does nothing from an entry read over the papers');
-  assert.equal(click(g, 'Show on the map'), true, 'but the entry offers "Show on the map"');
+  assert.equal(click(g, 'Show on gate map'), true, 'but the entry offers "Show on gate map"');
   let now = look(g);
   assert.equal(now.on, true, 'which opens the map');
   assert.equal(now.mode, 'dock', 'she is docked');
@@ -79,7 +79,7 @@ test('Opening and closing the map at a berth passes 0 days, moves the ship 0, sa
   const home = g.run('G.sys');
   let was = docked(g, 'jobs');
   scrollTo(g, 140); was = look(g);
-  assert.equal(was.scroll, 140, 'the Jobs tab is scrolled');
+  assert.equal(was.scroll, 140, 'the Contracts tab is scrolled');
   key(g, 'KeyM');
   now = look(g);
   assert.equal(now.on, true, 'M opens the gate map over the dock');
@@ -95,16 +95,16 @@ test('Opening and closing the map at a berth passes 0 days, moves the ship 0, sa
   assert.equal(now.scroll, 140, 'scrolled where it was');
   unchanged(was, now, 'the map is closed');
 
-  // from an entry read over the dock, after links: the trail is set aside, and Show on the map picks that system
+  // from an entry read over the dock, after links: the trail is set aside, and Show on gate map picks that system
   docked(g, 'market');
   g.run(`UI.encOpen('system:${AKUX}'); ACT.enc('settlement:${STATION}'); ACT.enc('system:${VECOTAL}');`);
   scrollTo(g, 77);
   was = look(g);
   assert.equal(was.open, 'enc', 'an entry is open over the dock');
   assert.deepEqual(was.trail, [`system:${AKUX}`, `settlement:${STATION}`, `system:${VECOTAL}`], 'with 3 steps behind it');
-  assert.equal(click(g, 'Show on the map'), true, 'the entry offers "Show on the map"');
+  assert.equal(click(g, 'Show on gate map'), true, 'the entry offers "Show on gate map"');
   now = look(g);
-  assert.equal(now.on, true, 'Show on the map opens the map');
+  assert.equal(now.on, true, 'Show on gate map opens the map');
   assert.equal(now.mode, 'dock', 'she is still docked');
   assert.equal(now.picked, VECOTAL, 'the entry\'s system is the one picked');
   assert.deepEqual(now.trail, [], 'the trail is set aside while the map is open');
@@ -126,7 +126,7 @@ test('Opening and closing the map at a berth passes 0 days, moves the ship 0, sa
 
   // a trail of one step is given back as one step, and Back from it leads home
   g.run(`UI.encOpen('system:${AKUX}')`);
-  click(g, 'Show on the map'); key(g, 'KeyM');
+  click(g, 'Show on gate map'); key(g, 'KeyM');
   assert.deepEqual(look(g).trail, [`system:${AKUX}`], 'a trail of 1 step is given back as 1 step');
   g.run('ACT.encback()');
   assert.equal(look(g).open, 'dock', 'and Back from it leads home to the tab');
@@ -139,7 +139,7 @@ test('On the map at a berth, Escape, M, the Back to port button, and the gamepad
   const ways = [
     ['Escape', g => key(g, 'Escape')],
     ['M', g => key(g, 'KeyM')],
-    ['the Back to port button', g => assert.equal(click(g, 'Back to port (M)'), true, 'the side panel has a "Back to port (M)" button')],
+    ['the Back to port button', g => assert.equal(click(g, 'Back to port [M]'), true, 'the side panel has a "Back to port [M]" button')],
     ['B on a gamepad', g => tap(g, PAD_B)],
     ['View on a gamepad', g => tap(g, PAD_VIEW)]
   ];
@@ -165,15 +165,15 @@ test('On the map at a berth, Escape, M, the Back to port button, and the gamepad
   assert.equal(off.berth, null, 'and she is no longer berthed');
 });
 
-test('Over the dock, the mouse turns, picks, and zooms the map as in flight, and a button that names a system opens the Gate Network with it picked', () => {
+test('Over the dock, the mouse turns, picks, and zooms the map as in flight, and a button that names a system opens the gate network with it picked', () => {
   const g = load();
   g.run('startNew(21)');
   docked(g, 'jobs');
-  // she last left the map on the Whole Galaxy: "Show on the map" must still bring the system into view
+  // she last left the map on the whole galaxy: "Show on gate map" must still bring the system into view
   g.run('UI.mapOpen(); MAP.u = 0; MAP.goal = null; UI.mapClose();');
   g.run(`UI.mapOpen('${AKUX}')`); g.frames(2);
   let r = g.play(() => ({ u: MAP.u, sel: MAP.sel, on: mapOn(), mode: G.mode }));
-  assert.deepEqual(r, { u: 1, sel: AKUX, on: true, mode: 'dock' }, 'the Gate Network, with Akux picked, and she is still docked');
+  assert.deepEqual(r, { u: 1, sel: AKUX, on: true, mode: 'dock' }, 'the gate network, with Akux picked, and she is still docked');
   // a click on a system picks it; a drag turns the map and picks nothing; the wheel zooms
   r = g.play(() => {
     const p = MAP.proj.find(p => p.id !== MAP.sel && p.id !== G.sys);
@@ -198,7 +198,7 @@ test('Setting a hyperdrive target on the map over the dock tells her in a toast,
     const was = docked(g, 'market');
     g.run(`UI.mapOpen('${AKUX}')`);
     g.run(`document.getElementById('toast').innerHTML = ''`);
-    if (how === 'J') key(g, 'KeyJ'); else if (how === 'X on a gamepad') tap(g, 2); else assert.equal(click(g, 'Set Hyperdrive Target'), true, 'the side panel offers it');
+    if (how === 'J') key(g, 'KeyJ'); else if (how === 'X on a gamepad') tap(g, 2); else assert.equal(click(g, 'Set hyperdrive target'), true, 'the side panel offers it');
     const r = g.play(() => ({ hyper: G.hyper, toasts: [...document.querySelectorAll('#toast div')].map(d => d.textContent), notes: PORT.notes.slice() }));
     assert.equal(r.hyper, AKUX, `${how}: Akux is her hyperdrive target`);
     assert.equal(r.toasts.length, 1, `${how}: she is told, in a toast`); assert.match(r.toasts[0], /^Hyperdrive target: /);
@@ -224,19 +224,19 @@ test('On a gamepad, closing the map puts the outline back on the button that ope
     g.run('startNew(21)'); gamepad(g);
     if (where === 'entry') g.run(`UI.closePapers(); ACT.tab('market'); UI.encOpen('system:${AKUX}')`); else g.run(`UI.closePapers(); ACT.tab('jobs')`);
     g.frames(3);
-    g.run(`padSet([...padItems()].find(b => b.textContent.trim() === 'Show on the map'))`);
+    g.run(`padSet([...padItems()].find(b => b.textContent.trim() === 'Show on gate map'))`);
     return outlined(g);
   };
   for (const where of ['entry', 'jobs']) {
     const g = load(), was = opened(g, where);
-    assert.equal(was.text, 'Show on the map', `${where}: the outline is on "Show on the map"`);
+    assert.equal(was.text, 'Show on gate map', `${where}: the outline is on "Show on gate map"`);
     tap(g, 0); // A opens the map
     assert.equal(look(g).on, true, `${where}: A opened the map`);
     g.frames(3);
     tap(g, PAD_B); g.frames(3); // B closes it
     assert.equal(look(g).on, false, `${where}: B closed the map`);
     const now = outlined(g);
-    assert.deepEqual([now.text, now.on, now.live, now.open], ['Show on the map', true, true, was.open], `${where}: the outline is where she left it`);
+    assert.deepEqual([now.text, now.on, now.live, now.open], ['Show on gate map', true, true, was.open], `${where}: the outline is where she left it`);
   }
   // an entry opened over the map and closed leaves nothing stale: closing the map still gives back her place
   const g = load(); opened(g, 'jobs');
@@ -244,5 +244,5 @@ test('On a gamepad, closing the map puts the outline back on the button that ope
   g.run(`UI.encOpen('system:${VECOTAL}')`); g.frames(3); g.run('ACT.encclose()'); g.frames(3);
   tap(g, PAD_B); g.frames(3);
   const now = outlined(g);
-  assert.deepEqual([now.text, now.on], ['Show on the map', true], 'after an entry over the map, closed, the outline is still where she left it');
+  assert.deepEqual([now.text, now.on], ['Show on gate map', true], 'after an entry over the map, closed, the outline is still where she left it');
 });

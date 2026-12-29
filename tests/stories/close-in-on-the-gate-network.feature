@@ -1,5 +1,5 @@
-Feature: Zooming in close on the Gate Network
-  The Gate Network view fits all the systems within seven jumps on the screen, about forty
+Feature: Zooming in close on the gate network
+  The gate network view fits all the systems within seven jumps on the screen, about forty
   light-years round the captain's own system, so on a large screen her nearest neighbours
   sit in a tight knot in the middle. Past that view the wheel and + now keep zooming in, a
   quarter closer each notch, until the view reaches just past her farthest gate neighbour
@@ -11,13 +11,13 @@ Feature: Zooming in close on the Gate Network
     Given Ines Okafor, a new captain in galaxy 5
     And she has cast off from the capital
 
-  Scenario: The wheel zooms in past the whole Gate Network
+  Scenario: The wheel zooms in past the whole gate network
     Given a 2560 by 1440 pixel window
     When she opens the map
     And she rolls the wheel in until the map stops zooming
     Then the map shows a quarter beyond her farthest gate neighbour round her own system
     And every system she can reach through one gate is on the map, the farthest near its edge
-    And the scale bar reads fewer light-years than in the Gate Network view
+    And the scale bar reads fewer light-years than in the gate network view
     And her own system is still at the centre of the map
     And clicking one of her gate neighbours selects it in the side panel
 
@@ -30,21 +30,21 @@ Feature: Zooming in close on the Gate Network
     When she opens the map and presses + until the map stops zooming
     Then the map is at full zoom, as with the wheel
     When she presses − once
-    Then the map zooms out a step, still in the Gate Network
+    Then the map zooms out a step, still in the gate network
 
-  Scenario: Zooming back out goes through the Gate Network to the whole galaxy
+  Scenario: Zooming back out goes through the gate network to the whole galaxy
     Given she has zoomed the map all the way in
     When she rolls the wheel out, notch by notch
-    Then the map comes back out to the whole Gate Network first
+    Then the map comes back out to the whole gate network first
     And then fades out to the whole galaxy, as before
 
-  Scenario: Tab leaves from any zoom and comes back to the whole Gate Network
+  Scenario: Tab leaves from any zoom and comes back to the whole gate network
     Given she has zoomed the map all the way in
     When she presses Tab
     Then the map glides out to the whole galaxy
-    And the view button reads "Gate Network (Tab)"
+    And the view button reads "Gate network [Tab]"
     When she presses Tab again
-    Then the map glides back in to the whole Gate Network, not zoomed in
+    Then the map glides back in to the whole gate network, not zoomed in
 
   Scenario: The map remembers how close she zoomed
     Given she has zoomed the map all the way in

@@ -30,13 +30,13 @@ Feature: Who you are
   has. It gives her no name: the game has never named its captain, and this story does not start
   naming her.
 
-  The papers come up on every new career: New game, Advanced World Generation, and New game from
+  The papers come up on every new career: New game, Advanced world generation, and New game from
   the pause menu. They never come up on Continue, on an imported career, or on any later docking,
   and nothing in the game opens them again. Everything in them can still be found where it was,
   in the encyclopedia and the ship console.
 
-  The window has one button, "To the dock (Enter)", worded for every people and every kind of
-  port: a Thalm at a flooded cylinder does not step ashore. Enter, Space, and Esc close the
+  The window has one button, "Continue to dock [Enter]", worded for every people and every kind
+  of port: a Thalm at a flooded cylinder does not step ashore. Enter, Space, and Esc close the
   papers too, and so do A and B on a gamepad. A key or a button that is still held from starting
   the career does not close them: it must be let go and pressed again, so the papers are never
   dismissed by the press that made them. While they are open the docked screen's keys do
@@ -108,7 +108,7 @@ Feature: Who you are
   Scenario: Going to the dock shows the docked screen
     Given Juno Adeyemi is at the title screen
     When she starts a new game in galaxy 21
-    And she presses the papers' button, "To the dock (Enter)"
+    And she presses the papers' button, "Continue to dock [Enter]"
     Then the papers are gone
     And she is docked at the capital, on the Overview
     And the port and the civilisation in the docked screen's header are the ones her papers named
@@ -160,7 +160,7 @@ Feature: Who you are
 
   Scenario: A Thalm captain's papers are about the Thalm
     Given Juno Adeyemi is at the title screen
-    When she opens Advanced World Generation
+    When she opens Advanced world generation
     And she chooses a Thalm captain
     And she names the seed "tide", generates the galaxy, and stops at her papers
     Then the captain's papers are open
@@ -168,7 +168,7 @@ Feature: Who you are
     And they give her people's two traits, Hail-first and Post-scarcity, and what each means
     And they name a civilisation founded by the Thalm, and her standing with it, Neutral (10)
     And they say her ship is a Wren Skiff, built by Halvorsen Yards, and paid off, mostly
-    And their button reads "To the dock (Enter)"
+    And their button reads "Continue to dock [Enter]"
     When she presses Enter
     Then she is docked at the capital, on the Overview
 

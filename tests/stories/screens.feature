@@ -14,21 +14,21 @@ Feature: Screens
   @worldgen
   Scenario: Designing a trillion-star barred spiral
     Given Kit Ashby is at the title screen
-    When she opens Advanced World Generation
+    When she opens Advanced world generation
     And she chooses a barred spiral of a trillion stars
     Then the screen reads cleanly
 
   @worldgen2
   Scenario: Designing a small, ancient elliptical galaxy
     Given Kit Ashby is at the title screen
-    When she opens Advanced World Generation
+    When she opens Advanced world generation
     And she chooses an ancient elliptical galaxy of 10 thousand stars
     Then the screen reads cleanly
 
   @worldgen3
   Scenario: Choosing a captain of another species
     Given Kit Ashby is at the title screen
-    When she opens Advanced World Generation
+    When she opens Advanced world generation
     And she chooses a Thalm captain
     Then the screen reads cleanly
 
@@ -172,7 +172,7 @@ Feature: Screens
   @papers2
   Scenario: A Thalm captain's papers
     Given Kit Ashby is at the title screen
-    When she opens Advanced World Generation
+    When she opens Advanced world generation
     And she chooses a Thalm captain
     And she names the seed "tide", generates the galaxy, and stops at her papers
     Then the captain's papers are open
@@ -634,19 +634,19 @@ Feature: Screens
   # gate apart, a delivery to Darorpri, and a courier run to Belrha.
 
   @dock-map
-  Scenario: The Gate Network over the dock, with the board's offers marked and one picked
+  Scenario: The gate network over the dock, with the board's offers marked and one picked
     Given Kit Ashby, a new captain in galaxy 21
     When she presses M and picks Akux
-    Then the side panel has a "Back to port (M)" button at its top
+    Then the side panel has a "Back to port [M]" button at its top
     And the screen reads cleanly
 
   @dock-map-narrow
-  Scenario: The Gate Network over the dock on a phone
+  Scenario: The gate network over the dock on a phone
     Given a 420 by 860 pixel window
     And Kit Ashby, a new captain in galaxy 21
     When she presses M and picks Akux
-    Then the side panel has a "Back to port (M)" button at its top
-    And the side panel scrolled to its end still shows its "Back to port (M)" button, on top of the panel
+    Then the side panel has a "Back to port [M]" button at its top
+    And the side panel scrolled to its end still shows its "Back to port [M]" button, on top of the panel
     And the screen reads cleanly
 
   @route-stops
@@ -672,8 +672,30 @@ Feature: Screens
   Scenario: The contract board, with two runs on one route
     Given Kit Ashby, a new captain in galaxy 21
     And she has accepted the courier runs to Akux Claim Station and to Gen-ship Zanli
-    When she opens the jobs tab
+    When she opens the contracts tab
     And she clicks "Plot route" beside the run to Akux Claim Station
     And she clicks "Add to route" beside the run to Gen-ship Zanli
     Then the run to Gen-ship Zanli reads "On your route: arrive day 39, 6 days to spare"
+    And the screen reads cleanly
+
+  @hints-narrow
+  Scenario: The flight view 800 pixels wide, with 3 rows of hints clear of the readouts and the prompt
+    Given a 800 by 700 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat codes "hud tactical" and "hud mining"
+    And she parks beside the capital
+    Then the prompt on screen reads "[F] Dock at"
+    And the screen reads cleanly
+
+  @hints-narrow-gamepad
+  Scenario: The same view with a gamepad, its buttons named in the hints
+    Given a 800 by 700 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she has a gamepad connected
+    And she has cast off from the capital
+    When she enters the cheat codes "hud tactical" and "hud mining"
+    And she presses Y on the gamepad
+    And she parks beside the capital
+    Then the prompt on screen reads "[A] Dock at"
     And the screen reads cleanly

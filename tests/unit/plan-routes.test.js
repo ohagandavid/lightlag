@@ -152,7 +152,7 @@ test('Plotting a route to a system no safe chain of gates reaches leaves the rou
   assert.equal(r.had.ok, false, 'a route to it is refused');
   assert.equal(r.had.text, `No safe route to ${r.name} found within reach. Your route stands as it was.`, 'and the note says her route stands');
   assert.equal(r.hadSame, true, 'the stops and the route are as they were');
-  assert.equal(r.navSame, true, 'and so is her nav target');
+  assert.equal(r.navSame, true, 'and so is her destination');
   assert.deepEqual(r.note, [r.had.text], 'in port the same words are the port\'s note');
   assert.equal(r.noteSame, true, 'through chartRoute too');
   assert.equal(r.here.ok, false, 'her own system needs no route');
@@ -301,10 +301,10 @@ test('Entering a system off the route, or on a route whose later link has collap
   }, SYS_ID, LEGS);
   assert.deepEqual(r.gate.stops, [SYS_ID.Akux, SYS_ID.Vecotal], 'by a gate: both stops are left');
   assert.deepEqual(r.gate.route, r.sideWant, 'the route runs afresh from the system she entered');
-  assert.equal(r.gate.nav, true, 'and her nav target is the gate to its first system');
+  assert.equal(r.gate.nav, true, 'and her destination is the gate to its first system');
   assert.deepEqual(r.hyper.stops, [SYS_ID.Akux, SYS_ID.Vecotal], 'by hyperdrive: both stops are left');
   assert.deepEqual(r.hyper.route, r.hyperWant, 'the route runs afresh from there');
-  assert.equal(r.hyper.nav, true, 'and her nav target is the gate to its first system');
+  assert.equal(r.hyper.nav, true, 'and her destination is the gate to its first system');
   assert.deepEqual(r.struck.stops, [SYS_ID.Akux, SYS_ID.Darorpri], 'the stop she entered is struck, whichever it was');
   assert.deepEqual(r.struck.route, r.struckWant, 'and the stops left run in her order from there');
   assert.deepEqual(r.dropped.stops, [SYS_ID.Akux], 'a stop no safe chain reaches, and those after it, are dropped');
@@ -343,7 +343,7 @@ test('A link that collapses under a plotted route is not walked: the route runs 
     set([ids.Akux]); G.wear[lastLink()] = 1;
     const relaid = laidLegs([ids.Akux], G.sys).route; out.off = { r: addStop(ids.Shalo), relaid };
     out.off.stops = G.stops.slice(); out.off.route = G.route.slice(); out.off.leg = chain(ids.Akux, ids.Shalo); out.off.dead = dead(G.route);
-    // a stop no safe chain reaches, on a route with a collapsed link: nothing changes, not even the re-laid route or the nav target
+    // a stop no safe chain reaches, on a route with a collapsed link: nothing changes, not even the re-laid route or the destination
     set([ids.Akux]); G.wear[lastLink()] = 1; for (const e of links(ids.Shalo)) G.wear[e.key] = 1;
     const st = JSON.stringify([G.stops, G.route, F.nav && F.nav.id]);
     out.nochain = { r: addStop(ids.Shalo), same: st === JSON.stringify([G.stops, G.route, F.nav && F.nav.id]) };
@@ -378,7 +378,7 @@ test('A link that collapses under a plotted route is not walked: the route runs 
   assert.equal(r.off.dead, false, 'with no collapsed link');
   assert.equal(r.nochain.r.ok, false, 'a stop no safe chain reaches is refused');
   assert.match(r.nochain.r.text, /^No safe route to Shalo|^No safe route to \w/, 'and the note says why');
-  assert.equal(r.nochain.same, true, 'the route, stops, and nav target are as they were');
+  assert.equal(r.nochain.same, true, 'the route, stops, and destination are as they were');
   assert.equal(r.refused.r.ok, false, 'when a leg then cannot be laid nothing is added');
   assert.equal(r.refused.r.text, `No safe route to ${r.akux} found within reach.`, 'and the note names the stop that cannot be reached');
   assert.equal(r.refused.same, true, 'the route is as it was');

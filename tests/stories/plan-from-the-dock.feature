@@ -7,35 +7,35 @@ Feature: Plan from the dock
   where she was.
 
   The work comes in two parts, in this order, and David approved both on 2026-12-28:
-    Part 1. The Gate Network while docked: what David asked for. Rules 1 to 8.
+    Part 1. The gate network while docked: what David asked for. Rules 1 to 8.
     Part 2. A route with more than one stop. Rules 9 to 18.
 
-  Part 1: the Gate Network while docked.
+  Part 1: the gate network while docked.
 
   Opening it. At a berth the map opens in 5 ways:
     - M, from any tab of the docked screen, and from the Encyclopedia Galactica open over it;
     - View on a gamepad, from the same places;
-    - "Gate map (M)", a new button in the docked screen's footer beside "Undock (Esc)", for a
+    - "Gate map [M]", a new button in the docked screen's footer beside "Undock [Esc]", for a
       mouse or a phone. It is on every tab, so a ship on a cargo tether, which has no Jobs
       tab, has it too;
-    - "Show on the map", a new button beside every contract on the Jobs tab, offered or held,
-      which opens the map with that contract's system picked. It is on the Jobs tab alone, and
+    - "Show on gate map", a new button beside every contract on the Contracts tab, offered or held,
+      which opens the map with that contract's system picked. It is on the Contracts tab alone, and
       not on the console's Contracts page;
-    - "Show on the map" on a star system's entry, which is no longer greyed at the dock and no
+    - "Show on gate map" on a star system's entry, which is no longer greyed at the dock and no
       longer says "(cast off first)". A settlement's entry gains the same button, in flight and
       docked, and it picks the settlement's system.
   M, View, and the footer's button pick her own system, as M does in flight.
 
   She stays docked. The map is a look, not a departure: no day passes, the ship does not move,
   nothing is saved, and the port's notes are as she left them. The map is the one she knows:
-  it turns, rolls, and zooms, Tab and the view button glide out to the Whole Galaxy and back, a
+  it turns, rolls, and zooms, Tab and the view button glide out to the whole galaxy and back, a
   click or the D-pad picks a system, I (or the left stick in) opens the entry of the system
   picked, and every link in the side panel opens its entry, from which Back returns to the map
   with the same system picked. "Plot route here", "Clear route", and, with a hyperdrive, "Set
-  Hyperdrive Target" do what they do in flight, and a route or a target set at the berth still
+  hyperdrive target" do what they do in flight, and a route or a target set at the berth still
   stands when she casts off.
 
-  Closing it. M, Escape, B or View on a gamepad, and "Back to port (M)", a new button at the
+  Closing it. M, Escape, B or View on a gamepad, and "Back to port [M]", a new button at the
   top of the side panel that is there only while she is docked, all close the map. The button
   stays at the top of the panel while the panel scrolls, on an opaque strip, so a long route or
   many offers never carry it out of sight: a phone has no M and no Escape. She is back
@@ -56,19 +56,19 @@ Feature: Plan from the dock
 
   Where it does not open. With a landing party on a world, aboard a derelict, in a gate
   crossing, and once the ship is lost there is no map, as now: M does nothing there, and an
-  entry read there has no "Show on the map" button at all, greyed or otherwise.
+  entry read there has no "Show on gate map" button at all, greyed or otherwise.
 
   Over the captain's papers. With her papers open M still does nothing, nor does it from an
-  entry read over them: the docked screen's keys wait for the papers, as now. "Show on the map"
+  entry read over them: the docked screen's keys wait for the papers, as now. "Show on gate map"
   on that entry does open the map, as she is at a berth; closing the map returns to the entry,
   and Close there leads back to the papers.
 
   Choices made here that David did not make:
-    - the button is in the footer, on every tab, and not on the Jobs tab alone. The cost: the
+    - the button is in the footer, on every tab, and not on the Contracts tab alone. The cost: the
       picture of every docked screen gains one button;
     - closing the map from an entry returns to that entry, not straight to the tab behind it;
-    - offers are not accepted from the map. She reads there, and accepts on the Jobs tab;
-    - in flight nothing changes: "Show on the map" still ends the reading, and closing the map
+    - offers are not accepted from the map. She reads there, and accepts on the Contracts tab;
+    - in flight nothing changes: "Show on gate map" still ends the reading, and closing the map
       leaves her flying.
 
   Part 2: a route with more than one stop.
@@ -82,10 +82,10 @@ Feature: Plan from the dock
       safe chain of gates reaches the system, the route she has, its stops and all, stands as it
       was, and she is told "No safe route to Nezandar found within reach." alone when she had
       no route, and with "Your route stands as it was." after it when she had one: a toast on the
-      map, docked and in flight, and the port's note from the Jobs tab. Her own system keeps its
+      map, docked and in flight, and the port's note from the Contracts tab. Her own system keeps its
       note, "No jump needed", and a route she has stands then too.
     - "Add to route" adds the picked system as a further stop. It is on the map's side panel,
-      and beside "Plot route" on each contract she holds, on the Jobs tab and on the console's
+      and beside "Plot route" on each contract she holds, on the Contracts tab and on the console's
       Contracts page. With no route yet, it plots one.
     - "Clear route" clears every stop. It moves from the row of buttons to the new "Your route"
       section, and is there whenever she has a route, whichever system is picked.
@@ -95,7 +95,7 @@ Feature: Plan from the dock
   nothing to plot, and she is told she is there; with a route it is a further stop, the way
   back, and "Add to route" is offered for it on the map.
   What she is told. On the map, what adding a stop has to say (the route it made, or why
-  nothing was added) is a toast, as the map has no notes; on the Jobs tab it is a note, as
+  nothing was added) is a toast, as the map has no notes; on the Contracts tab it is a note, as
   "Plot route" leaves today. With a gamepad, RB on the map does what "Add to route" does.
   "Your route" stands in the side panel whenever she has a route: each stop in order with the
   jumps and gate days from the stop before and the day she would arrive, then the total
@@ -103,19 +103,19 @@ Feature: Plan from the dock
   bound there and, while she is docked, every offer on the board bound there, marked "offer",
   with the days to spare against its deadline, or the days late in red. The day of arrival
   counts gate days alone, as every figure on the map does. Days to spare are rounded down and
-  days late rounded up, so a route never looks better than it is. The Jobs tab says the same
+  days late rounded up, so a route never looks better than it is. The Contracts tab says the same
   under each contract and offer whose system is a stop ("On your route: arrive day 39, 6 days
   to spare").
 
   Flying it. Entering a stop's system strikes that stop and keeps the rest of the route. Her
-  nav target is the port of the first contract she holds that is bound there, or else the
+  destination is the port of the first contract she holds that is bound there, or else the
   route's next gate. Only a contract with a port counts: a survey, a bounty, a tour, or an
   inspection has none. Out of a gate, or out of hyperdrive, the autopilot stands down at a
   stop, even with a pilot at the helm, as she has come to do something. Crawling between the
   stars of one multiple-star group is not a gate: the ship flies on through one map, so there
   the autopilot carries on as it does today, to the port of the contract bound there, or to the
-  star's main port when the route ends there. Casting off with a route plotted sets her nav
-  target to the route's next gate, so the route goes on from a stop without her plotting it
+  star's main port when the route ends there. Casting off with a route plotted sets her
+  destination to the route's next gate, so the route goes on from a stop without her plotting it
   again.
 
   Leaving the route. Until now a ship that took a gate off her route, or a hyperdrive jump,
@@ -169,10 +169,10 @@ Feature: Plan from the dock
     12. Adding the route's last stop again, a 7th stop, or a system no safe chain of gates
         reaches leaves the route as it was, and a note says why.
     13. Clearing the route leaves 0 stops and 0 jumps.
-    14. Entering a stop's system strikes that 1 stop and keeps the rest of the route; the nav
-        target is the port of the 1st contract she holds that is bound there, or else the
+    14. Entering a stop's system strikes that 1 stop and keeps the rest of the route; the
+        destination is the port of the 1st contract she holds that is bound there, or else the
         route's next gate; and out of a gate the autopilot stands down.
-    15. Casting off with a route plotted sets the nav target to the route's next gate.
+    15. Casting off with a route plotted sets the destination to the route's next gate.
     16. The day she would arrive at a stop is today plus the gate days of every jump before it;
         against a deadline, days to spare are rounded down and days late are rounded up.
     17. A career saved before this change loads with 1 stop, the last system of its route, or
@@ -224,19 +224,19 @@ Feature: Plan from the dock
     # by the gate to Rhataloss, and the gate to Saris, 8 days long, leads away from it.
     Given Signe Aldana, a new captain in galaxy 21
 
-  # ====================== Part 1: the Gate Network while docked ======================
+  # ====================== Part 1: the gate network while docked ======================
 
   # ---------- opening and closing ----------
 
-  Scenario: M opens the Gate Network over the dock
-    When Signe opens the jobs tab
+  Scenario: M opens the gate network over the dock
+    When Signe opens the contracts tab
     And she presses M
     Then the gate map is open
-    And the map's heading reads "Gate Network"
+    And the map's heading reads "Gate network"
     And the capital's system is the one picked
     And she is still docked at the capital
     When she presses M
-    Then the jobs tab is open
+    Then the contracts tab is open
     And no days have passed
 
   Scenario: Escape closes the map, and does not cast her off
@@ -251,40 +251,40 @@ Feature: Plan from the dock
   Scenario: A button for a mouse or a phone
     Given a 420 by 860 pixel window
     When Signe opens the cantina tab
-    Then the footer has a "Gate map (M)" button beside "Undock (Esc)"
-    When she clicks "Gate map (M)"
+    Then the footer has a "Gate map [M]" button beside "Undock [Esc]"
+    When she clicks "Gate map [M]"
     Then the gate map is open
-    And the side panel has a "Back to port (M)" button at its top
-    When she clicks "Back to port (M)"
+    And the side panel has a "Back to port [M]" button at its top
+    When she clicks "Back to port [M]"
     Then the cantina tab is open
 
   Scenario: She comes back to the board where she left it
     Given a 900 by 500 pixel window
-    When Signe opens the jobs tab and scrolls down to the last offer on the board
-    And she clicks "Show on the map" beside that offer
+    When Signe opens the contracts tab and scrolls down to the last offer on the board
+    And she clicks "Show on gate map" beside that offer
     Then the gate map is open
     And the system that offer is bound for is the one picked
     When she closes the map
-    Then the jobs tab is open, scrolled where she left it
+    Then the contracts tab is open, scrolled where she left it
 
   Scenario: From an entry at the dock, to the map and back
-    When Signe opens the jobs tab
+    When Signe opens the contracts tab
     And she presses the link on Akux, where a courier run is bound
     Then the entry is marked "uncharted"
-    And its button reads "Show on the map", and is not greyed
-    When she presses "Show on the map"
+    And its button reads "Show on gate map", and is not greyed
+    When she presses "Show on gate map"
     Then the gate map is open
     And Akux is the one picked
     And she is still docked at the capital
     When she closes the map
     Then the entry for Akux is open
     When she presses Back
-    Then the jobs tab is open
+    Then the contracts tab is open
 
   Scenario: A settlement's entry leads to the map of its system
-    When Signe opens the jobs tab
+    When Signe opens the contracts tab
     And she presses the link on Akux Claim Station
-    And she presses "Show on the map"
+    And she presses "Show on gate map"
     Then the gate map is open
     And Akux is the one picked
 
@@ -302,10 +302,10 @@ Feature: Plan from the dock
     When she closes the map
     Then she is docked at the capital, on the Overview
 
-  Scenario: The Whole Galaxy from the dock
+  Scenario: The whole galaxy from the dock
     When Signe presses M
     And she glides out to the whole galaxy with Tab
-    Then the view button reads "Gate Network (Tab)"
+    Then the view button reads "Gate network [Tab]"
     When she closes the map and opens it again
     Then the view button names the view Tab will take her to
     And she is still docked at the capital
@@ -364,8 +364,8 @@ Feature: Plan from the dock
   Scenario: A hyperdrive target set at the dock
     Given Signe flies a Concord Fleet Carrier
     When she presses M and picks Akux
-    Then a "Set Hyperdrive Target" button sits next to "Plot route here"
-    When she clicks "Set Hyperdrive Target"
+    Then a "Set hyperdrive target" button sits next to "Plot route here"
+    When she clicks "Set hyperdrive target"
     Then that system is her hyperdrive target
     And she is still docked at the capital
     When she closes the map and casts off
@@ -381,7 +381,7 @@ Feature: Plan from the dock
     Given Signe has cast off from the capital
     And a settlement too harsh for Signe's crew lies within eight jumps
     When she flies there and docks
-    Then the docked screen has no Jobs tab, and its footer has a "Gate map (M)" button
+    Then the docked screen has no Contracts tab, and its footer has a "Gate map [M]" button
     When she presses M
     Then the gate map is open
     And no system is marked with a dotted diamond
@@ -457,7 +457,7 @@ Feature: Plan from the dock
 
   Scenario: Adding from the contract list
     Given Signe has accepted the courier runs to Akux Claim Station and to Gen-ship Zanli
-    When she opens the jobs tab
+    When she opens the contracts tab
     And she clicks "Plot route" beside the run to Akux Claim Station
     And she clicks "Add to route" beside the run to Gen-ship Zanli
     Then a note gives the route as 2 stops, 5 jumps, and 39 days in transit
@@ -477,14 +477,14 @@ Feature: Plan from the dock
     And she has accepted the courier runs to Akux Claim Station and to Gen-ship Zanli
     And she has plotted a route to Akux and on to Vecotal
     When she casts off
-    Then her nav target is the gate to the first system of her route
+    Then her destination is the gate to the first system of her route
     When she follows her route to Akux
     Then her route has 1 stop, Vecotal, of 1 jump and 6 days in gates
-    And the autopilot is off, and her nav target is Akux Claim Station
+    And the autopilot is off, and her destination is Akux Claim Station
     When she docks there
     Then she is paid at least the agreed fee
     When she casts off
-    Then her nav target is the gate to Vecotal
+    Then her destination is the gate to Vecotal
     When she follows her route to Vecotal
     Then she has no route
 
@@ -495,7 +495,7 @@ Feature: Plan from the dock
     When she casts off
     And she jumps through the gate to Saris, which is not on her route
     Then her route has 2 stops, Akux and then Vecotal, of 6 jumps and 47 days in gates
-    And her nav target is the gate to the first system of her route
+    And her destination is the gate to the first system of her route
 
   Scenario: A career saved before stops loads with its route whole
     Given Signe has cast off from the capital, which saves the game

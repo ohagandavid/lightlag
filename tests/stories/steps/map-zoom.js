@@ -1,5 +1,5 @@
 'use strict';
-// Zooming in close on the Gate Network: past the view of all seven jumps, the wheel and + −
+// Zooming in close on the gate network: past the view of all seven jumps, the wheel and + −
 // keep zooming in until the map shows a quarter beyond the captain's farthest gate neighbour.
 // These steps roll the real wheel and press the real keys, then read the map as drawn.
 const { Given, When, Then } = require('@cucumber/cucumber');
@@ -35,7 +35,7 @@ When('{captain} rolls/roll the wheel in until the map stops zooming', async func
 });
 Given('{captain} has/have zoomed the map all the way in', async function (c) {
   this.zoomed = await play(this, () => { STORY.mem.openMap(); STORY.mem.zoomAllIn(); return STORY.mem.view(); });
-  assert.ok(this.zoomed.zoom > 1.5, `full zoom is only ${this.zoomed.zoom.toFixed(2)} times the Gate Network`);
+  assert.ok(this.zoomed.zoom > 1.5, `full zoom is only ${this.zoomed.zoom.toFixed(2)} times the gate network`);
 });
 When('{captain} opens/open the map and zooms/zoom it all the way in', function (c) {
   return play(this, () => { STORY.mem.openMap(); STORY.mem.zoomAllIn(); STORY.frames(2); });
@@ -43,9 +43,9 @@ When('{captain} opens/open the map and zooms/zoom it all the way in', function (
 
 Then('the map shows a quarter beyond her/his/their farthest gate neighbour round her/his/their own system', function () {
   const v = this.zoomed, want = Math.max(5, v.nbD * 1.25);
-  assert.equal(v.u, 1, 'the map left the Gate Network');
+  assert.equal(v.u, 1, 'the map left the gate network');
   assert.ok(Math.abs(v.radius - want) < 0.01 * want, `the map shows ${v.radius.toFixed(2)} ly round her system, not ${want.toFixed(2)} (farthest neighbour ${v.nbD.toFixed(2)} ly)`);
-  assert.ok(v.zoom > 1.5, `full zoom is only ${v.zoom.toFixed(2)} times the Gate Network`);
+  assert.ok(v.zoom > 1.5, `full zoom is only ${v.zoom.toFixed(2)} times the gate network`);
 });
 Then('every system she/he/they can reach through one gate is on the map, the farthest near its edge', function () {
   const v = this.zoomed, m = 40;
@@ -54,8 +54,8 @@ Then('every system she/he/they can reach through one gate is on the map, the far
   const far = Math.max(...v.nb.map(n => n.px)), s = v.radius * v.k;
   assert.ok(far > 0.6 * s, `the farthest neighbour sits only ${far.toFixed(0)} px out, in a map ${s.toFixed(0)} px round`);
 });
-Then('the scale bar reads fewer light-years than in the Gate Network view', function () {
-  assert.ok(this.zoomed.scale < this.gateView.scale, `the scale bar reads ${this.zoomed.scale} ly close in, ${this.gateView.scale} ly in the Gate Network`);
+Then('the scale bar reads fewer light-years than in the gate network view', function () {
+  assert.ok(this.zoomed.scale < this.gateView.scale, `the scale bar reads ${this.zoomed.scale} ly close in, ${this.gateView.scale} ly in the gate network`);
 });
 Then('her/his/their own system is still at the centre of the map', function () {
   const v = this.zoomed;
@@ -98,9 +98,9 @@ Then('the map is at full zoom, as with the wheel', function () {
 When('{captain} presses/press − once', async function (c) {
   this.after = await play(this, () => { STORY.press('Minus'); STORY.frames(1); return STORY.mem.view(); });
 });
-Then('the map zooms out a step, still in the Gate Network', function () {
+Then('the map zooms out a step, still in the gate network', function () {
   const a = this.zoomed, b = this.after;
-  assert.equal(b.u, 1, `− left the Gate Network for ${b.u} of the way in`);
+  assert.equal(b.u, 1, `− left the gate network for ${b.u} of the way in`);
   assert.ok(Math.abs(a.zoom / b.zoom - 1.25) < 1e-9, `− zoomed from ${a.zoom} to ${b.zoom}`);
 });
 
@@ -111,10 +111,10 @@ When('{captain} rolls/roll the wheel out, notch by notch', async function (c) {
     return out;
   });
 });
-Then('the map comes back out to the whole Gate Network first', function () {
+Then('the map comes back out to the whole gate network first', function () {
   const n = this.notches, first = n.findIndex(s => s.u < 1);
-  assert.ok(first > 0, 'the first notch out left the Gate Network');
-  assert.equal(n[first - 1].zoom, 1, `the map left the Gate Network still zoomed in ${n[first - 1].zoom} times`);
+  assert.ok(first > 0, 'the first notch out left the gate network');
+  assert.equal(n[first - 1].zoom, 1, `the map left the gate network still zoomed in ${n[first - 1].zoom} times`);
   for (let i = 1; i < first; i++) assert.ok(n[i].zoom < n[i - 1].zoom, 'a notch out did not zoom out');
 });
 Then('then fades out to the whole galaxy, as before', function () {
@@ -128,7 +128,7 @@ Then('the map glides out to the whole galaxy', async function () {
   const v = await play(this, () => { STORY.mem.glide(); STORY.frames(1); return { u: MAP.u, zoom: MAP.zoom }; });
   assert.deepEqual(v, { u: 0, zoom: 1 });
 });
-Then('the map glides back in to the whole Gate Network, not zoomed in', async function () {
+Then('the map glides back in to the whole gate network, not zoomed in', async function () {
   const v = await play(this, () => { STORY.mem.glide(); STORY.frames(1); return { u: MAP.u, zoom: MAP.zoom }; });
   assert.deepEqual(v, { u: 1, zoom: 1 });
 });

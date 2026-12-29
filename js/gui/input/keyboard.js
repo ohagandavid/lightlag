@@ -69,7 +69,7 @@ addEventListener('keydown', e => {
     case 'KeyJ': { const l = nearestInteract(); if (l && l.type === 'gate') jump(l); else if (G.hyper) startHyper(); else msg(capOf() ? `Move closer to a gate to jump, or set a hyperdrive target on the gate map ${keyHint('M')}.` : 'Move closer to a gate to jump.', '#889'); break; }
     case 'KeyH': hail(); break;
     case 'KeyK': toggleShields(); break;
-    case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist enabled. Gate markers restored.' : 'Gravitic assist disabled. Press [G] to restore gate markers.', '#9cf'); break;
+    case 'KeyG': G.grav = !G.grav; msg(G.grav ? 'Gravitic assist enabled. Gate markers restored.' : `Gravitic assist disabled. Press ${keyHint('G')} to restore gate markers.`, '#9cf'); break;
     case 'KeyC': scanStart(); break;
     case 'KeyT': toggleHud('tactical'); break;
     case 'KeyO': toggleHud('mining'); break;

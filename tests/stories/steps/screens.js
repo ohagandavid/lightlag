@@ -109,7 +109,7 @@ When('{captain} jumps/jump through four gates picked at random', function (c) {
 // (the map's steps are in map.js)
 
 // ---------- docked ----------
-When('{captain} opens/open the {word} tab', function (c, tab) { return this.play(tab => tab === 'Encyclopedia' ? STORY.click('stab', 'enc') : STORY.click('tab', tab), tab); });
+When('{captain} opens/open the {word} tab', function (c, tab) { return this.play(tab => tab === 'Encyclopedia' ? STORY.click('stab', 'enc') : STORY.click('tab', tab === 'contracts' ? 'jobs' : tab), tab); });
 When('{captain} opens/open the cantina tab and buys/buy a stranger a drink', function (c) {
   return this.play(() => { STORY.click('tab', 'cantina'); STORY.click('drink'); });
 });

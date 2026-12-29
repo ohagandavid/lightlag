@@ -59,7 +59,7 @@ Feature: The small print
 
   Scenario: Plotting a route from the contract list
     Given Ilse holds a courier run to a port three jumps away
-    When she plots a route to it from the Jobs tab
+    When she plots a route to it from the Contracts tab
     Then a note gives the route as 3 jumps, and the days in transit its gates take
     And the route plotted is the fastest chain of gates there
 
@@ -67,13 +67,13 @@ Feature: The small print
     # Fix: the note used to read "No safe route to <this system> found within reach."
     # It now reads "No jump needed: you are already in the <this system> system."
     Given Ilse holds a mining contract that ends at the capital
-    When she plots a route to it from the Jobs tab
+    When she plots a route to it from the Contracts tab
     Then a note says no jump is needed, as she is already in that system
 
   Scenario: No route across collapsed links
     Given Ilse holds a courier run to a port three jumps away
     And every link out of the capital's system has collapsed
-    When she plots a route to it from the Jobs tab
+    When she plots a route to it from the Contracts tab
     Then a note says no safe route was found within reach
     And no route is plotted
 
