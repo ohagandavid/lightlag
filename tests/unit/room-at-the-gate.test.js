@@ -283,12 +283,22 @@ rule("While 1 ship of an organisation is waiting for an answer, another of that 
     s = nearPort('thalm', 0, 300); quiet(); GATE.step(4);
     GATE.ship(s.o, 0, { x: P.x, y: P.y + 300 }); GATE.step(1); out.before = GATE.told(ASK);
     GATE.at(s.e, 450); GATE.step(1); out.after = GATE.told(ASK);
+    out.left = GATE.said().filter(t => /^Hail \(H\) within/.test(t)); // the second began at 4 seconds, and speaks at 5: 9 are left
+    // the first has only warned her, or has quarrelled: a ship that comes when nobody waits any more asks aloud
+    s = nearPort('thalm', 0, 300); quiet(); GATE.step(10.5); out.warned = [GATE.offended(s.e), GATE.told(ASK)];
+    GATE.ship(s.o, 0, { x: P.x, y: P.y + 300 }); GATE.step(1); out.warned.push(GATE.told(ASK));
+    // but one that comes while another still waits, silent, on the first one's question says nothing
+    s = nearPort('thalm', 0, 300); quiet(); GATE.step(6); GATE.ship(s.o, 0, { x: P.x, y: P.y + 300 }); GATE.step(5);
+    GATE.ship(s.o, 0, { x: P.x, y: P.y - 300 }); GATE.step(1); out.still = [GATE.offended(s.e), GATE.told(ASK)];
     return out;
   }, L.thalm.ask);
   assert.equal(r.silent, 1, 'the second ship says nothing');
   assert.equal(r.first, true, 'the first one has run out its 10 seconds');
   assert.deepEqual(r.second, [false, false, true], 'the second has 10 seconds of its own, from its own beginning');
   assert.deepEqual([r.before, r.after], [1, 2], 'the one still waiting says the line when the first is answered');
+  assert.deepEqual(r.left, [L.thalm.row, L.thalm.row.replace('10 seconds', '9 seconds')], 'and the game names the seconds that one has left');
+  assert.deepEqual(r.warned, [true, 1, 2], 'nobody waits once the first has taken offence, so the next ship asks aloud');
+  assert.deepEqual(r.still, [true, 1], 'nothing more is said while a ship still waits on the first one\'s question');
 });
 
 rule("A ship that lets it pass, or asks, fills in its people's etiquette in the Encyclopedia Galactica, and her standing moves by 0", () => {

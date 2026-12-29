@@ -56,19 +56,19 @@ test("The 10 seconds, a ship's and a system's, count flight time only: not the g
   const r = g.play(ASK => {
     const out = {};
     const gate = () => SYS(G.sys).locs.find(l => l.type === 'gate' && fitsRing(linkRing(linkBetween(G.sys, l.links[0]))) && settlements(l.links[0]).length);
-    // a stranger 300 away, which begins to wait now: offended after this many more seconds?
-    const asked = seconds => { const o = GATE.civ('T:a', 'thalm', 0), e = GATE.ship(o, 300); GATE.step(seconds); return GATE.offended(e); };
+    // a stranger comes to 300 now: is it offended within 0.4 seconds? In close quarters it asks first, and in open space it is, at once
+    const comes = () => { const o = GATE.civ('T:a', 'thalm', 0), e = GATE.ship(o, 300); GATE.step(0.4); const off = GATE.offended(e); F.ents = []; return off; };
     // she goes through a gate to a system with a dock, and the world runs on through the tunnel
     career(); const gt = gate(), s0 = G.sys; jump(gt, gt.links[0]); let n = 0; while (F.transit && n++ < 400) updateFlight(0.05);
-    out.tunnelJumped = G.sys !== s0 && !F.dead; F.ents = []; calm(); GATE.deep(); GATE.step(8.6); out.tunnel = [asked(0.6)];
-    GATE.step(1.2); out.tunnel.push(GATE.offended(F.ents[0]));
+    out.tunnelJumped = G.sys !== s0 && !F.dead; F.ents = []; calm(); GATE.deep(); GATE.step(8.6); out.tunnel = [comes()];
+    GATE.step(1.2); out.tunnel.push(comes());
     // and she spends days in a berth there
     career(); const g2 = gate(), s1 = G.sys; jump(g2, g2.links[0]); finishTransit(); F.ents = []; calm(); GATE.deep(); GATE.step(5);
-    out.berthJumped = G.sys !== s1 && !F.dead; out.berthGiven = PORT.berth(settlements(G.sys)[0]) !== false; G.day += 3; PORT.castOff(); calm(); GATE.deep(); GATE.step(3.6); out.berth = [asked(0.6)];
-    GATE.step(1.2); out.berth.push(GATE.offended(F.ents[0])); out.alive = !F.dead;
+    out.berthJumped = G.sys !== s1 && !F.dead; out.berthGiven = PORT.berth(settlements(G.sys)[0]) !== false; G.day += 3; PORT.castOff(); calm(); GATE.deep(); GATE.step(3.6); out.berth = [comes()];
+    GATE.step(1.2); out.berth.push(comes()); out.alive = !F.dead;
     return out;
   }, L.thalm.ask);
   assert.deepEqual([r.tunnelJumped, r.berthJumped, r.berthGiven, r.alive], [true, true, true, true], 'she came through, was given a berth, and lived');
-  assert.deepEqual(r.tunnel, [false, true], '9.2 seconds of flight in the system, with the tunnel between: still close quarters, and not at 10.4');
-  assert.deepEqual(r.berth, [false, true], '9.2 seconds of flight in the system, with a berth between: still close quarters, and not at 10.4');
+  assert.deepEqual(r.tunnel, [false, true], '8.6 seconds of flight in the system, after the tunnel: still close quarters, and not at 10.2');
+  assert.deepEqual(r.berth, [false, true], '8.6 seconds of flight in the system, with a berth between: still close quarters, and not at 10.2');
 });

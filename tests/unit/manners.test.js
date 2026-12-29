@@ -17,6 +17,8 @@ rule('mannersOf is null for a people with no custom and for a ship that is an en
 rule('mannersOf reads each kind\'s distances and speed from the people\'s trait', () => {
   const r = f.play(() => {
     const out = {};
+    // open space (far from every gate and dock) and past her first 10 seconds, with the local government no friend of hers: a slip offends at once
+    KIT.fresh(); P.x += 1e6; F.sysT = 11; G.rep[SYS(G.sys).govs[0]] = -10;
     for (const k of ['vashti', 'kesh', 'thalm', 'quiet', 'oru']) { const m = mannersOf(KIT.ship({ fac: k, hostP: false })); out[m.kind] = [m.r, m.speed, m.hail, m.now, m.left]; }
     return out;
   });

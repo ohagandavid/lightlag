@@ -18,7 +18,7 @@ function contactPeoples(s) {
 // save: false when a loaded career is put back where it was, since nothing new has happened to keep.
 function enterSystem(sid, from, lay = from != null, save = true) {
   G.sys = sid; const s = SYS(sid);
-  F.ents = []; F.shots = []; F.mis = []; F.launchQ = []; F.tracers = []; F.flak = { bursts: 0, power: 0 }; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null;
+  F.ents = []; F.shots = []; F.mis = []; F.launchQ = []; F.tracers = []; F.flak = { bursts: 0, power: 0 }; F.parts = []; F.picks = []; F.nav = null; F.auto = false; F.target = null; F.scan = null; F.gateWarn = null; F.spool = null; F.calmT = 0; F.flip = null; F.sysT = 0; F.stay = {};
   syncP();
   if (from != null) {
     // by gate, out of the ring; by hyperdrive, out of the dark on the side it came from

@@ -48,6 +48,10 @@ TRAITS.speedshy.desc = `They read speed as a shout: keep under ${TRAITS.speedshy
 TRAITS.duellists.desc = `A weapon fired near them is a formal challenge: hold fire within ${TRAITS.duellists.r} of their ships.`;
 TRAITS.hailfirst.desc = `A silent approach is how predators come: hail them before coming within ${TRAITS.hailfirst.r}.`;
 TRAITS.perimeter.desc = `They keep a strict perimeter round their vessels: do not come within ${TRAITS.perimeter.r}.`;
+// Where Hail-first and Perimeter ships make room (a gate, a port with a dock, her first seconds in a
+// system), and how long a ship that asks first gives her: close quarters are within CLOSE_QUARTERS of the
+// middle of a gate or a dock; ARRIVAL_SECONDS is how long everywhere is close quarters after she comes in.
+const CLOSE_QUARTERS = 700, ASK_SECONDS = 10, ARRIVAL_SECONDS = 10;
 // How a people with an etiquette trait is told of it: %N is the people's name.
 const ETIQUETTE = {
   speed: `%N read speed as a shout. Keep under ${TRAITS.speedshy.speed} near their ships.`,
