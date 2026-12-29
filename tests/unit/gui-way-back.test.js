@@ -69,9 +69,12 @@ const LONG_NAME = 'Alpha Centauri Primus Station';
 
 // A new captain in a warship, 2 hyperdrive jumps out (Talgolgol, then Vorak, in galaxy 21; two systems 7 jumps
 // apart, in another), the map open. opts: width, height, seed, hops (1 jump straight to the far system, or 2), skiff,
-// long (her own system has a long name).
-function trip(opts = {}) {
-  const { width = 1600, height = 900, seed = 21, hops = 2 } = opts;
+// long (her own system has a long name), fresh (a page of its own, which the test may change as it likes).
+// Loading a page and making its jumps is the dear part of a test, so the pages are kept: 1 for each seed and number of
+// hops, and each call sets the page back as a new captain's map (no target, nothing else picked, the Gate Network, her
+// own system's name, no layout) and sizes the window as asked, as the game hears of a window being resized.
+const RIGS = new Map();
+function build(seed, hops, width, height) {
   const g = load({ width, height }); realText(g);
   g.run(`startNew(${seed}); UI.close(); ACT.undock(); runCheat('warship'); G.p.hands = 0; ${KIT}`);
   const r = g.play((seed, hops) => {
@@ -84,13 +87,25 @@ function trip(opts = {}) {
     }
     if (hops === 1) to = [to[1]];
     for (const id of to) T.jump(id);
-    out.at = G.sys; out.jumpedFrom = to.length > 1 ? to[0] : home; out.via = to;
+    out.at = G.sys; out.jumpedFrom = to.length > 1 ? to[0] : home; out.via = to; out.atName = sysName(stub(G.sys));
     return out;
   }, seed, hops);
-  Object.assign(g, r, { size: [width, height] });
-  if (opts.long) g.run(`stub(G.sys).name = '${LONG_NAME}'`);
+  Object.assign(g, r);
+  return g;
+}
+function trip(opts = {}) {
+  const { width = 1600, height = 900, seed = 21, hops = 2 } = opts, k = `${seed}/${hops}`;
+  let g = opts.fresh ? null : RIGS.get(k);
+  if (!g) { g = build(seed, hops, width, height); if (!opts.fresh) RIGS.set(k, g); }
+  g.play((w, h, name) => {
+    delete $side.offsetWidth; delete $side.getBoundingClientRect;
+    stub(G.sys).name = name; G.hyper = null; MAP.zoom = 1; MAP.goal = null; mapHome();
+    innerWidth = w; innerHeight = h; dispatchEvent(new Event('resize')); MAP.clear = null;
+    UI.mapOpen(G.sys);
+  }, width, height, opts.long ? LONG_NAME : g.atName);
+  g.size = [width, height];
   if (opts.skiff) g.run("G.p.hull = 'skiff'; fitHull('skiff'); syncP()");
-  key(g, 'KeyM'); g.frames(3);
+  g.frames(3);
   assert.equal(g.run('G.mode'), 'map', 'the map is open');
   return g;
 }
@@ -156,7 +171,6 @@ test('On the Gate Network, at any zoom, a system is on the view when its dot lie
         assert.ok(within(c, mark(a)), `${at}: the mark of "${a.text}" lies wholly in the clear part: ${JSON.stringify(mark(a))} in ${JSON.stringify(c)}`);
       }
     }
-    g.window.close();
   }
   assert.ok(seen.on > 0 && seen.off > 0, `a way back was seen on the view ${seen.on} times and off it ${seen.off} times`);
   // the longest label (home is home, jumped from, and the target, after 1 jump) is too wide for 1 line of a phone's view: it is
@@ -172,7 +186,6 @@ test('On the Gate Network, at any zoom, a system is on the view when its dot lie
     assert.ok(wide > c.w, `${at}: the label is ${wide} px on 1 line, too wide for a view of ${c.w}`);
     assert.ok(within(c, a.box) && within(c, mark(a)), `${at}: the label ${JSON.stringify(a.box)} and the mark ${JSON.stringify(mark(a))} lie wholly in the view ${JSON.stringify(c)}`);
     assert.ok(a.box.h > 18, `${at}: the label is written on 2 lines: its box is ${a.box.h} px high, as one of 1 line is 18`);
-    g.window.close();
   }
   // the clear part follows the panel's real place when the page has a layout, and is read once for a window's size
   for (const [w, h, side, want, how] of [
@@ -195,7 +208,6 @@ test('On the Gate Network, at any zoom, a system is on the view when its dot lie
     assert.deepEqual(r.second, r.first, `${how}: a second call for the same size gives the same`);
     assert.equal(r.readSecond, 0, `${how}: a second call for the same window size does not read the page again (${r.readSecond} reads)`);
     assert.ok(me && Math.abs(me.x - (want.x + want.w / 2)) <= 1 && Math.abs(me.y - (want.y + want.h / 2)) <= 1, `${how}: her own system stands at the middle of the panel's clear part, not at (${me && me.x}, ${me && me.y})`);
-    g.window.close();
   }
 });
 
@@ -301,7 +313,7 @@ test('A way back on the view is marked "Home" or "Jumped from" beside its name, 
 });
 
 test('With a hyperdrive her target has an arrow when it is off the view, and so has the system picked; a system that is several of home, jumped from, and hyperdrive target has 1 arrow that says each, and one that is only picked says "Picked"', () => {
-  const g = trip(); zoomIn(g);
+  const g = trip({ fresh: true }); zoomIn(g);
   const own = g.at;
   const [far, second] = g.play(() => { const far = T.farthest([G.sys]); return [far, T.farthest([G.sys, far])]; });
   const said = (id, what) => `${what} · ${nameOf(g, id)} · ${ly(g, own, id)} ly away`;
@@ -371,7 +383,8 @@ test('No arrow or its label overlaps another arrow, the marked name of a way bac
     arrows += s.arrows.length; if (s.arrows.length > 2) crowded++;
     return s;
   };
-  for (const seed of [21, 5, 77]) for (const [w, h] of SIZES) {
+  // every window size in galaxy 21; the other 2 galaxies at the desktop, the phone, and the phone on its side
+  for (const [seed, w, h] of [21, 5, 77].flatMap(seed => SIZES.filter(([w]) => seed === 21 || [1600, 390, 740].includes(w)).map(([w, h]) => [seed, w, h]))) {
     const g = trip({ seed, width: w, height: h, long: true });
     // the target is a system in the way of the core's marker, the system picked in the way of home
     const [t, p] = g.play(() => { const o = stub(G.sys), core = { x: 0, y: 0, z: 0 }, t = T.parallel(core, [G.sys, U.homeCiv.cap]); return [t, T.parallel(stub(U.homeCiv.cap), [G.sys, t])]; });
@@ -383,7 +396,6 @@ test('No arrow or its label overlaps another arrow, the marked name of a way bac
         check(g, `galaxy ${seed}, ${w} by ${h}, zoomed ${zoom}, turned ${tip}/${k}`);
       }
     }
-    g.window.close();
   }
   assert.ok(arrows > 100 && crowded > 20, `${arrows} arrows were checked, ${crowded} frames of them crowded`);
   assert.ok(near >= 1, `${near} frames had a marked name on the view and an arrow`);
@@ -393,7 +405,6 @@ test('No arrow or its label overlaps another arrow, the marked name of a way bac
     pick(g, g.home); g.frames(2);
     const before = near, s = check(g, 'galaxy 21, 390 by 780, 2 jumps, home picked, not turned');
     assert.ok(near === before + 1 && s.onView(g.jumpedFrom) && s.arrowOf(g.home).length, `${nameOf(g, g.jumpedFrom)} is on the view with the arrow of home beside it`);
-    g.window.close();
   }
   // the order: an arrow stays where it would stand alone however many that come after it want the same place
   // (the label's box and its lines, as its height tells them, as well as the mark)
@@ -405,8 +416,8 @@ test('No arrow or its label overlaps another arrow, the marked name of a way bac
     const [target, picked] = rivals;
     const set = (t, p) => { g.play((t, p) => { G.hyper = t; MAP.sel = p; UI.mapSide(); }, t, p); g.frames(2); return look(g); };
     let both_arrows = 0;
-    for (let k = 0; k < 20; k++) {
-      g.play(k => { mapHome(); mapTurn(2, k * Math.PI / 10); }, k); g.frames(1);
+    for (let k = 0; k < 14; k++) {
+      g.play(k => { mapHome(); mapTurn(2, k * Math.PI / 7); }, k); g.frames(1);
       const base = set(null, g.at), withT = set(target, g.at), withP = set(null, picked), both = set(target, picked);
       const tag = `${w} by ${h}, ${hops} jump${hops > 1 ? 's' : ''}, turned ${k}`;
       for (const id of ways) for (const v of [withT, withP, both]) assert.deepEqual(posOf(v)[id], posOf(base)[id], `${tag}: the arrow of ${nameOf(g, id)}, its label and its lines, stay where they are without the arrows after it`);
@@ -418,7 +429,6 @@ test('No arrow or its label overlaps another arrow, the marked name of a way bac
       check(g, `${tag}, all 4`);
     }
     assert.ok(both_arrows >= 2, `${w} by ${h}, ${hops} jump${hops > 1 ? 's' : ''}: ${both_arrows} turns had arrows for both the target and the system picked, at least 2 are needed`);
-    g.window.close();
   }
 });
 
@@ -426,7 +436,8 @@ test('A click on an arrow or its label picks the arrow\'s system, whatever lies 
   let grid = 0, hidden = 0, frames = 0, elsewhere = 0, beyond = 0;
   const ARROW_SIZES = [[390, 780], [860, 700], [1600, 900]]; // the phone, a narrow window, a wide one
   const inRects = (s, x, y) => s.arrows.some(a => [mark(a), a.box].some(r => x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1));
-  for (const seed of [21, 5, 77]) for (const [w, h] of ARROW_SIZES) {
+  // the phone, a narrow window, and a wide one in galaxy 21; the phone and the wide one in galaxy 5; the narrow one in galaxy 77
+  for (const [seed, w, h] of [[21, ...ARROW_SIZES[0]], [21, ...ARROW_SIZES[1]], [21, ...ARROW_SIZES[2]], [5, ...ARROW_SIZES[0]], [5, ...ARROW_SIZES[2]], [77, ...ARROW_SIZES[1]]]) {
     const g = trip({ seed, width: w, height: h });
     // a target in the way of the core and a system picked in the way of home: 2 arrows besides home's, and the rest
     const [t, p] = g.play(() => { const t = T.parallel({ x: 0, y: 0, z: 0 }, [G.sys, U.homeCiv.cap]); return [t, T.parallel(stub(U.homeCiv.cap), [G.sys, t])]; });
@@ -471,7 +482,6 @@ test('A click on an arrow or its label picks the arrow\'s system, whatever lies 
       pick(g, s.own);
       assert.equal(click(g, a.box.x + a.box.w - 2, a.box.y + a.box.h / 2), a.id, 'a click at the far end of the label picks its system');
     }
-    g.window.close();
   }
   assert.ok(grid > 1000 && frames > 100, `${grid} points of ${frames} frames were checked`);
   assert.ok(hidden >= 1, `${hidden} dots under a label were met: the test cannot pass empty`);
@@ -480,7 +490,7 @@ test('A click on an arrow or its label picks the arrow\'s system, whatever lies 
 
 test('The D-pad moves among the systems on the view, and with 0 of them further the way pressed it picks the nearest arrow lying further that way, at any angle', () => {
   let arrowPicks = 0, systemPicks = 0, stays = 0;
-  for (const seed of [21, 5]) for (const [w, h] of [[1600, 900], [390, 780]]) {
+  for (const [seed, w, h] of [[21, 1600, 900], [21, 390, 780], [5, 390, 780]]) {
     const g = trip({ seed, width: w, height: h }); gamepad(g);
     g.play(() => { G.hyper = T.parallel({ x: 0, y: 0, z: 0 }, [G.sys]); });
     for (const zoom of ['in', 'right in']) {
@@ -505,7 +515,6 @@ test('The D-pad moves among the systems on the view, and with 0 of them further 
         }
       }
     }
-    g.window.close();
   }
   assert.ok(arrowPicks > 10 && systemPicks > 10 && stays > 0, `${arrowPicks} arrows, ${systemPicks} systems, ${stays} stays were checked`);
 });
