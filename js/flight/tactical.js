@@ -35,7 +35,7 @@ function tacRows() {
   const threat = e => e.fac === 'fauna' ? e.angry > 0 : tacSide(e) === 'enemy';
   rows.push(...seen.filter(e => e !== t && threat(e)).slice(0, TAC.enemies));
   rows.push(...seen.filter(e => e !== t && tacSide(e) === 'ally'));
-  return rows.map(e => ({ e, side: tacSide(e), col: TAC.col[tacSide(e)], dark: transponder(e) === false, dist: d(e), intel: tacIntel(e) }));
+  return rows.map(e => ({ e, side: tacSide(e), col: TAC.col[tacSide(e)], dark: transponder(e) === false, dist: d(e), intel: tacIntel(e), manners: tacWords(e) }));
 }
 // What the target readout shows: the tactical list, or just the target without the HUD.
 function readout() {

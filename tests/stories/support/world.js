@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path');
 const harness = require('../../harness');
 const screens = require('../../screens');
 
-const STORY_JS = 'tests/stories/page/story.js', PAGE_JS = [STORY_JS, 'tests/stories/page/encyclopedia.js', 'tests/stories/page/map.js'];
+const STORY_JS = 'tests/stories/page/story.js', PAGE_JS = [STORY_JS, 'tests/stories/page/encyclopedia.js', 'tests/stories/page/map.js', 'tests/stories/page/marks.js'];
 const OUT = process.env.SHOTS_OUT || path.join(harness.ROOT, 'tests', 'out'); // run-tests.sh: tests/out/<browser> for a second browser
 const LABEL = process.env.SHOTS_LABEL || 'tests/out';
 const SEED = () => +process.env.TEST_SEED || 1;

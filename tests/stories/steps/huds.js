@@ -27,12 +27,16 @@ Then('the ship screen lists the Tactical HUD and the Mining HUD', async function
 // Places ships around the captain, held where they are put: raiders off to one side, beyond
 // a patrol's reach of the patrols on the other, traders and wildlife close by.
 const KINDS = { raider: ['raider', 'raider'], 'human patrol': ['human', 'patrol'], 'human trader': ['human', 'trader'], 'void-ray': ['fauna', 'fauna'] };
+// Traders of the peoples that keep a custom, held where they are put: the screen @etiquette-zones.
+const CALM = { Thalm: [-760, -420], Quiet: [830, 330], Vashti: [-640, 520], Kesh: [1150, -760], Oru: [120, -560] };
+for (const sp of Object.keys(CALM)) KINDS[`${sp} trader`] = [sp.toLowerCase(), 'trader'];
 const NUM = { a: 1, an: 1, two: 2, three: 3, four: 4 };
 function place(world, list) {
   const items = list.split(/, and |, | and /).map(s => { const m = s.match(/^(a|an|two|three|four) (.+?)s?$/); if (!m || !KINDS[m[2]]) throw new Error(`no such ships: "${s}"`); return [NUM[m[1]], m[2]]; });
-  return world.play(items => {
+  return world.play((items, calm) => {
     const at = { raider: i => [1200 + 200 * i, 0], 'human patrol': i => [-1000 - 200 * i, 0], 'human trader': i => [0, -500 - 200 * i], 'void-ray': i => [0, 450 + 150 * i] };
     const K = { raider: ['raider', 'raider'], 'human patrol': ['human', 'patrol'], 'human trader': ['human', 'trader'], 'void-ray': ['fauna', 'fauna'] };
+    for (const [sp, xy] of Object.entries(calm)) { at[sp + ' trader'] = () => xy; K[sp + ' trader'] = [sp.toLowerCase(), 'trader']; }
     F.ents = []; F.spawnT = 1e9; STORY.mem.ships = {};
     for (const [n, k] of items) {
       STORY.mem.ships[k] = [];
@@ -40,10 +44,11 @@ function place(world, list) {
         const [x, y] = at[k](i), e = STORY.near(K[k][0], K[k][1], x, y);
         e.vx = P.vx; e.vy = P.vy; if (e.role !== 'trader') e.wp = { x: e.x, y: e.y }; e.angry = 0; e.smuggler = false;
         if (e.fac === 'fauna') e.name = 'Void-ray';
+        if (calm[k.split(' ')[0]]) { e.vmax = 0; e.vx = 0; e.vy = 0; }
         STORY.mem.ships[k].push(e);
       }
     }
-  }, items);
+  }, items, CALM);
 }
 Given(/^(.+?) (?:is|are) within 2,000 m$/, function (list) { return place(this, list); });
 

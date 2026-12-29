@@ -7,7 +7,7 @@ const ROLES = {
   engineer: { name: 'Engineer', desc: '+15% shield and power regeneration', fee: 700, wage: 16 },
   pilot: { name: 'Pilot', desc: '+8% thrust and turning; flies the autopilot in straight burns, and keeps it through gates', fee: 650, wage: 15 },
   linguist: { name: 'Xenolinguist', desc: '+translation and hail success', fee: 900, wage: 18 },
-  tactician: { name: 'Tactician', desc: 'Reads enemy power and weapons on a Tactical HUD', fee: 850, wage: 17 },
+  tactician: { name: 'Tactician', desc: 'Reads enemy power and weapons on a Tactical HUD, and marks the zones other peoples keep round their ships', fee: 850, wage: 17 },
   medic: { name: 'Medic', desc: 'Keeps the crew healthy; safer expeditions', fee: 750, wage: 15 },
   cook: { name: 'Cook', desc: 'With a Galley aboard, one crate feeds 16 a day, and a fed crew\'s morale settles at 90', fee: 500, wage: 12 },
   hand: { name: 'Deckhand', desc: 'Crews the ship, and works the Galley when there is no cook', fee: 120, wage: 5 }

@@ -96,7 +96,7 @@ function updateFlight(dt) {
     // ship is in that star's system now
     for (const l of SYS(G.sys).locs) if (l.type === 'farstar' && hyp(P.x - l.centre.x, P.y - l.centre.y) < ds) { crawlInto(l.to, l.centre); break; }
     scanTick(dt);
-    F.etiqT -= dt; if (F.etiqT <= 0) { F.etiqT = 0.2; etiquette(); }
+    F.etiqT -= dt; if (F.etiqT <= 0) { F.etiqT = 0.2; teachManners(); etiquette(); }
   } else {
     F.deadT += dt;
     if (F.pod) { F.pod.x += F.pod.vx * dt; F.pod.y += F.pod.vy * dt; F.pod.a += 0.6 * dt; P.x = F.pod.x; P.y = F.pod.y; P.vx = F.pod.vx; P.vy = F.pod.vy; }

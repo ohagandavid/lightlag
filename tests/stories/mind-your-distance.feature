@@ -39,7 +39,7 @@ Feature: Mind your distance
     5. A Sweep-shy ship is marked with the words "Do not scan" and no ring, and when targeted
        reads "Do not scan" on a third line of its row in the target readout.
     6. A ring's line is measured on the screen, the same at every zoom: solid 2.5 px, dashes of
-       14 px with gaps of 8, or dots of 3.5 px with gaps of 9, over a dark underlay, and 5 px
+       14 px with gaps of 8, or dots of 3.5 px, 9 px apart, over a dark underlay, and 5 px
        when red.
     7. A calm mark's words stand on its ring at the point nearest the captain's ship, and are
        left out where that point is off the screen or under one of the HUD's boxes.

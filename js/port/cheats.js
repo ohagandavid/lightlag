@@ -15,7 +15,7 @@ const CHEATS = {
   standing: ['standing home N | standing CIVILISATION N', 'Set your standing (-100 to 100) with your own civilisation (home), or with any civilisation, as the encyclopedia gives it.'],
   invincible: ['invincible [off]', 'Nothing can damage your ship.'],
   invisible: ['invisible [off]', 'Hostile ships don\'t notice you until you open fire.'],
-  spawn: ['spawn raider | spawn SPECIES | spawn smuggler | spawn patrol | spawn wildlife | spawn asteroids', 'A hostile ship, a dark smuggler, a friendly patrol, a calm void-ray, or a field of asteroids, appears close by.'],
+  spawn: ['spawn raider | spawn SPECIES | spawn calm SPECIES | spawn smuggler | spawn patrol | spawn wildlife | spawn asteroids', 'A hostile ship, a calm trader of a people (650 m away, to try a Tactician\'s marks), a dark smuggler, a friendly patrol, a calm void-ray, or a field of asteroids, appears close by.'],
   hud: ['hud tactical | hud mining', 'Fit a Tactical HUD or a Mining HUD, free.'],
   crew: ['crew ROLE', 'Sign on a crew member (gunner, engineer, pilot, linguist, tactician, medic, cook), free.'],
   sensors: ['sensors N', 'Set your sensors to Mk N (0 to 5). Mk 3 or better counts as superior.'],
@@ -135,6 +135,11 @@ function runCheat(code) {
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.wp = { x: e.x, y: e.y }; e.angry = 0;
       text = a === 'smuggler' ? `${e.name}, a ${SP[e.fac].name} trader with Dreamspore in the hold, slips in 650 m away, transponder off.`
         : a === 'patrol' ? `${e.name}, a ${orgName(e.org)} patrol, comes alongside 650 m away.` : `A ${e.name.toLowerCase()} drifts by, 650 m away.`;
+    } else if (a === 'calm') {
+      const sp = b ? cheatSpecies(b) : null; if (!sp) return fail();
+      const e = spawnNPC(civOf(sp).id, 'trader', 'gate'), ang = R.range(0, TAU);
+      e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.hostP = false; e.enemy = null;
+      text = `${e.name} (${SP[sp].name}), a calm trader, drifts in 650 m away.`;
     } else {
       const sp = a === 'raider' ? null : cheatSpecies(a); if (a !== 'raider' && !sp) return fail();
       const e = spawnNPC(sp ? civOf(sp).id : 'raider', sp ? 'trader' : 'raider', 'gate'), ang = R.range(0, TAU);

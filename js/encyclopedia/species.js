@@ -41,7 +41,7 @@ ENC_ENTRY.species = function (k, ref) {
     encField('Traits', encLinkList(s.traits.map(t => 'trait:' + t))),
     encHomeworld(k),
     encField('Civilisations founded', encLinkList(encFounded(k))),
-    s.etiq ? encField('Etiquette', G.etiqKnown[k] ? s.etiqText : 'Unknown. Ask around in cantinas, or learn the hard way.') : null,
+    s.etiq ? encField('Etiquette', G.etiqKnown[k] ? s.etiqText : 'Unknown. Ask around in cantinas, fly with a Tactician, or learn the hard way.') : null,
     ...meet.map((m, i) => encField(i ? 'Another meeting' : 'Meeting', m)),
     encField('Where you have found them', encList(found.map(id => encLink('system:' + id))))
   ]);

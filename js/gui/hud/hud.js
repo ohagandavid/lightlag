@@ -43,6 +43,8 @@ function hudPrompt() {
 function drawHUD() {
   const st = P.st, s = SYS(G.sys);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const marks = tacMarks();
+  drawMarks(marks);
   // target bracket
   if (F.target && !F.target.dead) {
     const t = F.target, p = w2s(t.x, t.y), r = t.size * CAM.z + 10;
@@ -106,7 +108,7 @@ function drawHUD() {
   // minimap: this system, or, out between the suns of a multiple-star group, the whole group
   const fars = s.locs.filter(l => l.type === 'farstar'), crawling = fars.length > 0 && hyp(P.x, P.y) > s.extent;
   F.miniView = crawling ? 'group' : 'system';
-  if (crawling) { drawGroupMini(s, fars, st); return drawTargetBox(s, st); }
+  if (crawling) { drawGroupMini(s, fars, st); drawTargetBox(s, st); drawTacLine(marks); return; }
   const ms = Math.min(210, VW * 0.26), mx = VW - ms - 14, my = 14, sc = ms / (s.extent * 2.1);
   ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(mx, my, ms, ms); ctx.strokeStyle = 'rgba(150,170,210,0.3)'; ctx.strokeRect(mx, my, ms, ms);
   const mc = (x, y) => [mx + ms / 2 + x * sc, my + ms / 2 + y * sc];
@@ -132,4 +134,5 @@ function drawHUD() {
   [a, b] = mc(P.x, P.y); ctx.fillStyle = '#fff'; poly([[1, 0], [-0.7, 0.6], [-0.7, -0.6]], a, b, P.a, 5); ctx.fill();
   ctx.restore();
   drawTargetBox(s, st);
+  drawTacLine(marks);
 }
