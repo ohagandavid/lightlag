@@ -22,9 +22,9 @@ setDefaultTimeout(60 * 1000);
 
 class JsdomEngine {
   get name() { return 'jsdom'; }
-  async open({ width, height }) { this.g = harness.load({ seed: SEED(), width, height, scripts: PAGE_JS, drawn: true }); this.errors = this.g.errors; this.slips = this.g.slips; }
+  async open({ width, height }) { this.g = harness.load({ seed: SEED(), width, height, scripts: PAGE_JS }); this.errors = this.g.errors; this.slips = this.g.slips; }
   async play(fn, args) { return this.g.play(fn, ...args); }
-  get drawn() { return this.g.drawn; } // each word and box the canvas was asked for, in order (tests/harness.js)
+  drawing(fn) { return this.g.drawing(fn); } // each word and box the canvas was asked for while fn ran, in order (tests/harness.js)
   async resize(width, height) {
     this.g.play((w, h) => { innerWidth = w; innerHeight = h; dispatchEvent(new Event('resize')); }, width, height);
   }

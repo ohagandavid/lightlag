@@ -6,7 +6,7 @@ function makeRumors(l, n, extra = []) {
   for (const e of here) { const h = hops(l.sys, e.sys); out.push({ k: 'news', sys: e.sys, t: e.text, meta: `happened ${ago(G.day - e.t)} in ${SYS(e.sys).name}, ${h} jump${h === 1 ? '' : 's'} away${e.sys === l.sys ? '' : `; reached here ${ago(G.day - (e.t + newsLag(e.sys, l.sys)))}`}` }); }
   const pool = [], near = bfs(l.sys, 4, 120), sp4 = new Set();
   for (const id of near.keys()) for (const p of SYS(id).peoples) sp4.add(p.sp);
-  for (const sp of sp4) if (!G.etiqKnown[sp] && SP[sp].etiq) pool.push({ k: 'tip', sp, t: `A word of advice about the ${SP[sp].name}: ${SP[sp].etiqText}` });
+  for (const sp of sp4) if (!G.etiqKnown[sp] && SP[sp].etiq) pool.push({ k: 'tip', sp, t: `A word of advice about the ${SP[sp].name}: ${customText(sp)}` });
   const der = [...near.keys()].map(SYS).flatMap(s => s.locs.filter(x => (x.type === 'derelict' || x.type === 'anomaly') && !G.hints[x.id] && G.looted[x.id] == null && G.scanned[x.id] == null));
   for (const d of der.slice(0, 4)) pool.push({ k: 'hint', id: d.id, sys: d.sys, t: d.type === 'derelict' ? `A prospector swears there's ${d.ruin ? 'a dead settlement' : 'a dead ship'} in the ${SYS(d.sys).name} system. "Nobody's been aboard. Yet."` : `Pilots coming through ${SYS(d.sys).name} report sensor ghosts. Something strange out there.` });
   const others = [...near].filter(([id, h]) => h <= 3 && id !== l.sys).flatMap(([id]) => settlements(id));

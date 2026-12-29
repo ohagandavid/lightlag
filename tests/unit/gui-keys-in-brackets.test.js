@@ -1,6 +1,6 @@
 'use strict';
 // Keys in square brackets (tests/stories/keys-in-brackets.feature): the rules about the page, 1, 3, and 7 to 10.
-// The page is loaded on a canvas that notes each word it is asked to write (load({ drawn: true }), tests/harness.js),
+// The page is loaded on a canvas that notes each word it is asked to write (g.drawing(), tests/harness.js),
 // so that a test reads the foot of the flight view as the game drew it: the text, where it ends, and how wide it may be.
 // Rules 2 and 4 to 6 need no page and are in keys-in-brackets.test.js.
 // The game is galaxy 21 and the captain a new one; she casts off from the capital, Port Belith, and has both HUDs fitted.
@@ -23,17 +23,17 @@ const PAD_Y = 3;
 
 // A new captain in flight beside the capital, in a window of this size, with both HUDs fitted.
 function flying(width = 1024, height = 700) {
-  const g = load({ drawn: true, width, height });
+  const g = load({ width, height });
   g.run('startNew(21); UI.closePapers(); ACT.undock(); runCheat("hud tactical"); runCheat("hud mining")');
   g.frames(3);
   return g;
 }
 // One frame, and what the game wrote in it: the 3 rows of hints at the foot (right-aligned, at x = width - 14), and the rest.
 function frame(g) {
-  g.drawn.length = 0; g.frames(1);
-  const VH = g.run('VH'), VW = g.run('VW'), texts = g.drawn.filter(d => d.op === 'fillText');
+  const drawn = g.drawing(() => g.frames(1));
+  const VH = g.run('VH'), VW = g.run('VW'), texts = drawn.filter(d => d.op === 'fillText');
   const rows = texts.filter(d => d.align === 'right' && d.x === VW - 14 && VH - d.y <= 46 && VH - d.y >= 14).sort((a, b) => a.y - b.y);
-  return { VW, VH, texts, rects: g.drawn.filter(d => d.op === 'fillRect'), rows, text: rows.map(r => r.text), prompt: g.run('hudPrompt()') };
+  return { VW, VH, texts, rects: drawn.filter(d => d.op === 'fillRect'), rows, text: rows.map(r => r.text), prompt: g.run('hudPrompt()') };
 }
 // The words of a dl.keys of How to play, as [term, definition] pairs.
 const helpRows = g => g.play(() => [...document.querySelectorAll('#panel dl.keys')].flatMap(dl => [...dl.querySelectorAll('dt')].map(dt => [dt.textContent.trim(), dt.nextElementSibling.textContent.trim()])));
@@ -70,7 +70,7 @@ test('Every key, mouse control, and gamepad button that How to play lists stands
   has('[View] + [D-pad]', '[↑] Toggle tactical HUD · [→] Toggle mining HUD · [↓] Toggle transponder');
 });
 
-test('A hint of the flight view names the key until a gamepad is used, the gamepad\'s button from then on, and the key again at the next key pressed: [F] becomes [A], and [M] becomes [View]', () => {
+test('A hint of the flight view names the key until a gamepad is used, the gamepad\'s button from then on, and the key again at the next key pressed: [F] becomes [A], and [M] becomes [View]. A people\'s custom names the hail key in the same way wherever it is told', () => {
   const g = flying();
   gamepad(g);
   key(g, 'Tab'); // a key, so the hints name keys
@@ -138,8 +138,7 @@ test('The top row of hints, in letters 12 px high, lies wholly below the prompt,
   const f = frame(g);
   assert.ok(f.prompt, 'a prompt is up beside the capital');
   // the box is the last rectangle drawn before the prompt's words
-  g.drawn.length = 0; g.frames(1);
-  const all = g.drawn, i = all.findIndex(d => d.op === 'fillText' && d.text === f.prompt && d.align === 'center');
+  const all = g.drawing(() => g.frames(1)), i = all.findIndex(d => d.op === 'fillText' && d.text === f.prompt && d.align === 'center');
   let back = i - 1; while (back >= 0 && all[back].op !== 'fillRect') back--;
   const backdrop = all[back];
   assert.equal(f.VH - (backdrop.y + backdrop.h), 58, 'the prompt\'s box ends 58 px above the foot');

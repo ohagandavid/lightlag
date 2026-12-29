@@ -62,7 +62,8 @@ Feature: Mind your distance
     16. The Tactician's line shows one mark, a ship that is asking before one that is red and
         a red one before the rest, and counts the others as "+2 more".
     17. A ship that is asking shows the whole seconds she has left, "Hail or leave: Thalm, 7 s
-        [H]", or "Leave: Quiet, 7 s" where a hail settles nothing, and its ring is red.
+        [H]" whatever ship is nearer, since 1 hail answers every ship that waits, or "Leave:
+        Quiet, 7 s" where a hail settles nothing, and its ring is red.
     18. A ship that lets closeness pass keeps its ring 1 px thin with the words "lets you
         pass", and never turns red.
     19. A pass with 10 seconds or less to run counts them, "No-go 320 m in 5 s", and with 3

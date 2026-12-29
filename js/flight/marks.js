@@ -31,7 +31,7 @@ function markOf(e, m, lead, hl) {
   else if (goNo) mk.state = mk.inside || nears(e, m.r, lead) ? 'red' : 'calm';
   else if (m.kind === 'speed' && sp > m.speed) mk.state = mk.inside || (!F.auto && nears(e, m.r, lead)) ? 'red' : 'calm';
   const noun = MARK_NOUN[m.kind], count = mk.left != null && m.left <= MARK.countdown;
-  if (asks) mk.line = m.hail ? `Hail or leave: ${people}, ${mk.left} s ${hk}` : `Leave: ${people}, ${mk.left} s`;
+  if (asks) mk.line = m.hail ? `Hail or leave: ${people}, ${mk.left} s ${keyHint('H')}` : `Leave: ${people}, ${mk.left} s`;
   else if (mk.state === 'red') mk.line = m.kind === 'hail' ? `Hail first: ${people} ${hk}` : goNo ? `${mk.inside ? 'Leave' : 'Turn away'}: ${people} no-go` : `Slow down: ${people}, under ${m.speed}`;
   else if (mk.state === 'passes' && mk.inside) mk.line = count ? `${people} ${noun} in ${mk.left} s` : `${people} ${noun}: lets you pass`;
   else if (mk.inside) mk.line = m.kind === 'speed' ? `${people} slow zone: ${Math.round(sp)} / ${m.speed}` : `Hold fire: ${people}`;
@@ -70,6 +70,6 @@ function teachManners() {
   for (const m of tacMarks()) {
     const fac = m.e.fac;
     if (G.etiqKnown[fac]) continue;
-    G.etiqKnown[fac] = 1; msg(`Tactician: ${SP[fac].etiqText.replace('[H]', keyHint('H'))}`, '#ffe28a', true);
+    G.etiqKnown[fac] = 1; msg(`Tactician: ${customText(fac)}`, '#ffe28a', true);
   }
 }

@@ -56,7 +56,8 @@ Feature: Keys in square brackets
        is text.
     3. A hint of the flight view names the key until a gamepad is used, the gamepad's button
        from then on, and the key again at the next key pressed: [F] becomes [A], and [M]
-       becomes [View].
+       becomes [View]. A people's custom names the hail key in the same way wherever it is
+       told.
     4. Each button of a combination stands in brackets of its own, joined by a plus sign:
        [View]+[↑], and never [View+↑].
     5. F is the 1 key that docks, lands, and boards, and the scan of a derelict not yet

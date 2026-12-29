@@ -44,10 +44,10 @@ Then('the tabs of the docked screen are numbered from {string} to {string}', asy
 // above the foot), the ship's readouts at the lower left, and the box behind the prompt.
 async function foot(world) {
   assert.equal(world.engine.name, 'jsdom', 'the words are read from the stand-in canvas');
-  const drawn = world.engine.drawn;
-  drawn.length = 0;
-  const f = await world.play(() => { STORY.frames(1); return { VW, VH, prompt: hudPrompt() }; });
-  const all = drawn.slice(), texts = all.filter(d => d.op === 'fillText');
+  let played; // the engine runs the frame at once, so the canvas notes it inside drawing()
+  const all = world.engine.drawing(() => { played = world.play(() => { STORY.frames(1); return { VW, VH, prompt: hudPrompt() }; }); });
+  const f = await played;
+  const texts = all.filter(d => d.op === 'fillText');
   const rows = texts.filter(d => d.align === 'right' && d.x === f.VW - 14 && [14, 30, 46].includes(f.VH - d.y)).sort((a, b) => a.y - b.y);
   const readouts = texts.filter(d => d.align === 'left' && d.x === 18 && f.VH - d.y <= 50 && f.VH - d.y >= 10);
   const at = all.findIndex(d => d.op === 'fillText' && d.align === 'center' && f.prompt && d.text.startsWith(f.prompt));

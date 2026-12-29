@@ -257,7 +257,7 @@ rule('The Tactician\'s line shows one mark, a ship that is asking before one tha
   assert.equal(r.nothing, null); assert.equal(r.noMarks, null);
 });
 
-rule('A ship that is asking shows the whole seconds she has left, "Hail or leave: Thalm, 7 s [H]", or "Leave: Quiet, 7 s" where a hail settles nothing, and its ring is red', () => {
+rule('A ship that is asking shows the whole seconds she has left, "Hail or leave: Thalm, 7 s [H]" whatever ship is nearer, since 1 hail answers every ship that waits, or "Leave: Quiet, 7 s" where a hail settles nothing, and its ring is red', () => {
   const r = f.play(() => {
     const out = {};
     // a stranger's ship that began to wait, beside a gate (the Thalm) or a dock (the Quiet), with so many of its 10 seconds to run
@@ -265,8 +265,18 @@ rule('A ship that is asking shows the whole seconds she has left, "Hail or leave
       S.reset(); const e = S.asking(fac, place, left);
       const m = S.mark(e); out[fac + left] = [m.state, m.asks, m.left, m.words, m.line];
     }
+    // another ship nearer than the asking one, and no target: 1 plain hail still answers the one that asks
+    S.reset(); const asker = S.asking('thalm', 'gate', 7); S.ship('human', 100); F.target = null;
+    out.nearer = [S.mark(asker).line, S.mark(asker).asks];
+    hail(); out.hailed = [asker.hailed === true, asker.waitTo];
+    // a Thalm ship that does not ask, at the same gate with the other nearer, still needs Tab before the hail
+    S.reset(); S.near('gate'); const idle = S.ship('thalm', 900); S.ship('human', 600);
+    out.idle = [S.mark(idle).asks, S.mark(idle).words];
     return out;
   });
+  assert.deepEqual(r.nearer, ['Hail or leave: Thalm, 7 s [H]', true], 'the hail key alone, though another ship is nearer');
+  assert.deepEqual(r.hailed, [true, null], '1 hail, aimed at the nearer ship, ends the asking ship\'s wait');
+  assert.equal(r.idle[0], false); assert.match(r.idle[1], /\[Tab\], then \[H\]$/, 'a ship that is not asking keeps the target key');
   assert.deepEqual(r['thalm6.2'], ['red', true, 7, null, 'Hail or leave: Thalm, 7 s [H]']);
   assert.deepEqual(r.thalm7, ['red', true, 7, null, 'Hail or leave: Thalm, 7 s [H]']);
   assert.deepEqual(r['quiet6.2'], ['red', true, 7, null, 'Leave: Quiet, 7 s']);
@@ -365,6 +375,25 @@ rule('The Tactician says the hail key of the device in use, and the encyclopedia
   assert.ok(r.thalm.includes('[H]'), 'the encyclopedia\'s text names the keyboard key: ' + r.thalm);
   assert.deepEqual(r.pad, [`Tactician: ${r.thalm.replace('[H]', '[B]')}`, `Tactician: ${r.vashti}`], 'with the gamepad she says its button, and a custom with no key is as it was');
   assert.deepEqual(r.keyboard, [`Tactician: ${r.thalm}`]);
+});
+
+rule('A people\'s custom names the hail key in the same way wherever it is told: customText() gives it in words, with the key of the controls in her hands, and null for a people with none; and the Encyclopedia line a ship that lets it pass or asks says is told so', () => {
+  const r = f.play(() => {
+    const k0 = keyName, out = {}, said = () => KIT.said().filter(t => /^Encyclopedia: /.test(t));
+    const learn = fac => { S.reset(); G.etiqKnown = {}; F.msgs = []; learnEtiquette(S.ship(fac, 900)); return said(); };
+    try {
+      out.keyboard = [customText('thalm'), learn('thalm')];
+      keyName = k => k === 'H' ? 'B' : k; // the gamepad's hail button
+      out.pad = [customText('thalm'), learn('thalm'), customText('vashti'), learn('vashti')];
+    } finally { keyName = k0; }
+    out.none = [customText('human'), customText('fauna'), typeof SP.thalm.etiqText];
+    out.thalm = SP.thalm.etiqText; out.vashti = SP.vashti.etiqText;
+    return out;
+  });
+  assert.ok(r.thalm.includes('[H]'), 'the catalogue\'s text names the keyboard key, and stays so');
+  assert.deepEqual(r.keyboard, [r.thalm, [`Encyclopedia: ${r.thalm}`]]);
+  assert.deepEqual(r.pad, [r.thalm.replace('[H]', '[B]'), [`Encyclopedia: ${r.thalm.replace('[H]', '[B]')}`], r.vashti, [`Encyclopedia: ${r.vashti}`]]);
+  assert.deepEqual(r.none.slice(0, 2), [null, null], 'a people with no custom has no words');
 });
 
 rule('The autopilot, the computer\'s or a hired pilot\'s, has slowed her to 170 before she comes within 450 m of a peaceful Speed-shy ship, even one flying at her', () => {

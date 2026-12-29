@@ -89,14 +89,16 @@ function pixelContext(slips, painted, calls) {
   });
 }
 
-// The canvas of load({ drawn: true }): anyFn, but it notes each fillText and fillRect as it is made, with the
-// font and the alignment in force then, so that a test can read where the game wrote its words.
-function drawnContext(slips, drawn) {
+// The canvas: anyFn, but while g.drawing(fn) runs (note.list is an array) it notes each fillText and fillRect as
+// it is made, with the font and the alignment in force then, so that a test can read where the game wrote its
+// words. Outside g.drawing() (note.list is null) it notes nothing and keeps nothing.
+function drawnContext(slips, note) {
   const base = anyFn(slips), now = { font: '', textAlign: 'start' };
   return new Proxy(base, {
     get(t, k) {
-      if (k === 'fillText') return (text, x, y, maxWidth) => { drawn.push({ op: 'fillText', text, x, y, maxWidth, font: now.font, align: now.textAlign }); return t[k](text, x, y, maxWidth); };
-      if (k === 'fillRect') return (x, y, w, h) => { drawn.push({ op: 'fillRect', x, y, w, h }); return t[k](x, y, w, h); };
+      if (!note.list) return t[k];
+      if (k === 'fillText') return (text, x, y, maxWidth) => { note.list.push({ op: 'fillText', text, x, y, maxWidth, font: now.font, align: now.textAlign }); return t[k](text, x, y, maxWidth); };
+      if (k === 'fillRect') return (x, y, w, h) => { note.list.push({ op: 'fillRect', x, y, w, h }); return t[k](x, y, w, h); };
       return t[k];
     },
     set: (t, k, v) => { if (k in now) now[k] = v; return Reflect.set(t, k, v); }
@@ -114,8 +116,8 @@ const rethrow = e => { const err = new Error(e && e.message || String(e)); if (e
 // createImageData hands back { width, height, data: Uint8ClampedArray } as a browser's does, so Astra's
 // painters run in full and are not skipped; everything else on the canvas stays as it was. Then:
 //   painted        every image putImageData was given, { width, height, data }, in order
-//   drawn          with opts.drawn: each fillText { op, text, x, y, maxWidth, font, align } and fillRect { op, x, y, w, h }
-//                  the game made, in order (clear it with drawn.length = 0)
+//   drawing(fn)    runs fn and returns each fillText { op, text, x, y, maxWidth, font, align } and fillRect { op, x, y, w, h }
+//                  the canvas was asked for while it ran, in order; outside it the canvas notes nothing
 //   calls          each call to createImageData, putImageData, drawImage, rotate, translate, and the two
 //                  gradients: [name, [arguments]], in order (clear it with calls.length = 0)
 //   run(code)          evaluates a string of code in the game, returns plain data
@@ -125,7 +127,7 @@ const rethrow = e => { const err = new Error(e && e.message || String(e)); if (e
 //   slips: drawing slips the canvas noticed so far (see anyFn); empty when all is well
 function load(opts = {}) {
   const seed = opts.seed != null ? opts.seed : (+process.env.TEST_SEED || 1);
-  const errors = [], slips = [], painted = [], calls = [], drawn = [];
+  const errors = [], slips = [], painted = [], calls = [], note = { list: null };
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('error', (...a) => { errors.push(a.map(String).join(' ')); console.error(...a); });
   virtualConsole.on('warn', (...a) => console.warn(...a));
@@ -134,7 +136,7 @@ function load(opts = {}) {
   const dom = new JSDOM(INDEX, {
     url: 'https://lightlag.test/index.html', runScripts: 'outside-only', virtualConsole,
     beforeParse(w) {
-      w.HTMLCanvasElement.prototype.getContext = () => opts.pixels ? pixelContext(slips, painted, calls) : opts.drawn ? drawnContext(slips, drawn) : anyFn(slips);
+      w.HTMLCanvasElement.prototype.getContext = () => opts.pixels ? pixelContext(slips, painted, calls) : drawnContext(slips, note);
       w.setTimeout = () => 0; w.clearTimeout = () => { }; w.setInterval = () => 0; w.clearInterval = () => { };
       for (const [k, v] of [['innerWidth', opts.width || 1600], ['innerHeight', opts.height || 900], ['devicePixelRatio', 1]]) Object.defineProperty(w, k, { value: v, configurable: true, writable: true });
     }
@@ -145,7 +147,8 @@ function load(opts = {}) {
   const ls = window.localStorage, parseInGame = vm.runInContext('JSON.parse', ctx);
   const keys = () => Array.from({ length: ls.length }, (_, i) => ls.key(i));
   return {
-    window, document, ctx: window, seed, errors, slips, painted, calls, drawn,
+    window, document, ctx: window, seed, errors, slips, painted, calls,
+    drawing(fn) { const list = note.list = []; try { fn(); } finally { note.list = null; } return list; },
     els: new Proxy({}, { get: (_, id) => typeof id === 'string' ? document.getElementById(id) : undefined }),
     store: new Proxy({}, {
       get: (_, k) => typeof k === 'string' ? ls.getItem(k) ?? undefined : undefined,

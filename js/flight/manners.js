@@ -40,10 +40,15 @@ function mannersOf(e) {
   else out.now = would;
   return out;
 }
+// A people's custom in words, with the hail key of the controls in her hands; null for a people with none.
+function customText(fac) {
+  const t = SP[fac] && SP[fac].etiqText;
+  return t ? t.replace('[H]', keyHint('H')) : null;
+}
 // Learns the people's etiquette for the Encyclopedia Galactica, once.
 function learnEtiquette(e) {
   if (G.etiqKnown[e.fac]) return;
-  G.etiqKnown[e.fac] = 1; msg(`Encyclopedia: ${SP[e.fac].etiqText}`, '#ffe28a', true);
+  G.etiqKnown[e.fac] = 1; msg(`Encyclopedia: ${customText(e.fac)}`, '#ffe28a', true);
 }
 function offend(e, byScan = false) {
   if (e.hostP || e.offT > 0) return;

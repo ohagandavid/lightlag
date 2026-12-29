@@ -60,6 +60,28 @@ test('the canvas notes drawing slips: NaN or Infinity numbers, negative radii an
     'lineWidth set to Infinity', 'addColorStop: colour "rgba(NaN,0,0,1)"']);
 });
 
+test('g.drawing(fn) returns the fillText and fillRect calls made while fn ran, with the font, the alignment, and the width given, in order', () => {
+  const g = load();
+  const calls = g.drawing(() => g.run(`const c = document.createElement('canvas').getContext('2d');
+    c.font = '12px Mono'; c.textAlign = 'center'; c.fillText('Hello', 10, 20, 90); c.fillRect(1, 2, 3, 4);
+    c.textAlign = 'right'; c.font = '9px Serif'; c.fillText('Bye', 5, 6)`));
+  assert.deepEqual(calls, [
+    { op: 'fillText', text: 'Hello', x: 10, y: 20, maxWidth: 90, font: '12px Mono', align: 'center' },
+    { op: 'fillRect', x: 1, y: 2, w: 3, h: 4 },
+    { op: 'fillText', text: 'Bye', x: 5, y: 6, maxWidth: undefined, font: '9px Serif', align: 'right' }]);
+  g.run('startNew(21); ACT.undock()');
+  const frame = g.drawing(() => g.frames(1));
+  assert.ok(frame.some(d => d.op === 'fillText') && frame.some(d => d.op === 'fillRect'), 'a frame of flight is words and boxes');
+});
+
+test('a frame drawn outside g.drawing() leaves nothing noted: the canvas keeps nothing, and g has no drawn', () => {
+  const g = load(); g.run('startNew(21); ACT.undock()');
+  g.frames(100);
+  assert.deepEqual(g.drawing(() => { }), [], 'what was drawn before is not kept');
+  assert.equal('drawn' in g, false, 'g has no drawn');
+  assert.deepEqual(g.drawing(() => g.run("document.createElement('canvas').getContext('2d').fillRect(0, 0, 1, 1)")), [{ op: 'fillRect', x: 0, y: 0, w: 1, h: 1 }], 'and it notes again when asked');
+});
+
 test('part() loads a folder and the folders it builds on, in the page\'s order, and no page', () => {
   const folders = g => [...new Set(g.scripts.map(f => f.split('/')[1]))];
   const RULES = FOLDERS.filter(d => d !== 'render' && d !== 'gui');
@@ -80,10 +102,4 @@ test('a part is seeded and dated as the page is, and carries data and errors the
   const g = bare(['core']);
   assert.deepEqual(g.play((a, b) => ({ sum: a.n + b }), { n: 2 }, 3), { sum: 5 });
   assert.throws(() => g.run('nosuchthing.x'), e => e instanceof Error && /nosuchthing/.test(e.message));
-});
-
-test('load({ drawn: true }) notes each word and box the canvas is asked to draw, with its font, alignment, and width', () => {
-  const g = load({ drawn: true });
-  g.run(`const c = document.createElement('canvas').getContext('2d'); c.font = '700 12px sans-serif'; c.textAlign = 'right'; c.fillText('Hail', 90, 20, 60); c.fillRect(1, 2, 3, 4)`);
-  assert.deepEqual(g.drawn, [{ op: 'fillText', text: 'Hail', x: 90, y: 20, maxWidth: 60, font: '700 12px sans-serif', align: 'right' }, { op: 'fillRect', x: 1, y: 2, w: 3, h: 4 }]);
 });
