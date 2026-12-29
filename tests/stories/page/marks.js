@@ -18,16 +18,18 @@ STORY.marks = (function () {
   function fly(e, v) { const u = toward(e); P.vx = u.x * v; P.vy = u.y * v; P.a = Math.atan2(u.y, u.x); }
   // The captain's ship stands d metres from e, on the side she came from, and flies at v towards it.
   function stand(e, d, v = 0) { const u = toward(e); P.x = e.x - u.x * d; P.y = e.y - u.y * d; fly(e, v); CAM.x = P.x; CAM.y = P.y; }
-  // mannersOf as the game has it, but a ship with .stub says now as that does and its seconds left as the
-  // clock runs them down; the ship holds off for good, as a ship that asks or lets it pass has not yet taken offence.
-  function stub(e, now, left) {
-    if (!STORY.mem.mannersOf) {
-      STORY.mem.mannersOf = mannersOf;
-      mannersOf = x => { const m = STORY.mem.mannersOf(x); return m && x.stub ? Object.assign(m, { now: x.stub.now, left: Math.round((x.stub.until - F.t) * 10) / 10 }) : m; };
-    }
-    e.stub = { now, until: F.t + left }; e.offT = 1e9;
+  // Moves the captain, every ship, and the camera together, so that the captain stands at (x, y).
+  function shift(x, y) {
+    const dx = x - P.x, dy = y - P.y;
+    P.x = x; P.y = y; CAM.x = x; CAM.y = y;
+    for (const e of F.ents) { e.x += dx; e.y += dy; if (e.wp) { e.wp.x += dx; e.wp.y += dy; } }
   }
-  // The seconds left to run, set again.
-  const rest = (e, left) => { e.stub.until = F.t + left; };
-  return { ship, hold, mark, layout, toward, fly, stand, stub, rest };
+  // Beside the port she cast off from, 300 m from its middle: close quarters, where a stranger asks first and a friend lets it pass.
+  function beside() { const p = locPos(locById(G.p.lastDock), G.day); shift(p.x + 300, p.y); }
+  // Far from every gate and dock of the system, with the seconds of her first ARRIVAL_SECONDS in it that are left to run: open space.
+  function open(left) {
+    let far = 0; for (const l of SYS(G.sys).locs) { const p = locPos(l, G.day); far = Math.max(far, hyp(p.x, p.y) + (l.radius || 0)); }
+    shift(far + 4000, 0); F.sysT = ARRIVAL_SECONDS - left;
+  }
+  return { ship, hold, mark, layout, toward, fly, stand, shift, beside, open };
 })();

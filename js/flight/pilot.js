@@ -40,6 +40,21 @@ function resumeWatch() {
   F.auto = true; msg(`${h.name} has the helm: making for ${locName(F.nav)}.`, '#9cf');
 }
 
+// Must she be polite now? A peaceful Speed-shy ship is nearer than PILOT.room, or, when the two are
+// closing, nearer than PILOT.room plus the way she goes while she comes down to PILOT.polite from
+// speed v (turn seconds to turn about first, then braking at stop), plus the way that ship comes
+// towards her meanwhile. The ship's computer needs no turn and always counts its top speed; a pilot
+// counts his own speed until he has slowed.
+function politeNow(v, stop, turn) {
+  const t = turn + Math.max(0, v - PILOT.polite) / stop, shed = v > PILOT.polite ? v * turn + (v * v - PILOT.polite * PILOT.polite) / (2 * stop) : 0;
+  return F.ents.some(e => {
+    if (SP[e.fac].etiq !== 'speed' || e.hostP) return false;
+    const ex = e.x - P.x, ey = e.y - P.y, d = hyp(ex, ey) || 1, closing = ex * (P.vx - (e.vx || 0)) + ey * (P.vy - (e.vy || 0)) > 0;
+    const toward = Math.max(0, -(ex * (e.vx || 0) + ey * (e.vy || 0)) / d);
+    return d < PILOT.room + (closing ? shed + t * toward : 0);
+  });
+}
+
 // One frame of the pilot's flying, toward the nav target. F.helm holds what the pilot is doing:
 //   phase: 'out' (the burn out and the coast), 'flip', or 'brake'; lit: the drive is wanted;
 //   ab: the afterburner is lit; abUsed: it has been, on this run; polite: a Vashti ship is near;
@@ -55,18 +70,14 @@ function pilotHelm(dt, st) {
   const out = { thr: false, burn: false };
   const push = a => { P.vx += Math.cos(P.a) * a * dt; P.vy += Math.sin(P.a) * a * dt; out.thr = true; };
   if (!detour && run < 20 && w < 30) { autopilotArrived(); F.helm = null; if (F.nav.type === 'gate') F.watch = F.nav; return out; }
-  // time to turn about? The room left is what the flip and the stop will take
-  if (f.phase === 'out' && !detour && w > 30 && run <= w * about + w * w / (2 * stop)) { f.phase = 'flip'; f.lit = f.ab = f.shed = false; }
+  // time to turn about? The room left is what the flip and the stop will take. Not while she is
+  // still shedding speed for a Vashti ship: that burn points the same way, at full thrust
+  if (f.phase === 'out' && !f.shed && !detour && w > 30 && run <= w * about + w * w / (2 * stop)) { f.phase = 'flip'; f.lit = f.ab = f.shed = false; }
   if (f.phase === 'out') {
     const dx = p.x - P.x, dy = p.y - P.y, d = hyp(dx, dy) || 1, ux = dx / d, uy = dy / d; // the course
     // Vashti manners: down to a polite speed before coming near, so closing on one the pilot
     // allows the room it takes to shed the rest (and, once slowed, to shed full speed again)
-    const v = f.polite ? Math.max(sp, st.vmax) : sp, shed = v > PILOT.polite ? v * about + (v * v - PILOT.polite * PILOT.polite) / (2 * stop) : 0;
-    const near = f.polite = F.ents.some(e => {
-      if (SP[e.fac].etiq !== 'speed' || e.hostP) return false;
-      const ex = e.x - P.x, ey = e.y - P.y, closing = ex * (P.vx - e.vx) + ey * (P.vy - e.vy) > 0;
-      return hyp(ex, ey) < PILOT.room + (closing ? shed : 0);
-    });
+    const near = f.polite = politeNow(f.polite ? Math.max(sp, st.vmax) : sp, stop, about);
     const top = near ? PILOT.polite : st.vmax * (f.ab ? 1.6 : 1);
     f.shed = near && sp > (f.shed ? top : top + 2);
     if (f.shed) { f.ab = false; if (turnTo(P, Math.atan2(-P.vy, -P.vx), dt, st.turn) < PILOT.aim) push(Math.min(st.acc, (sp - top) / dt)); return out; }
@@ -85,7 +96,9 @@ function pilotHelm(dt, st) {
     }
     return out;
   }
-  // the flip, and the burn that brings the ship to rest at its stopping place
+  // the flip, and the burn that brings the ship to rest at its stopping place. A peaceful Speed-shy
+  // ship near and her speed over the polite one: back to shedding it, before anything else
+  if (sp > PILOT.polite + 2 && (f.polite = politeNow(sp, stop, about))) { f.phase = 'out'; f.lit = f.ab = false; f.shed = true; return pilotHelm(dt, st); }
   const sx = (p0.x - P.x) / d0 * run, sy = (p0.y - P.y) / d0 * run;
   let ax = -wx / 0.4 - gx, ay = -wy / 0.4 - gy; // past it, or on top of it: just stop
   if (sx * wx + sy * wy > 0 && run >= 2) { const t = Math.max(0.2, 2 * run / Math.max(w, 20)); ax = 6 * sx / (t * t) - 4 * wx / t - gx; ay = 6 * sy / (t * t) - 4 * wy / t - gy; }

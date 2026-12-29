@@ -21,10 +21,10 @@ Feature: Mind your distance
   warning comes 3 seconds before the line, or sooner for a ship too heavy to stop in 3.
 
   The first time the Tactician marks a people's zone she says the custom in the message feed,
-  and the encyclopedia keeps it. The autopilot already slows for the Vashti, so a slow zone
-  does not warn while it has the helm; it does not steer round a no-go zone, and How to play
-  says so. This story adds no rule of offence and changes none: a mark shows what the ship
-  would do now, by the rule that decides it. No price or wage changes.
+  and the encyclopedia keeps it. The autopilot slows for the Vashti, and now in time even in
+  a fast ship, so a slow zone does not warn while it has the helm; it does not steer round a
+  no-go zone, and How to play says so. This story adds no rule of offence and changes none: a
+  mark shows what the ship would do now, by the rule that decides it. No price or wage changes.
 
   The rules this story adds. Each has a unit test titled with the rule, in
   tests/unit/mind-your-distance.test.js, or in tests/unit/gui-mind-your-distance.test.js where
@@ -46,7 +46,7 @@ Feature: Mind your distance
     8. Only the 3 rings whose edges are nearest the captain's ship carry words, and of two
        whose words would overlap only the nearer; "Do not scan" is always shown.
     9. A Hail-first mark names the hail key, as the gamepad or the keyboard has it, and before
-       it the target key when a hail would not reach that ship now.
+       it the target key when a hail would not reach that ship now and it is not her target.
     10. A hail lifts a Hail-first ship's zone at once.
     11. The warning time is 3 seconds, or the time the captain's ship needs to turn about and
         stop from its present speed when that is longer.
@@ -71,11 +71,13 @@ Feature: Mind your distance
         unless it is Hail-first: that hail has settled it.
     21. The first time a people's zone is marked, the Tactician says the custom once if the
         captain does not know it yet, and the encyclopedia keeps it.
-    22. The cheat code "spawn calm SPECIES" puts a calm trader of that people 650 m away, is
-        named in the list of known codes, and with a name no people has is an unknown code.
+    22. The cheat code "spawn calm SPECIES" puts a calm trader of that people 650 m away, in no
+        hurry, is named in the list of known codes, and with a name no people has is an unknown code.
     23. A ring stands where its rule bites: a slip that gives offence 1 m inside it gives none
         1 m outside it, and the seconds a ship holds off after a warning or a hail do not lift
         its mark.
+    24. The autopilot, the computer's or a hired pilot's, has slowed her to 170 before she comes
+        within 450 m of a peaceful Speed-shy ship, even one flying at her.
 
   Background:
     Given Odile Marsh, a new captain in galaxy 21
@@ -234,9 +236,7 @@ Feature: Mind your distance
     When she enters the cheat code "spawn calm raider"
     Then it is an unknown code
 
-  # ---------- these follow the story of when a friend asks first or lets it pass ----------
-  # That story, not this one, says which ship asks and which lets closeness pass. These two
-  # scenarios wait for it, and say only how the Tactician shows what it decides.
+  # Which ship asks and which lets her pass is room-at-the-gate.feature's to say; these two show how the Tactician shows it.
 
   Scenario Outline: A <species> ship that is asking shows the seconds she has left
     Given a <species> trader that would ask her first is 900 metres away

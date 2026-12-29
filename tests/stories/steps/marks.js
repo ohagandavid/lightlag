@@ -28,11 +28,12 @@ Given(/^four (\w+) traders are ([\d, ]+(?:and )?[\d,]+) metres away$/, function 
 Given('three Vashti traders are nearer her than it', function () {
   return this.play(() => { for (const [x, y] of [[250, 100], [300, -100], [350, 150]]) STORY.near('vashti', 'trader', x, y); STORY.marks.hold(); });
 });
+// Which ship asks and which lets her pass is room-at-the-gate.feature's to say; these two show how the Tactician shows it.
 Given('a {species} trader that would ask her first is {int} metres away', function (s, d) {
-  return this.play((s, d) => { const e = STORY.mem.ship = STORY.near(s, 'trader', d, 0); STORY.marks.hold(); STORY.mem.wouldAsk = true; }, s, d);
+  return this.play((s, d) => { const e = STORY.mem.ship = STORY.near(s, 'trader', d, 0); STORY.marks.hold(); G.rep[e.org] = -10; STORY.marks.beside(); }, s, d); // a stranger, beside a dock
 });
 Given('a {species} trader that would let her closeness pass is {int} metres away', function (s, d) {
-  return this.play((s, d) => { const e = STORY.mem.ship = STORY.near(s, 'trader', d, 0); STORY.marks.hold(); STORY.marks.stub(e, 'passes', 30); }, s, d);
+  return this.play((s, d) => { const e = STORY.mem.ship = STORY.near(s, 'trader', d, 0); STORY.marks.hold(); G.rep[e.org] = 20; STORY.marks.beside(); }, s, d); // a friend, beside a dock
 });
 Given('{captain} has/have learnt {species} etiquette in a cantina', function (c, s) { return this.play(s => { G.etiqKnown[s] = 1; }, s); });
 When('a second {species} trader comes within radar range', function (s) { return this.play(s => { STORY.near(s, 'trader', 1000, 300); STORY.marks.hold(); }, s); });
@@ -57,7 +58,6 @@ When('{captain} drifts/drift inside its zone and it lets/let her/him/them off wi
   });
 });
 When('{captain} drifts/drift inside its zone at {int} metres a second', function (c, v) { return this.play(v => STORY.marks.stand(STORY.mem.ship, 300, v), v); });
-When('{captain} stops and zooms right in', function (c) { return this.play(() => { P.vx = 0; P.vy = 0; }); });
 When('{captain} stops {int} metres from it and zooms right in', function (c, d) {
   return this.play(d => { STORY.marks.stand(STORY.mem.ship, d, 0); for (let i = 0; i < 20; i++) STORY.press('Equal'); STORY.frames(3); }, d);
 });
@@ -80,24 +80,22 @@ When('{captain} backs/back off, sets/set course past the {species} ship, and eng
     }
   }, s);
 });
-const aimAt = world => world;
 When('{captain} targets/target it', function (c) {
   return this.play(() => { const e = STORY.mem.ship; for (let i = 0; i < 30 && F.target !== e; i++) STORY.press('Tab'); if (F.target !== e) throw new Error('Tab never reached it'); });
 });
 When('{captain} targets/target the {species} ship', function (c, s) {
   return this.play(s => { const e = STORY.marks.ship(s); for (let i = 0; i < 30 && F.target !== e; i++) STORY.press('Tab'); if (F.target !== e) throw new Error('Tab never reached the ship'); }, s);
 });
-When('{captain} hails/hail', function (c) { return this.play(() => { F.hailCD = 0; STORY.press('KeyH'); }); });
 When('the {species} ship moves off', function (s) {
   return this.play(s => { const e = STORY.marks.ship(s); STORY.frames(2); STORY.mem.ringX = STORY.marks.layout(e).x; e.x += 150; STORY.marks.hold(); }, s);
 });
 When('the {species} ship turns hostile to her', function (s) { return this.play(s => { STORY.marks.ship(s).hostP = true; }, s); });
 When('she comes inside its zone and it asks her to mind her distance', function () {
-  return this.play(() => { const e = STORY.mem.ship; STORY.marks.stand(e, 300, 0); STORY.marks.stub(e, 'asks', 10); F.target = e; });
+  return this.play(() => { const e = STORY.mem.ship; STORY.marks.stand(e, 300, 0); STORY.marks.beside(); F.target = e; STORY.frames(15); }); // its wait begins at the next tick
 });
-When('its pass has {int} seconds left to run', function (n) { return this.play(n => STORY.marks.rest(STORY.mem.ship, n), n); });
+When('its pass has {int} seconds left to run', function (n) { return this.play(n => STORY.marks.open(n), n); });
 When('she is inside its zone and its pass has {int} seconds left to run', function (n) {
-  return this.play(n => { const e = STORY.mem.ship; STORY.marks.stand(e, 200, 0); STORY.marks.rest(e, n); }, n);
+  return this.play(n => { STORY.marks.open(n); STORY.marks.stand(STORY.mem.ship, 200, 0); }, n);
 });
 
 // ---------- what the marks are ----------
@@ -195,7 +193,7 @@ const howTo = async (world, texts) => {
   const t = await world.play(() => { UI.help(); const t = STORY.panelText(); UI.close(); return t; });
   for (const x of texts) assert.ok(t.includes(x), `How to play lacks "${x}"`);
 };
-Then('How to play says a Tactician marks the zones, and names her marks as a way to learn the customs', function () { return howTo(this, ['Tactician', 'marks the zones other peoples keep round their ships', 'her marks are a way to learn the customs']); });
+Then('How to play says a Tactician marks the zones, and names her marks as a way to learn the customs', function () { return howTo(this, ['a tactician on the crew', 'marks the zones other peoples keep round their ships', 'her marks are a way to learn the customs']); });
 Then('How to play says the autopilot slows for a slow zone and does not steer round a no-go zone', function () { return howTo(this, ['The autopilot slows for a slow zone, and does not steer round a no-go zone']); });
 Then('the Tactical HUD still costs {amount} credits, and a Tactician {int} to hire and {int} a day', async function (price, fee, wage) {
   assert.deepEqual(await this.play(() => [HUDS.tactical.price, ROLES.tactician.fee, ROLES.tactician.wage]), [price, fee, wage]);

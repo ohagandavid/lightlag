@@ -14,8 +14,8 @@ function nears(e, r, lead) {
   const t = vv > 0 ? clamp(-(rx * vx + ry * vy) / vv, 0, lead) : 0;
   return hyp(rx + vx * t, ry + vy * t) < r;
 }
-// The hail key, and the target key before it when a hail would not reach this ship now.
-const markHailKey = (e, hl) => hl === e ? `(${keyName('H')})` : `(${keyName('Tab')}, then ${keyName('H')})`;
+// The hail key, and the target key before it when a hail would not reach this ship now and it is not her target.
+const markHailKey = (e, hl) => hl === e || e === F.target ? `(${keyName('H')})` : `(${keyName('Tab')}, then ${keyName('H')})`;
 function markOf(e, m, lead, hl) {
   const dist = hyp(e.x - P.x, e.y - P.y), ring = m.kind !== 'scan' && m.r != null, people = SP[e.fac].name.replace(/^The /, '');
   const mk = { e, people, kind: m.kind, r: ring ? m.r : null, dist, edge: ring ? Math.abs(dist - m.r) : dist, inside: ring && dist < m.r, state: 'calm', asks: false, left: null, words: null, line: null };
@@ -70,6 +70,6 @@ function teachManners() {
   for (const m of tacMarks()) {
     const fac = m.e.fac;
     if (G.etiqKnown[fac]) continue;
-    G.etiqKnown[fac] = 1; msg(`Tactician: ${SP[fac].etiqText}`, '#ffe28a', true);
+    G.etiqKnown[fac] = 1; msg(`Tactician: ${SP[fac].etiqText.replace(/H(?=[)\]])/, keyName('H'))}`, '#ffe28a', true);
   }
 }

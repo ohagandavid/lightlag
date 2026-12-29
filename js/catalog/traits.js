@@ -55,7 +55,7 @@ const CLOSE_QUARTERS = 700, ASK_SECONDS = 10, ARRIVAL_SECONDS = 10;
 // How a people with an etiquette trait is told of it: %N is the people's name.
 const ETIQUETTE = {
   speed: `%N read speed as a shout. Keep under ${TRAITS.speedshy.speed} near their ships.`,
-  weapons: `A weapon fired near a %N ship is a formal challenge. Hold fire within ${TRAITS.duellists.r} of them.`,
+  weapons: `A weapon fired near %N ships is a formal challenge. Hold fire within ${TRAITS.duellists.r} of them.`,
   scan: '%N feel an active sensor sweep as an assault. Never scan their ships.',
   hail: `%N treat a silent approach as predation. Always hail (H) before you come within ${TRAITS.hailfirst.r}.`,
   proximity: `%N keep a strict perimeter round their vessels. Do not come within ${TRAITS.perimeter.r}.`

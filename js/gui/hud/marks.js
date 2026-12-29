@@ -13,13 +13,22 @@ function markLook(m) {
   if (m.state === 'red') return { col: MARK_RED, width: 5, dash: k.dash.slice(), cap: k.cap };
   return { col: k.col, width: m.state === 'passes' ? 1 : k.width, dash: k.dash.slice(), cap: k.cap };
 }
-// The rectangles the HUD's own readouts fill, [{ x, y, w, h }].
+// The message feed's width: more than half the screen, and on a phone as much as its custom needs.
+const feedWidth = () => Math.max(VW * 0.55, Math.min(560, VW - Math.min(210, VW * 0.26) - 42));
+const FEED_FONT = '700 14px "LL Figures","Alegreya Sans",system-ui,sans-serif';
+// How wide a line of the feed is drawn: its text, or the feed's width.
+const feedLineW = text => Math.min(ctx.measureText(text).width, feedWidth());
+// The rectangles the HUD's own readouts fill, [{ x, y, w, h }]: each as big as what is drawn.
 function hudBoxes() {
   const out = [], ms = Math.min(210, VW * 0.26), by = VH - 128;
-  out.push({ x: 10, y: 12, w: Math.min(560, VW * 0.5), h: 90 });
-  const shown = F.msgs.filter(m => F.t - m.t <= 14).length;
-  if (shown) out.push({ x: 14, y: 109, w: VW * 0.55 + 10, h: 22 * shown });
-  out.push({ x: 14, y: by - 4, w: Math.min(440, VW * 0.6), h: 126 });
+  ctx.save();
+  const lines = sysLines(SYS(G.sys)), widest = ls => ls.reduce((a, l) => { ctx.font = l.font; return Math.max(a, ctx.measureText(l.t).width); }, 0);
+  out.push({ x: 10, y: 12, w: 18 + widest(lines) + 8 - 10, h: lines[lines.length - 1].y + 8 - 12 });
+  ctx.font = FEED_FONT;
+  let fy = 124; for (const m of F.msgs) { if (F.t - m.t > 14) continue; out.push({ x: 14, y: fy - 15, w: feedLineW(m.text) + 10, h: 20 }); fy += 22; }
+  const stat = statLines(), bw = Math.min(280, VW * 0.35);
+  out.push({ x: 14, y: by - 4, w: Math.max(18 + bw, 18 + widest(stat)) + 6 - 14, h: 126 });
+  ctx.restore();
   out.push({ x: VW - ms - 14, y: 14, w: ms, h: ms });
   if (hudOn('tactical')) {
     const rows = tacRows(), w = nRole('tactician') ? Math.max(ms, Math.min(280, VW * 0.4)) : ms, ty = 14 + ms + 10;
@@ -49,20 +58,23 @@ function markLayout(marks = tacMarks()) {
     if (m.kind === 'scan') { l.tx = c.x; l.ty = c.y - m.e.size * CAM.z - 14; if (l.tx >= 0 && l.tx <= VW && l.ty >= 0 && l.ty <= VH) l.text = m.words; continue; }
     const dx = me.x - c.x, dy = me.y - c.y, d = hyp(dx, dy) || 1;
     l.tx = c.x + dx / d * r; l.ty = c.y + dy / d * r;
-    const w = m.words.length * 6.8 + 10, box = { x: l.tx - w / 2, y: l.ty - 13, w, h: 18 };
+    const w = m.words.length * 6.8 + 10, box = { x: clamp(l.tx - w / 2, 2, VW - w - 2), y: l.ty - 13, w, h: 18 };
     if (l.tx < 0 || l.tx > VW || l.ty < 0 || l.ty > VH || markUnder(boxes, l.tx, l.ty)) continue;
     if (placed.some(p => box.x < p.x + p.w && p.x < box.x + box.w && box.y < p.y + p.h && p.y < box.y + box.h)) continue;
     placed.push(box); l.text = m.words; l.box = box;
   }
   return out;
 }
+// The words' font, and where the middle of a plate w wide stands for the ring's point x: slid sideways to stay on the screen.
+const MARK_FONT = HUD_FONT(700).replace('12px', '13px');
+const plateX = (x, w) => clamp(x, w / 2 + 2, VW - w / 2 - 2);
 // A plate of dark under words, so they read over any sky.
 function markWords(t, x, y, col) {
-  ctx.font = HUD_FONT(700); ctx.textAlign = 'center';
-  const w = ctx.measureText(t).width; ctx.fillStyle = 'rgba(4,6,14,0.72)'; ctx.fillRect(x - w / 2 - 5, y - 13, w + 10, 18);
-  ctx.fillStyle = col; ctx.fillText(t, x, y);
+  ctx.font = MARK_FONT; ctx.textAlign = 'center';
+  const w = ctx.measureText(t).width, cx = plateX(x, w + 10); ctx.fillStyle = 'rgba(4,6,14,0.72)'; ctx.fillRect(cx - w / 2 - 5, y - 13, w + 10, 18);
+  ctx.fillStyle = col; ctx.fillText(t, cx, y);
 }
-// The rings, a faint fill for no-go and slow zones, and their words. Called before the target bracket.
+// The rings, a faint fill for no-go and slow zones, and their words. Called after the Astra veil, so it does not dim them, and before the readouts, which go over them.
 function drawMarks(marks = tacMarks()) {
   if (!marks.length) return;
   ctx.save();
