@@ -274,3 +274,39 @@ test('The plate under a mark\'s words slides sideways to stay on the screen, in 
     assert.ok(Math.abs(plate[0] + plate[2] / 2 - words[1]) < 1e-6, `${side}: and the words are in its middle`);
   }
 });
+
+test('The 3 rows of hints at the lower right have 1 box that holds each of them as drawn and is no more than 14 px bigger on any side, at 1600 by 900 and at 844 by 390, and where they are squeezed (700 by 390)', () => {
+  for (const [w, h] of [[1600, 900], [844, 390], [700, 390]]) {
+    const g = page(w, h);
+    g.run('runCheat("hud mining");');
+    const r = sketch(g, 'drawHUD(); return { boxes: hudBoxes(), rows: hintRows(), hw: hintWidth() };');
+    const where = `at ${w} by ${h}`;
+    assert.equal(r.ret.rows.length, 3, `${where}: three rows`);
+    // each row is drawn right-aligned at VW - 14, squeezed to hintWidth(), its baseline 16 px under the one before
+    const drawn = r.ret.rows.map(text => {
+      const t = r.texts.find(t => t[0] === text);
+      assert.ok(t, `${where}: the row "${text.slice(0, 20)}" is drawn`);
+      const dw = Math.min(width(text, t[3]), r.ret.hw);
+      return [t[1] - dw, t[2] - 12, t[1], t[2] + 3];
+    });
+    const need = [Math.min(...drawn.map(d => d[0])), Math.min(...drawn.map(d => d[1])), Math.max(...drawn.map(d => d[2])), Math.max(...drawn.map(d => d[3]))];
+    const holds = r.ret.boxes.filter(b => { const [l, t, rt, d] = rect(b); return l <= need[0] && t <= need[1] && rt >= need[2] && d >= need[3]; });
+    assert.equal(holds.length, 1, `${where}: one box holds all 3 rows as drawn (${need.map(Math.round)}): ` + JSON.stringify(r.ret.boxes.map(rect)));
+    const [l, t, rt, d] = rect(holds[0]);
+    assert.ok(need[0] - l <= 14 && need[1] - t <= 14 && rt - need[2] <= 14 && d - need[3] <= 14, `${where}: no more than 14 px bigger on any side: box ${[l, t, rt, d].map(Math.round)}, rows ${need.map(Math.round)}`);
+  }
+});
+
+test('A line under the bars that is squeezed to readoutWidth() has a box that ends there, not at the text\'s full width', () => {
+  const g = page(480, 390);
+  const r = sketch(g, 'drawHUD(); return { boxes: hudBoxes(), rw: readoutWidth(), stat: statLines() };');
+  const squeezed = r.ret.stat.filter(l => width(l.t, l.font) > r.ret.rw);
+  assert.ok(squeezed.length > 0, 'a line under the bars is wider than readoutWidth() (' + r.ret.rw + '): ' + JSON.stringify(r.ret.stat.map(l => width(l.t, l.font))));
+  const full = Math.max(...squeezed.map(l => width(l.t, l.font))), line = squeezed[0];
+  const mine = at(r.ret.boxes, 18, line.y - 4);
+  assert.equal(mine.length, 1, 'one box holds the squeezed line');
+  const end = mine[0].x + mine[0].w;
+  assert.ok(end >= 18 + r.ret.rw, `it holds the line as drawn: ends at ${end}, the line at ${18 + r.ret.rw}`);
+  assert.ok(end <= 18 + r.ret.rw + 24, `and ends within 24 px of readoutWidth(): ${end} against ${18 + r.ret.rw}`);
+  assert.ok(end < 18 + full, `not at the text's full width: ${end} against ${18 + full}`);
+});
