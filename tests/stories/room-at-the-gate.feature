@@ -68,7 +68,8 @@ Feature: Room at the gate
     9. In open space a ship that is not her friend takes offence at once, a Hail-first ship at
        380 unhailed and a Perimeter ship at 320, as before.
     10. Where she is and whose friend she is are read when a ship begins to wait: a wait once
-        begun runs its own 10 seconds, wherever she then goes and however her standing moves.
+        begun runs its own 10 seconds, wherever she then goes and however her standing moves,
+        unless that makes her its enemy.
     11. A ship that is waiting, and would now let it pass because she is its friend and in
         close quarters, is content at once and says nothing more.
     12. A Hail-first ship that has asked is answered by a hail or by her being beyond 380 of
@@ -78,13 +79,15 @@ Feature: Room at the gate
         with 10 seconds of its own.
     14. 1 hail answers every ship that is waiting for one, whoever the hail was aimed at, even
         within the 1.5 seconds after another hail.
-    15. A berth answers every ship that is waiting, a ship that turns hostile forgets its
-        wait, and no ship asks or takes offence once her ship is lost.
+    15. A berth, a landing on a world, or going aboard a wreck answers every ship that is
+        waiting, a ship that turns hostile forgets its wait, and no ship asks or takes offence
+        once her ship is lost.
     16. When the 10 seconds run out unanswered, the ship takes offence as it always has: a
         warning for 1 standing by the translator's odds, or else it turns hostile for 3
         standing, and each ship of its organisation within 1,400 joins it 6 times in 10.
-    17. A ship that has only warned her waits 8 seconds, as before, and then begins again as if
-        she had just come near.
+    17. A ship that has only warned her is quiet for 8 seconds, and one whose organisation has
+        accepted her apology for 12, as before; then it begins again as if she had just come
+        near.
     18. A Speed-shy ship (over 170 within 450), a Duellist (guns within 800), and a Sweep-shy
         ship (any scan) take offence as before, in close quarters and from a friend.
     19. A ship that is already hostile stays hostile in close quarters, whatever her standing.

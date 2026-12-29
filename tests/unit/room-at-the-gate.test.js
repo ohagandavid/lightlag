@@ -141,7 +141,7 @@ rule("In open space a ship that is not her friend takes offence at once, a Hail-
   assert.deepEqual(r.perimeter, [true, false], 'Perimeter: 319 and 321');
 });
 
-rule("Where she is and whose friend she is are read when a ship begins to wait: a wait once begun runs its own 10 seconds, wherever she then goes and however her standing moves", () => {
+rule("Where she is and whose friend she is are read when a ship begins to wait: a wait once begun runs its own 10 seconds, wherever she then goes and however her standing moves, unless that makes her its enemy", () => {
   const r = f.play(() => {
     const out = {};
     // begun in close quarters, she then goes out into open space, where a stranger would take offence at once
@@ -149,10 +149,16 @@ rule("Where she is and whose friend she is are read when a ship begins to wait: 
     let e = GATE.ship(o, 300); GATE.step(2); GATE.deep(); GATE.step(7.6); out.moved = [GATE.offended(e)]; GATE.step(0.9); out.moved.push(GATE.offended(e));
     // begun as a friend in open space, her standing then falls to a stranger's
     const x = inOpen('thalm', 20, 300); GATE.step(2); G.rep[x.o] = 0; GATE.step(7.6); out.fell = [GATE.offended(x.e)]; GATE.step(0.9); out.fell.push(GATE.offended(x.e));
+    // at -28 two ships wait, 6 seconds apart; the first one's quarrel (3 standing) makes her their enemy, below -30
+    GATE.begin(); const q = GATE.civ('T:t', 'thalm', -28), a = GATE.ship(q, 300); GATE.step(6); const b = GATE.ship(q, 0, { x: P.x, y: P.y + 300 });
+    let t = 6; while (!GATE.offended(a) && t < 12) { GATE.step(0.2); t += 0.2; }
+    out.enemy = { quarrelAt: t }; GATE.step(0.6); out.enemy.after = GATE.offended(b);
     return out;
   });
   assert.deepEqual(r.moved, [false, true], 'a wait begun in close quarters, run out in open space');
   assert.deepEqual(r.fell, [false, true], 'a wait begun by a friend, run out by a stranger');
+  assert.ok(r.enemy.quarrelAt >= 9.9 && r.enemy.quarrelAt <= 10.5, `the first ship quarrelled at ${r.enemy.quarrelAt}`);
+  assert.equal(r.enemy.after, true, 'the second ship, now her enemy by standing, takes offence at once, at about 10.6 and not at its own 16');
 });
 
 rule("A ship that is waiting, and would now let it pass because she is its friend and in close quarters, is content at once and says nothing more", () => {
@@ -226,7 +232,7 @@ rule("When the 10 seconds run out unanswered, the ship takes offence as it alway
   assert.deepEqual(r.stays.joined, [false], '6 in 10 at 0.61');
 });
 
-rule("A ship that has only warned her waits 8 seconds, as before, and then begins again as if she had just come near", () => {
+rule("A ship that has only warned her is quiet for 8 seconds, and one whose organisation has accepted her apology for 12, as before; then it begins again as if she had just come near", () => {
   const r = f.play(ASK => {
     const { o, e } = nearPort('thalm', 0, 300); P.st.xlat = 1; R.f = () => 0; // every offence is only a warning
     let t = 0; while (!e.warned && t < 12) { GATE.step(0.1); t += 0.1; }
@@ -238,6 +244,34 @@ rule("A ship that has only warned her waits 8 seconds, as before, and then begin
   assert.ok(r.warnedAt >= 9.9 && r.warnedAt <= 10.5, `the warning came at ${r.warnedAt}`);
   assert.deepEqual(r.ask, [1, 1, 2], 'silent for 7.7 seconds after the warning, and asking again by 8.6');
   assert.deepEqual(r.rep, [-1, -1, -2], 'a second warning, and only then, when the new 10 seconds have run out');
+  // an apology accepted: a quarrel forgiven by a hail, with two Enneth strangers that began to wait 6 seconds apart
+  const h = f.play(EASK => {
+    const out = {};
+    GATE.begin(); const o = GATE.civ('T:e', 'enneth', 0), a = GATE.ship(o, 250); GATE.step(6); const b = GATE.ship(o, 0, { x: P.x, y: P.y + 250 });
+    let t = 6; while (!a.hostP && t < 12) { GATE.step(0.2); t += 0.2; }
+    out.quarrelAt = t; GATE.step(0.2); F.target = a; R.f = () => 0; F.hailCD = 0; hail(); R.f = () => 0.999;
+    out.forgiven = !a.hostP; const r0 = GATE.stands(), n0 = GATE.told(EASK);
+    GATE.step(12.6); out.quiet = [GATE.moved(r0), GATE.told(EASK) - n0, b.hostP];
+    GATE.step(8.9); out.still = GATE.moved(r0);
+    GATE.step(1.7); out.after = Object.keys(GATE.moved(r0)).length > 0;
+    return out;
+  }, L.enneth.ask);
+  assert.ok(h.quarrelAt >= 9.9 && h.quarrelAt <= 10.5, `the first quarrel came at ${h.quarrelAt}`);
+  assert.equal(h.forgiven, true, 'the hail was accepted');
+  assert.deepEqual(h.quiet, [{}, 1, false], 'quiet for 12 seconds, no ship takes offence unasked, and one asks again aloud, as if she had just come near');
+  assert.deepEqual(h.still, {}, 'and the second ship has 10 seconds of its own from then, not what was left of its old wait');
+  assert.equal(h.after, true, 'which it takes offence at when they run out');
+  // answered by distance inside those 12 seconds, and then she comes near again
+  const d = f.play(EASK => {
+    const out = {};
+    GATE.begin(); const o = GATE.civ('T:e', 'enneth', 0);
+    const a = GATE.ship(o, 0, { x: P.x, y: P.y + 900, hostP: true }), b = GATE.ship(o, 250);
+    GATE.step(1); F.target = a; R.f = () => 0; F.hailCD = 0; hail(); R.f = () => 0.999;
+    GATE.at(b, 600); GATE.step(10.5); const r0 = GATE.stands(), n0 = GATE.told(EASK); GATE.at(b, 250); GATE.step(2.5);
+    out.back = [GATE.offended(b), GATE.told(EASK) - n0, GATE.moved(r0)];
+    return out;
+  }, L.enneth.ask);
+  assert.deepEqual(d.back, [false, 1, {}], 'a ship that was answered by distance while it was quiet asks afresh when she comes back, and has not taken offence');
 });
 
 rule("A Speed-shy ship (over 170 within 450), a Duellist (guns within 800), and a Sweep-shy ship (any scan) take offence as before, in close quarters and from a friend", () => {

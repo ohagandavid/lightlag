@@ -90,8 +90,8 @@ function room(e, m, d) {
 }
 // One hail answers every Hail-first ship that is waiting for one, whoever it was aimed at.
 function answerHail() { for (const e of F.ents) if (e.waitTo != null && SP[e.fac].manners && SP[e.fac].manners.kind === 'hail') { e.hailed = true; endWait(e); } }
-// A berth answers every ship that is waiting, and ends the stay.
-function answerBerth() { for (const e of F.ents) endWait(e); F.stay = {}; }
+// A berth, a landing, or a wreck boarded answers every ship that is waiting, and ends the stay.
+function answerStay() { for (const e of F.ents) endWait(e); F.stay = {}; }
 // Does this slip offend? The old table, for a ship that is her enemy already by standing.
 function slip(e, m, d, sp) {
   switch (m.kind) {
@@ -109,9 +109,10 @@ function etiquette() {
     if (e.dead) continue;
     if (e.hostP) { handOver(e); continue; } // a ship that turns hostile forgets its wait
     const own = SP[e.fac] && SP[e.fac].manners;
-    if (!own || e.offT > 0) continue;
+    if (!own) continue;
+    if (e.offT > 0) { endWait(e); continue; } // a quiet ship is not waiting: it begins again when the quiet ends
     const d = hyp(e.x - P.x, e.y - P.y), m = mannersOf(e);
-    if (!m) { if (slip(e, own, d, sp)) offend(e); continue; } // her enemy by standing, hostile or not yet: as it always was
+    if (!m) { endWait(e); if (slip(e, own, d, sp)) offend(e); continue; } // her enemy by standing, hostile or not yet: as it always was
     if (m.kind === 'hail' || m.kind === 'proximity') room(e, m, d);
     else if (slip(e, m, d, sp)) offend(e);
   }

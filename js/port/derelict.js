@@ -2,6 +2,7 @@
 // Boarding a derelict: what the crew find, carry off, and wake up.
 // Returns { stripped: true } for a wreck already picked clean, or { story, salvage, trap }.
 PORT.board = function (l) {
+  answerStay(); // a wreck boarded answers every waiting ship, as a berth does
   G.mode = 'dock'; PORT.loc = null; P.vx = P.vy = 0; F.auto = false;
   if (G.looted[l.id] != null) return { stripped: true };
   G.looted[l.id] = G.day; G.hints[l.id] = 1;

@@ -1,6 +1,6 @@
 'use strict';
 // Room at the gate, the rules that need a berth (tests/stories/room-at-the-gate.feature, rules 6,
-// 15, and 23): the line a friend says in one stay, what a berth answers, and the seconds that a
+// 15, and 23): the line a friend says in one stay, what a berth, a landing, or a wreck answers, and the seconds that a
 // berth and a gate's tunnel do not count. The ships are those of room-at-the-gate.test.js (tests/gate-kit.js).
 // The whole game but its GUI is loaded (part('port')), with no page.
 const assert = require('node:assert/strict');
@@ -31,8 +31,8 @@ test("A friend that lets it pass says so in 1 line, and an organisation says at 
   assert.deepEqual([r.first, r.again], [1, 2], 'one line, and one more when she has been out in open space and comes back');
 });
 
-test("A berth answers every ship that is waiting, a ship that turns hostile forgets its wait, and no ship asks or takes offence once her ship is lost", () => {
-  const r = g.play(ASK => {
+test("A berth, a landing on a world, or going aboard a wreck answers every ship that is waiting, a ship that turns hostile forgets its wait, and no ship asks or takes offence once her ship is lost", () => {
+  const r = g.play((ASK, SPARE) => {
     const out = {};
     // a berth: two ships wait 8 seconds, she docks and casts off; a wait that went on would run out at 10
     career(); let o = GATE.civ('T:a', 'thalm', 0), b = GATE.civ('T:b', 'enneth', 0);
@@ -41,13 +41,28 @@ test("A berth answers every ship that is waiting, a ship that turns hostile forg
     // a ship that turns hostile at 4 seconds and is calmed again at 8 asks afresh, and has not the old wait to run out at 10
     career(); o = GATE.civ('T:a', 'thalm', 0); t = GATE.ship(o, 300); GATE.step(4); t.hostP = true; GATE.step(4); t.hostP = false; t.offT = 0; GATE.step(3);
     out.hostile = [GATE.offended(t), GATE.told(ASK)];
+    // a landing and a wreck do the same: a ship asks, she lands (or boards) at 8 seconds and lifts off, and no offence comes in the next 4
+    const wreck = { id: 'T:wreck', type: 'derelict', name: 'Test wreck', sys: null, seed: 5, tier: 1 }, world = { id: 'T:world', type: 'planet', name: 'Test world', sys: null };
+    for (const [how, go, back] of [['landing', () => PORT.land(world), () => PORT.liftOff()], ['wreck', () => { G.looted[wreck.id] = G.day; PORT.board(wreck); }, () => PORT.castOff()]]) {
+      career(); world.sys = wreck.sys = G.sys; o = GATE.civ('T:a', 'thalm', 0); t = GATE.ship(o, 300); GATE.step(8); const q0 = GATE.stands(), n0 = GATE.told(ASK);
+      go(); out[how + 'Down'] = G.mode === 'dock'; back(); calm(); GATE.step(4);
+      out[how] = [GATE.offended(t), GATE.told(ASK) - n0, GATE.moved(q0)];
+      // the let-pass line of a friend is said again in a new stay
+      career(); o = GATE.civ('T:a', 'thalm', 20); GATE.ship(o, 300); GATE.step(3); const s0 = GATE.told(SPARE); go(); back(); calm(); GATE.step(2);
+      out[how + 'Spare'] = [s0, GATE.told(SPARE)];
+    }
     // her ship is lost at 9 seconds: it neither asks nor takes offence after
     career(); o = GATE.civ('T:a', 'thalm', 0); t = GATE.ship(o, 300); GATE.step(9); F.dead = true; GATE.step(1.8);
     const late = GATE.ship(GATE.civ('T:z', 'thalm', 0), 250); GATE.step(1);
     out.lost = [GATE.offended(t), GATE.told(ASK), GATE.offended(late)];
     return out;
-  }, L.thalm.ask);
+  }, L.thalm.ask, L.thalm.spare);
   assert.deepEqual(r.berth, [false, false, {}], 'answered by a berth: no offence, no standing moved');
+  for (const how of ['landing', 'wreck']) {
+    assert.equal(r[how + 'Down'], true, how + ': she was down');
+    assert.deepEqual(r[how], [false, 1, {}], how + ': answered, no offence in the 4 seconds after she lifts off, and a fresh question');
+    assert.deepEqual(r[how + 'Spare'], [1, 2], how + ': the let-pass line is said again in a new stay');
+  }
   assert.deepEqual(r.hostile, [false, 2], 'forgets its wait, and asks again');
   assert.deepEqual(r.lost, [false, 1, false], 'no more asks, and no offence, even from a ship that arrives after');
 });

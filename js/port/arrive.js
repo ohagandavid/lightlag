@@ -21,7 +21,7 @@ PORT.berth = function (l) {
   PORT.tether = harsh && !dronesAboard();
   PORT.drones = harsh && !PORT.tether;
   G.mode = 'dock'; PORT.loc = l; PORT.notes = [];
-  P.vx = P.vy = 0; F.auto = false; answerBerth();
+  P.vx = P.vy = 0; F.auto = false; answerStay();
   P.shield = st.maxShield; P.energy = st.energyMax; P.shOff = false; // the dock crew restart switched-off shields
   if (!PORT.tether) G.p.lastDock = l.id;
   const n = learnNews(l.sys); if (n) PORT.notes.push(`${n} news item${n > 1 ? 's' : ''} picked up from the local feeds.`);
