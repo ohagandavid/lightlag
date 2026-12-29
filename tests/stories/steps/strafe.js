@@ -41,7 +41,7 @@ Then('the controls list shows {string} for {string} and {string} for {string}', 
   const keys = await this.play(() => { UI.help(); const out = {}; for (const dt of document.querySelectorAll('#panel dl.keys dt')) out[dt.textContent] = dt.nextElementSibling.textContent; UI.close(); return out; });
   assert.equal(keys[k1], v1, JSON.stringify(keys));
   assert.match(keys[k2] || '', new RegExp(v2), JSON.stringify(keys));
-  assert.ok(!Object.entries(keys).some(([k, v]) => /^E$/.test(k)), 'E is still listed');
+  assert.ok(!Object.keys(keys).some(k => k === '[E]'), '[E] is still listed on its own');
 });
 
 // ---------- buying engines ----------

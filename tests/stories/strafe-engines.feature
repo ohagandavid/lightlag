@@ -32,7 +32,7 @@ Feature: Strafe engines and flip-and-burn
     Then she is still in flight
     When she presses F
     Then she is docked at the O'Neill cylinder
-    And the controls list shows "F" for "Dock, land, or board" and "Q E" for "Strafe"
+    And the controls list shows "[F]" for "Dock, land, or board" and "[Q] [E]" for "Strafe"
 
   Scenario: Strafing in a Wren Skiff
     When she buys strafe engines at the outfitter
