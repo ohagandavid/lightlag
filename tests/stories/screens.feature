@@ -677,3 +677,31 @@ Feature: Screens
     And she clicks "Add to route" beside the run to Gen-ship Zanli
     Then the run to Gen-ship Zanli reads "On your route: arrive day 39, 6 days to spare"
     And the screen reads cleanly
+
+  # The two below are a-way-back.feature's. In galaxy 21, Vorak lies 2 hyperdrive jumps and 79
+  # light-years from the capital, Sarsarmi, by way of Talgolgol.
+
+  @way-back
+  Scenario: The Gate Network two hyperdrive jumps out, with the arrow home picked
+    Given Kit Ashby, a new captain in galaxy 21
+    And she has cast off from the capital
+    And she enters the cheat code "warship"
+    And she has jumped by hyperdrive to Talgolgol and on to Vorak, with the galley kept full and the crew paid
+    When she opens the map
+    And she clicks the arrow home
+    Then Talgolgol is marked "Jumped from" beside its name
+    And the arrow reads "Home · Sarsarmi · 79 ly away"
+    And the screen reads cleanly
+
+  @way-back-small
+  Scenario: The arrow home on a phone, clear of the side panel
+    Given a 390 by 780 pixel window
+    And Kit Ashby, a new captain in galaxy 21
+    And she has cast off from the capital
+    And she enters the cheat code "warship"
+    And she has jumped by hyperdrive to Talgolgol and on to Vorak, with the galley kept full and the crew paid
+    When she opens the map
+    Then every arrow and mark on the map is clear of the side panel
+    When she taps the arrow home
+    Then Sarsarmi is the one picked
+    And the screen reads cleanly

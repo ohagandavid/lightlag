@@ -194,7 +194,7 @@ test('Setting a hyperdrive target on the map over the dock tells her in a toast,
     const g = load();
     g.run('startNew(21)');
     gamepad(g);
-    g.run(`G.p.hull = 'concord'; PORT.notes = ['Docked at Port Belith.']`);
+    g.run(`G.p.hull = 'concord'; G.p.cargo = { food: 99999 }; PORT.notes = ['Docked at Port Belith.']`);
     const was = docked(g, 'market');
     g.run(`UI.mapOpen('${AKUX}')`);
     g.run(`document.getElementById('toast').innerHTML = ''`);
@@ -209,13 +209,30 @@ test('Setting a hyperdrive target on the map over the dock tells her in a toast,
   }
   // in flight nothing changes: the words are a message
   const g = load();
-  g.run('startNew(21)'); g.run(`G.p.hull = 'concord'; UI.closePapers()`); key(g, 'Escape');
+  g.run('startNew(21)'); g.run(`G.p.hull = 'concord'; G.p.cargo = { food: 99999 }; UI.closePapers()`); key(g, 'Escape');
   g.run(`F.msgs = []; document.getElementById('toast').innerHTML = ''; UI.mapOpen('${AKUX}')`);
   key(g, 'KeyJ');
   const r = g.play(() => ({ mode: G.mode, hyper: G.hyper, msgs: F.msgs.map(m => m.text), toasts: document.querySelectorAll('#toast div').length }));
   assert.equal(r.mode, 'map', 'in flight the map takes the screen'); assert.equal(r.hyper, AKUX);
   assert.ok(r.msgs.some(m => /^Hyperdrive target: /.test(m)), `a message, as it was: ${JSON.stringify(r.msgs)}`);
   assert.equal(r.toasts, 0, 'and no toast');
+});
+
+test('Setting a hyperdrive target on the map over the dock, a hungry ship is told in 2 toasts, the target\'s and then the galley\'s warning in a gate\'s words, and the target is set all the same', () => {
+  const g = load();
+  g.run('startNew(21)');
+  g.run(`G.p.hull = 'concord'; G.p.cargo = { food: 0 }; PORT.notes = ['Docked at Port Belith.']`);
+  docked(g, 'market');
+  g.run(`UI.mapOpen('${AKUX}')`);
+  g.run(`document.getElementById('toast').innerHTML = ''`);
+  assert.equal(click(g, 'Set Hyperdrive Target'), true, 'the side panel offers it');
+  const r = g.play(akux => { const days = hyperDays(G.sys, akux); return { hyper: G.hyper, days, need: foodPerDay(true) * days, toasts: [...document.querySelectorAll('#toast div')].map(d => d.textContent), notes: PORT.notes.slice() }; }, AKUX);
+  assert.equal(r.hyper, AKUX, 'the warning stops nothing: Akux is her hyperdrive target');
+  assert.equal(r.toasts.length, 2, `2 toasts, the target's and the warning: ${JSON.stringify(r.toasts)}`);
+  assert.match(r.toasts[0], /^Hyperdrive target: /, 'the message that names the target comes first');
+  assert.equal(r.toasts[1], `Warning: the jump takes ${r.days} days and the galley holds 0 of the ${r.need} rations the crew will eat.`, 'then the warning, in the gate\'s words');
+  assert.ok(r.need > 0, `the crew eat ${r.need} rations on the jump`);
+  assert.deepEqual(r.notes, ['Docked at Port Belith.'], 'the port\'s notes are as they were');
 });
 
 test('On a gamepad, closing the map puts the outline back on the button that opened it', () => {

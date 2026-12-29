@@ -51,6 +51,7 @@ Feature: The Encyclopedia Galactica
   first, and within each group in alphabetical order. It finds nothing the index does not list.
   The box is not chosen when the page opens, so a phone does not raise its keyboard and I and
   Escape still work; while she types in it, Backspace deletes a letter and Escape leaves the box.
+  Leaving the box does not redraw the names it has found, so 1 click on a found name opens its entry.
 
   Titles. An entry's title is its name. Six rows of the catalogue have names that do not
   stand alone, and are titled "Light missile", "Medium missile", "Heavy missile", "Conventional

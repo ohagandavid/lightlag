@@ -54,8 +54,8 @@ function mapData() {
   return (MAP.cache = { sys: G.sys, u: U, nodes, set: new Set(nodes), maxD, nbD, near: nearSet(), field });
 }
 function mapXf() {
-  const side = VW > 900 ? 360 : 0, w = VW - side, h = VH;
-  return { cx: w / 2, cy: h / 2 + 20, s: Math.min(w, h) * 0.42 };
+  const c = mapClear(); // her own system stands at the middle of the part the side panel leaves clear
+  return { cx: c.x + c.w / 2, cy: c.y + c.h / 2, s: Math.min(c.w, c.h) * 0.42 };
 }
 function proj3(dx, dy, dz, k, cx, cy) {
   const [a, b, c] = MAP.R;
@@ -83,5 +83,4 @@ function mapZoomBy(n, du) {
 // back from where the map is heading, so a quick second press reverses the glide.
 function mapView() { return MAP.goal != null ? MAP.goal : MAP.u > 0.5 ? 1 : 0; }
 function mapToggle() { MAP.goal = 1 - mapView(); }
-function mapPick(mx, my) { let b = null, bd = 18; for (const p of MAP.proj) { const d = hyp(p.x - mx, p.y - my); if (d < bd) { bd = d; b = p.id; } } return b; }
 listen('links-changed', () => { MAP.cache = null; });

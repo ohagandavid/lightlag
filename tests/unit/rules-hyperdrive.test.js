@@ -24,7 +24,7 @@ rule('A hyperdrive target can be any system but the one the ship is in, and a sh
   const r = g.play(() => {
     const far = region(G.sys, 2).find(id => id !== G.sys), out = { far, name: SYS(far).name, ly: dist3(stub(G.sys), stub(far)).toFixed(1), days: hyperDays(G.sys, far) };
     hyperTarget(far); out.skiff = [G.hyper, KIT.said()];
-    G.hyper = null; KIT.hull('ironside'); F.msgs = [];
+    G.hyper = null; KIT.hull('ironside'); G.p.cargo = { food: 99999 }; F.msgs = []; // food enough for the jump, so the galley has nothing to warn of
     hyperTarget(G.sys); out.here = [G.hyper, KIT.said()];
     hyperTarget(far); out.cruiser = [G.hyper, KIT.said()];
     return out;

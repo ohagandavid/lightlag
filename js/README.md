@@ -128,6 +128,10 @@ and in `tests/stories/page/catalogue.js`.
   (the fastest chain of gates for each leg), `routeStops` (jumps, gate days, and day of arrival for each stop),
   and `slack` (days to spare or late). `followRoute` strikes a stop on entering its system and runs the route afresh
   when she leaves it, or a link ahead has collapsed (`enterSystem`, `js/flight/arrive.js`); `UI.routeHTML` (`js/gui/map/route.js`) draws "Your route".
+- **A way back:** `waysBack` and `jumpedFrom` (`js/flight/way-back.js`): home, and the system her last hyperdrive jump left from, read
+  from `G.log` (the save holds nothing new); `galleyWarning` there is the one wording of the warning that a gate (`jump`) and a hyperdrive
+  target (`hyperTarget`) give. The gate map (`js/gui/map/arrows.js`) draws them: `mapClear` is the part of the map the side panel leaves clear,
+  `MAP.arrows` the arrows at its edge, and `mapPick` what a click picks, arrows included.
 - **Cryobeds:** `p.cryo` (modules), `p.handSpecies` (each deckhand's people), and `js/flight/cryo.js`: `sleepPlan` (who sleeps
   where on a jump, and the crates the awake eat), `cryoLimit` (how many modules the hold can spare), and, in `js/port/outfit.js`, `podRemoval`
   (what removing a pod leaves room for). `foodPerDay(true)` is the plan's rations; `UI` reads the plan and holds no rule.
