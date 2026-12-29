@@ -21,18 +21,20 @@ function drawMineTags() {
   }
   ctx.textAlign = 'left';
 }
+// A row of the readout: 38 px, and 12 more for each of its intel and manners lines.
+const tacRowH = r => 38 + (r.intel ? 12 : 0) + (r.manners ? 12 : 0);
 // The Tactical HUD's readout: one block per ship, the target first. Returns its height.
 function drawTacBox(tx, ty, w) {
   const rows = tacRows(); if (!rows.length) return 0;
   const room = Math.max(1, Math.floor((VH - ty - 60) / 50));
   const shown = rows.slice(0, room), more = rows.length - shown.length;
-  const h = shown.reduce((a, r) => a + (r.intel ? 50 : 38), 0) + (more ? 16 : 0) + 6;
+  const h = shown.reduce((a, r) => a + tacRowH(r), 0) + (more ? 16 : 0) + 6;
   ctx.fillStyle = 'rgba(6,9,20,0.78)'; ctx.fillRect(tx, ty, w, h);
   let y = ty + 4;
   shown.forEach((r, i) => {
     const e = r.e;
-    ctx.fillStyle = r.col; ctx.fillRect(tx, y, 3, r.intel ? 44 : 32);
-    if (i === 0 && e === F.target) { ctx.strokeStyle = r.col; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, y - 1.5, w - 1, (r.intel ? 44 : 32) + 3); }
+    ctx.fillStyle = r.col; ctx.fillRect(tx, y, 3, tacRowH(r) - 6);
+    if (i === 0 && e === F.target) { ctx.strokeStyle = r.col; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, y - 1.5, w - 1, tacRowH(r) - 6 + 3); }
     ctx.textAlign = 'left'; ctx.font = HUD_FONT(800); ctx.fillStyle = r.col;
     wrapClip(e.name, tx + 8, y + 12, w * 0.55);
     ctx.textAlign = 'right'; ctx.font = HUD_FONT(700); ctx.fillStyle = '#b9c3d8';
@@ -43,7 +45,8 @@ function drawTacBox(tx, ty, w) {
       const I = r.intel; ctx.textAlign = 'left'; ctx.fillStyle = I.hot ? '#ffb0a0' : '#9aa3b5';
       wrapClip(`Power ${I.power}% · ${I.weapon}, ${I.hot ? 'hot' : 'cold'}${I.missiles ? ` · ${I.missiles} missile${I.missiles > 1 ? 's' : ''}` : ''}`, tx + 8, y + 42, w - 16);
     }
-    y += r.intel ? 50 : 38;
+    if (r.manners) { ctx.textAlign = 'left'; ctx.fillStyle = '#ffd28a'; wrapClip(r.manners, tx + 8, y + (r.intel ? 54 : 42), w - 16); }
+    y += tacRowH(r);
   });
   if (more) { ctx.textAlign = 'left'; ctx.font = HUD_FONT(700); ctx.fillStyle = '#9aa3b5'; ctx.fillText(`+${more} more`, tx + 8, y + 10); }
   ctx.textAlign = 'left';

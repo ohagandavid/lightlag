@@ -20,8 +20,17 @@ function drawGroupMini(s, fars, st) {
   ctx.fillStyle = '#ffe2aa'; ctx.textAlign = 'left'; ctx.fillText('Between the stars', mx + 6, my + ms - 6);
   ctx.restore();
 }
+// The three rows of hints at the lower right, and their width: they leave room for the ship's readouts on the left
+// and for the prompt above.
+const hintWidth = () => VW - readoutWidth() - 46;
+function hintRows() {
+  const grav = PAD.last ? '' : ` · ${keyHint('G')} Toggle gravitic assist`;
+  return [hudHints(),
+    `${keyHint('M')} Gate map · ${keyHint('I')} Captain’s console · ${keyHint('N')} Cycle destination · ${keyHint('Z')} Toggle autopilot`,
+    `${keyHint('H')} Hail · ${keyHint('C')} Scan${grav} · ${keyHint('Tab')} Cycle target · ${keyHint('Esc')} Menu`];
+}
 // The target box under the minimap, the key strip and the gravitic gate arrows.
-function drawTargetBox(s, st, readoutWidth) {
+function drawTargetBox(s, st) {
   const ms = Math.min(210, VW * 0.26), my = 14;
   if (hudOn('tactical')) { const w = nRole('tactician') ? Math.max(ms, Math.min(280, VW * 0.4)) : ms; drawTacBox(VW - w - 14, my + ms + 10, w); }
   else if (F.target && !F.target.dead) {
@@ -34,12 +43,7 @@ function drawTargetBox(s, st, readoutWidth) {
     ctx.fillStyle = '#d6763d'; ctx.fillRect(tx + 8, ty + 56, (ms - 16) * clamp(t.armor / t.maxArmor, 0, 1), 6);
   }
   ctx.textAlign = 'right'; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,230,0.55)';
-  // Leave room for the ship readouts on the left and the interaction prompt above.
-  const hintWidth = VW - readoutWidth - 46;
-  ctx.fillText(hudHints(), VW - 14, VH - 46, hintWidth);
-  ctx.fillText(`${keyHint('M')} Gate map · ${keyHint('I')} Captain’s console · ${keyHint('N')} Cycle destination · ${keyHint('Z')} Toggle autopilot`, VW - 14, VH - 30, hintWidth);
-  const grav = PAD.last ? '' : ` · ${keyHint('G')} Toggle gravitic assist`;
-  ctx.fillText(`${keyHint('H')} Hail · ${keyHint('C')} Scan${grav} · ${keyHint('Tab')} Cycle target · ${keyHint('Esc')} Menu`, VW - 14, VH - 14, hintWidth);
+  hintRows().forEach((t, i) => ctx.fillText(t, VW - 14, VH - 46 + 16 * i, hintWidth()));
   // gravitic assist: gates are invisible to the eye, so mark them off-screen too
   if (G.grav) for (const l of s.locs) if (l.type === 'gate' && l !== F.nav) { const p = locPos(l, G.day); if (hyp(p.x - P.x, p.y - P.y) < st.radar * 2.2) edgeArrow(p.x, p.y, 'rgba(201,182,255,0.55)', ''); }
 }

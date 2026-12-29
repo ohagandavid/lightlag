@@ -52,7 +52,7 @@ const thrustPrice = (k, h) => { h = typeof h === 'string' ? HULL[h] : h; return 
 // unlooted derelicts. Ships run transponders in normal flight; warships go dark to fight,
 // raiders never light theirs, smugglers fly dark, and a dark ship reads as a threat.
 const HUDS = {
-  tactical: { name: 'Tactical HUD', price: 7500, key: 'T', desc: 'The target readout lists the target, the three nearest enemies, and every ally running a transponder, coloured by side, out to radar range. A Tactician reads enemy power and weapons.' },
+  tactical: { name: 'Tactical HUD', price: 7500, key: 'T', desc: 'The target readout lists the target, the three nearest enemies, and every ally running a transponder, coloured by side, out to radar range. A Tactician reads enemy power and weapons, and marks the zones other peoples keep round their ships.' },
   mining: { name: 'Mining HUD', price: 5000, key: 'O', desc: 'Tags isotope-rich and crystal asteroids and unlooted derelicts. With superior sensors (Mk 3 or better) it finds the asteroids hiding xeno-artifacts.' }
 };
 const WARD = { name: 'Transit ward', price: 6500, max: 3, desc: 'A one-use field cage from a high-tech dealer. If a gate link fails mid-transit, it burns out holding the ship together: you arrive badly damaged instead of not at all. It does nothing for ordinary rough transits.' };
