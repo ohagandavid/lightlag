@@ -75,18 +75,25 @@ function padMenu(p, now, hit, ax, dt) {
   if (hit(PB.L3) && G && ['ship', 'dock', 'enc'].includes(UI.open)) { padKey('KeyI'); return; }
 }
 
-// The nearest system that way on the screen from the selected one (or your own).
+// The nearest system on the view that way on the screen from the selected one (or your own). With none further
+// that way, the nearest arrow lying further that way, at any angle (js/gui/map/arrows.js).
 function mapStep(dir) {
-  const from = MAP.proj.find(q => q.id === (MAP.sel != null ? MAP.sel : G.sys)) || MAP.proj.find(q => q.id === G.sys);
+  const sel = MAP.sel != null ? MAP.sel : G.sys;
+  const from = MAP.arrows.find(a => a.id === sel) || MAP.proj.find(q => q.id === sel) || MAP.proj.find(q => q.id === G.sys);
   if (!from) return;
   const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
   let best = null, bs = Infinity;
   for (const q of MAP.proj) {
-    if (q.id === from.id) continue;
+    if (q.id === from.id || !mapInView(q.x, q.y)) continue;
     const dx = q.x - from.x, dy = q.y - from.y, along = dx * v[0] + dy * v[1], across = Math.abs(dx * v[1] - dy * v[0]);
     if (along < 4 || across > along) continue; // within 45 degrees of the way pressed
     const s = along + across * 2;
     if (s < bs) { bs = s; best = q; }
+  }
+  if (!best) for (const a of MAP.arrows) {
+    if (a.id === from.id || (a.x - from.x) * v[0] + (a.y - from.y) * v[1] <= 0) continue;
+    const d = hyp(a.x - from.x, a.y - from.y);
+    if (d < bs) { bs = d; best = a; }
   }
   if (best) { MAP.sel = best.id; UI.mapSide(); }
 }
@@ -95,7 +102,7 @@ function padMap(p, hit, ax, dt) {
   if (lx) mapTurn(1, -lx * 1.2 * dt);
   if (ly) mapTurn(0, -ly * 0.8 * dt);
   if (rx) mapTurn(2, -rx * 1.2 * dt);
-  if (ry) mapZoomBy(-ry * 12 * dt, 0.05); // 0.6 of the scale a second, and on in past the Gate Network
+  if (ry) mapZoomBy(-ry * 12 * dt, 0.05); // 0.6 of the scale a second, and on in past the gate network
   const d = padDir(PAD.held, [0, 0], dt); if (d) mapStep(d);
   if (hit(PB.A) && MAP.sel != null && MAP.sel !== G.sys) UI.mapPlot(MAP.sel);
   if (hit(PB.RB) && MAP.sel != null) UI.mapAddStop(MAP.sel);

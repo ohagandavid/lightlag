@@ -17,7 +17,7 @@ UI.mapMarks = () => ({ solid: [...new Set(G.jobs.map(jobSystem))].filter(s => s 
 // Opens the map with sid picked (her own system by default), or picks sid if it is open. Nowhere it may not.
 UI.mapOpen = function (sid = G.sys) {
   if (!PORT.mayMap()) return;
-  const named = arguments.length > 0; // a button that names a system shows it in the Gate Network, where systems are drawn and picked
+  const named = arguments.length > 0; // a button that names a system shows it in the gate network, where systems are drawn and picked
   if (!mapOn()) {
     if (G.mode === 'dock') {
       const b = $panel.querySelector('.body');

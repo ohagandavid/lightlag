@@ -28,8 +28,9 @@ Feature: Playing with a gamepad
   the dock, back to port), LB and RB change tabs, and the right stick scrolls the panel.
 
   On the gate map the left stick turns the view and the right stick zooms in and out (up and
-  down) or rolls it (left and right). The D-pad moves the selection to the nearest system that
-  way on the screen. A plots a route there, RB adds the system picked to the route, X makes it
+  down) or rolls it (left and right). The D-pad moves the selection to the nearest system on the
+  view that way on the screen, every system she has visited among them, and when none lies further
+  that way, to the nearest arrow lying further that way (the way back, the target, and the system picked). A plots a route there, RB adds the system picked to the route, X makes it
   the hyperdrive target, Y switches between the gate network and the whole galaxy, and B or View
   closes the map. The map opens over the dock as it does in flight, and there B or View puts her
   back on the tab she left, still docked.

@@ -74,8 +74,11 @@ ACT.encclose = () => {
 // puts the entry aside: the map brings her back to it, with its trail (js/gui/map/over.js).
 ACT.encmap = id => UI.mapOpen(id);
 // The box lists entries as she types, without redrawing the page (the box keeps its place).
+// Leaving the box fires "change" with the words as they were: the names are not drawn afresh then, as the press
+// on a name would lose its button before the release.
 ACT.encfind = v => {
-  const out = $panel.querySelector('#encfound'); if (!out) return;
+  const out = $panel.querySelector('#encfound'); if (!out || out.dataset.q === v) return;
+  out.dataset.q = v;
   out.innerHTML = ENC.search(v).map(r => `<li><button data-a="enc" data-v="${esc(r.ref)}">${esc(r.label)}</button></li>`).join('');
 };
 $panel.addEventListener('keydown', e => { if (e.target.id === 'encbox' && e.code === 'Escape') e.target.blur(); });

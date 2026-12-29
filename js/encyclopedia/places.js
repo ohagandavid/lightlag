@@ -27,7 +27,7 @@ function encHolder(s, vis) {
   if (!s.owner) return encField('Held by', vis ? STATUSN[s.status] : 'Unknown');
   return encField('Held by', encLink(encOrgRef(s.owner)), s.capital ? ' (capital)' : '');
 }
-// The system an entry's "Show on the map" would pick: a system's own, a settlement's system. Null for any
+// The system an entry's "Show on gate map" would pick: a system's own, a settlement's system. Null for any
 // other entry, and wherever the map may not be opened.
 ENC.mapOf = function (ref) {
   const i = typeof ref === 'string' ? ref.indexOf(':') : -1; if (i < 0 || !PORT.mayMap()) return null;

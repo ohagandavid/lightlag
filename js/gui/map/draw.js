@@ -7,23 +7,15 @@ function mapCross(x, y, col) {
   ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 8, 0, TAU); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 15, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 15, y); ctx.moveTo(x, y - 15); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 15); ctx.stroke();
 }
-// Edge arrow pointing at an off-screen map point. The map is drawn left of the side panel,
-// so the arrow is kept inside that area, centred where mapXf centres it. Returns false if the
-// point is inside the area (the caller then draws it in place).
+// Edge arrow pointing at an off-screen map point. The arrow is kept inside the part of the map the side panel
+// leaves clear (mapEdgeAt, js/gui/map/arrows.js). Returns false if the point is inside it (the caller then draws it in place).
 function mapEdge(sx, sy, col, label, cross = false) {
-  const m = 40, side = VW > 900 ? 360 : 0, W = VW - side, cx = W / 2, cy = VH / 2 + 20;
-  const x0 = m, x1 = W - m, y0 = m, y1 = VH - m;
-  if (sx > x0 && sx < x1 && sy > y0 && sy < y1) return false;
-  const dx = sx - cx, dy = sy - cy, L = Math.hypot(dx, dy) || 1e-6, ux = dx / L, uy = dy / L;
-  const tx = ux > 1e-9 ? (x1 - cx) / ux : ux < -1e-9 ? (x0 - cx) / ux : Infinity;
-  const ty = uy > 1e-9 ? (y1 - cy) / uy : uy < -1e-9 ? (y0 - cy) / uy : Infinity;
-  const k = Math.min(tx, ty), x = cx + ux * k, y = cy + uy * k, a = Math.atan2(uy, ux);
+  const e = mapEdgeAt(sx, sy); if (!e) return false;
   ctx.fillStyle = col;
-  if (cross) mapCross(x, y, col); else { poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], x, y, a, 10); ctx.fill(); }
+  if (cross) mapCross(e.x, e.y, col); else { poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], e.x, e.y, e.a, 10); ctx.fill(); }
   if (label) { // label set inward from the marker, so it stays on screen
     ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
-    ctx.textAlign = ux < -0.5 ? 'left' : ux > 0.5 ? 'right' : 'center';
-    ctx.fillText(label, ux < -0.5 ? x + 24 : ux > 0.5 ? x - 24 : x, Math.abs(ux) > 0.5 ? y + 4 : y + (uy > 0 ? -18 : 18));
+    ctx.textAlign = e.align; ctx.fillText(label, e.lx, e.ly);
   }
   return true;
 }
@@ -49,7 +41,7 @@ function drawMap() {
     ctx.restore();
   }
   UI.mapViewButton();
-  // a glide either way starts from the whole Gate Network, so any extra zoom eases off with it
+  // a glide either way starts from the whole gate network, so any extra zoom eases off with it
   if (MAP.goal != null) { MAP.u += (MAP.goal - MAP.u) * 0.12; MAP.zoom = 1 + (MAP.zoom - 1) * 0.8; if (Math.abs(MAP.goal - MAP.u) < 0.003) { MAP.u = MAP.goal; MAP.zoom = 1; MAP.goal = null; } }
   const D = mapData();
   MAP.zoom = clamp(MAP.zoom, 1, mapZoomMax(D)); // a new system may have nearer neighbours
@@ -89,7 +81,8 @@ function drawMap() {
   if (cloudA > 0.01) { const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, gl * 2.2); g.addColorStop(0, `rgba(255,220,170,${0.5 * cloudA})`); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, gl * 2.2, 0, TAU); ctx.fill(); }
   // visited systems: always visible, so the explored patch shows against the whole galaxy
   ctx.globalAlpha = 1; ctx.fillStyle = '#7ff6ff';
-  for (const v of Object.keys(G.visited)) { const q = P3(stub(v)); ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
+  const far = [];
+  for (const v of Object.keys(G.visited)) { const q = P3(stub(v)); ctx.fillRect(q.x - 1, q.y - 1, 2, 2); if (!D.set.has(v)) { q.id = v; far.push(q); } }
   // your network's own extent, as a halo, so it shows even when too small to draw node by node
   const halo = Math.max(8, Math.min(D.maxD * k, 400));
   if (netA < 0.99) { const g = ctx.createRadialGradient(t.cx, t.cy, 0, t.cx, t.cy, halo); g.addColorStop(0, `rgba(201,182,255,${0.45 * (1 - netA)})`); g.addColorStop(1, 'rgba(201,182,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(t.cx, t.cy, halo, 0, TAU); ctx.fill(); }
@@ -130,10 +123,12 @@ function drawMap() {
       if (vis && SYS(id).locs.some(l => G.hints[l.id] && G.looted[l.id] == null)) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
       if (id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
       if (MAP.sel === id || MAP.hover === id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
-      if (netA > 0.5 && (vis || near || MAP.hover === id || MAP.sel === id)) { ctx.font = (vis ? '700 ' : '500 ') + '11px "LL Figures", "Alegreya Sans", sans-serif'; ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(sysName(p.s), p.x, p.y + 18); }
+      p.label = netA > 0.5 ? mapDotLabel(id, p.s, vis || near || MAP.hover === id || MAP.sel === id) : '';
+      if (p.label) { ctx.font = (vis ? '700 ' : '500 ') + '11px "LL Figures", "Alegreya Sans", sans-serif'; p.box = mapNameBox(p.x, p.y, ctx.font, p.label); ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(p.label, p.x, p.y + 18); }
       if (netA > 0.5) MAP.proj.push(p);
     }
     ctx.globalAlpha = 1;
+    mapExtraDots(P3, D, far, netA);
   }
   // you, at the centre, while the galaxy is in view
   if (netA < 0.6) { const pulse = 10 + 4 * Math.sin(performance.now() / 300); ctx.globalAlpha = 1 - netA; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.cx, t.cy, pulse, 0, TAU); ctx.moveTo(t.cx - 22, t.cy); ctx.lineTo(t.cx - 6, t.cy); ctx.moveTo(t.cx + 6, t.cy); ctx.lineTo(t.cx + 22, t.cy); ctx.stroke(); ctx.globalAlpha = 1; }
@@ -141,6 +136,8 @@ function drawMap() {
   // crosshair on its true spot when on screen, otherwise on the map's edge in its direction.
   // Drawn after the gate network, so no system or link covers it.
   const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, pa = 0.75 + 0.2 * Math.sin(performance.now() / 400), mk = `rgba(255,150,50,${pa})`;
+  const head = MAP.u > 0.5 ? ['Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or use [←] [→] [↑] [↓] to turn, [Q]/[E] to roll, [Home] to level. Click a system. [Wheel] zooms.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.', UI.mapFrom && !PORT.tether ? 'Dotted diamonds: offers on this port\'s board.' : null] : headGalaxy(coreLy);
+  MAP.core = mapCoreBox(C, coreTxt); MAP.heading = mapHeadBox(head);
   ctx.globalAlpha = 1; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   if (!mapEdge(C.x, C.y, mk, coreTxt, true)) {
     if (astra) {
@@ -154,17 +151,18 @@ function drawMap() {
   // scale bar, about 110 px long
   const ly = niceLy(110 / k), w = ly * k;
   ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
-  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; ctx.fillText(`${fmt(ly)} light-years`, 24, VH - 38);
-  if (MAP.u > 0.5) {
-    mapTitle('Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or use [←] [→] [↑] [↓] to turn, [Q]/[E] to roll, [Home] to level. Click a system. [Wheel] zooms.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.', UI.mapFrom && !PORT.tether ? 'Dotted diamonds: offers on this port\'s board.' : null);
-  } else {
-    const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
-    mapTitle(`${GALTYPE[g.cfg.type].name} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`);
-  }
+  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; const sl = `${fmt(ly)} light-years`; ctx.fillText(sl, 24, VH - 38);
+  MAP.scale = { x: 22, y: VH - 51, w: Math.max(w, mapTextW(ctx.font, sl)) + 4, h: 23 }; // the words and the bar, for the arrows to keep clear of
+  mapDrawArrows(P3);
+  mapTitle(...head);
+}
+function headGalaxy(coreLy) {
+  const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
+  return [`${GALTYPE[g.cfg.type].name} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`];
 }
 function mapTitle(a, b, c, d) {
   ctx.textAlign = 'left'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText(a, 20, 34);
-  const w = VW - (VW > 900 ? 400 : 40);
+  const w = mapClear().w - 40;
   ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#9aa3b5'; wrapClip(b, 20, 54, w);
   if (c) { ctx.fillStyle = 'rgba(201,182,255,0.75)'; wrapClip(c, 20, 72, w); }
   if (d) { ctx.fillStyle = 'rgba(255,226,138,0.9)'; wrapClip(d, 20, 90, w); }
