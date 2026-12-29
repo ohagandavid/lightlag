@@ -554,6 +554,15 @@ Feature: Screens
     And she targets the human patrol
     Then the screen reads cleanly
 
+  @etiquette-zones
+  Scenario: The zones a Tactician marks round five peoples' ships
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat codes "hud tactical" and "crew tactician"
+    And a Thalm trader, a Quiet trader, a Vashti trader, a Kesh trader, and an Oru trader are within 2,000 m
+    And she closes on the Quiet trader at 250 metres a second
+    Then the screen reads cleanly
+
   @mining-hud
   Scenario: The Mining HUD over an asteroid field, with superior sensors
     Given Kit Ashby, a new captain in galaxy 424242

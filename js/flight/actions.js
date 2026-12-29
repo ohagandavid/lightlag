@@ -24,10 +24,15 @@ function interact() {
   if (relSpeed(l) > 170) { msg('Too fast to dock. Match speed first (S: flip and burn, or your forward engine).', '#ffcf7a'); return; }
   announce('alongside', l);
 }
-function hail() {
-  if (F.hailCD > 0) return; F.hailCD = 1.5;
+// The ship a hail would reach now: the target if it is a living npc within 1,800 m, else the nearest within 1,600 m.
+function hailee() {
   let e = F.target && !F.target.dead && F.target.kind === 'npc' && hyp(F.target.x - P.x, F.target.y - P.y) < 1800 ? F.target : null;
   if (!e) { let bd = 1600; for (const o of F.ents) { const d = hyp(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; e = o; } } }
+  return e;
+}
+function hail() {
+  if (F.hailCD > 0) return; F.hailCD = 1.5;
+  const e = hailee();
   if (!e) { msg('No one in hailing range.', '#889'); return; }
   sfx('hail');
   const sp = SP[e.fac];
@@ -96,31 +101,6 @@ function scanTick(dt) {
     if (G.jobs.some(j => j.type === 'inspect' && j.loc === t.id)) return inspectScan(t);
     msg(`${t.name}: ${G.looted[t.id] != null ? 'already stripped.' : 'life support dead, cargo bay sealed. Board with E.'}`, '#bde');
     G.hints[t.id] = 1;
-  }
-}
-function offend(e, byScan = false) {
-  if (e.hostP || e.offT > 0) return;
-  e.offT = 8;
-  const sp = SP[e.fac];
-  const ch = P.st.xlat * (e.warned ? 0.35 : 1);
-  if (R.f() < ch) { e.warned = true; msgFrom(e, '(translated) ' + R.pick(sp.forgive)); addRep(e.org, -1); }
-  else {
-    e.hostP = true; addRep(e.org, -3); msgFrom(e, R.pick(sp.offend)); sfx('alarm');
-    for (const o of F.ents) if (o.org === e.org && o !== e && hyp(o.x - e.x, o.y - e.y) < 1400 && R.chance(0.6)) o.hostP = true;
-  }
-  if (!G.etiqKnown[e.fac]) { G.etiqKnown[e.fac] = 1; msg(`Encyclopedia: ${sp.etiqText}`, '#ffe28a', true); }
-}
-function etiquette() {
-  const sp = hyp(P.vx, P.vy);
-  for (const e of F.ents) {
-    if (!SP[e.fac].etiq || e.hostP || e.offT > 0 || e.dead) continue;
-    const d = hyp(e.x - P.x, e.y - P.y);
-    switch (SP[e.fac].etiq) {
-      case 'speed': if (d < 450 && sp > 170) offend(e); break;
-      case 'weapons': if (d < 800 && F.t - F.firedT < 0.3) offend(e); break;
-      case 'hail': if (d < 380 && !e.hailed) offend(e); break;
-      case 'proximity': if (d < 320) offend(e); break;
-    }
   }
 }
 function cycleTarget(hostileOnly) {

@@ -91,6 +91,7 @@ and in `tests/stories/page/catalogue.js`.
 - **The news:** `js/society/news.js` makes detailed events near the captain and tracks who knows
   them. `background-news.js` reconstructs seed-based regional news on demand, with bounded
   time windows, source counts, and a disposable cache. See [the design](../docs/background-news.md).
+- **What a ship's people expect of the captain:** `mannersOf(e)` in `js/flight/manners.js` is null for a people with no custom and for a ship that is an enemy already, else its kind of custom, its distance and speed (from the people's trait), whether a hail settles it, and whether it takes offence now or lets it pass. `offend` and `etiquette` are there too; `hailee()` (`js/flight/actions.js`) is the ship a hail would reach.
 - **The career:** `G` (saved) and `F` (this flight only), declared in `js/core/state.js` and
   `js/flight/state.js`; `newGame`, `firstDay`, and `applySave` in `js/flight/career.js`.
 - **Save migrations:** `js/flight/save-schema.js` owns the career schema, migration registry,
