@@ -21,10 +21,10 @@ UI.land = function (l) {
     if (n) drones = `<p class="drones">${flown} go down instead, piloted from aboard: ${st.env >= l.hazard ? 'nobody leaves the ship' : 'the surface can\'t hurt the crew'}. ${lost}</p>${send}`;
   }
   UI.show(`<div class="dock small" style="--sp:#9fb3c8"><header class="dh"><div><h2>${esc(l.name)}</h2><p>${locType(l)} · ${esc(SYS(l.sys).name)} system · ${prim ? 'pre-spaceflight natives' : 'uninhabited'}</p></div></header>
-    <section class="body"><p class="lead">${esc(PK[l.kind].ht)}${l.rogue ? '. No sun: only starlight and the heat of its own core' : ''}.</p><dl><dt>Hazard</dt><dd>${hz(l.hazard)}</dd><dt>Your tolerance</dt><dd>${st.env}</dd><dt>Surveyed</dt><dd>${G.surveyed[l.id] != null ? 'Yes' : 'No: scan from orbit with C'}</dd></dl>
+    <section class="body"><p class="lead">${esc(PK[l.kind].ht)}${l.rogue ? '. No sun: only starlight and the heat of its own core' : ''}.</p><dl><dt>Hazard</dt><dd>${hz(l.hazard)}</dd><dt>Your tolerance</dt><dd>${st.env}</dd><dt>Surveyed</dt><dd>${G.surveyed[l.id] != null ? 'Yes' : 'No: scan from orbit with [C]'}</dd></dl>
     ${crew}
     ${drones}
-    <div id="expo"></div></section><footer>${btn('leave', '', g.groundless ? 'Break orbit (Esc)' : 'Lift off (Esc)', false, 'big')}</footer></div>`, 'land');
+    <div id="expo"></div></section><footer>${btn('leave', '', g.groundless ? 'Break orbit [Esc]' : 'Lift off [Esc]', false, 'big')}</footer></div>`, 'land');
 };
 function expedition(id, drones) {
   const out = PORT.expedition(id, drones);
@@ -39,5 +39,5 @@ ACT.leave = () => { UI.close(); PORT.liftOff(); };
 UI.derelict = function (l, found) {
   const body = found.stripped ? '<p class="muted">Stripped to the frames. Someone (you) got here first.</p>'
     : `<p class="lead">${esc(found.story)}</p><h3>Salvage</h3><p>${found.salvage.map(esc).join(' · ')}</p>${found.trap ? `<p class="bad">${found.trap}</p>` : ''}`;
-  UI.show(`<div class="dock small" style="--sp:#888"><header class="dh"><div><h2>${esc(l.name)}</h2><p>${esc(SYS(l.sys).name)} system</p></div></header><section class="body">${body}</section><footer>${btn('leave', '', 'Cast off (Esc)', false, 'big')}</footer></div>`, 'land');
+  UI.show(`<div class="dock small" style="--sp:#888"><header class="dh"><div><h2>${esc(l.name)}</h2><p>${esc(SYS(l.sys).name)} system</p></div></header><section class="body">${body}</section><footer>${btn('leave', '', 'Cast off [Esc]', false, 'big')}</footer></div>`, 'land');
 };

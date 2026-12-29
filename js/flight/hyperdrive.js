@@ -5,7 +5,7 @@ function hyperTarget(sid) {
   if (sid === G.sys) return;
   G.hyper = sid;
   const d = dist3(stub(G.sys), stub(sid));
-  msg(capOf() ? `Hyperdrive target: ${SYS(sid).name}, ${d.toFixed(1)} ly, ${hyperDays(G.sys, sid)} days. Away from the gates, press J to jump.` : `Target set: ${SYS(sid).name}. Only capital ships have a hyperdrive.`, '#c9b6ff');
+  msg(capOf() ? `Hyperdrive target: ${SYS(sid).name}, ${d.toFixed(1)} ly, ${hyperDays(G.sys, sid)} days. Away from the gates, press [J] to jump.` : `Target set: ${SYS(sid).name}. Only capital ships have a hyperdrive.`, '#c9b6ff');
 }
 function startHyper() {
   if (F.spool || F.transit || F.dead || !G.hyper) return false;

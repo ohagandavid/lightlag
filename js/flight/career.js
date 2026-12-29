@@ -93,5 +93,5 @@ function firstDay(st) {
   const g = U.gal;
   msg(firstDayLine(), '#9cf', true);
   msg(`A ${GALAGE[g.cfg.age].name.toLowerCase()} ${GALTYPE[g.cfg.type].name.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
-  msg(`Dock (${keyName('F')}) to trade, find contracts, and hear the news. Press ${keyName('M')} for the gate map, ${keyName('I')} for your ship.`, '#9cf');
+  msg(`Dock ${keyHint('F')} to trade, find contracts, and hear the news. Press ${keyHint('M')} for the gate map, ${keyHint('I')} for your ship.`, '#9cf');
 }

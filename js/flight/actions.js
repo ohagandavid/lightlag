@@ -21,7 +21,7 @@ function interact() {
     if (i < 0) return msg('Half of a medium gate, unfinished and dark. Its other half must be brought here in a worldship\'s gate cradle.', '#c9b6ff');
     const e = setDownGate(i, l); if (e) msg(e, '#ffcf7a'); return;
   }
-  if (relSpeed(l) > 170) { msg('Too fast to dock. Match speed first (S: flip and burn, or your forward engine).', '#ffcf7a'); return; }
+  if (relSpeed(l) > 170) { msg('Too fast to dock. Hold [S] to match speed with a flip and burn or your forward engine.', '#ffcf7a'); return; }
   announce('alongside', l);
 }
 function hail() {
@@ -94,7 +94,7 @@ function scanTick(dt) {
     msg(`Anomaly studied: ${t.name}. Data +${v} cr. ${extra}`, '#ffe28a', true);
   } else if (t.type === 'derelict') {
     if (G.jobs.some(j => j.type === 'inspect' && j.loc === t.id)) return inspectScan(t);
-    msg(`${t.name}: ${G.looted[t.id] != null ? 'already stripped.' : 'life support dead, cargo bay sealed. Board with E.'}`, '#bde');
+    msg(`${t.name}: ${G.looted[t.id] != null ? 'already stripped.' : 'life support dead, cargo bay sealed. Board with [F].'}`, '#bde');
     G.hints[t.id] = 1;
   }
 }

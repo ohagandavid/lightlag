@@ -18,7 +18,7 @@ UI.papers = function (p) {
       <h3>Your ship</h3><p class="lead">${encLnk(ENC.ref.hull(G.p.hull), s.hull)}</p><p class="corp">${encLnk(ENC.ref.builder(HULL[G.p.hull].corp), s.builder)}</p><p>${esc(s.desc)}</p><p>${esc(s.paid)}</p>
       ${facts([['Armour', s.armor], ['Shield', s.shield], ['Hold', s.hold], ['Weapon mounts', `${s.mounts}, fitted with ${list(guns).join('')}`, 1], ['Berths', `${s.berths}, with ${s.hands} deckhand${s.hands === 1 ? '' : 's'} aboard at ${s.wage} cr a day`]])}
     </div></div></section>
-    <footer>${btn('todock', '', 'To the dock (Enter)', false, 'big')}</footer></div>`, 'papers');
+    <footer>${btn('todock', '', 'To the dock [Enter]', false, 'big')}</footer></div>`, 'papers');
 };
 // Closing them shows whatever lies beneath: the docked screen, or open space if no berth was given.
 UI.closePapers = () => { if (G.mode === 'dock') UI.render(); else UI.close(); };

@@ -26,9 +26,9 @@ function hudPrompt() {
   const it = nearestInteract();
   if (!it || F.dead) return null;
   let t;
-  if (it.type === 'gate') t = it.links.length > 1 ? `[${keyName('J')}] ${it.name}: choose a destination` : `[${keyName('J')}] Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
+  if (it.type === 'gate') t = it.links.length > 1 ? `${keyHint('J')} ${it.name}: choose a destination` : `${keyHint('J')} Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
   else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
-  else t = `[${keyName('F')}] ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : groundless(it) ? 'Orbit' : 'Land on'} ${locName(it)}`;
+  else t = `${keyHint('F')} ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : groundless(it) ? 'Orbit' : 'Land on'} ${locName(it)}`;
   return t;
 }
 function drawHUD() {
@@ -56,8 +56,8 @@ function drawHUD() {
   ctx.fillText(s.name, 18, 34);
   ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = s.owner ? orgColor(s.owner) : '#9aa3b5';
   ctx.fillText(`${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${starLabel(s)}${s.nebName ? ' · in the ' + s.nebName : ''}`, 18, 54);
-  ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}`, 18, 72);
-  if (xpdrStatus()) { const x = 18 + ctx.measureText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF (G)'}   ·   `).width; ctx.fillStyle = '#ffb35a'; ctx.fillText(xpdrStatus(), x, 72); }
+  ctx.fillStyle = '#9aa3b5'; ctx.fillText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF [G]'}`, 18, 72);
+  if (xpdrStatus()) { const x = 18 + ctx.measureText(`Day ${G.day.toFixed(1)}${G.grav ? '' : '   ·   gravitic assist OFF [G]'}   ·   `).width; ctx.fillStyle = '#ffb35a'; ctx.fillText(xpdrStatus(), x, 72); }
   if (G.route.length) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Route: ${plural(G.route.length, 'jump')}, ${plural(routeDays(), 'day')} to ${SYS(G.route[G.route.length - 1]).name}${G.stops.length > 1 ? `, next stop ${SYS(G.stops[0]).name}` : ''}`, 18, 90); }
   else if (G.hyper && G.hyper !== G.sys) { ctx.fillStyle = '#c9b6ff'; ctx.fillText(`Hyperdrive: ${SYS(G.hyper).name}, ${hyperDays(G.sys, G.hyper)} days${capOf() ? ' (J away from gates)' : ' (capital ships only)'}`, 18, 90); }
   if (F.spool) { ctx.textAlign = 'center'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#c9b6ff'; ctx.fillText(`HYPERDRIVE SPOOLING ${Math.max(0, SPOOL - F.spool.t).toFixed(1)} s · SHIELDS DOWN · HELM LOCKED`, VW / 2, VH * 0.36); ctx.textAlign = 'left'; }
@@ -75,7 +75,7 @@ function drawHUD() {
   ctx.fillText(`${fmt(G.p.credits)} cr   ·   Cargo ${cargoUsed()}/${st.cargo}   ·   Crew ${crewCount()}/${st.berths} (morale ${Math.round(G.p.morale)})`, bx, by + 80);
   { const L = launcher(), n = magCount(), k = G.p.mag[G.p.msel] ? G.p.msel : MKINDS.find(x => G.p.mag[x]);
     ctx.fillStyle = n ? '#ffcf8a' : '#7d8597';
-    ctx.fillText(`Missiles ${n}/${L.mag}${k ? `: ${G.p.mag[k]} ${kindName(k)} (${keyName('X')} fire, ${keyName('B')} choose)${F.mcd > 0 ? ' · reloading' : ''}` : ''}${flakCount() ? `   ·   Flak ×${flakCount()}` : ''}`, bx, by + 116);
+    ctx.fillText(`Missiles ${n}/${L.mag}${k ? `: ${G.p.mag[k]} ${kindName(k)} (${keyHint('X')} fire, ${keyHint('B')} choose)${F.mcd > 0 ? ' · reloading' : ''}` : ''}${flakCount() ? `   ·   Flak ×${flakCount()}` : ''}`, bx, by + 116);
     ctx.fillStyle = '#dfe6f5'; }
   ctx.fillText(`Speed ${Math.round(hyp(P.vx, P.vy))}${F.auto ? `   ·   ${helmLabel()}` : ''}${INPUT.mouseAim ? '   ·   mouse aim' : ''}${F.flip ? (F.flip.burn ? '   ·   REVERSE BURN' : F.flip.t >= FLIP_HOLD ? '   ·   FLIPPING' : '') : ''}`, bx, by + 98);
   // prompt

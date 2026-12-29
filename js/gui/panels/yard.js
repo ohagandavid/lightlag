@@ -36,8 +36,8 @@ function capitalPanel(p, h) {
   return `<h3>Capital works</h3><ul class="shop">${h.works.map(w => `<li><b>${WORKS[w].name}</b><small>${WORKS[w].desc}</small></li>`).join('')}</ul>
     ${aboardPanel(p)}
     <h3>Hangar</h3><p>${p.craft || 0} of ${h.hangar[1]} ${CRAFT[h.hangar[0]].name.toLowerCase()}s aboard.</p>
-    <h3>Hyperdrive</h3><p>${G.hyper ? `Target: ${encLnk(ENC.ref.system(G.hyper))}, ${hyperDays(G.sys, G.hyper)} days. Press J away from the gates.` : 'No target. Pick one on the gate map (M): Set Hyperdrive Target.'}</p>
-    ${h.gates ? `<h3>Gate cradle (${gateUnits(kits)}/${h.gates})</h3>${kits.length ? `<ul class="shop">${kits.map((k, i) => `<li><b>${encLnk(ENC.ref.gatekit(k.kit), GATEKIT[k.kit].name)}</b><small>Tied to ${encLnk(ENC.ref.system(k.from))}</small>${GATEKIT[k.kit].ring === 1 ? btn('setgate', i, 'Set it down here', G.mode !== 'fly' || k.from === G.sys) : `<em>${half ? 'Fly up to the unfinished gate and press F' : 'Needs a waiting half'}</em>`}</li>`).join('')}</ul>` : '<p class="muted">Empty.</p>'}` : ''}`;
+    <h3>Hyperdrive</h3><p>${G.hyper ? `Target: ${encLnk(ENC.ref.system(G.hyper))}, ${hyperDays(G.sys, G.hyper)} days. Press [J] away from the gates.` : 'No target. Pick one on the gate map [M]: Set Hyperdrive Target.'}</p>
+    ${h.gates ? `<h3>Gate cradle (${gateUnits(kits)}/${h.gates})</h3>${kits.length ? `<ul class="shop">${kits.map((k, i) => `<li><b>${encLnk(ENC.ref.gatekit(k.kit), GATEKIT[k.kit].name)}</b><small>Tied to ${encLnk(ENC.ref.system(k.from))}</small>${GATEKIT[k.kit].ring === 1 ? btn('setgate', i, 'Set it down here', G.mode !== 'fly' || k.from === G.sys) : `<em>${half ? 'Fly up to the unfinished gate and press [F]' : 'Needs a waiting half'}</em>`}</li>`).join('')}</ul>` : '<p class="muted">Empty.</p>'}` : ''}`;
 }
 ACT.setgate = i => { const e = setDownGate(+i, null); if (e) UI.toast(e); UI.close(); };
 ACT.buygate = k => { PORT.buyGate(k); UI.render(); };
@@ -68,6 +68,6 @@ function missileShop(p, h) {
     const st = missileStats(L.size, wh), pr = missilePrice(k, L.size), room = L.mag - n, five = Math.min(5, room);
     return `<li data-mis="${k}"><b>${name}</b>${p.mag[k] ? ` <i class="t ex">${p.mag[k]} aboard</i>` : ''}<small>${fmt(st.dmg)} dmg${st.blast ? ` · ${st.blast} m blast, arms ${ARM_DIST} m out` : ''} · ${guided ? `${MANOEUVRES} manoeuvres` : 'flies straight'} · ${fmt(pr)} cr each</small>${btn('buymis', `${k}:1`, `Buy 1`, room < 1 || p.credits < pr)}${five > 1 ? btn('buymis', `${k}:${five}`, `Buy ${five}: ${fmt(pr * five)} cr`, p.credits < pr * five) : ''}</li>`;
   }).join('');
-  return `<h3>Missiles (${n}/${L.mag})</h3><p class="hint">Your launcher fires ${S.name.toLowerCase()} missiles from ${L.tubes} tube${L.tubes > 1 ? 's' : ''}: X fires a salvo, B picks the kind. They take ${S.hits} hit${S.hits > 1 ? 's' : ''} to shoot down.</p><ul class="shop">${rows}</ul>`;
+  return `<h3>Missiles (${n}/${L.mag})</h3><p class="hint">Your launcher fires ${S.name.toLowerCase()} missiles from ${L.tubes} tube${L.tubes > 1 ? 's' : ''}: [X] fires a salvo, [B] picks the kind. They take ${S.hits} hit${S.hits > 1 ? 's' : ''} to shoot down.</p><ul class="shop">${rows}</ul>`;
 }
 ACT.buymis = v => { const [k, q] = v.split(':'); PORT.buyMissiles(k, +q); UI.render(); };

@@ -1,7 +1,7 @@
 'use strict';
 // GUI: the gate map's side panel.
 // The view button names the view Tab will take the captain to.
-const mapViewLabel = () => mapView() === 1 ? 'Whole Galaxy (Tab)' : 'Gate Network (Tab)';
+const mapViewLabel = () => mapView() === 1 ? 'Whole Galaxy [Tab]' : 'Gate Network [Tab]';
 // Called every map frame: the wheel and + − move the map without redrawing the side panel.
 UI.mapViewButton = function () { const b = $side.querySelector('[data-a="mapview"]'), l = mapViewLabel(); if (b && b.textContent !== l) b.textContent = l; };
 UI.mapSide = function () {
@@ -13,7 +13,7 @@ UI.mapSide = function () {
   const jobs = G.jobs.filter(j => jobSystem(j) === s.id), offers = MAP.offers.get(s.id) || [];
   const owner = s.owner && (vis || near) ? `<span style="color:${orgColor(s.owner)}">${encLnk(ENC.ref.org(s.owner), orgName(s.owner))}${s.capital ? ' (capital)' : ''}</span>` : s.owner ? 'Unknown' : (vis ? STATUSN[s.status] : 'Unknown');
   const gl = vis || near ? links(s.id).map(e => { const c = linkCond(e.key); if (e.crawl) return `<li>${encLnk(ENC.ref.system(e.to))} <small>same map, a crawl of ${e.days} days on your own engines</small></li>`; return `<li>${encLnk(ENC.ref.system(e.to))} <small>${e.ly.toFixed(1)} ly · ${e.days} days · <span class="${c < 0.55 ? 'bad' : ''}">${condLabel(c)} ${Math.round(c * 100)}%</span>${e.cls > 1 ? ' · ' + GATECLS[e.cls].name.toLowerCase() : ''}</small></li>`; }).join('') : '';
-  $side.innerHTML = `${UI.mapFrom ? `<p class="mapback">${btn('mapback', '', 'Back to port (M)', false, 'big')}</p>` : ''}<h2>${encLnk(ENC.ref.system(s.id))}</h2><p>${owner} · ${vis ? (s.star ? starLabel(s) : s.deep ? 'Deep space, no star' : 'Rogue planet') : 'uncharted'}${vis && s.nebName ? ' · ' + esc(s.nebName) : ''}${s.owner && (vis || near) ? `<small>${alignName(ORG(s.owner))}</small>` : ''}</p>${vis && s.lore ? `<p class="hint lore">${esc(s.lore)}</p>` : ''}
+  $side.innerHTML = `${UI.mapFrom ? `<p class="mapback">${btn('mapback', '', 'Back to port [M]', false, 'big')}</p>` : ''}<h2>${encLnk(ENC.ref.system(s.id))}</h2><p>${owner} · ${vis ? (s.star ? starLabel(s) : s.deep ? 'Deep space, no star' : 'Rogue planet') : 'uncharted'}${vis && s.nebName ? ' · ' + esc(s.nebName) : ''}${s.owner && (vis || near) ? `<small>${alignName(ORG(s.owner))}</small>` : ''}</p>${vis && s.lore ? `<p class="hint lore">${esc(s.lore)}</p>` : ''}
     <p>${sbtn('mapview', '', mapViewLabel())}</p>
     <dl><dt>Jumps from here</dt><dd>${hp}</dd><dt>Distance</dt><dd>${ly.toFixed(1)} ly, ${Math.abs(dz) < 0.5 ? 'level with you' : `${Math.abs(dz).toFixed(1)} ly ${dz > 0 ? 'above' : 'below'} your plane`}</dd><dt>Transit</dt><dd>${Math.round(trip)} ${Math.round(trip) === 1 ? 'day' : 'days'} in gates by the fastest route</dd><dt>Lightlag</dt><dd>${Math.round(lg)} ${Math.round(lg) === 1 ? 'day' : 'days'} for news to travel here from ${encLnk(ENC.ref.system(G.sys))}</dd>${s.id !== G.sys ? `<dt>Hyperdrive</dt><dd>${hyperDays(G.sys, s.id)} ${hyperDays(G.sys, s.id) === 1 ? 'day' : 'days'} at hyperlight${capOf() ? '' : ' (capital ships only)'}</dd>` : ''}${s.deep && (vis || near) ? '<dt>Deep space</dt><dd>A giant O\'Neill cylinder, far from any star</dd>' : ''}
     ${vis || near ? `<dt>Status</dt><dd>${STATUSN[s.status]}${s.govs.length > 1 ? `, ${s.govs.length} governments` : ''}</dd>` : ''}

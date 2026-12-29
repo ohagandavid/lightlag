@@ -35,7 +35,7 @@ function drawTargetBox(s, st) {
   }
   ctx.textAlign = 'right'; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,230,0.55)';
   ctx.fillText(hudHints(), VW - 14, VH - 30);
-  ctx.fillText(PAD.last ? 'View map · L3 ship · D-pad: ↑ autopilot ↓ nav ← missile → scan · B hail · Y target · Menu' : 'M map · I ship · N nav · Z autopilot · H hail · C scan · G gravitic HUD · Tab target · Esc menu', VW - 14, VH - 14);
+  ctx.fillText(PAD.last ? '[View] map · [L3] ship · [D-pad] [↑] autopilot [↓] nav [←] missile [→] scan · [B] hail · [Y] target · [Menu] menu' : '[M] map · [I] ship · [N] nav · [Z] autopilot · [H] hail · [C] scan · [G] gravitic HUD · [Tab] target · [Esc] menu', VW - 14, VH - 14);
   // gravitic assist: gates are invisible to the eye, so mark them off-screen too
   if (G.grav) for (const l of s.locs) if (l.type === 'gate' && l !== F.nav) { const p = locPos(l, G.day); if (hyp(p.x - P.x, p.y - P.y) < st.radar * 2.2) edgeArrow(p.x, p.y, 'rgba(201,182,255,0.55)', ''); }
 }
