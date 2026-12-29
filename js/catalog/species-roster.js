@@ -14,6 +14,7 @@ for (const k of MAJOR) {
   if (s.traits.includes('heatdrinkers') || k === 'ossrek') s.cryoBlock = 'too hot';
   else if (s.height > 2.5 || s.mass > 1000) s.cryoBlock = 'too large';
   s.etiq = etiq ? etiq.etiq : null;
+  s.manners = etiq ? { kind: etiq.etiq, r: etiq.r == null ? null : etiq.r, speed: etiq.speed == null ? null : etiq.speed } : null;
   s.etiqText = etiq ? ETIQUETTE[etiq.etiq].replace('%N', s.name) : null;
   s.reef = held.some(t => t.reef);
   s.nodock = held.some(t => t.closed);

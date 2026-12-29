@@ -1,7 +1,7 @@
 'use strict';
 // Flight: the space round the ship right now, what the pilot is holding down, and messages to
 // the captain.
-const F = { ents: [], shots: [], mis: [], launchQ: [], tracers: [], flak: { bursts: 0, power: 0 }, parts: [], picks: [], roids: [], msgs: [], t: 0, firedT: -9, scan: null, nav: null, auto: false, spawnT: 0, target: null, dead: false, lost: null, etiqT: 0, hailCD: 0, deadT: 0 };
+const F = { ents: [], shots: [], mis: [], launchQ: [], tracers: [], flak: { bursts: 0, power: 0 }, parts: [], picks: [], roids: [], msgs: [], t: 0, firedT: -9, scan: null, nav: null, auto: false, spawnT: 0, target: null, dead: false, lost: null, etiqT: 0, hailCD: 0, deadT: 0, sysT: 0, stay: {} };
 // What the pilot is holding down. The GUI's keyboard, mouse, and gamepad write it; flight reads it.
 // k: keys held, by code; pad: held gamepad controls; aimAt(): where in space the mouse points.
 const INPUT = { k: {}, mx: null, my: null, mdown: false, mouseAim: false, pad: {}, aimAt: null };

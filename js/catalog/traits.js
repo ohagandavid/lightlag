@@ -5,11 +5,11 @@
 // encyclopedia for now.
 const TRAITS = {
   // ---------- the five etiquettes: what offends them ----------
-  speedshy: { name: 'Speed-shy', etiq: 'speed', desc: 'They read speed as a shout: keep under 170 near their ships.' },
-  duellists: { name: 'Duellists', etiq: 'weapons', desc: 'A weapon fired near them is a formal challenge: hold fire within 800 of their ships.' },
+  speedshy: { name: 'Speed-shy', etiq: 'speed', r: 450, speed: 170 },
+  duellists: { name: 'Duellists', etiq: 'weapons', r: 800 },
   sweepshy: { name: 'Sweep-shy', etiq: 'scan', desc: 'An active sensor sweep is an assault on the body: never scan their ships.' },
-  hailfirst: { name: 'Hail-first', etiq: 'hail', desc: 'A silent approach is how predators come: hail them before coming within 380.' },
-  perimeter: { name: 'Perimeter', etiq: 'proximity', desc: 'They keep a strict perimeter round their vessels: do not come within 320.' },
+  hailfirst: { name: 'Hail-first', etiq: 'hail', r: 380 },
+  perimeter: { name: 'Perimeter', etiq: 'proximity', r: 320 },
   // ---------- the three customs ----------
   postscarcity: { name: 'Post-scarcity', postScarcity: true, desc: 'Their residents pay no rent aboard a capital ship, and their marines serve for free.' },
   cloud: { name: 'Cloud-dwelling', reef: true, desc: 'They live in reefs in the clouds of gas giants and ice giants.' },
@@ -43,11 +43,20 @@ const TRAITS = {
   packminded: { name: 'Pack-minded', desc: 'Each person is a pack of bodies that thinks as one, and a lone body is not quite anyone.' }
 };
 for (const [id, t] of Object.entries(TRAITS)) t.id = id;
+// An etiquette's sentence is worked out from its own numbers.
+TRAITS.speedshy.desc = `They read speed as a shout: keep under ${TRAITS.speedshy.speed} near their ships.`;
+TRAITS.duellists.desc = `A weapon fired near them is a formal challenge: hold fire within ${TRAITS.duellists.r} of their ships.`;
+TRAITS.hailfirst.desc = `A silent approach is how predators come: hail them before coming within ${TRAITS.hailfirst.r}.`;
+TRAITS.perimeter.desc = `They keep a strict perimeter round their vessels: do not come within ${TRAITS.perimeter.r}.`;
+// Where Hail-first and Perimeter ships make room (a gate, a port with a dock, her first seconds in a
+// system), and how long a ship that asks first gives her: close quarters are within CLOSE_QUARTERS of the
+// middle of a gate or a dock; ARRIVAL_SECONDS is how long everywhere is close quarters after she comes in.
+const CLOSE_QUARTERS = 700, ASK_SECONDS = 10, ARRIVAL_SECONDS = 10;
 // How a people with an etiquette trait is told of it: %N is the people's name.
 const ETIQUETTE = {
-  speed: '%N read speed as a shout. Keep under 170 near their ships.',
-  weapons: 'A weapon fired near a %N ship is a formal challenge. Hold fire within 800 of them.',
+  speed: `%N read speed as a shout. Keep under ${TRAITS.speedshy.speed} near their ships.`,
+  weapons: `A weapon fired near a %N ship is a formal challenge. Hold fire within ${TRAITS.duellists.r} of them.`,
   scan: '%N feel an active sensor sweep as an assault. Never scan their ships.',
-  hail: '%N treat a silent approach as predation. Always hail [H] before you come within 380.',
-  proximity: '%N keep a strict perimeter round their vessels. Do not come within 320.'
+  hail: `%N treat a silent approach as predation. Always hail [H] before you come within ${TRAITS.hailfirst.r}.`,
+  proximity: `%N keep a strict perimeter round their vessels. Do not come within ${TRAITS.perimeter.r}.`
 };

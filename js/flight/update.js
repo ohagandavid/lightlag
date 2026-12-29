@@ -8,6 +8,7 @@ function updateFlight(dt) {
     F.parts = F.parts.filter(q => q.life > 0);
     return;
   }
+  F.sysT += dt; // her seconds in this system: flight only, not the tunnel's, and not a berth's
   const prevDay = Math.floor(G.day);
   G.day += dt / DAY_SEC;
   if (Math.floor(G.day) !== prevDay) dailyTick();

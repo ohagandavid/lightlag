@@ -46,6 +46,14 @@ Feature: Screens
     And a Kesh trader and a human patrol pass close by
     Then the screen reads cleanly
 
+  @asked-first
+  Scenario: Beside the capital, a Thalm trader asks for a hail before it takes offence
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    And a Thalm trader holds station 300 metres away
+    When a second passes
+    Then the screen reads cleanly
+
   @combat
   Scenario: Three raiders
     Given Kit Ashby, a new captain in galaxy 424242
@@ -544,6 +552,15 @@ Feature: Screens
     When she enters the cheat codes "hud tactical" and "crew tactician"
     And three raiders, a human patrol, a human trader, and a void-ray are within 2,000 m
     And she targets the human patrol
+    Then the screen reads cleanly
+
+  @etiquette-zones
+  Scenario: The zones a Tactician marks round five peoples' ships
+    Given Kit Ashby, a new captain in galaxy 424242
+    And she has cast off from the capital
+    When she enters the cheat codes "hud tactical" and "crew tactician"
+    And a Thalm trader, a Quiet trader, a Vashti trader, a Kesh trader, and an Oru trader are within 2,000 m
+    And she closes on the Quiet trader at 250 metres a second
     Then the screen reads cleanly
 
   @mining-hud

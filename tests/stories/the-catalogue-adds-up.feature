@@ -63,7 +63,8 @@ Feature: The catalogue adds up
     Then every role's signing fee is more than its day's wage, and nobody is cheaper to sign or to pay than a deckhand
     And a crew calms down at a higher morale than the one at which it turns on its captain
     And every people has a name, a colour, a few words about them, and a greeting
-    And every people with a rule of etiquette has the words for it: the rule, what they say when it is broken, and what they say when they let it pass
+    And every people with a rule of etiquette has the words for it: the rule, what they say when it is broken, and what they say when they warn her off instead
+    And every Hail-first or Perimeter people has what they say when they let it pass in close quarters, and what they say when they ask first
 
   Scenario: Wherever one table names a row of another, the row is there
     Given the toolbox and the catalogue, with nothing else and no page

@@ -64,6 +64,9 @@ function namedWrong(how) {
     const m = t.match(re);
     if (m) bad.push(`${f}: "${t.slice(Math.max(0, m.index - 20), m.index + 30).replace(/\s+/g, ' ')}"`);
   }
+  // a key named by the controls in her hands, (${keyName('H')}), comes out of the game in round brackets too
+  const made = how === 'round' ? /\(\$\{keyName\([^)]*\)\}/g : /\b(?:[Pp]ress|[Hh]old|[Ww]ith) \$\{keyName\(/g;
+  for (const f of layout.files()) for (const m of code(f).matchAll(made)) bad.push(`${f}: "${m[0]}"`);
   return bad;
 }
 // What is wrong with some of these wordings (all of them when none are given): each must read as given in its script, and its old words must not.

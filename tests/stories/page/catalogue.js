@@ -304,6 +304,13 @@ const AUDIT = (() => {
       }
       return out;
     },
+    room() {
+      const out = [], lines = v => Array.isArray(v) && v.length && v.every(l => typeof l === 'string' && l);
+      for (const [k, s] of rows(SP)) if (s.manners && (s.manners.kind === 'hail' || s.manners.kind === 'proximity')) {
+        for (const f of ['spare', 'ask']) if (!lines(s[f])) out.push(`SP.${k}.${f} is missing`);
+      }
+      return out;
+    },
     // ---------- wherever one table names a row of another ----------
     refs: () => REFS.flatMap(r => r.from().filter(([, v, among]) => !among.includes(String(v))).map(([p, v]) => `${p} names ${show(v)}, which is not one of ${r.of}`)),
     // ---------- nothing is left hanging ----------
