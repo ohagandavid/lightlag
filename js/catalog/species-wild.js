@@ -11,6 +11,8 @@ const WILD_PEOPLES = {
     greet: ['Wings up, traveller!', 'You fly well, for a wingless.', 'High winds to you.', 'Announce yourself, and you are welcome!'],
     offend: ['SILENT APPROACH! SOUND THE ROOST!', 'You come without a call! Hawk! Hawk!', 'No hail, no welcome!'],
     forgive: ['You came without a call. Call next time, long-legs.'],
+    spare: ['No call? Crowded air here. The roost stays calm.'],
+    ask: ['No call yet, long-legs? Call, or wheel away.'],
     calm: ['The roost settles its feathers. Fly on.', 'Your call was late, but it came.'],
     names: ['Tall Roost', 'Updraft Courtesy', 'Seven Calls Ahead', 'The Loud Welcome', 'Thermal Debt', 'Feather and Ledger'],
     crewNames: ['Kree of the High Tower', 'Ssee-Alla', 'Pip Windcatcher', 'Orrow Loudcall', 'Tikka-Tak', 'Veer of Many Perches'],

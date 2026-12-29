@@ -3,12 +3,17 @@ Feature: Other minds
   turn a friendly ship hostile; a hail can sometimes talk it down. And every ship a
   captain destroys is remembered by someone.
 
+  The slips below are made in open space, to a people that does not know her, where a ship
+  takes offence at once. Beside a gate or a port, and among friends, a Hail-first or Perimeter
+  people asks first (room-at-the-gate.feature).
+
   Background:
     Given Priya Nair, a new captain in galaxy 21
     And she has cast off with no translator, crew or facilities
 
   Scenario Outline: Learning <species> etiquette the hard way
-    Given a <species> trader is 200 metres away
+    Given she has flown a minute out into open space, 3,000 from any port or gate
+    And a <species> trader is 200 metres away
     When she <slip>
     Then the <species> ship takes offence or warns her off
     And her encyclopedia now explains <species> etiquette

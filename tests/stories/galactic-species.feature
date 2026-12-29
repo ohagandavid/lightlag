@@ -71,8 +71,9 @@ Feature: Galactic species
         with Closed ports at −10 with a captain of another species, and every other at 0.
     16. A kill or a slip of etiquette changes standing with the civilisation whose ship it was,
         and with no other civilisation of the same species.
-    17. A people with an etiquette trait takes offence at its one slip, and a people with none
-        takes offence at none of the 5.
+    17. A people with an etiquette trait takes offence at its one slip, a Hail-first or
+        Perimeter people at once only in open space and from a captain who is no friend of
+        theirs, and a people with none takes offence at none of the 5.
     18. Residents pay rent by their people's custom, 15 to 30 cr per thousand a day (Humans 20,
         Kesh 30, Vashti 15, Oru 15, Freeholders 25), and a Post-scarcity people pay 0 and
         serve as marines for free.
@@ -121,6 +122,9 @@ Feature: Galactic species
     - saved-careers: the career "as an older version of the game saved it" is one saved under
       "lightlag.save.v3" without a captain's log; rule 24 covers anything older.
     - cold-company: the cold-loving people of a rogue planet are Vashti, Nereth, or Lhum.
+    - room-at-the-gate, a later story, changes rule 17: beside a gate or a port, and among
+      friends, a Hail-first or Perimeter people lets it pass or asks first. The trait examples
+      below are staged in open space, with a people that does not know her.
     - a-pilot-at-the-helm, the-small-print, inspectors-tour, gamepad, tactical-and-mining-huds,
       and into-the-giants name species that keep their names and traits, and stand as written.
 
@@ -240,6 +244,7 @@ Feature: Galactic species
   Scenario Outline: The <species> are <trait>, and say so
     Given Sabine Okoro, a new captain in galaxy 21
     And she has cast off with no translator, crew or facilities
+    And she has flown a minute out into open space, 3,000 from any port or gate
     And a <species> trader is 200 metres away
     When she <slip>
     Then the <species> ship takes offence or warns her off
@@ -256,6 +261,7 @@ Feature: Galactic species
   Scenario Outline: A people with no etiquette trait takes no offence
     Given Sabine Okoro, a new captain in galaxy 21
     And she has cast off with no translator, crew or facilities
+    And she has flown a minute out into open space, 3,000 from any port or gate
     And a Burrin trader is 200 metres away
     When she <slip>
     Then the Burrin ship takes no offence

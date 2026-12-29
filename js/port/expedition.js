@@ -2,7 +2,7 @@
 // On the ground: landing on worlds with no settlement, and the expeditions sent out there.
 // Sets the ship down: the engines stop and the world waits. A giant has no ground to set down on,
 // so there the ship holds station above the cloud tops instead.
-PORT.land = function (l) { G.mode = 'dock'; PORT.loc = null; P.vx = P.vy = 0; F.auto = false; };
+PORT.land = function (l) { G.mode = 'dock'; PORT.loc = null; P.vx = P.vy = 0; F.auto = false; answerStay(); };
 PORT.liftOff = function () { G.mode = 'fly'; };
 // A site gives nothing more for 20 days after an expedition.
 const pickedOver = l => G.expo[l.id] != null && G.day - G.expo[l.id] <= 20;

@@ -8,6 +8,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const { part } = require('../harness');
 const { flight, rule: ruleIn } = require('../rules');
+const { GATE_KIT } = require('../gate-kit');
 
 const MAJOR = ['human', 'ossrek', 'sessari', 'ommarin', 'enneth', 'vashti', 'kesh', 'oru', 'thalm', 'quiet', 'kiriit', 'hyrrha', 'burrin',
   'gorrum', 'sulaan', 'pirrik', 'chelth', 'tasseth', 'nereth', 'skeer', 'baruun', 'ilsaru', 'dvae', 'tirrim', 'lhum', 'ulvaar'];
@@ -19,7 +20,7 @@ const f = flight(), rule = ruleIn(f);
 // A civilisation of one species, made up for the test.
 const MAKE = `const civ = (id, sp) => regOrg({ id, kind: 'empire', name: 'Test ' + id, sp, law: 'N', moral: 'N', reach: 10, x: 0, y: 0, z: 0, cap: U.start, size: 'empire', color: '#888888', desc: '' });`;
 
-f.run(MAKE);
+f.run(MAKE); f.run(GATE_KIT);
 
 test('The captain\'s own civilisation starts at a standing of 10, a civilisation of a people with Closed ports at −10 with a captain of another species, and every other at 0', () => {
   const g = part('society');
@@ -69,7 +70,7 @@ rule('A kill or a slip of etiquette changes standing with the civilisation whose
   assert.ok(r.slip.moved['T:c'] < 0);
 });
 
-rule('A people with an etiquette trait takes offence at its one slip, and a people with none takes offence at none of the 5', () => {
+rule('A people with an etiquette trait takes offence at its one slip, a Hail-first or Perimeter people at once only in open space and from a captain who is no friend of theirs, and a people with none takes offence at none of the 5', () => {
   const r = f.play(MAJOR => {
     const out = [];
     // each slip has its own distance, so that no other etiquette is stirred by it
@@ -83,7 +84,7 @@ rule('A people with an etiquette trait takes offence at its one slip, and a peop
     for (const sp of MAJOR) {
       civ('T:' + sp, sp);
       for (const slip of Object.keys(slips)) {
-        KIT.fresh(); R.f = () => 0.999; // no translator's luck either way
+        KIT.fresh(); GATE.open(); R.f = () => 0.999; // open space, past her first 10 seconds in the system; no translator's luck either way
         const e = KIT.ship({ fac: sp, org: 'T:' + sp, hostP: false });
         slips[slip](e); etiquette();
         out.push({ sp, slip, offended: !!(e.hostP || e.warned) });

@@ -73,7 +73,8 @@ const STEPS = {
   'every role\'s signing fee is more than its day\'s wage, and nobody is cheaper to sign or to pay than a deckhand': 'roles',
   'a crew calms down at a higher morale than the one at which it turns on its captain': 'mutiny',
   'every people has a name, a colour, a few words about them, and a greeting': 'peoples',
-  'every people with a rule of etiquette has the words for it: the rule, what they say when it is broken, and what they say when they let it pass': 'etiquette',
+  'every people with a rule of etiquette has the words for it: the rule, what they say when it is broken, and what they say when they warn her off instead': 'etiquette',
+  'every Hail-first or Perimeter people has what they say when they let it pass in close quarters, and what they say when they ask first': 'room',
   // nothing is left hanging
   'every hull for sale has a row of engine mounts, even when it has none to fit': 'engines',
   'every builder builds at least one hull, and at least one people sells for it': 'builders',

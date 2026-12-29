@@ -31,6 +31,7 @@ function hailee() {
   return e;
 }
 function hail() {
+  answerHail(); // every ship waiting for a hail is answered, aimed at or not, and within the 1.5 seconds too
   if (F.hailCD > 0) return; F.hailCD = 1.5;
   const e = hailee();
   if (!e) { msg('No one in hailing range.', '#889'); return; }
