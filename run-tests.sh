@@ -22,6 +22,9 @@
 # Results: tests/out/ (unit.log, stories.html, screens.html, <screen>.png and .json, diffs/<screen>.png
 # for screens that changed from their baselines, index.html contact sheet, coverage.txt with every script's
 # share and the functions and lines that never ran, coverage.json the same as data). Exit code 0 = all passed.
+# The syntax stage reads every script in one Node (tests/syntax.js). A measuring run keeps the unit tests'
+# record with NODE_V8_COVERAGE, and the stories' workers keep their own (LIGHTLAG_RECORD, tests/record.js).
+# The limits of memory and time are in tests/limits.js.
 # Screens are compared with approved baselines in ../lightlag-baselines/<browser>/ (BASELINES=<dir>
 # to move them). Screens use Playwright's Firefox; SCREEN_BROWSER=chromium uses Chromium instead, and a
 # list ("firefox chromium", the default in ./docker-test.sh) photographs in each: the first browser's
@@ -30,7 +33,7 @@
 # /usr/bin/chromium, whose baselines are kept as chromium-host.
 set -u
 # a run that a story of another run starts keeps its own record, and adds nothing to that run's coverage
-unset NODE_V8_COVERAGE
+unset NODE_V8_COVERAGE LIGHTLAG_RECORD
 cd "$(dirname "$0")"
 ROOT=$PWD OUT=${LIGHTLAG_OUT:-$ROOT/tests/out}; export LIGHTLAG_OUT=$OUT
 QUICK=0 SOAK=0 SHOTS_ONLY=0 ONLY="" STORY="" ACCEPT="" COVER="" PLAN=0
@@ -38,7 +41,7 @@ QUIET=1; [ -t 1 ] && QUIET=0
 while [ $# -gt 0 ]; do case $1 in
   --quick) QUICK=1 ;; --soak) SOAK=1 ;; --shots) SHOTS_ONLY=1 ;; --only) ONLY=$2; shift ;; --story) STORY=$2; shift ;; --accept) ACCEPT=$2; shift ;; --quiet) QUIET=1 ;; --verbose) QUIET=0 ;;
   --coverage) COVER=1 ;; --no-coverage) COVER=0 ;; --plan) PLAN=1 ;;
-  -h|--help) sed -n '2,30p' "$0"; exit 0 ;; *) echo "unknown option $1"; exit 2 ;; esac; shift; done
+  -h|--help) awk 'NR > 1 { if (/^#/) print; else exit }' "$0"; exit 0 ;; *) echo "unknown option $1"; exit 2 ;; esac; shift; done
 [ -n "$ONLY" ] && SHOTS_ONLY=1
 if [ -n "$ACCEPT" ]; then
   # the first browser's photographs are in tests/out/, any other browser's in tests/out/<browser>/
@@ -63,10 +66,17 @@ if [ $PLAN = 1 ]; then
   printf 'Stages: %s' "${s[0]:-none}"; [ ${#s[@]} -gt 1 ] && printf ', %s' "${s[@]:1}"; echo; exit 0
 fi
 mkdir -p "$OUT"
-# Node's own record of the code each stage ran, one folder per stage, while the run lasts
+# The record of the code each stage ran, one folder per stage, while the run lasts
 RAW=$OUT/coverage-raw; rm -rf "$RAW"
-# Runs a command of the named stage: in a run that measures, every Node process it starts keeps that record
-measured() { local stage=$1; shift; if [ $COVER = 1 ]; then NODE_V8_COVERAGE="$RAW/$stage" "$@"; else "$@"; fi; }
+# Runs a command of the named stage: in a run that measures, every Node process it starts keeps that record.
+# The unit tests' processes have Node keep it (NODE_V8_COVERAGE). The workers of the stories keep their own
+# (LIGHTLAG_RECORD, tests/record.js), which they write out and let go as they play: Node's grows with every page.
+measured() {
+  local stage=$1; shift
+  if [ $COVER != 1 ]; then "$@"
+  elif [ "$stage" = unit ]; then NODE_V8_COVERAGE="$RAW/$stage" "$@"
+  else LIGHTLAG_RECORD="$RAW/$stage" "$@"; fi
+}
 B=$'\e[1m' G=$'\e[32m' R=$'\e[31m' Y=$'\e[33m' N=$'\e[0m'
 [ -t 1 ] || { B= G= R= Y= N=; }
 FAILS=()
@@ -78,9 +88,13 @@ command -v "$CUKE" >/dev/null || { echo "${R}cucumber-js not found${N}: run npm 
 if [ $CHECKS = 1 ]; then
   step "Syntax"
   SCRIPTS="$(find js -name '*.js' | sort) $(ls tests/*.js tests/unit/*.js tests/stories/*.js tests/stories/*/*.js tests/fixtures/*/*.js tests/fixtures/*/js/*/*.js cucumber.js docs/*.js)"
-  ok=1; for f in $SCRIPTS; do
-    node --check "$f" 2>"$OUT/syntax.err" || { ok=0; echo "${R}FAIL${N} $f"; cat "$OUT/syntax.err"; FAILS+=("syntax: $f"); }
-  done; n=$(echo $SCRIPTS | wc -w)
+  # every script is read in one go by one Node (tests/syntax.js), which names each one that does not parse
+  ok=1; said=$(node tests/syntax.js $SCRIPTS 2>&1) || ok=0; n=$(echo $SCRIPTS | wc -w)
+  if [ $ok = 0 ]; then
+    echo "$said" | sed "s/^FAIL /${R}FAIL${N} /"
+    broken=$(echo "$said" | sed -n 's/^FAIL //p'); [ -n "$broken" ] || FAILS+=("syntax")
+    for f in $broken; do FAILS+=("syntax: $f"); done
+  fi
   if [ $ok = 1 ]; then if [ $QUIET = 1 ]; then echo "Syntax: ${G}ok${N}, all $n scripts parse"; else echo "${G}ok${N} all scripts parse"; fi; fi
   # every script the page loads must exist
   for s in $(grep -o 'src="js/[^"]*"' index.html | cut -d'"' -f2); do [ -f "$s" ] || { echo "${R}FAIL${N} index.html loads missing $s"; FAILS+=("missing $s"); }; done

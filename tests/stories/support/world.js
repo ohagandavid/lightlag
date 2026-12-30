@@ -13,12 +13,16 @@ const { setWorldConstructor, World, Before, After, AfterAll, setDefaultTimeout, 
 const fs = require('fs'), path = require('path');
 const harness = require('../../harness');
 const screens = require('../../screens');
+const record = require('../../record');
+const limits = require('../../limits');
 
 const STORY_JS = 'tests/stories/page/story.js', PAGE_JS = [STORY_JS, 'tests/stories/page/encyclopedia.js', 'tests/stories/page/map.js', 'tests/stories/page/marks.js'];
 const OUT = process.env.SHOTS_OUT || path.join(harness.ROOT, 'tests', 'out'); // run-tests.sh: tests/out/<browser> for a second browser
 const LABEL = process.env.SHOTS_LABEL || 'tests/out';
 const SEED = () => +process.env.TEST_SEED || 1;
-setDefaultTimeout(60 * 1000);
+setDefaultTimeout(limits.stepMs);
+// A worker of a measuring run keeps its own coverage record (tests/record.js), before anything of the game is compiled
+if (process.env.LIGHTLAG_RECORD) record.keep(process.env.LIGHTLAG_RECORD);
 
 class JsdomEngine {
   get name() { return 'jsdom'; }
@@ -44,6 +48,7 @@ class BrowserEngine {
     this.errors = []; this.slips = []; // Firefox draws for real; its own errors stand in for slips
     if (!firefox) firefox = await launch();
     this.context = await firefox.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+    this.context.setDefaultTimeout(limits.screenStepMs); // Playwright's own 30 s for goto and screenshot are less than the step's
     // serve the game from the work tree; nothing else is reachable
     await this.context.route('**/*', route => {
       const url = new URL(route.request().url());
@@ -108,7 +113,12 @@ Before(async function ({ pickle }) {
   await this.engine.open(this.window);
 });
 
-After(async function ({ pickle, result }) {
+// After each story, once its page is closed, a measuring worker writes its record out if it has played enough.
+// This hook is defined first, so it runs last, after the hooks of the steps.
+After(async function (scenario) {
+  try { await closed.call(this, scenario); } finally { await record.storyEnded(); }
+});
+async function closed({ pickle, result }) {
   const e = this.engine;
   let blank = null, change = null;
   try {
@@ -130,6 +140,6 @@ After(async function ({ pickle, result }) {
   if (blank) throw new Error(`${LABEL}/${this.shot}.png ${blank}`);
   if (change && change.status === 'changed') throw new Error(`The ${this.shot} screen ${change.message}`);
   if (change && change.status === 'new') this.log(change.message);
-});
+}
 
 module.exports = { OUT };

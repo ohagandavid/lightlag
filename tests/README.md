@@ -83,12 +83,38 @@ called, and the lines holding code that never ran; `coverage.json` holds the sam
 - **The game's code** is every script `index.html` loads, counted in characters, leaving out
   comments and blank space. A function "never ran" when no test called it though the code
   around it ran.
-- **Node keeps the record itself** (`NODE_V8_COVERAGE`), so no package is involved. Only
+- **The processes keep the record themselves**, so no package is involved. The unit tests
+  have Node keep it (`NODE_V8_COVERAGE`); a worker of the stories keeps its own
+  (`LIGHTLAG_RECORD`, `tests/record.js`) and, after any story that leaves 10 pages or more
+  played since the last write, writes it out and lets it go, so that its memory stays flat
+  (the compiled scripts are forgotten with it, or the new record would call whole functions
+  run, and a closed page is freed one link at each collection, so the restart forces
+  `limits.collections` of them, each after a tick). The shares come out exactly as if the
+  whole record had been kept. A step file must therefore not keep a game across stories in a
+  variable of its own: the record throws an error that names the script (at the end of the
+  worker, a message and a non-zero exit code) and says to use `harness.shared(part)`. Only
   tests that run in Node count: the screens photographed in a browser do not, which is why
   every run also stages the screens in jsdom, without pictures.
 - **Measuring makes the stories about a quarter slower**, so a `--quick` or `--story` run
   leaves it out. `--coverage` adds it (marked as narrowed when only some tests ran, since its
   shares then say little about the rest), and `--no-coverage` drops it from a full run.
+
+## A full run fits on a small computer
+
+The limits are written once, in `tests/limits.js`, and `fits-in-memory.feature` holds the
+runner to them:
+
+- **A worker may fill 700 MB** with the game: `cucumber.js` puts `--max-old-space-size=700`
+  into `NODE_OPTIONS` (once), and every worker it forks gets it.
+- **A program a story starts has 3 minutes.** A step starts a test run, a script, or a
+  command with `start()` from `tests/programs.js`, which is `spawnSync` with that limit and
+  without the worker's `LIGHTLAG_RECORD`; no file in `tests/stories` uses `child_process`
+  itself. A story that plays a game of its own across stories shares it with
+  `harness.shared(part)`, which the record's restart lets go.
+- **A step of a screen in a browser has 3 minutes**, set by `tests/stories/screens-support`,
+  which only the `screens` profile loads. Every other step has 1 minute, or the time it names.
+- **The syntax stage reads every script in one go**: `node tests/syntax.js <files...>` prints
+  `FAIL <file>` and the error, with its line, for each script that does not parse.
 
 ## The canvas notices slips
 
@@ -240,6 +266,12 @@ Travel takes its real gate days in a story, as it does in play.
    snippet for every step it doesn't know yet.
 3. Add the missing steps to the file in `tests/stories/steps/` that fits, or a new one.
    Steps play the game through `this.play()` and check with `node:assert`.
+   A step that must start a program (a test run, a script, a command) does it with
+   `start()` from `tests/programs.js`, never with `child_process`: it gives the program the
+   3 minutes every program has, and keeps the worker's coverage record out of it. A step
+   that must show how `run-tests.sh` copes with a `LIGHTLAG_RECORD` it was started with
+   passes `through: ['LIGHTLAG_RECORD']` to `run()` in `quiet.js`, because `start()` takes that
+   variable out of the environment it is given.
 
 These words are already understood (`tests/stories/support/params.js`):
 
@@ -323,6 +355,7 @@ button and the dock key, and `PORT.buy`, `PORT.hire`, and the rest for the panel
 | `custom-hail-key.test.js` | `encyclopedia`, `port` | A people's custom names the hail key of the controls in her hands, keyboard or gamepad, wherever it is told (the last sentence of rule 3 of `keys-in-brackets.feature`): a species' entry in the Encyclopedia Galactica and the cantina's word of advice; `customText()` itself and the Tactician's and the Encyclopedia's lines are in `mind-your-distance.test.js` |
 | `keys-in-brackets.test.js` | `flight`, and the scripts read as text | Keys in square brackets, the rules that need no page (rules 2 and 4 to 6 of `keys-in-brackets.feature`): no text in a script names a key in round brackets or bare, a combination's buttons each in brackets, F as the 1 key that docks, lands, and boards with the scan's "Board with [F].", and the 24 wordings that changed |
 | `harness.test.js` | the whole page | The harness: the page, the clock, the canvas, and a part on its own |
+| `fits-in-memory.test.js` | none: `tests/fixtures/memory/play.js` plays a bare part in a process of its own | One full test run fits on a small computer (`fits-in-memory.feature`, each test titled with its rule): the worker's 700 MB, the record written and let go every 10 pages (and never inside a story), the same coverage as if it were kept whole, the 3 minutes of a program and of a screen's step, and the syntax stage reading every script in one go and naming one it cannot read; also real stories played by one worker, which writes at least two records, the only call of `storyEnded()` being in `world.js`'s After hook, `run-tests.sh` giving the stories `LIGHTLAG_RECORD` and never `NODE_V8_COVERAGE`, `harness.shared()` and `forget()`, and a game kept across stories being an error |
 
 Only a test of the GUI itself (a button, a panel, a setting the browser remembers) loads the
 whole page, with `load()`, and its file is named `gui-<subject>.test.js`. The story

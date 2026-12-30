@@ -58,8 +58,7 @@ Then('the system in the small print under the news is a link', async function ()
   assert.ok(r.small.includes(sys), `${JSON.stringify(r.small)} lacks ${sys}`);
 });
 // ---------- what a line of gossip is about ----------
-let part = null;
-const game = () => part || (part = harness.part('encyclopedia'));
+const game = () => harness.shared('encyclopedia');
 When('the Encyclopedia Galactica of galaxy {int} reads each kind of gossip a cantina tells', function (seed) {
   const g = game(); g.run(`beginCareer(${seed})`);
   this.gossip = g.play(() => {

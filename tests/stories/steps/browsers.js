@@ -3,7 +3,7 @@
 // apart, tried on made-up pictures in a scratch folder (no browser needed).
 const { Given, When, Then, After } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
-const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path'), { start } = require('../../programs');
 const { PNG } = require('pngjs');
 const screens = require('../../screens');
 
@@ -61,8 +61,8 @@ Given('the last run photographed a new {string} screen in Firefox and in Chromiu
 });
 When('{string} is run', function (cmd) {
   const args = cmd.split(' ');
-  const r = spawnSync(path.join(ROOT, 'run-tests.sh'), args, {
-    cwd: ROOT, encoding: 'utf8', timeout: 20000,
+  const r = start(path.join(ROOT, 'run-tests.sh'), args, {
+    cwd: ROOT, encoding: 'utf8',
     env: { ...process.env, LIGHTLAG_OUT: this.firefox.out, BASELINES: this.dirs.baselines }
   });
   this.said = r.stdout + r.stderr;

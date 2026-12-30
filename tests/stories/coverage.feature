@@ -2,8 +2,8 @@ Feature: A full test run says how much of the game its tests ran
   So that code no test reaches is seen while the gap is still small, a full run ends with a
   coverage stage: the share of the game's code that the unit tests and stories ran, folder by
   folder, and the functions none of them ran. The game's code is every script index.html
-  loads, leaving out comments and blank space. Node keeps the record itself
-  (NODE_V8_COVERAGE), so no package is added. Measuring makes the stories about a quarter
+  loads, leaving out comments and blank space. The processes that run the tests keep
+  the record themselves, so no package is added. Measuring makes the stories about a quarter
   slower, so a quick run leaves it out unless asked. Photographs in a browser are not
   measured, so every run now stages the screens in jsdom, as a quick run always has, and the
   panels they open count. The stage reports; it never fails a run. These stories measure a

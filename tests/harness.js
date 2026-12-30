@@ -15,11 +15,21 @@ const ROOT = path.join(__dirname, '..');
 const INDEX = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 // The scripts index.html loads, in its order; a missing file fails here, loudly.
 const SCRIPTS = [...INDEX.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+// The game's scripts are compiled once and kept. A measuring worker (tests/record.js) lets its record go
+// now and then, and then forget() makes the scripts compile anew, from a source V8 has not seen (a comment
+// with a number at the end): V8 keeps no counts for blocks of a script that was compiled before the record
+// began, and would call every function in it run.
 const compiled = new Map();
+let generation = 0, games = 0;
+const kept = new Map(); // the games shared() keeps between stories
 const compile = file => {
-  if (!compiled.has(file)) compiled.set(file, new vm.Script(fs.readFileSync(path.join(ROOT, file), 'utf8'), { filename: file }));
+  if (!compiled.has(file)) compiled.set(file, new vm.Script(fs.readFileSync(path.join(ROOT, file), 'utf8') + (generation ? `\n//${generation}` : ''), { filename: file }));
   return compiled.get(file);
 };
+// How many games (pages and bare parts) have been loaded so far, for the record to count.
+const loaded = () => games;
+// Forgets the compiled scripts and the shared games: the next game compiles its scripts anew.
+const forget = () => { compiled.clear(); kept.clear(); generation++; };
 
 // Seeded Math.random (mulberry32). Runs inside the page, so it must stay self-contained.
 function seedRandom(seed) {
@@ -127,6 +137,7 @@ const rethrow = e => { const err = new Error(e && e.message || String(e)); if (e
 //   slips: drawing slips the canvas noticed so far (see anyFn); empty when all is well
 function load(opts = {}) {
   const seed = opts.seed != null ? opts.seed : (+process.env.TEST_SEED || 1);
+  games++;
   const errors = [], slips = [], painted = [], calls = [], note = { list: null };
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('error', (...a) => { errors.push(a.map(String).join(' ')); console.error(...a); });
@@ -177,6 +188,7 @@ function load(opts = {}) {
 //   scripts            the scripts that were loaded
 //   run(code), play(fn, ...args)   as load()
 function bare(folders, opts = {}) {
+  games++;
   const seed = opts.seed != null ? opts.seed : (+process.env.TEST_SEED || 1);
   // an ordinary global object, as jsdom's own is: a context wrapped round a sandbox object looks
   // every global name up through it, and the galaxy creator ran at half the speed there
@@ -209,6 +221,10 @@ function part(name, opts) {
   return bare(FOLDERS.slice(0, i + 1), opts);
 }
 
+// A part that a step file keeps between its stories, one game for the name, until forget() (the record being
+// written out) lets it go; a step that plays only reads can share one this way instead of loading its own.
+const shared = (name, opts) => { if (!kept.has(name)) kept.set(name, part(name, opts)); return kept.get(name); };
+
 // Text a player would see in the current overlay panel.
 const panelHTML = g => g.els.panel ? g.els.panel.innerHTML : '';
 // Flags rendering slips like "undefined", "NaN" or "[object Object]" in visible HTML.
@@ -217,4 +233,4 @@ function badText(html) {
   const m = text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Infinity/);
   return m ? text.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\s+/g, ' ') : null;
 }
-module.exports = { load, bare, part, prelude, panelHTML, badText, seedRandom, anyFn, canvasSlips, EPOCH, SCRIPTS, FOLDERS, ROOT };
+module.exports = { load, bare, part, shared, loaded, forget, prelude, panelHTML, badText, seedRandom, anyFn, canvasSlips, EPOCH, SCRIPTS, FOLDERS, ROOT };

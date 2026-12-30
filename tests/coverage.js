@@ -1,10 +1,13 @@
 'use strict';
 // How much of the game the tests ran: the coverage stage of run-tests.sh.
 //
-// Node keeps the record itself: with NODE_V8_COVERAGE=<folder> set, every Node process writes,
-// as it ends, which stretches of each script it ran. run-tests.sh gives each stage its own
-// folder (unit, stories, soak); the harness compiles the game's scripts under the names
-// index.html gives them ("js/core/maths.js"), and that is how they are found in the record.
+// The processes keep the record themselves, in V8's format, one folder for each stage (unit, stories,
+// soak) that run-tests.sh names. The unit tests' processes have Node keep it: with NODE_V8_COVERAGE=<folder>
+// set, every Node process writes, as it ends, which stretches of each script it ran. A worker of the stories
+// keeps its own (LIGHTLAG_RECORD=<folder>, tests/record.js), writes it out and lets it go every few pages,
+// for Node's grows with every page and a worker ran out of memory: its folder holds several records, and
+// each script's share is the sum of them. The harness compiles the game's scripts under the names
+// index.html gives them ("js/core/maths.js"), and that is how they are found in the records.
 //
 // A script's share is the part of its code that ran in any test, counted in characters, leaving
 // out comments and blank space. A folder's share and the game's are the same sum over their

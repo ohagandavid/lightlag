@@ -3,7 +3,7 @@
 // test file), and the fixture suite in tests/fixtures/quiet, piped or in a pretend terminal.
 const { Given, When, Then, After } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
-const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+const fs = require('fs'), path = require('path'), { start } = require('../../programs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const ONE = 'An unchanged screen passes without anyone looking at it';
@@ -13,14 +13,16 @@ const UNIT_TESTS = (fs.readFileSync(path.join(ROOT, UNIT), 'utf8').match(/^test\
 const plain = s => s.replace(/\x1b\[[0-9;]*m/g, '').replace(/\r/g, '');
 // Runs a command in the repo, piped, or in a pretend terminal (script(1)); returns its output.
 // The run writes to a scratch tests/out so the real one is left alone.
-function run(world, args, { tty = false, env = {} } = {}) {
+// `through` names variables of env that go through env(1), as the command's own: start() takes LIGHTLAG_RECORD
+// out of the environment it is given, and a run that a story starts must be shown to cope with it when set.
+function run(world, args, { tty = false, env = {}, through = [] } = {}) {
   const out = world.scratch = fs.mkdtempSync(path.join(require('os').tmpdir(), 'lightlag-quiet-'));
   const e = { ...process.env, UNIT_TESTS: UNIT, LIGHTLAG_OUT: out, ...env };
   delete e.LIGHTLAG_QUIET; delete e.LIGHTLAG_STAGE;
-  const cmd = ['./run-tests.sh', ...args];
+  const cmd = [...(through.length ? ['env', ...through.map(k => `${k}=${e[k]}`)] : []), './run-tests.sh', ...args];
   const r = tty
-    ? spawnSync('script', ['-qfec', cmd.map(a => `'${a}'`).join(' '), '/dev/null'], { cwd: ROOT, env: e, encoding: 'utf8', timeout: 50000 })
-    : spawnSync(cmd[0], cmd.slice(1), { cwd: ROOT, env: e, encoding: 'utf8', timeout: 50000 });
+    ? start('script', ['-qfec', cmd.map(a => `'${a}'`).join(' '), '/dev/null'], { cwd: ROOT, env: e, encoding: 'utf8' })
+    : start(cmd[0], cmd.slice(1), { cwd: ROOT, env: e, encoding: 'utf8' });
   world.out = plain(r.stdout + r.stderr); world.code = r.status; world.lines = world.out.split('\n').filter(l => l.trim());
   return world.out;
 }
@@ -31,8 +33,8 @@ function cucumberBin() {
   return fs.existsSync(local) ? local : 'cucumber-js';
 }
 function fixtures(world, tags) {
-  const r = spawnSync(cucumberBin(), ['-c', 'tests/fixtures/quiet/cucumber.js', '--tags', tags],
-    { cwd: ROOT, env: { ...process.env, LIGHTLAG_QUIET: '1', LIGHTLAG_STAGE: 'Checks', NODE_V8_COVERAGE: '' }, encoding: 'utf8', timeout: 50000 });
+  const r = start(cucumberBin(), ['-c', 'tests/fixtures/quiet/cucumber.js', '--tags', tags],
+    { cwd: ROOT, env: { ...process.env, LIGHTLAG_QUIET: '1', LIGHTLAG_STAGE: 'Checks', NODE_V8_COVERAGE: '' }, encoding: 'utf8' });
   world.out = plain(r.stdout + r.stderr); world.code = r.status; world.lines = world.out.split('\n').filter(l => l.trim());
 }
 

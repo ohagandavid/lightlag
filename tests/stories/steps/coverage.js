@@ -4,7 +4,7 @@
 // the runner's own account of the stages a run would have (--plan).
 const { Given, When, Then, After } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
-const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path'), { start } = require('../../programs');
 const coverage = require('../../coverage');
 const { ROOT, SCRIPTS, FOLDERS } = require('../../harness');
 const { run, ONE } = require('./quiet');
@@ -16,15 +16,15 @@ After(function () { if (this.covDir) fs.rmSync(this.covDir, { recursive: true, f
 // One of the made-up game's tests (play.js), as a stage of a run that measures: Node keeps the
 // record of what it ran in <records>/<stage>/, as it does for the real stages.
 function play(world, what, stage) {
-  const r = spawnSync(process.execPath, [path.join(GAME, 'play.js'), what, world.game],
-    { env: { ...process.env, NODE_V8_COVERAGE: path.join(world.records, stage) }, encoding: 'utf8', timeout: 20000 });
+  const r = start(process.execPath, [path.join(GAME, 'play.js'), what, world.game],
+    { env: { ...process.env, NODE_V8_COVERAGE: path.join(world.records, stage) }, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
 }
 const measure = world => world.m = coverage.measure({ root: world.game, records: world.records });
 // The stage as run-tests.sh runs it, quiet or for a person at a terminal.
 function reported(world, quiet) {
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'coverage.js'), 'report', world.records, '--root', world.game, '--out', path.join(scratch(world), 'out')],
-    { env: { ...process.env, LIGHTLAG_QUIET: quiet ? '1' : '0' }, encoding: 'utf8', timeout: 20000 });
+  const r = start(process.execPath, [path.join(ROOT, 'tests', 'coverage.js'), 'report', world.records, '--root', world.game, '--out', path.join(scratch(world), 'out')],
+    { env: { ...process.env, LIGHTLAG_QUIET: quiet ? '1' : '0' }, encoding: 'utf8' });
   world.out = r.stdout + r.stderr; world.code = r.status;
 }
 const folder = (m, name) => m.folders.find(f => f.name === name);
@@ -101,8 +101,9 @@ Then("the bridge's share is 0% for the unit tests alone and more than 0% for all
 
 Given('a run of the tests whose output is not a terminal, asked for coverage', function () {
   // started as a story of a measuring run starts it: with that run's record folder in its environment
-  this.stray = path.join(scratch(this), 'stray');
-  run(this, ['--coverage', '--story', ONE], { env: { NODE_V8_COVERAGE: this.stray } });
+  // (a worker of the stories names its record in LIGHTLAG_RECORD, the unit tests' in NODE_V8_COVERAGE)
+  this.stray = path.join(scratch(this), 'stray'); this.strayRecord = path.join(scratch(this), 'stray-record');
+  run(this, ['--coverage', '--story', ONE], { env: { NODE_V8_COVERAGE: this.stray, LIGHTLAG_RECORD: this.strayRecord }, through: ['LIGHTLAG_RECORD'] });
   assert.equal(this.code, 0, this.out);
 });
 Then("the output has one more line: {string}, the share of the game's code that ran, each folder's share in the order the page loads them, and how many functions never ran", function (label) {
@@ -127,7 +128,7 @@ Then(/^tests\/out\/coverage\.json holds the same numbers for other tools$/, func
   assert.deepEqual(j.scripts.map(s => s.file), SCRIPTS);
 });
 Then('the test runs that the stories start themselves are left out of the measure', function () {
-  assert.ok(!fs.existsSync(this.stray) || !fs.readdirSync(this.stray).length, 'the run wrote into the record of the run that started it');
+  for (const stray of [this.stray, this.strayRecord]) assert.ok(!fs.existsSync(stray) || !fs.readdirSync(stray).length, `the run wrote into ${path.basename(stray)}, the record of the run that started it`);
   assert.ok(!fs.existsSync(path.join(this.scratch, 'coverage-raw')), "the run's own record is cleared away once it is reported");
 });
 
@@ -146,7 +147,7 @@ Then('each folder has a row: its share for all the tests, its share for the unit
 // Which stages a run would have, by the runner's own account.
 function plan(flags) {
   const env = { ...process.env }; delete env.UNIT_TESTS;
-  const r = spawnSync('./run-tests.sh', [...flags.split(' ').filter(Boolean), '--plan'], { cwd: ROOT, env, encoding: 'utf8', timeout: 20000 });
+  const r = start('./run-tests.sh', [...flags.split(' ').filter(Boolean), '--plan'], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const m = r.stdout.match(/^Stages: (.+)\n$/); assert.ok(m, r.stdout);
   return m[1].split(', ');

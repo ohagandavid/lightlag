@@ -3,7 +3,7 @@
 // made-up market picture in a scratch folder, and the canvas's slips (tests/harness.js).
 const { Given, When, Then, After } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
-const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path'), { start } = require('../../programs');
 const { PNG } = require('pngjs');
 const screens = require('../../screens');
 
@@ -93,11 +93,12 @@ Then('it is reported as new, to be looked at once', function () {
 });
 Then('{string} makes the current picture its baseline', async function (cmd) {
   // the command line run-tests.sh --accept hands over to
-  const said = execFileSync(process.execPath, [path.join(__dirname, '..', '..', 'screens.js'), 'accept', this.name],
+  const r = start(process.execPath, [path.join(__dirname, '..', '..', 'screens.js'), 'accept', this.name],
     { env: { ...process.env, SHOTS_OUT: this.dirs.out, BASELINES: this.dirs.baselines }, encoding: 'utf8' });
-  assert.match(said, /accepted 1 firefox baseline\(s\): market/);
-  const r = JSON.parse(fs.readFileSync(path.join(this.dirs.out, 'market.json'), 'utf8'));
-  assert.equal(r.baseline, 'same'); assert.deepEqual(r.problems, []);
+  assert.equal(r.status, 0, r.stderr || String(r.error));
+  assert.match(r.stdout, /accepted 1 firefox baseline\(s\): market/);
+  const shot = JSON.parse(fs.readFileSync(path.join(this.dirs.out, 'market.json'), 'utf8'));
+  assert.equal(shot.baseline, 'same'); assert.deepEqual(shot.problems, []);
   assert.equal((await screens.compare(this.name, picture(), 'firefox', this.dirs)).status, 'same');
 });
 

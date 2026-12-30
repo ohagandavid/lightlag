@@ -94,8 +94,7 @@ Then('the contract is listed under her contracts, with the same links', async fu
   for (const w of r.want) assert.ok(r.mine.includes(w), `no link to ${w} among her contracts`);
 });
 // A contract bound for one of three ports of one name, read in a game on its own.
-let part = null;
-const game = () => part || (part = harness.part('encyclopedia'));
+const game = () => harness.shared('encyclopedia');
 When('the Encyclopedia Galactica of galaxy {int} reads a contract bound for one Orzan Undercloud', function (seed) {
   const g = game(); g.run(`beginCareer(${seed})`);
   this.names = g.play(() => {

@@ -5,7 +5,7 @@
 // the game's own files are not touched.
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
-const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+const fs = require('fs'), path = require('path'), { start } = require('../../programs');
 const { ROOT } = require('../../harness');
 
 // The number a story row names: where the game keeps it, and how it is written there.
@@ -26,9 +26,9 @@ function run(file, edits) {
   if (runs.has(key)) return runs.get(key);
   assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} does not exist`);
   const env = { ...process.env };
-  delete env.NODE_V8_COVERAGE; // a coverage run counts what the stories play, not what this file plays
+  env.NODE_V8_COVERAGE = ''; // a coverage run counts what the stories play, not what this file plays ('' because deleting it does not stop Node handing it on)
   delete env.RULES_EDIT; if (edits) env.RULES_EDIT = JSON.stringify(edits);
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', file], { cwd: ROOT, env, encoding: 'utf8', timeout: 50000 });
+  const r = start(process.execPath, ['--test', '--test-reporter=tap', file], { cwd: ROOT, env, encoding: 'utf8' });
   const out = { passed: [], failed: [], text: r.stdout + r.stderr };
   for (const line of r.stdout.split('\n')) {
     const m = /^\s*(not ok|ok) \d+ - (.+?)(?: # (?:SKIP|TODO).*)?$/.exec(line);
