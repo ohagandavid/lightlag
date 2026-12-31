@@ -19,7 +19,7 @@ const SP = {
     likes: ['narc', 'spirits', 'mach', 'meds'], corps: ['guild', 'wake']
   },
   raider: {
-    name: 'Raiders', color: '#ff5b4f', nopick: true, desc: 'Raiders who prey on the slow traffic between gates.',
+    name: 'Raiders', adj: 'Raider', color: '#ff5b4f', nopick: true, desc: 'Raiders who prey on the slow traffic between gates.',
     greet: ['Cut your engines and open your holds.', 'Nice ship. Be a shame if it were ours.', 'Heh. Fresh meat.'],
     names: ['Cinder Debt', 'Ashen Ghast', 'Grudge', 'Bad Weather', 'No Refunds', 'Widowmaker', 'Smokeskull'], traits: []
   },

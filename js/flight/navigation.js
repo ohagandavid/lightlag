@@ -3,7 +3,6 @@
 // means to call at, in her order, at most STOPS_MAX) and runs from each to the next by the
 // fastest chain of gates; G.route is the plain list of systems still to enter, every leg end to end.
 const STOPS_MAX = 6;
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // Gate days along the plotted route.
 function routeDays() { let d = 0, a = G.sys; for (const b of G.route) { const e = linkBetween(a, b); if (e) d += e.days; a = b; } return d; }
 // Fastest chain of gates in gate days (every crossing costs time, wages and rations) from one system

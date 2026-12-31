@@ -6,7 +6,7 @@ UI.intro = function (fromMenu = false) {
     <p>Gates thread the galaxy, a couple of AU out from every gravity well. Crossing one takes days, held in the throat of the gate while the universe moves on.</p>
     <p>No signal is faster than a ship, so news crawls between stars in cargo holds, waiting at every station for the next ride out. Leave the moment you hear something and you'll arrive ahead of it.</p>
     <div class="row">${has && !fromMenu ? btn('continue', '', 'Continue', false, 'big') : ''}${btn('start', '', 'New game', false, has && !fromMenu ? '' : 'big')}${btn('worldgen', '', 'Advanced world generation')}<label>Galaxy seed <input id="seed" inputmode="numeric" placeholder="random"></label>${btn('help', '', 'How to play')}${fromMenu ? btn('closeany', '', 'Cancel') : ''}</div>
-    <p class="hint">New game: a ${GALTYPE[GEN_DEFAULT.type].name.toLowerCase()} galaxy of ${fmtBig(GEN_DEFAULT.stars)} stars. Advanced world generation lets you choose the galaxy's type, age, size, and more.</p>
+    <p class="hint">New game: ${aan(GALTYPE[GEN_DEFAULT.type].name.toLowerCase())} galaxy of ${fmtBig(GEN_DEFAULT.stars)} stars. Advanced world generation lets you choose the galaxy's type, age, size, and more.</p>
     ${graphicsControl()}
     ${has && fromMenu ? '<p class="bad">Starting a new game overwrites your autosave when you next dock or jump.</p>' : ''}</div>`, 'intro');
 };

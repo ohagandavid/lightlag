@@ -76,7 +76,7 @@ function warship(h) {
   if (want > 0 && room > 0) p.cargo.food = (p.cargo.food || 0) + Math.min(want, room);
   P.armor = P.st.maxArmor; P.shield = P.st.maxShield; p.energy = P.st.energyMax; p.shOff = false;
   const pay = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
-  return `You now fly ${/^[aeiou]/i.test(h.name) ? 'an' : 'a'} ${h.name}, armed and equipped: ${p.weapons.length} ${p.weapons.length === 1 ? 'weapon' : 'weapons'}, ${magCount()} guided missiles, ${p.craft ? p.craft + ' escorts, ' : ''}${p.wards} transit wards, and a crew of ${crewCount()} paid ${pay} credits a day.`;
+  return `You now fly ${aan(h.name)}, armed and equipped: ${p.weapons.length} ${p.weapons.length === 1 ? 'weapon' : 'weapons'}, ${magCount()} guided missiles, ${p.craft ? p.craft + ' escorts, ' : ''}${p.wards} transit wards, and a crew of ${crewCount()} paid ${pay} credits a day.`;
 }
 // Runs one code; returns { ok, text }.
 function runCheat(code) {
@@ -93,7 +93,7 @@ function runCheat(code) {
     while (p.mods.length > freeBays(p)) p.mods.pop();
     folk(p);
     p.pods = 0; p.quarters = 0; p.cryo = 0; p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length); p.cd = [];
-    syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly a ${h.name} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
+    syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield; text = `You now fly ${aan(h.name)} (${HCLASS[hullClass(h)].toLowerCase()} class).`;
   } else if (k === 'warship') {
     const h = a ? findIn(HULLS, a, x => x.name) : HULL.ironside; if (!h) return fail();
     if (F.dead) return { ok: false, text: 'Your ship is lost: it is too late for a warship.' };
@@ -105,7 +105,7 @@ function runCheat(code) {
     p.cd = []; syncP(); text = `${w.name} fitted. Hardpoints: ${p.weapons.map(x => WEAPONS[x].name).join(', ')}.`;
   } else if (k === 'missiles' && a && /^(guided|unguided)$/.test(b || '') && /^\d+$/.test(words[3] || '')) {
     const wh = Object.keys(WARHEAD).find(w => w === a || WARHEAD[w].name.toLowerCase() === a); if (!wh) return fail();
-    const L = launcher(); if (!fitsWarhead(wh, L.size)) return { ok: false, text: `${WARHEAD[wh].name} warheads need a ${WARHEAD[wh].min} launcher; your ${HULL[p.hull].name} fires ${L.size} missiles.` };
+    const L = launcher(); if (!fitsWarhead(wh, L.size)) return { ok: false, text: `${WARHEAD[wh].name} warheads need ${aan(WARHEAD[wh].min)} launcher; your ${HULL[p.hull].name} fires ${L.size} missiles.` };
     const key = kindKey(wh, b === 'guided'), n = Math.min(+words[3], L.mag - magCount());
     p.mag[key] = (p.mag[key] || 0) + n; p.magSize = L.size; p.msel = key;
     text = `${n} ${kindName(key)} missile${n === 1 ? '' : 's'} loaded (${magCount()}/${L.mag}).`;
@@ -133,8 +133,8 @@ function runCheat(code) {
       const e = a === 'wildlife' ? spawnNPC('fauna', 'fauna', 'gate') : spawnNPC(gov, a === 'patrol' ? 'patrol' : 'trader', 'gate');
       if (a === 'smuggler') smuggle(e);
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.wp = { x: e.x, y: e.y }; e.angry = 0;
-      text = a === 'smuggler' ? `${e.name}, a ${SP[e.fac].name} trader with Dreamspore in the hold, slips in 650 m away, transponder off.`
-        : a === 'patrol' ? `${e.name}, a ${orgName(e.org)} patrol, comes alongside 650 m away.` : `A ${e.name.toLowerCase()} drifts by, 650 m away.`;
+      text = a === 'smuggler' ? `${e.name}, ${aan(peopleAdj(e.fac))} trader with Dreamspore in the hold, slips in 650 m away, transponder off.`
+        : a === 'patrol' ? `${e.name}, ${/^The /.test(orgName(e.org)) ? `a patrol ship of ${orgName(e.org)}` : `${aan(orgName(e.org))} patrol`}, comes alongside 650 m away.` : `${cap(aan(e.name.toLowerCase()))} drifts by, 650 m away.`;
     } else if (a === 'calm') {
       const sp = b ? cheatSpecies(words.slice(2).join(' ')) : null; if (!sp) return fail();
       const civ = civOf(sp);
@@ -157,7 +157,7 @@ function runCheat(code) {
     text = `${HUDS[a].name} fitted and on [${HUDS[a].key}].`;
   } else if (k === 'crew' && ROLES[a] && a !== 'hand') {
     const sp = SP.human; p.crew.push(crewMember(R.pick(sp.crewNames), 'human', a)); syncP();
-    text = `A ${ROLES[a].name.toLowerCase()} signs on, at ${ROLES[a].wage} cr a day.`;
+    text = `${cap(aan(ROLES[a].name.toLowerCase()))} signs on, at ${ROLES[a].wage} cr a day.`;
   } else if (k === 'sensors' && /^[0-5]$/.test(a || '')) {
     p.lv.sensor = +a; syncP(); text = `Sensors set to Mk ${a}: radar ${fmt(P.st.radar)} m${superiorSensors() ? ', superior' : ''}.`;
   } else if (k === 'gate' && GATEKIT[a]) {

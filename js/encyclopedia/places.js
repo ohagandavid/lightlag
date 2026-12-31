@@ -52,7 +52,7 @@ ENC_ENTRY.system = function (id, ref) {
   return encMake(ref, 'systems', encSysTitle(id), `${starLabel(s)} system, ${encPlural(w.jumps, 'jump')} and ${w.ly.toFixed(1)} ly from here.`, [
     ...base, encStarField(s), encHolder(s, true), status, ally, encField('Peoples', encPeoples(s.peoples)),
     encField('Settlements', encList(setl.map(l => encLink('settlement:' + l.id)))),
-    !setl.length ? encField('Settlements', s.status === 'abandoned' ? 'Abandoned. Only ruins remain.' : s.primitive ? `No spacefarers. A pre-spaceflight ${SP[s.primitive].name} world.` : 'None. More stars than minds to visit them.') : null,
+    !setl.length ? encField('Settlements', s.status === 'abandoned' ? 'Abandoned. Only ruins remain.' : s.primitive ? `No spacefarers. A pre-spaceflight ${peopleAdj(s.primitive)} world.` : 'None. More stars than minds to visit them.') : null,
     gates, homeField, s.lore ? encField('Lore', s.lore) : null, s.nebName ? encField('Nebula', `In the ${s.nebName}.`) : null,
     s.den ? encField('Danger', 'A raider den.') : null, encField('Visited', `Day ${Math.floor(G.visited[id])}.`)
   ], { where: w });

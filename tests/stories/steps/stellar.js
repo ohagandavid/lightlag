@@ -276,7 +276,7 @@ const findBoard = async (w, quest) => {
 Given('a job board near it offers to carry a researcher to that station', async function () { await findBoard(this, 'well'); assert.match(this.board.desc, /researcher/); });
 Given('a job board near it offers a contract to inspect that derelict', async function () { await findBoard(this, 'inspect'); });
 Given('a job board near it offers to carry a historian to visit them', async function () { await findBoard(this, 'elders'); assert.match(this.board.desc, /historian/); });
-Given('a job board near it offers to fly stargazers across it', async function () { await findBoard(this, 'tour'); assert.match(this.board.desc, /stargazers/); });
+Given('a job board near it offers to fly stargazers across it', async function () { await findBoard(this, 'tour'); assert.match(this.board.desc, /stargazers?/); });
 When('{captain} takes the job and travels there gate by gate', async function (c) {
   const r = await this.play(() => {
     const board = locById(STORY.mem.board);

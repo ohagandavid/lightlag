@@ -54,7 +54,7 @@ ENC_ENTRY.row = function (id, ref) {
     fields.push(encField('Builder', encLink('ships.builders:' + row.corp)), encField('Class', `${HCLASS[hullClass(row)]} class`), encField('About', row.desc), encSoldBy(row.corp));
     if (G.p && G.p.hull === id) extra.mark = 'your ship';
   } else if (shelf === 'craft') {
-    const h = HULL[row.hull]; if (h) { fields.push(encField('Flies as', encLink(encHullRef(row.hull)))); gist = `${ENC_NOUN.craft}. A ${h.name} flying escort.`; }
+    const h = HULL[row.hull]; if (h) { fields.push(encField('Flies as', encLink(encHullRef(row.hull)))); gist = `${ENC_NOUN.craft}. ${cap(aan(h.name))} flying escort.`; }
   } else if (shelf === 'goods') {
     const made = Object.keys(ECON).filter(e => ECON[e].prod.includes(id)), wanted = Object.keys(ECON).filter(e => ECON[e].cons.includes(id));
     gist = `Good. Usually ${cr(row.base)}.${made.length ? ` Made by ${encNames(made.map(e => ECON[e].name))} worlds.` : ''}`;

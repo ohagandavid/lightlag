@@ -12,7 +12,7 @@ function chartSystem(sid) {
 // First contact with whoever holds a system and the peoples who live there.
 function contactPeoples(s) {
   if (s.owner && !G.codex[s.owner]) { G.codex[s.owner] = 1; msg(`First contact logged: ${orgName(s.owner)} (${alignName(ORG(s.owner))}). See the Encyclopedia Galactica ${keyHint('I')}.`, orgColor(s.owner), true); }
-  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; msg(`New species logged: the ${SP[p.sp].name}.`, SP[p.sp].color, true); }
+  for (const p of s.peoples) if (!G.codex[p.sp]) { G.codex[p.sp] = 1; msg(`New species logged: ${peopleInText(p.sp)}.`, SP[p.sp].color, true); }
 }
 // lay: whether the route is run afresh from here when she is off it (by gate and hyperdrive, and where she wakes or is put).
 // save: false when a loaded career is put back where it was, since nothing new has happened to keep.

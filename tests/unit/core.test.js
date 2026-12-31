@@ -6,6 +6,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const { bare } = require('../harness'), layout = require('../layout');
+const { code } = require('../wordings');
 
 const core = opts => bare(['core'], opts);
 const mean = v => v.reduce((a, b) => a + b, 0) / v.length;
@@ -16,7 +17,7 @@ const near = (got, want, slack, what) => assert.ok(Math.abs(got - want) <= slack
 const TOOLS = {
   'js/core/maths.js': ['TAU', 'clamp', 'lerp', 'hyp', 'angNorm', 'polar', 'dist3', 'hslHex'],
   'js/core/random.js': ['hashStr', 'hash32', 'RNG', 'R', 'gauss', 'poisson'],
-  'js/core/text.js': ['fmt', 'fmtBig', 'esc', 'cap', 'ROMAN', 'SYL', 'genName', 'ago'],
+  'js/core/text.js': ['fmt', 'fmtBig', 'esc', 'cap', 'ROMAN', 'SYL', 'genName', 'ago', 'article', 'aan', 'plural'],
   'js/core/state.js': ['AU', 'DAY_SEC', 'U', 'G'],
   'js/core/notices.js': ['NOTICES', 'listen', 'announce', 'sfx']
 };
@@ -199,6 +200,56 @@ test('fmtBig rounds into words: never "1000 thousand", never far from the number
 test('ago tells an age in whole days', () => {
   const cases = [[-3, 'today'], [0, 'today'], [0.49, 'today'], [0.5, '1 day ago'], [1, '1 day ago'], [1.49, '1 day ago'], [1.5, '2 days ago'], [13, '13 days ago'], [999.4, '999 days ago'], [1400, '1,400 days ago'], [36525, '36,525 days ago']];
   assert.deepEqual(core().play(list => list.map(ago), cases.map(c => c[0])), cases.map(c => c[1]));
+});
+
+// ---------- "a" and "an", and a count of one (tests/stories/the-right-word.feature, rules 1, 2, and 5) ----------
+// article(word) is "a" or "an", and aan(word) is that and a space before the word, as it was given:
+// aan("iron-age") is "an iron-age", and aan("1,800") is "a 1,800". plural(n, one, many) is the count, a space,
+// and the noun: "1 day", "0 days", "2 days"; many is for a noun that does not add an "s" ("1 person", "2 people").
+// A tool of js/core declares no name of its own beyond these three: its helpers stay inside it.
+test('A word or a number takes "an" when it is said with a vowel sound first, as 8, 11, 18, 8,400, 11,500, 18,000, hour, iron-age, and X-class are, and "a" when it is not, as 1, 110, 1,800, one-way, uranium, and Union are', () => {
+  const AN = ['8', '11', '18', '8,400', '11,500', '18,000', 'hour', 'iron-age', 'X-class',
+    // the numbers go by how they are said: eight, eleven, eighteen, and the eighties, eight hundreds, eight and eleven millions
+    '80', '85', '88', '800', '811', '8,000', '8400', '18000', '11,000,000', '8,000,000', '18,500', '800,000',
+    // the words go by their sound, and not by their first letter
+    'honest', 'honour', 'heir', 'ancient spiral galaxy', 'Atlas Freighter', 'engineer', 'ore barge', 'umbrella', 'ounce', 'onyx', 'ugly', 'under',
+    // a letter said with a vowel sound: ef, em, el, en, ar, ess, ex, and the vowels themselves
+    'F-type', 'M-class', 'L-class', 'N-class', 'S-type', 'X-ray', 'A-class', 'O-type', 'R-class'];
+  const A = ['1', '110', '1,800', 'one-way', 'uranium', 'Union', '0', '2', '7', '9', '12', '13', '19', '70', '100', '180', '1,000', '1,100', '1,180', '1,000,000', '1,800,000', '100,000', '12,000',
+    'stone-age', 'hotel', 'hat', 'European', 'one', 'once', 'unit', 'usual', 'universe', 'user', 'Kestrel Interceptor', 'K-class', 'G-type', 'B-class', 'U-boat', 'D-class', 'Kesh'];
+  const g = core();
+  const said = g.play((an, a) => ({ an: an.map(w => [article(w), aan(w)]), a: a.map(w => [article(w), aan(w)]) }), AN, A);
+  const wrong = [];
+  AN.forEach((w, i) => { if (said.an[i][0] !== 'an' || said.an[i][1] !== `an ${w}`) wrong.push(`${w}: ${said.an[i]}, expected "an"`); });
+  A.forEach((w, i) => { if (said.a[i][0] !== 'a' || said.a[i][1] !== `a ${w}`) wrong.push(`${w}: ${said.a[i]}, expected "a"`); });
+  assert.deepEqual(wrong, []);
+});
+
+test('0 scripts in js/ write "a" or "an" themselves right before a name or a number that they put into a sentence', () => {
+  assert.ok(layout.files().length > 100, 'the scripts of js/ were found');
+  // what a script writes before a name or a number it puts in: "a ${name}", 'a ' + name, ['a ', link], and a choice of 'an' or 'a'
+  const ways = [
+    /\b[Aa]n? (<[^>\n]*>)*\$\{/, // a ${...} and an <b>${...}
+    /['"`][^'"`\n]*\b[Aa]n? ['"`]\s*[+,]/, // 'a ' + name and ['a ', name]
+    /\?\s*['"]an?['"]\s*:\s*['"]an?['"]/, // test ? 'an' : 'a'
+    /\$\{[^}\n]*\?\s*['"]an?['"]\s*:\s*['"]an?['"]/
+  ];
+  const found = [];
+  for (const f of layout.files()) code(f).split('\n').forEach((line, i) => { if (ways.some(w => w.test(line))) found.push(`${f}:${i + 1}: ${line.trim().slice(0, 110)}`); });
+  assert.deepEqual(found, [], 'places that write "a" or "an" before a name or number, where the toolbox\'s aan() or article() should');
+});
+
+test('A count of exactly 1 is followed by the singular ("1 day"), and every other count by the plural ("0 days", "2 days")', () => {
+  const g = core();
+  const cases = [[1, 'day', '1 day'], [0, 'day', '0 days'], [2, 'day', '2 days'], [3, 'jump', '3 jumps'], [11, 'stop', '11 stops'], [100, 'ration', '100 rations'],
+    [1, 'cryobed module', '1 cryobed module'], [2, 'cryobed module', '2 cryobed modules'], [1.5, 'day', '1.5 days'], [0.5, 'day', '0.5 days'], [12, 'berth', '12 berths'],
+    [1, 'stargazer', '1 stargazer'], [2, 'stargazer', '2 stargazers'], [1, 'passenger', '1 passenger']];
+  assert.deepEqual(g.play(list => list.map(([n, w]) => plural(n, w)), cases), cases.map(c => c[2]));
+  // a noun that does not add an "s" says its plural as the third word
+  assert.deepEqual(g.play(() => [plural(1, 'person', 'people'), plural(2, 'person', 'people'), plural(0, 'person', 'people'), plural(1, 'people', 'peoples'), plural(5, 'people', 'peoples')]),
+    ['1 person', '2 people', '0 people', '1 people', '5 peoples']);
+  // it is a tool of the toolbox now, with the count of the flight's own gone: the part of the game that held it loads, and says the same
+  assert.equal(layout.read('js/flight/navigation.js').declares.includes('plural'), false, 'js/flight/navigation.js no longer declares plural: it is in js/core');
 });
 
 test('esc changes five characters and nothing else, and what it writes reads back as what it was given', () => {

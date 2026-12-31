@@ -91,13 +91,35 @@ test('Each entry is headed by the people\'s name, its common name where it has o
     'Skeer (limpets) · under 1% · arrived as refugees · built this place'
   ]);
   // a people with no common name has none; and all seven ways of coming there are said in the game's words
-  const origins = { natives: 'evolved here', settlers: 'settled here', migrants: 'migrated here peacefully', conquerors: 'arrived as conquerors',
+  const origins = { natives: 'natives of this system', settlers: 'settled here', migrants: 'migrated here peacefully', conquerors: 'arrived as conquerors',
     subjugated: 'natives, under conquest', refugees: 'arrived as refugees', citizens: 'natives, joined peacefully' };
   const peoples = ['enneth', 'kesh', 'vashti', 'oru', 'thalm', 'burrin', 'gorrum'], oks = Object.keys(origins);
   const seven = who({ sp: 'human', pops: oks.map((o, i) => pop(peoples[i], 0.2 - i * 0.02, o)) });
   seven.rows.slice(0, 7).forEach((x, i) => assert.ok(x.head.includes(` · ${origins[oks[i]]}`), `"${x.head}" says "${origins[oks[i]]}"`));
   const free = who({ sp: 'human', pops: [pop('human', 0.8), pop('free', 0.2, 'migrants')] });
   assert.equal(free.rows[1].head, 'Freeholders · 20% · migrated here peacefully');
+});
+
+test('A people marked as natives is called "natives of this system", and 0 ports say that a people evolved there', () => {
+  // the words, for a people of any share, builders or not
+  const r = who({ sp: 'skeer', pops: [pop('human', 0.5, 'settlers'), pop('enneth', 0.35, 'natives'), pop('skeer', 0.15, 'natives')] });
+  assert.deepEqual(r.rows.map(x => x.head), [
+    'Humans (humanoids) · 50% · settled here',
+    'Enneth (spiders) · 35% · natives of this system',
+    'Skeer (limpets) · 15% · natives of this system · built this place'
+  ]);
+  // and in every port within 6 jumps of the start, in 3 galaxies
+  const w = part('system'), heads = [];
+  for (const seed of [21, 424242, 7]) heads.push(...w.play(seed => {
+    genUniverse(seed);
+    return region(U.start, 6, 2500).flatMap(id => settlements(id)).flatMap(l => whoLives(l).rows.map(x => ({ origin: x.origin, head: x.head, text: x.text })));
+  }, seed));
+  const natives = heads.filter(x => x.origin === 'natives');
+  assert.ok(natives.length >= 30, `${natives.length} peoples marked as natives`);
+  assert.deepEqual(natives.filter(x => !x.head.includes(' · natives of this system')).map(x => x.head).slice(0, 5), [], 'natives called something else');
+  assert.deepEqual(heads.filter(x => /evolved/i.test(x.head + ' ' + x.text)).map(x => x.head).slice(0, 5), [], 'ports that say a people evolved there');
+  // beside the rule: the other ways of coming to a port keep their words
+  assert.ok(heads.some(x => x.head.includes(' · settled here')) && heads.some(x => x.origin === 'subjugated' && x.head.includes(' · natives, under conquest')), 'the other words stay');
 });
 
 test('The overview counts the peoples living at the port in words, and says "most" of the largest only where its share is more than 50%', () => {
