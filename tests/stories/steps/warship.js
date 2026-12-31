@@ -97,3 +97,37 @@ When('{captain} flies/fly up to a small gate, presses/press J and picks/pick a d
   });
   assert.ok(r, 'no small gate at the capital'); assert.ok(r.transit, `no transit: ${r.msgs}`);
 });
+
+// ---------- restocking the ship she flies (tests/stories/a-warship-restocked.feature) ----------
+const amount = s => +String(s).replace(/,/g, '');
+// What the ship holds of the rooms she can add by the outfitter's own buttons, and its berths.
+const rooms = world => world.play(() => ({ pods: G.p.pods, quarters: G.p.quarters, cryo: G.p.cryo, hold: pstats().cargo, berths: pstats().berths }));
+When(/^(?:she|he|they) fits? (\d+) cargo pods, (\d+) crew quarters, and (\d+) Cryobed Modules there$/, function (pods, quarters, cryo) {
+  return this.play((pods, quarters, cryo) => {
+    STORY.click('tab', 'outfit');
+    for (const [k, n] of [['pod', pods], ['quart', quarters], ['cryo', cryo]]) for (let i = 0; i < n; i++) STORY.click(k);
+  }, +pods, +quarters, +cryo);
+});
+Then(/^(?:her|his|their) ship still has (\d+) cargo pods, (\d+) crew quarters, and (\d+) Cryobed Modules$/, async function (pods, quarters, cryo) {
+  const r = await rooms(this); assert.deepEqual([r.pods, r.quarters, r.cryo], [+pods, +quarters, +cryo]);
+});
+Then('her/his/their ship has no cargo pods, crew quarters, or Cryobed Modules', async function () {
+  const r = await rooms(this); assert.deepEqual([r.pods, r.quarters, r.cryo], [0, 0, 0]);
+});
+Then('her/his/their ship has {int} berths', async function (n) { assert.equal((await rooms(this)).berths, n); });
+Then('her/his/their bays hold a flak turret, a galley, a Habitat module, and a Barracks module', async function () {
+  assert.deepEqual(tally((await ship(this)).mods), { flak: 1, galley: 1, habitat: 1, barracks: 1 });
+});
+Then(/^([\d,]+) residents and (\d+) marines are still aboard$/, async function (res, marines) {
+  const r = await this.play(() => ({ residents: residents().reduce((a, x) => a + x.n, 0), marines: marines() }));
+  assert.deepEqual([r.residents, r.marines], [amount(res), +marines]);
+});
+When('her/his/their magazine is down to {int} guided and {int} unguided conventional missiles', function (g, u) {
+  return this.play((g, u) => { G.p.mag = { 'conv-g': g, 'conv-u': u }; }, g, u);
+});
+Then('her/his/their magazine holds {int} guided and {int} unguided conventional missiles, {int} nuclear, and {int} antimatter', async function (g, u, nuke, anti) {
+  assert.deepEqual((await ship(this)).mag, { 'conv-g': g, 'conv-u': u, 'nuke-g': nuke, 'anti-g': anti });
+});
+Then(/^the game says (?:her|his|their) (.+) is repaired and restocked, and that nothing fitted was taken out$/, function (name) {
+  assert.ok(this.cheatOut.includes(`Your ${name} is repaired and restocked, and nothing fitted was taken out`), this.cheatOut);
+});

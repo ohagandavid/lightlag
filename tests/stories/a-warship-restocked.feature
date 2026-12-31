@@ -21,7 +21,8 @@ Feature: A warship restocked
   ship always goes, and that the code undoes whatever has been fitted since.
     1. Entered for the hull she already flies, whether the code or a shipyard gave it to her,
        "warship" repairs and restocks that ship and takes out nothing fitted to it; for any
-       other hull she gets a new ship, with none of the old one's fittings.
+       other hull she gets a new ship, and of all that was fitted to the old one only her HUDs
+       come with her.
     2. A restocked ship keeps every cargo pod, crew quarters, and Cryobed Module: an Ironside
        Cruiser with 4, 2, and 7 of them still has a hold of 430 and 44 berths.
     3. Her weapons, facilities, and modules stay, with the residents, marines, and drones
@@ -92,8 +93,7 @@ Feature: A warship restocked
     When she enters the cheat code "warship"
     And her magazine is down to 3 guided and 5 unguided conventional missiles
     And she enters the cheat code "warship"
-    Then her magazine holds 16 guided and 5 unguided conventional missiles
-    And the other 11 missiles in it are 8 nuclear and 3 antimatter
+    Then her magazine holds 16 guided and 5 unguided conventional missiles, 8 nuclear, and 3 antimatter
 
   Scenario: A ship she bought herself is armed around what she fitted
     Given Rosa has 250,000 credits

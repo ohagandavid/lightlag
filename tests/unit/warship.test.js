@@ -49,22 +49,25 @@ function warship(code, { hull, setup, arg } = {}) {
     return Object.assign({ ok: reply.ok, text: reply.text }, W.snap());
   }, code, hull || null, setup ? String(setup) : null, arg === undefined ? null : arg);
 }
+// a new captain starts in a Wren Skiff, and "warship skiff" from it is a restock: where a test means a new ship of each
+// hull, the skiff's comes from a Pelican
+const from = id => id === 'skiff' ? 'pelican' : undefined;
 const IDS = ['skiff', 'pelican', 'kestrel', 'sclerite', 'drifter', 'tidecaller', 'lancer', 'atlas', 'corsair', 'pathfinder', 'tug', 'rambeak', 'ironside', 'concord', 'worldship'];
 const WEAPON = { P: 'plasma', I: 'ion', D: 'driver', S: 'seeker' };
 const ROLE_ORDER = ['gunner', 'engineer', 'pilot', 'tactician', 'medic', 'linguist'];
 const crewOf = r => ROLE_ORDER.map(k => r.roles[k] || 0);
 
-test('"warship" puts the captain in an Ironside Cruiser, whatever she flies, and "warship NAME" in any of the 15 hulls, found by the first word typed, as the "hull" code finds one; whatever she flew before goes, with its weapons, modules, missiles, gates, escorts, marines, and residents, and nothing is paid for any of it', () => {
+test('"warship" puts the captain in an Ironside Cruiser, whatever she flies, and "warship NAME" in any of the 15 hulls, found by the first word typed, as the "hull" code finds one; a ship of another hull goes, with its weapons, modules, missiles, gates, escorts, marines, and residents, and nothing is paid for any of it', () => {
   for (const id of IDS) {
-    const r = warship('warship ' + id);
+    const r = warship('warship ' + id, { hull: from(id) });
     assert.equal(r.ok, true, id); assert.equal(r.hull, id);
   }
   assert.equal(warship('warship', { hull: 'worldship' }).hull, 'ironside', 'the plain code, from a worldship');
   assert.equal(warship('warship').hull, 'ironside', 'the plain code, from the skiff');
   assert.equal(warship('warship facet').hull, 'lancer', 'a word of the hull\'s name');
   assert.equal(warship('warship lancer and a bit more').hull, 'lancer', 'only the first word counts');
-  // a Concord with all it carried: nothing of it stays, and the purse is not touched
-  const old = warship('warship concord', {
+  // a Concord with all it carried, for the plain code's Ironside: nothing of it stays, and the purse is not touched
+  const old = warship('warship', {
     hull: 'concord',
     setup: p => {
       p.weapons = ['mining', 'mining', 'mining']; p.mods = ['habitat', 'barracks', 'lab']; p.pods = 3; p.quarters = 2;
@@ -107,7 +110,7 @@ test('The hull has all 5 systems at Mk 5, strafe engines and a forward engine wh
   ];
   assert.equal(table.length, 15);
   for (const [id, side, retro, galley, flak] of table) {
-    const r = warship('warship ' + id);
+    const r = warship('warship ' + id, { hull: from(id) });
     assert.deepEqual(r.lv, { armor: 5, shield: 5, reactor: 5, engine: 5, sensor: 5 }, id);
     assert.equal(r.side, side, `${id}: strafe engines`); assert.equal(r.retro, retro, `${id}: forward engine`);
     assert.deepEqual(r.mods, [...Array(flak).fill('flak'), ...Array(galley).fill('galley')].sort(), `${id}: bays`);
@@ -119,7 +122,7 @@ test('Every hardpoint is filled, in the order Plasma Lance, Ion Scrambler, Mass 
     skiff: 'P', pelican: 'P', kestrel: 'PID', sclerite: 'PI', drifter: 'P', tidecaller: 'PI', lancer: 'PIDS', atlas: 'PI', corsair: 'PID',
     pathfinder: 'PI', tug: 'P', rambeak: 'PI', ironside: 'PIDSP', concord: 'PIDSPID', worldship: 'PIDSPIDSPI'
   };
-  for (const id of IDS) assert.deepEqual(warship('warship ' + id).weapons, [...table[id]].map(c => WEAPON[c]), id);
+  for (const id of IDS) assert.deepEqual(warship('warship ' + id, { hull: from(id) }).weapons, [...table[id]].map(c => WEAPON[c]), id);
 });
 
 test('The magazine is full of guided missiles, with a conventional one chosen to fire first: half conventional, a quarter nuclear, and a quarter antimatter in a heavy launcher\'s (16, 8, and 8 of the Ironside\'s 32), half conventional and half nuclear in a medium launcher\'s, and all conventional in a light launcher\'s (the Lancer\'s 6)', () => {
@@ -130,7 +133,7 @@ test('The magazine is full of guided missiles, with a conventional one chosen to
     ['tug', 'light', 6, 0, 0], ['rambeak', 'light', 6, 0, 0], ['ironside', 'heavy', 16, 8, 8], ['concord', 'heavy', 24, 12, 12], ['worldship', 'heavy', 40, 20, 20]
   ];
   for (const [id, size, conv, nuke, anti] of table) {
-    const r = warship('warship ' + id), want = { 'conv-g': conv };
+    const r = warship('warship ' + id, { hull: from(id) }), want = { 'conv-g': conv };
     if (nuke) want['nuke-g'] = nuke; if (anti) want['anti-g'] = anti;
     assert.deepEqual(r.mag, want, id); assert.equal(r.magSize, size, id); assert.equal(r.msel, 'conv-g', `${id}: a conventional missile fires first`);
   }
@@ -139,7 +142,7 @@ test('The magazine is full of guided missiles, with a conventional one chosen to
 test('The hangar holds every escort the hull carries (both Kestrels on the Ironside, none on a hull without a hangar), 3 transit wards are racked, and a Tactical HUD is fitted and on', () => {
   const craft = { ironside: 2, concord: 4, worldship: 6 };
   for (const id of IDS) {
-    const r = warship('warship ' + id);
+    const r = warship('warship ' + id, { hull: from(id) });
     assert.equal(r.craft, craft[id] || 0, `${id}: escorts`); assert.equal(r.wards, 3, `${id}: wards`);
     assert.deepEqual(r.huds, ['tactical'], `${id}: the HUD`); assert.ok(!r.hudOff.tactical, `${id}: the HUD is on`);
   }
@@ -188,7 +191,7 @@ test('A purse under 100,000 credits is raised to 100,000, and food staples are t
   assert.equal(warship('warship', { setup: p => { p.credits = 250000; } }).credits, 250000);
   // the food in an empty hold, hull by hull
   const food = { skiff: 10, pelican: 40, kestrel: 7, sclerite: 30, drifter: 25, tidecaller: 35, lancer: 15, atlas: 110, corsair: 17, pathfinder: 30, tug: 12, rambeak: 10, ironside: 200, concord: 200, worldship: 200 };
-  for (const id of IDS) assert.equal(warship('warship ' + id, { setup: empty }).cargo.food, food[id], id);
+  for (const id of IDS) assert.equal(warship('warship ' + id, { hull: from(id), setup: empty }).cargo.food, food[id], id);
   // more food than that stays; so does whatever else is aboard
   assert.equal(warship('warship skiff').cargo.food, 12, 'the new captain\'s 12 crates are more than half a skiff\'s 20');
   assert.equal(warship('warship', { setup: p => { p.cargo = { food: 300 }; } }).cargo.food, 300);
@@ -201,7 +204,7 @@ test('A purse under 100,000 credits is raised to 100,000, and food staples are t
 
 test('Hull, shields, and power are full, shields that were switched off are on again, and crew morale is left as it stands', () => {
   for (const id of IDS) {
-    const r = warship('warship ' + id, { setup: p => { p.armor = 1; p.shield = 0; p.energy = 5; p.shOff = true; } });
+    const r = warship('warship ' + id, { hull: from(id), setup: p => { p.armor = 1; p.shield = 0; p.energy = 5; p.shOff = true; } });
     assert.equal(r.armor, r.maxArmor, `${id}: hull`); assert.equal(r.shield, r.maxShield, `${id}: shields`); assert.equal(r.energy, r.energyMax, `${id}: power`);
     assert.equal(r.shOff, false, `${id}: shields on`);
   }
@@ -210,7 +213,7 @@ test('Hull, shields, and power are full, shields that were switched off are on a
   assert.equal(r.morale, 33);
 });
 
-test('Entered again, the code puts the ship back to exactly this, whatever has been fitted, fired, eaten, or lost since, and signs nobody on twice', () => {
+test('Entered again for the ship she flies, the code makes good whatever has been fired, eaten, removed, or lost since, and signs nobody on twice; what she has fitted stays (a-warship-restocked.feature)', () => {
   const r = g.play(() => {
     const p = W.begin(); runCheat('warship'); const first = W.snap();
     p.lv.engine = 0; p.lv.shield = 1; p.side = false; p.retro = false; p.mods = ['galley']; p.weapons = ['pulse']; p.mag = { 'conv-g': 3 }; p.msel = 'nuke-g';
@@ -220,7 +223,10 @@ test('Entered again, the code puts the ship back to exactly this, whatever has b
     runCheat('warship'); // and a third time
     return { first, again, third: W.snap() };
   });
-  assert.deepEqual(r.again, r.first); assert.deepEqual(r.third, r.first);
+  // what was removed, fired, eaten, or lost is back; the Pulse Laser she fitted since stays, in the first hardpoint, with the four weapons in the rest,
+  // and the nuclear missiles she chose are aboard again, so they stay chosen
+  const want = Object.assign({}, r.first, { weapons: ['pulse', 'plasma', 'ion', 'driver', 'seeker'], msel: 'nuke-g' });
+  assert.deepEqual(r.again, want); assert.deepEqual(r.third, want);
   assert.equal(r.third.crewSp.length, 13);
 });
 
@@ -236,7 +242,7 @@ test('The code passes no time, is named in the list of known codes, is an unknow
   assert.equal(iron.text, 'You now fly an Ironside Cruiser, armed and equipped: 5 weapons, 32 guided missiles, 2 escorts, 3 transit wards, and a crew of 14 paid 204 credits a day.');
   const lancer = warship('warship lancer');
   assert.equal(lancer.text, 'You now fly a Facet Lancer, armed and equipped: 4 weapons, 6 guided missiles, 3 transit wards, and a crew of 3 paid 33 credits a day.');
-  const skiff = warship('warship skiff');
+  const skiff = warship('warship skiff', { hull: 'pelican' });
   assert.equal(skiff.text, 'You now fly a Wren Skiff, armed and equipped: 1 weapon, 4 guided missiles, 3 transit wards, and a crew of 3 paid 33 credits a day.');
   const lost = g.play(() => {
     W.begin(); playerDie(null);

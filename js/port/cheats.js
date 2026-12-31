@@ -6,7 +6,7 @@
 const CHEATS = {
   credits: ['credits N', 'Set your money to N credits.'],
   hull: ['hull NAME', 'Swap to another hull (atlas, lancer, pathfinder, or the capital ships ironside, concord, worldship), keeping fittings that fit.'],
-  warship: ['warship [NAME]', 'Fit a whole warship: the Ironside Cruiser, or any other hull by name (lancer, concord, and so on), with every system at Mk 5, every hardpoint armed, a full magazine, hangar, and crew, and 100,000 credits to pay them.'],
+  warship: ['warship [NAME]', 'Fit a whole warship: the Ironside Cruiser, or any other hull by name (lancer, concord, and so on), with every system at Mk 5, every hardpoint armed, a full magazine, hangar, and crew, and 100,000 credits to pay them. Entered for the ship you already fly, it repairs and restocks her and takes out nothing fitted.'],
   gate: ['gate small | gate half', 'Load a small gate, or half of a medium gate, into a capital ship\'s gate cradle, tied to the system you are in.'],
   weapon: ['weapon NAME', 'Fit a weapon (pulse, mining, driver, ion, seeker, plasma) in a free hardpoint, or in place of the first.'],
   morale: ['morale N', 'Set crew morale (0 to 100). Below 10 for three days, a crew with anyone aboard but you mutinies.'],
@@ -54,29 +54,43 @@ const WARSHIP = {
   warheads: { light: { conv: 1 }, medium: { conv: 0.5, nuke: 0.5 }, heavy: { conv: 0.5, nuke: 0.25, anti: 0.25 } },
   crew: [['gunner', 4], ['engineer', 3], ['pilot', 3], ['tactician', 1], ['medic', 1], ['linguist', 1]]
 };
-// Puts the captain in hull h, fitted out as WARSHIP says; the old ship's fittings go, and nothing is paid for them,
-// and her escorts in space go with her.
+// Puts the captain in hull h, fitted out as WARSHIP says. Another hull is a new ship: the old one goes, with all that
+// was fitted to it but her HUDs, and with its escorts in space, and nothing is paid for them. The hull she already
+// flies is restocked instead: it is repaired, only what is spent, lost, or empty is filled, nothing fitted is taken
+// out, and her escorts are back in the hangar.
 function warship(h) {
-  const p = G.p, S = WARSHIP;
+  const p = G.p, S = WARSHIP, same = p.hull === h.id;
   for (const e of F.ents) if (e.escort) e.gone = true;
-  p.mag = {}; p.gatekits = []; p.hull = h.id; fitHull(h.id);
+  if (!same) { p.mag = {}; p.gatekits = []; p.weapons = []; p.mods = []; p.side = p.retro = false; p.pods = 0; p.quarters = 0; p.cryo = 0; }
+  p.hull = h.id; fitHull(h.id); p.cd = [];
   p.lv = { armor: S.level, shield: S.level, reactor: S.level, engine: S.level, sensor: S.level };
-  p.side = !!h.strafe; p.retro = !!h.fwd; p.pods = 0; p.quarters = 0; p.cryo = 0; p.cd = [];
-  p.weapons = Array.from({ length: h.ws }, (_, i) => S.weapons[i % S.weapons.length]);
-  const bays = freeBays(p); p.mods = Array(bays - (bays > 1 ? 1 : 0)).fill('flak'); if (bays > 1) p.mods.push('galley');
-  folk(p);
-  const L = launcher(h), share = S.warheads[L.size]; let left = L.mag;
-  Object.entries(share).forEach(([wh, f], i, all) => { const n = i === all.length - 1 ? left : Math.round(L.mag * f); left -= n; p.mag[kindKey(wh, true)] = n; });
-  p.magSize = L.size; p.msel = kindKey('conv', true);
+  // Strafe and forward engines come first, as they take a bay each on a capital ship (and none on any other).
+  for (const k of Object.keys(THRUST)) if (!p[k] && h[THRUST[k].mount] && (!h.cap || p.mods.length < freeBays(p))) p[k] = true;
+  // Each free hardpoint gets the first weapon of the full set that she lacks.
+  const full = Array.from({ length: h.ws }, (_, i) => S.weapons[i % S.weapons.length]);
+  for (const w of p.weapons) { const i = full.indexOf(w); if (i >= 0) full.splice(i, 1); }
+  p.weapons = p.weapons.concat(full.slice(0, h.ws - p.weapons.length));
+  // Free bays: a flak turret first if she has none, then a galley if she has none, then flak turrets.
+  const free = Math.max(0, freeBays(p) - p.mods.length), galley = !p.mods.includes('galley') && free > (flakCount(p) ? 0 : 1) ? 1 : 0;
+  p.mods.push(...Array(free - galley).fill('flak'), ...Array(galley).fill('galley')); folk(p);
+  // The magazine keeps its missiles and is filled with guided ones, warhead by warhead up to its share, while there is room.
+  const L = launcher(h);
+  for (const [wh, f] of Object.entries(S.warheads[L.size])) {
+    const k = kindKey(wh, true), n = Math.min(Math.round(L.mag * f) - (p.mag[k] || 0), L.mag - magCount());
+    if (n > 0) p.mag[k] = (p.mag[k] || 0) + n;
+  }
+  p.magSize = L.size; if (!same || !p.mag[p.msel]) p.msel = kindKey('conv', true);
   p.wards = S.wards; if (!hasHud(S.hud)) p.huds = (p.huds || []).concat(S.hud); if (p.hudOff) delete p.hudOff[S.hud];
+  // The crew fills the berths that are free, those of her quarters counted.
   const sp = SP[p.sp].crewNames && SP[p.sp].crewNames.length ? p.sp : 'human';
-  for (const [role, n] of S.crew) for (let i = nRole(role); i < n && crewCount() + paxCount() < HULL[p.hull].crew; i++) p.crew.push(crewMember(R.pick(SP[sp].crewNames), sp, role));
+  for (const [role, n] of S.crew) for (let i = nRole(role); i < n && crewCount() + paxCount() < pstats().berths; i++) p.crew.push(crewMember(R.pick(SP[sp].crewNames), sp, role));
   p.credits = Math.max(p.credits, S.purse); syncP();
   const room = pstats().cargo - cargoUsed(), want = Math.min(S.food, Math.floor(pstats().cargo * S.foodShare)) - (p.cargo.food || 0);
   if (want > 0 && room > 0) p.cargo.food = (p.cargo.food || 0) + Math.min(want, room);
   P.armor = P.st.maxArmor; P.shield = P.st.maxShield; p.energy = P.st.energyMax; p.shOff = false;
   const pay = p.crew.reduce((a, c) => a + ROLES[c.role].wage, 0) + p.hands * ROLES.hand.wage;
-  return `You now fly ${aan(h.name)}, armed and equipped: ${p.weapons.length} ${p.weapons.length === 1 ? 'weapon' : 'weapons'}, ${magCount()} guided missiles, ${p.craft ? p.craft + ' escorts, ' : ''}${p.wards} transit wards, and a crew of ${crewCount()} paid ${pay} credits a day.`;
+  const has = `${plural(p.weapons.length, 'weapon')}, ${magCount()} ${same ? '' : 'guided '}missiles, ${p.craft ? p.craft + ' escorts, ' : ''}${p.wards} transit wards, and a crew of ${crewCount()} paid ${pay} credits a day.`;
+  return same ? `Your ${h.name} is repaired and restocked, and nothing fitted was taken out: ${has}` : `You now fly ${aan(h.name)}, armed and equipped: ${has}`;
 }
 // Runs one code; returns { ok, text }.
 function runCheat(code) {
