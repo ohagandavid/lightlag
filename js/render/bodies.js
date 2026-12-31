@@ -68,7 +68,7 @@ function drawHole(ss, sr) {
   ctx.strokeStyle = 'rgba(255,236,205,0.85)'; ctx.lineWidth = Math.max(1, sr * 0.08); ctx.beginPath(); ctx.arc(ss.x, ss.y, sr * 1.08, 0, TAU); ctx.stroke(); ctx.lineWidth = 1;
 }
 // The gravitic-assist HUD's no-go ring round a black hole or neutron star: where the pull beats
-// this ship's own engines without the afterburner. F.ring holds its radius while it is shown.
+// this ship's own engines without the afterburner. F.ring holds its radius while it is shown. Its words are drawn with the HUD (js/gui/hud/marks.js), clear of the readouts.
 function drawWellRing(s) {
   const w = wellOf(s); F.ring = null;
   if (!w || !G.grav || !P.st) return;
@@ -76,10 +76,4 @@ function drawWellRing(s) {
   ctx.strokeStyle = 'rgba(255,90,80,0.75)'; ctx.lineWidth = 2; ctx.setLineDash([14, 10]);
   ctx.beginPath(); ctx.arc(c.x, c.y, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
   ctx.strokeStyle = 'rgba(255,90,80,0.22)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c.x, c.y, w.deep * CAM.z, 0, TAU); ctx.stroke();
-  // the label sits on the ring where it is nearest the ship
-  const a = Math.atan2(P.y, P.x), lx = c.x + Math.cos(a) * rr, ly = c.y + Math.sin(a) * rr;
-  if (lx > -40 && ly > -20 && lx < VW + 40 && ly < VH + 20) {
-    ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,140,120,0.9)';
-    ctx.fillText(`NO-GO · ${(r / AU).toFixed(1)} AU · your engines can't climb out`, lx, ly - 8);
-  }
 }

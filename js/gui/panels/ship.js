@@ -23,7 +23,7 @@ UI.ship = function (sub = 'ship') {
   if (sub === 'log') body = `<ul class="gossip">${G.log.map(l => `<li${l.kind ? ` class="${l.kind}"` : ''}>${encTxt(l.text)}<small>day ${l.d.toFixed(1)}</small></li>`).join('') || '<li class="muted">Empty.</li>'}</ul>`;
   UI.show(`<div class="dock"><header class="dh"><div><h2>Captain’s console</h2><p>${fmt(p.credits)} cr · day ${G.day.toFixed(1)}</p></div></header>
     <nav class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-a="stab" data-v="${k}" class="${k === sub ? 'on' : ''}">${v}</button>`).join('')}</nav>
-    <section class="body">${body}</section><footer>${btn('closeany', '', 'Close [Esc]', false, 'big')}</footer></div>`, 'ship');
+    <section class="body">${body}</section><footer>${btn('closeany', '', 'Close [Esc]', false, 'big')}</footer></div>`, 'ship', sub === 'enc' ? 'enc ' + ENC.here() : sub);
   drawShipCanvases();
 };
 ACT.stab = v => { UI.encFrom = null; ENC.close(); if (v === 'enc') ENC.open('index'); UI.ship(v); };

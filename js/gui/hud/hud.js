@@ -32,13 +32,31 @@ function edgeArrow(wx, wy, col, label) {
 }
 // The prompt under the ship for the nearest place in reach: what F (or J, or the gamepad's A) does.
 function hudPrompt() {
+  if (F.dead) return null;
+  if (F.spool) return `Hyperdrive spooling: ${Math.max(0, SPOOL - F.spool.t).toFixed(1)} s · Shields down · Helm locked`;
   const it = nearestInteract();
-  if (!it || F.dead) return null;
+  if (!it) return null;
   let t;
   if (it.type === 'gate') t = it.links.length > 1 ? `${keyHint('J')} ${it.name}: choose a destination` : `${keyHint('J')} Jump to ${SYS(it.links[0]).name} · link ${gateLine(it.links[0])}`;
   else if (relSpeed(it) > 170) t = `Too fast to ${it.type === 'derelict' ? 'board' : 'dock'} (${Math.round(relSpeed(it))} / 170)`;
   else t = `${keyHint('F')} ${it.type === 'derelict' ? 'Board' : it.settle ? 'Dock at' : groundless(it) ? 'Orbit' : 'Land on'} ${locName(it)}`;
   return t;
+}
+// Where the prompt stands: at least 8 px right of the bars of shields, hull, and power and 14 px inside the window, in the middle where
+// that is clear, and on 2 lines (broken at its spaces) where one is too long for the room. While the hyperdrive spools its plate is
+// measured for the widest seconds, so it keeps one width. { lines, x, y, w, h } or null.
+const PROMPT_FONT = '800 16px "LL Figures","Alegreya Sans",system-ui,sans-serif';
+function promptPlan() {
+  const t = hudPrompt(); if (!t) return null;
+  const left = 18 + Math.min(280, VW * 0.35) + 8, room = VW - 14 - left, words = t.split(' '), model = (F.spool ? t.replace(/\d+\.\d/, '0.0') : t).split(' ');
+  ctx.save(); ctx.font = PROMPT_FONT;
+  const wide = s => ctx.measureText(s).width, groups = [[0]];
+  if (wide(model.join(' ')) + 30 > room) {
+    for (let i = 1; i < words.length; i++) { const g = groups[groups.length - 1]; if (wide(g.concat(i).map(j => model[j]).join(' ')) + 30 <= room) g.push(i); else groups.push([i]); }
+  } else for (let i = 1; i < words.length; i++) groups[0].push(i);
+  const w = Math.max(...groups.map(g => wide(g.map(j => model[j]).join(' '))), 0) + 30, h = 12 + 20 * groups.length;
+  ctx.restore();
+  return { lines: groups.map(g => g.map(j => words[j]).join(' ')), x: Math.min(Math.max(VW / 2 - w / 2, left), Math.max(left, VW - 14 - w)), y: VH - 58 - h, w, h };
 }
 // The lines at the top left, each { t, y, font, col } (the day's line may end in the transponder's word, tail,
 // drawn after a gap), and the three under the bars. drawHUD draws them and hudBoxes measures them.
@@ -98,7 +116,6 @@ function drawHUD() {
     ctx.font = l.font; ctx.fillStyle = l.col; ctx.fillText(l.head || l.t, 18, l.y);
     if (l.tail) { ctx.fillStyle = '#ffb35a'; ctx.fillText(l.tail, 18 + ctx.measureText(l.t.slice(0, l.t.length - l.tail.length)).width, l.y); }
   }
-  if (F.spool) { ctx.textAlign = 'center'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#c9b6ff'; ctx.fillText(`HYPERDRIVE SPOOLING ${Math.max(0, SPOOL - F.spool.t).toFixed(1)} s · SHIELDS DOWN · HELM LOCKED`, VW / 2, VH * 0.36); ctx.textAlign = 'left'; }
   // messages
   ctx.font = FEED_FONT;
   let y = 124;
@@ -111,11 +128,10 @@ function drawHUD() {
   bar(bx, by + 44, bw, 18, P.energy, st.energyMax, '#b4c94a', powerLabel());
   for (const l of statLines()) { ctx.font = l.font; ctx.fillStyle = l.col; ctx.fillText(l.t, bx, l.y, readoutWidth()); }
   // prompt
-  const t = hudPrompt();
-  if (t) {
-    ctx.font = '800 16px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
-    const w = ctx.measureText(t).width + 30; ctx.fillStyle = 'rgba(8,12,26,0.8)'; ctx.fillRect(VW / 2 - w / 2, VH - 90, w, 32);
-    ctx.fillStyle = '#ffe28a'; ctx.fillText(t, VW / 2, VH - 68);
+  const pp = promptPlan();
+  if (pp) {
+    ctx.font = PROMPT_FONT; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(8,12,26,0.8)'; ctx.fillRect(pp.x, pp.y, pp.w, pp.h);
+    ctx.fillStyle = F.spool ? '#ff8a7f' : '#ffe28a'; pp.lines.forEach((l, i) => ctx.fillText(l, pp.x + pp.w / 2, pp.y + 22 + 20 * i));
   }
   // minimap: this system, or, out between the suns of a multiple-star group, the whole group
   const fars = s.locs.filter(l => l.type === 'farstar'), crawling = fars.length > 0 && hyp(P.x, P.y) > s.extent;

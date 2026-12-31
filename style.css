@@ -110,6 +110,12 @@ dl.keys dt{font-weight:700;color:var(--acc)}
 .wg .opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
 .wg .opts button{margin:0}
 .wg .opts button.on{background:rgba(201,182,255,.18);border-color:var(--sp);color:#fff}
+/* the captain's species is described above its 27 buttons, and stays in sight as the panel scrolls; room is kept for its longest text so the buttons stay put */
+.wg #wgsp{position:sticky;top:0;z-index:1;background:var(--pan);margin:0 0 6px;padding:6px 0;line-height:1.5;min-height:4.5em;box-shadow:0 6px 8px -4px var(--pan)}
+.wg .opts button{scroll-margin-top:7.5em}
+@media(min-width:801px) and (max-width:1000px){.wg #wgsp{min-height:6em}}
+@media(max-width:520px){.wg #wgsp{min-height:6em}}
+@media(max-width:400px){.wg #wgsp{min-height:7.5em}}
 .wg input[type=range]{width:100%;accent-color:#c9b6ff}
 .wg #wgprev{width:100%;max-width:440px;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;display:block}
 .wg #wgstats dl{margin-top:10px}
@@ -135,7 +141,26 @@ body.pad .padfocus{outline:3px solid #ffe28a;outline-offset:2px;box-shadow:0 0 0
 .lnk{border-bottom:1px dotted currentColor;cursor:pointer}
 .lnk:hover{color:var(--acc)}
 #gist{position:fixed;z-index:50;max-width:min(480px,calc(100vw - 8px));padding:4px 8px;background:#10162a;border:1px solid var(--line);border-radius:6px;font-size:13px;pointer-events:none}
-@media(max-width:600px){.mk .lnk{display:inline-block;padding:6px 0;min-height:30px;box-sizing:border-box}}
+@media(max-width:830px){.mk th:last-child{white-space:normal}.mk td.best{min-width:100px}}
+/* The market in a window 740 px wide or narrower: each good a block, its name, Buy, Sell, Stock, and Hold on the first line and its five buttons,
+   a thumb high, across the full width under them, then the best price known elsewhere. Nothing lies off to the side. */
+@media(max-width:740px){
+  .mk,.mk thead,.mk tbody{display:block}
+  .mk tr{display:grid;grid-template-columns:minmax(0,1fr) 42px 42px 44px 40px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  .mk th,.mk td{display:block;padding:2px 4px;border:0}
+  .mk th:nth-child(n+2){text-align:right}
+  .mk th:nth-child(n+6){display:none}
+  .mk td:first-child{white-space:normal}
+  .mk td.acts{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr 6px 1fr 1fr;gap:4px;padding:6px 0}
+  .mk td.acts [data-a=sell]{grid-column:5}
+  .mk td.acts [data-a=sell]+[data-a=sell]{grid-column:6}
+  .mk td.acts button{margin:0;min-height:44px;font-size:15px;padding:3px 0}
+  .mk td.best{grid-column:1/-1;min-width:0}
+  .mk td.best::before{content:"Best known: ";color:var(--mut)}
+  .mk td.best:has(small:only-child){display:none}
+  .mk .lnk{position:relative}
+  .mk .lnk::after{content:"";position:absolute;inset:-9px 0}
+}
 .enc-bar{display:flex;gap:8px;margin:0 0 12px}
 .enc-box{width:100%;margin:0 0 10px}
 ul.enc-found{margin:0 0 12px}

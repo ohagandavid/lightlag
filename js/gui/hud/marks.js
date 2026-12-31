@@ -19,7 +19,7 @@ const FEED_FONT = '700 14px "LL Figures","Alegreya Sans",system-ui,sans-serif';
 // How wide a line of the feed is drawn: its text, or the feed's width.
 const feedLineW = text => Math.min(ctx.measureText(text).width, feedWidth());
 // The rectangles the HUD's own readouts fill, [{ x, y, w, h }]: each as big as what is drawn.
-function hudBoxes() {
+function hudBoxes(marks) {
   const out = [], ms = Math.min(210, VW * 0.26), by = VH - 128;
   ctx.save();
   const lines = sysLines(SYS(G.sys)), widest = ls => ls.reduce((a, l) => { ctx.font = l.font; return Math.max(a, ctx.measureText(l.t).width); }, 0);
@@ -38,8 +38,9 @@ function hudBoxes() {
       const shown = rows.slice(0, Math.max(1, Math.floor((VH - ty - 60) / 50))), more = rows.length - shown.length;
       out.push({ x: VW - w - 14, y: ty, w, h: shown.reduce((a, r) => a + tacRowH(r), 0) + (more ? 16 : 0) + 6 });
     }
-  } else if (F.target && !F.target.dead) out.push({ x: VW - ms - 14, y: 14 + ms + 10, w: ms, h: 74 });
-  const t = hudPrompt(); if (t) { const w = t.length * 9 + 30; out.push({ x: VW / 2 - w / 2, y: VH - 90, w, h: 32 }); }
+  } else if (F.target && !F.target.dead) { const b = targetPlan(F.target, ms); out.push({ x: b.x, y: b.y, w: b.w, h: b.h }); }
+  const pp = promptPlan(); if (pp) out.push({ x: pp.x, y: pp.y, w: pp.w, h: pp.h });
+  const tl = tacLinePlan(marks); if (tl) out.push(tl.box);
   return out;
 }
 const markUnder = (boxes, x, y) => boxes.some(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
@@ -51,8 +52,8 @@ function markRingShown(l) {
   return hyp(dx, dy) <= l.r && l.r <= far;
 }
 // Where every mark stands on the screen now: its ring, and where its words go (text null when left out).
-function markLayout(marks = tacMarks()) {
-  const boxes = hudBoxes(), me = w2s(P.x, P.y), placed = [], out = [];
+function markLayout(marks = tacMarks(), boxes = hudBoxes(marks)) {
+  const me = w2s(P.x, P.y), placed = [], out = [];
   for (const m of marks) {
     const c = w2s(m.e.x, m.e.y), r = (m.r || 0) * CAM.z, l = { m, x: c.x, y: c.y, r, text: null, tx: c.x, ty: c.y, box: null };
     out.push(l); if (!m.words) continue;
@@ -75,11 +76,46 @@ function markWords(t, x, y, col) {
   const w = ctx.measureText(t).width, cx = plateX(x, w + 10); ctx.fillStyle = 'rgba(4,6,14,0.72)'; ctx.fillRect(cx - w / 2 - 5, y - 13, w + 10, 18);
   ctx.fillStyle = col; ctx.fillText(t, cx, y);
 }
+// Where on the no-go ring the words stand: the first point from the one nearest her ship, going both ways along the ring a pixel at
+// a time, where a plate for `text` lies wholly on the screen, touches the ring, and is over none of the boxes. { x, y, s } or null.
+function ringSpot(text, boxes, c, rr, th0) {
+  ctx.font = MARK_FONT;
+  const W = ctx.measureText(text).width + 10, circ = 2 * Math.PI * rr, K = Math.ceil(circ) - 1, e = 0.001; let best = null;
+  const clear = (x, y) => {
+    const cx = plateX(x, W), p = { x: cx - W / 2, y: y - 9 };
+    return p.x >= 0 && p.y >= 0 && p.x + W <= VW && p.y + 18 <= VH && x >= p.x && x <= p.x + W
+      && boxes.every(b => p.x + W <= b.x - e || b.x + b.w <= p.x - e || p.y + 18 <= b.y - e || b.y + b.h <= p.y - e);
+  };
+  for (const dir of K < 0 ? [] : [1, -1]) {
+    for (let n = 0; n <= K;) {
+      const s = dir > 0 ? n : circ - K + n; if (s > circ / 2 + 1 || (best && s >= best.s)) break;
+      const a = th0 + (dir > 0 ? n : K - n) / rr, x = c.x + Math.cos(a) * rr, y = c.y + Math.sin(a) * rr;
+      const off = Math.max(-x, x - VW, -y, y - VH);
+      if (off > 2) { n += Math.floor(off - 1); continue; } // too far off the screen to be clear for that many pixels along the ring
+      if (clear(x, y)) { best = { x, y, s }; break; }
+      n++;
+    }
+  }
+  return best;
+}
+// The no-go ring's words, on a plate that touches the ring, at the nearest place to her ship that is clear of every readout: the whole
+// sentence where it has room, else "NO-GO · 3.7 AU", else "NO-GO", else none (the ring itself, and the minimap's, still warn).
+function drawRingWords(boxes) {
+  const rr = F.ring ? F.ring * CAM.z : 0; if (!(rr > 1)) return;
+  const au = (F.ring / AU).toFixed(1), c = w2s(0, 0), me = w2s(P.x, P.y), th0 = Math.atan2(me.y - c.y, me.x - c.x);
+  ctx.save();
+  for (const text of [`NO-GO · ${au} AU · your engines can't climb out`, `NO-GO · ${au} AU`, 'NO-GO']) {
+    const at = ringSpot(text, boxes, c, rr, th0);
+    if (at) { markWords(text, at.x, at.y + 4, 'rgba(255,140,120,0.9)'); break; }
+  }
+  ctx.restore(); ctx.textAlign = 'left';
+}
 // The rings, a faint fill for no-go and slow zones, and their words. Called after the Astra veil, so it does not dim them, and before the readouts, which go over them.
 function drawMarks(marks = tacMarks()) {
-  if (!marks.length) return;
+  if (!marks.length && !F.ring) return;
+  const boxes = hudBoxes(marks);
   ctx.save();
-  for (const l of markLayout(marks)) {
+  for (const l of markLayout(marks, boxes)) {
     const m = l.m, look = markLook(m);
     if (m.kind !== 'scan' && markRingShown(l)) {
       ctx.beginPath(); ctx.arc(l.x, l.y, l.r, 0, TAU);
@@ -92,16 +128,25 @@ function drawMarks(marks = tacMarks()) {
     if (l.text) markWords(l.text, l.tx, l.ty + 4, look.col);
   }
   ctx.restore(); ctx.textAlign = 'left';
+  drawRingWords(boxes);
 }
-// Her line, 40 px under her ship's middle, with how many other marks have one.
-function drawTacLine(marks = tacMarks()) {
-  const line = tacLine(marks); if (!line) return;
-  const me = w2s(P.x, P.y), y = me.y + 40, col = line.red ? '#ff8a7f' : '#f4f4f4';
-  ctx.save(); ctx.font = HUD_FONT(800).replace('12px', '16px'); ctx.textAlign = 'left';
-  const more = line.more ? `+${line.more} more` : '', w1 = ctx.measureText(line.text).width, w2 = more ? ctx.measureText('  ' + more).width : 0, w = w1 + w2;
+// Her line, 40 px under her ship's middle, with how many other marks have one: where it stands, and the box it fills.
+function tacLinePlan(marks = tacMarks()) {
+  const line = tacLine(marks); if (!line) return null;
+  const me = w2s(P.x, P.y), y = me.y + 40, more = line.more ? `+${line.more} more` : '';
+  ctx.save(); ctx.font = HUD_FONT(800).replace('12px', '16px');
+  const w1 = ctx.measureText(line.text).width, w = w1 + (more ? ctx.measureText('  ' + more).width : 0);
+  ctx.restore();
   const x = clamp(me.x - w / 2, 14 + 10, Math.max(24, VW - w - 24));
-  ctx.fillStyle = 'rgba(8,12,26,0.85)'; ctx.fillRect(x - 10, y - 17, w + 20, 25);
-  ctx.fillStyle = col; ctx.fillText(line.text, x, y);
-  if (more) { ctx.fillStyle = '#9aa3b5'; ctx.fillText('  ' + more, x + w1, y); }
+  return { line, more, x, y, w1, w, box: { x: x - 10, y: y - 17, w: w + 20, h: 25 } };
+}
+// Her line, drawn where tacLinePlan puts it.
+function drawTacLine(marks = tacMarks()) {
+  const p = tacLinePlan(marks); if (!p) return;
+  const col = p.line.red ? '#ff8a7f' : '#f4f4f4';
+  ctx.save(); ctx.font = HUD_FONT(800).replace('12px', '16px'); ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(8,12,26,0.85)'; ctx.fillRect(p.x - 10, p.y - 17, p.w + 20, 25);
+  ctx.fillStyle = col; ctx.fillText(p.line.text, p.x, p.y);
+  if (p.more) { ctx.fillStyle = '#9aa3b5'; ctx.fillText('  ' + p.more, p.x + p.w1, p.y); }
   ctx.restore(); ctx.textAlign = 'left';
 }
