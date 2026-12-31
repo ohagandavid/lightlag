@@ -29,7 +29,8 @@ Feature: Screens
   Scenario: Choosing a captain of another species
     Given Kit Ashby is at the title screen
     When she opens Advanced world generation
-    And she chooses a Thalm captain
+    Then each of the 27 choices of the captain's species has its description wholly in sight, and moves no button, in windows 320 by 568, 420 by 860, 844 by 390, and 1400 by 850
+    When she chooses a Thalm captain
     Then the screen reads cleanly
 
   @help
@@ -228,8 +229,15 @@ Feature: Screens
     Given a 420 by 860 pixel window
     And Kit Ashby, a new captain in galaxy 424242
     And she has 250,000 credits
+    When she opens the services tab
+    Then the services tab is wholly in sight in the row of tabs
     When she buys 6 crates of food staples at the market
-    Then the screen reads cleanly
+    Then the market tab is wholly in sight in the row of tabs
+    And in windows 320, 420, and 740 pixels wide every button of the market is 44 pixels or more each way, between the panel's left and right edges
+    And in windows 320, 420, 740, 741, and 900 pixels wide the market has nothing to swipe sideways
+    And the dotted line under each good's name is 2 pixels or less below its letters
+    And the D-pad goes down from the first good's buttons to the last good's, a good or more at a time, and back up
+    And the screen reads cleanly
 
   @cantina
   Scenario: The cantina
@@ -295,7 +303,7 @@ Feature: Screens
     Then the screen reads cleanly
 
   @map
-  Scenario: The gate map, four jumps out, with a route to the Kesh
+  Scenario: The gate map after four jumps at random, with a route to the neighbouring capital
     Given Kit Ashby, a new captain in galaxy 424242
     And she has 99 transit wards
     And she has cast off from the capital
@@ -446,6 +454,19 @@ Feature: Screens
     And three raiders sit between her and the jump, firing on her
     When she presses J and the spool is a second in
     Then the screen reads cleanly
+
+  @spool-narrow
+  Scenario: The same spool in a window 800 pixels wide, the prompt clear of the bars
+    Given a 800 by 700 pixel window
+    And Kit Ashby, a new captain in galaxy 424242
+    And she carries plenty of food
+    And she has cast off from the capital
+    And she flies a Concord Fleet Carrier
+    And her hyperdrive is set on a system that lies directly behind her
+    And three raiders sit between her and the jump, firing on her
+    When she presses J and the spool is a second in
+    Then the prompt begins 8 pixels or more to the right of the three bars
+    And the screen reads cleanly
 
   @deep
   Scenario: The giant cylinder in the dark, and its unfinished gate
@@ -613,7 +634,7 @@ Feature: Screens
     Then the screen reads cleanly
 
   @entry-system
-  Scenario: Where a star is, four jumps from it
+  Scenario: Where a star is, after four jumps at random
     Given Kit Ashby, a new captain in galaxy 424242
     And she has 99 transit wards
     And she has cast off from the capital
@@ -693,6 +714,20 @@ Feature: Screens
     And she clicks "Plot route" beside the run to Akux Claim Station
     And she clicks "Add to route" beside the run to Gen-ship Zanli
     Then the run to Gen-ship Zanli reads "On your route: arrive day 39, 6 days to spare"
+    And the screen reads cleanly
+
+  # nothing-in-the-way.feature's: the message that "Add to route" gives, over the map.
+
+  @map-message
+  Scenario: A message over the gate network on a phone, clear of the heading and the side panel
+    Given a 420 by 860 pixel window
+    And Kit Ashby, a new captain in galaxy 21
+    And she has accepted the courier runs to Akux Claim Station and to Gen-ship Zanli
+    When she presses M and picks Akux
+    And she clicks "Plot route here"
+    And she picks Vecotal and clicks "Add to route"
+    Then a message stands over the map, clear of its heading, its scale, and the side panel
+    And a click on the message goes through it to the map
     And the screen reads cleanly
 
   @hints-narrow
