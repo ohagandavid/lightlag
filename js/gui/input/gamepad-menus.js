@@ -32,19 +32,25 @@ function padMove(dir) {
   if (!laidOut) { const i = items.indexOf(cur) + (dir === 'down' || dir === 'right' ? 1 : -1); if (items[i]) padSet(items[i]); return; }
   const c0 = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };
   const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
-  let best = null, bs = Infinity;
-  for (const e of items) {
-    if (e === cur) continue;
-    const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue;
-    // the nearest edge-to-edge gap along the direction, the centres across it
-    const along = dir === 'down' ? r.top - r0.bottom : dir === 'up' ? r0.top - r.bottom : dir === 'right' ? r.left - r0.right : r0.left - r.right;
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const ahead = (cx - c0.x) * v[0] + (cy - c0.y) * v[1];
-    if (ahead <= 2 || along < -Math.min(r.height, r.width, r0.height, r0.width) / 2) continue;
-    const across = Math.abs(v[0] ? cy - c0.y : cx - c0.x);
-    const s = Math.max(0, along) + across * 2.2;
-    if (s < bs) { bs = s; best = e; }
-  }
+  // up and down inside a scrolling body look first among that body's own items; the tabs and the footer only when none lies that way
+  const body = (dir === 'up' || dir === 'down') && cur.closest ? cur.closest('.body') : null;
+  const pick = list => {
+    let best = null, bs = Infinity;
+    for (const e of list) {
+      if (e === cur) continue;
+      const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue;
+      // the nearest edge-to-edge gap along the direction, the centres across it
+      const along = dir === 'down' ? r.top - r0.bottom : dir === 'up' ? r0.top - r.bottom : dir === 'right' ? r.left - r0.right : r0.left - r.right;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const ahead = (cx - c0.x) * v[0] + (cy - c0.y) * v[1];
+      if (ahead <= 2 || along < -Math.min(r.height, r.width, r0.height, r0.width) / 2) continue;
+      const across = Math.abs(v[0] ? cy - c0.y : cx - c0.x);
+      const s = Math.max(0, along) + across * 2.2;
+      if (s < bs) { bs = s; best = e; }
+    }
+    return best;
+  };
+  const best = (body && pick(items.filter(e => body.contains(e)))) || pick(items);
   if (best) padSet(best);
 }
 function padScroll(dy) {

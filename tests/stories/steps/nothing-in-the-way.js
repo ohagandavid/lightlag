@@ -101,7 +101,7 @@ function spots(k, text, width) {
     const q = { x: c.x + Math.cos(th0 + n / rr) * rr, y: c.y + Math.sin(th0 + n / rr) * rr };
     if (q.x < -50 || q.x > VW + 50 || q.y < -50 || q.y > VH + 50) continue;
     const cx = Math.min(Math.max(q.x, W / 2 + 2), VW - W / 2 - 2), p = { x: cx - W / 2, y: q.y - 9, w: W, h: 18 };
-    if (p.x >= 0 && p.y >= 0 && p.x + p.w <= VW && p.y + p.h <= VH && q.x >= p.x && q.x <= p.x + p.w && !obstacles.some(b => meets(p, b))) out.push(Math.min(n, 2 * Math.PI * rr - n));
+    if (p.x >= 0 && p.y >= 0 && p.x + p.w <= VW && p.y + p.h <= VH && q.x >= p.x && q.x <= p.x + p.w && !obstacles.some(b => meets(p, b))) out.push({ s: Math.min(n, 2 * Math.PI * rr - n), p });
   }
   return out;
 }
@@ -119,8 +119,11 @@ Then('they are clear of every readout, at the nearest such place to her ship', f
   assert.ok(!k.obstacles.some(b => meets(p, b)), 'the plate lies over a readout');
   assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.w <= k.VW && p.y + p.h <= k.VH, 'the plate is not wholly on the screen');
   if (!measure) return; // (a browser's measure is not the stand-in's: the nearest place is checked in jsdom)
-  const best = Math.min(...spots(k, k.drawn.word.text, measure)), at = Math.min(...spots({ ...k, obstacles: k.obstacles }, k.drawn.word.text, measure).filter(s => s >= 0));
-  assert.ok(best <= at + 4, `the nearest place is ${best.toFixed(0)} px along the ring`);
+  const all = spots(k, k.drawn.word.text, measure), best = Math.min(...all.map(o => o.s));
+  // how far along the ring the drawn plate stands: the ring point whose plate is the drawn one, within 2 px
+  const mine = all.filter(o => near(o.p.x, p.x, 2) && near(o.p.y, p.y, 2) && near(o.p.w, p.w, 2)).map(o => o.s);
+  assert.ok(mine.length, 'the plate stands at no point of the ring that is clear');
+  assert.ok(Math.min(...mine) <= best + 4, `the nearest place is ${best.toFixed(0)} px along the ring, the words stand ${Math.min(...mine).toFixed(0)} px along`);
 });
 // Readouts over the whole screen but a hole 24 px high round the point of the ring where the words stand now, just wide enough for `words`.
 When('readouts leave room on the ring for {string} and no more', async function (words) {

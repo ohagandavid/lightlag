@@ -82,9 +82,9 @@ function flight(w, h) {
   return g;
 }
 // The same, by the black hole Ossra, whose no-go ring reaches 3.7 AU (3,700) out for her Wren Skiff, with F.ring set as a frame sets it.
-function holePage(w, h) {
+function holePage(w, h, tactician = false) {
   const g = load({ width: w, height: h });
-  g.run(`startNew(424242); UI.close(); ACT.undock(); runCheat('goto blackhole'); F.ents = []; F.roids = []; F.spawnT = 1e9; F.msgs = []; F.target = null;
+  g.run(`startNew(424242); UI.close(); ACT.undock(); runCheat('goto blackhole'); ${tactician ? `runCheat('hud tactical'); runCheat('crew tactician');` : ''} F.ents = []; F.roids = []; F.spawnT = 1e9; F.msgs = []; F.target = null;
     P.vx = 0; P.vy = 0; F.ring = noGoR(wellOf(SYS(G.sys)), P.st.acc);`);
   return g;
 }
@@ -99,7 +99,7 @@ const TARGET = `function target(o) {
   return e;
 }`;
 const SHORT_NAME = 'Quill', SHORT_ORG = 'Orn', LONG_NAME = 'Maudlinstarwhisperingvelvetwreckedheron', LONG_ORG = 'Freemerchantsoftheveiledhollowconcord';
-const SIZES_TARGET = [[1400, 850, 194], [800, 700, 192], [420, 860, 93], [320, 568, 67]];
+const SIZES_TARGET = [[1400, 850, 194], [800, 700, 192], [520, 700, 119], [420, 860, 93], [320, 568, 67]];
 // what drawTargetBox draws for a target: its plate, its lines from the top, the hudBoxes() rectangle that is the plate, and the facts
 function boxOf(g, o) {
   g.run(`${TARGET}\n target(${JSON.stringify(o)});`);
@@ -194,11 +194,12 @@ const WORDS_FONT = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
 // Puts her ship so that the ring's point nearest it stands at the screen point (tx, ty) (the ship is in the middle of the screen,
 // outside the ring), draws the HUD with `extra` readouts added to hudBoxes(), and works out from what was drawn where the words may stand.
 // Returns { drawn: { text, plate } or null, best: the index in formsOf of the first form with a place (-1 for none), ... }.
-function ringCase(g, tx, ty, { extra = [], msgs = [] } = {}) {
+function ringCase(g, tx, ty, { extra = [], msgs = [], setup = '' } = {}) {
   const r = sketch(g, `
     const C = { x: VW / 2, y: VH / 2 }, rr = F.ring * CAM.z, dx = C.x - ${tx}, dy = C.y - ${ty}, d = Math.hypot(dx, dy), u = { x: dx / d, y: dy / d };
     P.x = u.x * (rr + d) / CAM.z; P.y = u.y * (rr + d) / CAM.z; P.vx = 0; P.vy = 0; CAM.x = P.x; CAM.y = P.y;
     F.msgs = ${JSON.stringify(msgs)}.map(text => ({ text, col: '#fff', t: F.t }));
+    ${setup}
     const HB = hudBoxes; hudBoxes = () => HB().concat(${JSON.stringify(extra)});
     drawHUD();
     return { VW, VH, au: (F.ring / AU).toFixed(1), c: w2s(0, 0), rr, ship: w2s(P.x, P.y), boxes: hudBoxes() };`);
@@ -221,6 +222,46 @@ function ringCase(g, tx, ty, { extra = [], msgs = [] } = {}) {
   const places = forms.map(t => arcs.filter(a => valid(a.q, t)));
   const best = places.findIndex(p => p.length);
   return { r, drawn, forms, places, best, arcs, plateAt, valid, obstacles, font, VW, VH, rr, c, ship };
+}
+
+
+// What a Tactician adds to rule 4, at the black hole Ossra with the Tactical HUD on, in a window w by h, her ship still, the ring's
+// nearest point at the screen point (tx, ty): a calm ship of the Thalm (a no-go ring of 380 m, with words) put so that the point of its
+// ring nearest her stands (ox, oy) from her ship's middle, on the screen, or 200 m from her so that she is inside its ring and has a
+// line under her ship.
+const THALM_AT = (ox, oy) => `{ const e = spawnNPC(civOf('thalm').id, 'trader', 'gate'), n = Math.hypot(${ox}, ${oy}) || 1, d = n / CAM.z + SP.thalm.manners.r;
+  Object.assign(e, { x: P.x + ${ox} / n * d, y: P.y + ${oy} / n * d, vx: 0, vy: 0, hostP: false, enemy: null, dest: null }); e.wp = { x: e.x, y: e.y }; F.ents = [e]; }`;
+const THALM_NEAR = `{ const e = spawnNPC(civOf('thalm').id, 'trader', 'gate');
+  Object.assign(e, { x: P.x + 200, y: P.y, vx: 0, vy: 0, hostP: false, enemy: null, dest: null }); e.wp = { x: e.x, y: e.y }; F.ents = [e]; }`;
+const MARK_PLATE = 'rgba(4,6,14,0.72)', LINE_PLATE = 'rgba(8,12,26,0.85)';
+// every plate of words written by markWords (a ring's or the ring's own) with its words: a fillRect of the mark plate right before the fillText
+function wordPlates(r) {
+  const out = [];
+  r.ops.forEach((o, i) => { const p = r.ops[i - 1]; if (o.op === 'text' && p && p.op === 'rect' && p.fill === MARK_PLATE && o.align === 'center') out.push({ text: o.text, x: p.x, y: p.y, w: p.w, h: p.h }); });
+  return out;
+}
+function tacticianRing() {
+  const out = { shipCases: 0, bothDrawn: 0, shipLeftOut: 0, lineCases: 0 };
+  for (const [w, h] of [[1400, 850], [800, 700], [420, 860]]) {
+    const g = holePage(w, h, true), tx = w / 2, ty = h * 0.3;
+    // a ship whose words' anchor stands on the ring's words or at the end of them, or well away from them
+    for (const dx of [-340, -120, -40, 0, 30, 110, 330]) for (const dy of [-5, 0, 5]) {
+      const k = ringCase(g, tx, ty, { setup: THALM_AT(tx + dx - w / 2, ty + dy - h / 2) }), where = `${w} by ${h}, the ship's anchor ${dx} px along and ${dy} px across from the ring's point`;
+      const plates = wordPlates(k.r), ring = plates.filter(p => p.text.startsWith('NO-GO')), ship = plates.filter(p => p.text.startsWith('No-go 380 m'));
+      assert.ok(ring.length <= 1 && ship.length <= 1, `${where}: the words are written once each: ` + JSON.stringify(plates.map(p => p.text)));
+      for (const a of ring) for (const b of ship) assert.ok(!meets(a, b), `${where}: the plate of "${a.text}" (${a.x.toFixed(0)}..${(a.x + a.w).toFixed(0)}, y ${a.y.toFixed(0)}) and that of the ship's "${b.text}" (${b.x.toFixed(0)}..${(b.x + b.w).toFixed(0)}, y ${b.y.toFixed(0)}) meet`);
+      out.shipCases++; if (ring.length && ship.length) out.bothDrawn++; if (ring.length && !ship.length) out.shipLeftOut++;
+    }
+    // her line under her ship: the ring's nearest point stands where it is written
+    const k = ringCase(g, w / 2, h / 2 + 40, { setup: THALM_NEAR }), where = `${w} by ${h}, the ring's point under her line`;
+    const line = k.r.rects.find(p => p.fill === LINE_PLATE && near(p.h, 25, 0.5));
+    assert.ok(line, `${where}: her line is written under her ship: ` + JSON.stringify(k.r.rects.map(p => [p.fill, p.h])));
+    const ring = wordPlates(k.r).filter(p => p.text.startsWith('NO-GO'));
+    assert.equal(ring.length, 1, `${where}: the ring's words are written`);
+    assert.ok(!meets(ring[0], line), `${where}: the ring's words (${ring[0].x.toFixed(0)}..${(ring[0].x + ring[0].w).toFixed(0)}, y ${ring[0].y.toFixed(0)}..${(ring[0].y + 18).toFixed(0)}) stand over her line (${line.x.toFixed(0)}..${(line.x + line.w).toFixed(0)}, y ${line.y.toFixed(0)}..${(line.y + line.h).toFixed(0)})`);
+    out.lineCases++;
+  }
+  return out;
 }
 
 test('The no-go ring\'s words stand on a plate that touches the ring, wholly on the screen and over 0 px of any readout, at the nearest such place to the ship, to within 4 px along the ring', () => {
@@ -250,6 +291,9 @@ test('The no-go ring\'s words stand on a plate that touches the ring, wholly on 
     }
   }
   assert.ok(ran >= 8, `${ran} of the 12 cases had a place for the whole sentence`); assert.ok(moved >= 3, `words were pushed along the ring by readouts in ${moved} of the cases`);
+  // with a Tactician aboard, the words of her marks and the ring's are readouts to one another, and her line under her ship is one to the ring's
+  const tac = tacticianRing();
+  assert.ok(tac.lineCases >= 2 && tac.bothDrawn >= 2 && tac.shipLeftOut >= 1, `the cases: ${JSON.stringify(tac)}`);
   // and the ring draws no words of its own
   const g = holePage(1400, 850), said = g.drawing(() => g.run('drawWellRing(SYS(G.sys))')).filter(o => o.op === 'fillText' && /NO-GO/.test(o.text));
   assert.deepEqual(said, [], 'drawWellRing() draws the ring and no words');
@@ -291,7 +335,9 @@ function promptDrawn(g, spoolLeft, opts) {
   const colour = spoolLeft == null ? '#ffe28a' : '#ff8a7f';
   const lines = r.texts.filter(t => t.fill === colour && t.y > r.ret.VH - 130 && t.align === 'center' && t.text.length > 8).sort((a, b) => a.y - b.y);
   const inside = p => lines.length && lines.every(t => { const w = width(t.text, t.font); return p.x <= t.x - w / 2 && p.x + p.w >= t.x + w / 2 && p.y <= t.y - 12 && p.y + p.h >= t.y; });
-  const plate = r.rects.filter(inside).sort((a, b) => a.w * a.h - b.w * b.h)[0] || null;
+  // with digits of unequal widths a plate cannot be told by what it holds (the sizes are the game's own): it is the fillRect right before the first line
+  const first = lines.length ? r.ops.findIndex(o => o.op === 'text' && o.text === lines[0].text && o.y === lines[0].y) : -1, before = first > 0 && r.ops[first - 1].op === 'rect' ? r.ops[first - 1] : null;
+  const plate = opts && opts.digits ? before : r.rects.filter(inside).sort((a, b) => a.w * a.h - b.w * b.h)[0] || null;
   return { r, lines, plate, bars: r.rects.filter(p => p.fill === 'rgba(10,14,28,0.7)') };
 }
 
@@ -304,7 +350,7 @@ test('While the hyperdrive spools, wherever she is, the prompt reads "Hyperdrive
     if (where === 'reach') assert.ok(calm.lines.length === 1 && calm.lines[0].fill === '#ffe28a', 'in its yellow, with its key');
     const widths = new Set(), lefts = new Set();
     for (let tenths = 20; tenths >= 0; tenths--) {
-      const s = tenths / 10, d = promptDrawn(g, s), where2 = `${where}, ${s.toFixed(1)} s left`;
+      const s = tenths / 10, d = promptDrawn(g, s, { digits: true }), where2 = `${where}, ${s.toFixed(1)} s left`;
       assert.equal(d.r.ret.prompt, spoolLine(s), `${where2}: the prompt`);
       assert.ok(!/[\[\]]/.test(d.r.ret.prompt), `${where2}: no key`);
       assert.equal(d.lines.map(l => l.text).join(' '), spoolLine(s), `${where2}: drawn, in #ff8a7f`);
@@ -466,6 +512,14 @@ test('The market has 0 px to swipe sideways in every window from 320 px wide up'
     assert.ok(!/^(block|grid|flex)$/.test(wrap.display || '') || wrap['overflow-x'] !== 'scroll', `${where}: no scroll box that is always there`);
     assert.ok(mk.display === 'block' || mk.display === 'grid', `${where}: the market is not a table (${mk.display})`);
     for (const td of g.document.querySelectorAll('#panel .mk td, #panel .mk th')) assert.ok(!/^(table-cell)$/.test(css(td).display || ''), `${where}: no cell of a table`);
+    // a good's tags (export, import, news, illegal) can each go to the next line, so that a name and its tags never run on under the Buy and Sell figures:
+    // each is a box of its own (inline-block), or has a space or a <wbr> before it
+    const tags = [...g.document.querySelectorAll('#panel .mk i.t')];
+    assert.ok(tags.length >= 5 && tags.some(t => t.classList.contains('il')), `${where}: goods have tags, "illegal" among them`);
+    for (const t of tags) {
+      const before = t.previousSibling, breaks = /inline-block|block|flex/.test(css(t).display || '') || (before && ((before.nodeType === 3 && /\s$/.test(before.textContent)) || before.nodeName === 'WBR'));
+      assert.ok(breaks, `${where}: the tag "${t.textContent}" after "${t.parentElement.textContent.slice(0, t.parentElement.textContent.indexOf(t.textContent))}" cannot go to the next line (display ${css(t).display || 'inline'}, nothing to break at before it)`);
+    }
   }
 });
 
@@ -508,6 +562,35 @@ test('In the market the D-pad goes down from a good\'s buttons to those of a goo
   // the same from the buttons at the right-hand end of a block
   focus(live[1].bs[live[1].bs.length - 1]); g.run("padMove('down')");
   assert.equal(goodOf(all[at()]), live[2].i, 'from the last button of a good, down is a button of the next');
+
+  // The same where the footer and the tabs really stand: fixed, over the goods that are scrolled under them, with 1 good in the hold, so
+  // that only that good has a live "-1" and "All" (the buttons of the next good that lie nearest are the "+1", "+10", and "Max" of the
+  // first columns, 1 to 3 columns away), starting from "-1" and from "All", going down and going up.
+  const holds = goods.map((bs, i) => i).slice(1, 8);
+  let tried = 0, nearFoot = 0, nearTabs = 0;
+  for (const hold of holds) {
+    g.run(`G.p.cargo = { [goodsAt(PORT.loc)[${hold}]]: 3 }; UI.render()`);
+    const gs = goodsOf(g), body = g.document.querySelector('#panel .body');
+    for (const y of [200, 420, 560, 660, 730]) {
+      // the hold's good has its buttons' middle at y (down the screen), the goods round it 130 px apart; the tabs stand at 100..136 and the footer at 790..834
+      gs.forEach((bs, gi) => bs.forEach((b, j) => { b.getBoundingClientRect = () => rect(10 + j * 72, y + (gi - hold) * 130 - 22, 68, 44); }));
+      [...g.document.querySelectorAll('#panel .tabs button')].forEach((b, i) => { b.getBoundingClientRect = () => rect(10 + i * 90, 100, 86, 36); });
+      [...g.document.querySelectorAll('#panel footer button')].forEach((b, i) => { b.getBoundingClientRect = () => rect(10 + i * 205, 790, 195, 44); });
+      const items = [...g.document.querySelectorAll('#panel button, #panel input, #panel select, #panel textarea')].filter(e => !e.disabled);
+      const idx = e => gs.findIndex(bs => bs.includes(e)), liveGoods = gs.map((bs, i) => i).filter(i => gs[i].some(b => !b.disabled));
+      const press = (from, dir) => { g.play(i => { padSet(padItems()[i]); return null; }, items.indexOf(from)); g.run(`padMove('${dir}')`); return items[g.run('padItems().indexOf(PAD.focus)')]; };
+      for (const [what, start] of [['-1', gs[hold][3]], ['All', gs[hold][4]]]) {
+        assert.ok(!start.disabled, `the good has ${what} to press`);
+        for (const [dir, want] of [['down', hold + 1], ['up', hold - 1]]) {
+          const to = press(start, dir), where = `from ${what} of good ${hold} (at y ${y}), ${dir}`;
+          assert.ok(want >= 0 && want < gs.length && liveGoods.includes(want), `${where}: the oracle has a good that way`);
+          assert.equal(idx(to), want, `${where}: goes to a button of good ${want}, not to "${to.textContent}" of ${to.closest('footer') ? 'the footer' : to.closest('.tabs') ? 'the tabs' : 'another place'}`);
+          tried++; if (y > 560) nearFoot++; if (y < 420) nearTabs++;
+        }
+      }
+    }
+  }
+  assert.ok(tried >= 60 && nearFoot >= 20 && nearTabs >= 20, `${tried} presses, ${nearFoot} near the footer and ${nearTabs} near the tabs`);
 });
 
 // A panel's body scrolls as a browser's does: a scrollTop is kept and held between 0 and the content's height less the 300 px of the box;
@@ -557,6 +640,15 @@ test('A panel drawn again after a purchase, a sale, a hire, a choice, or a press
   w.run('window.__h = 1000'); wb().scrollTop = 300; const was = wb();
   w.document.querySelector('#panel [data-v="species:thalm"], #panel [data-a=wgset][data-v^="species:"]:not(.on)').click();
   assert.notEqual(wb(), was, 'a choice draws the panel again'); assert.equal(wb().scrollTop, 300, 'a choice leaves it at 300');
+  // the captain's console: a hand dismissed, and the open tab pressed
+  g.run('G.p.hands = 3; UI.ship("crew")'); g.run('window.__h = 1000');
+  assert.equal(again('a hand dismissed in the console', () => click(g, '#panel [data-a=dismisshand]:not(:disabled)')), 300, 'dismissing a hand leaves the console at 300');
+  assert.equal(again('the open tab pressed in the console', () => click(g, '#panel .tabs button.on')), 300, 'a press of the open tab leaves the console at 300');
+  g.run('G.p.cargo = { food: 3 }; UI.ship("cargo")'); g.run('window.__h = 1000');
+  assert.equal(again('cargo jettisoned in the console', () => click(g, '#panel [data-a=jet]')), 300, 'jettisoning cargo leaves the console at 300');
+  // the pause menu: Sound, Difficulty, and Pause on gate exit
+  g.run('UI.menu()');
+  for (const a of ['mute', 'difficulty', 'gatepause']) { g.run('window.__h = 1000'); assert.equal(again(`the pause menu's ${a}`, () => click(g, `#panel [data-a=${a}]`)), 300, `${a} leaves the pause menu at 300`); }
   assert.ok(seen.length >= 4, seen.join());
 });
 
@@ -647,4 +739,25 @@ test('In Advanced world generation the description of the captain\'s species sta
     assert.ok(have >= need, `${w} px: room for ${lines} lines of ${fs} px (${need} px) is kept, not ${have} px`);
     assert.ok(Object.keys(s).some(k => k === 'background' || k === 'background-color'), `${w} px: with a background that the buttons scroll under`);
   }
+  // the room, in every width of the window from 320 to 1,600 px, one by one: what the longest text needs, as the browsers laid it out (a letter of
+  // it 0.3825 em wide, which makes it 3 lines, not 2, in a window 521 to 526 px wide and 1,001 to 1,031) is the room kept, so that no width has a box that grows
+  const q = load({ width: 1400, height: 800 }); q.run('UI.worldgen()');
+  const qd = q.document.querySelector('#wgsp'), qb = q.document.querySelector('#panel .body'), short = [];
+  for (let w = 320; w <= 1600; w++) {
+    const css = cssOf(q, w, 800), s = css(qd), b = css(qb), fs = s['font-size'] ? s.px('font-size') : 14, pad = b.px('padding-left', 0);
+    const avail = w > 800 ? (Math.min(1180, w - 32) - 2 - 2 * pad - 28) / 2 : w - 34 - 2 * pad;
+    const need = Math.ceil(longest * fs * 0.3825 / avail) * fs * 1.5 + s.px('padding-top', 0) + s.px('padding-bottom', 0), have = Math.max(s.px('min-height', 0), s.px('height', 0));
+    if (need > have + 0.01) short.push(w);
+  }
+  const spans = []; for (const w of short) { const l = spans[spans.length - 1]; if (l && l[1] === w - 1) l[1] = w; else spans.push([w, w]); }
+  assert.deepEqual(spans, [], `the room kept for the longest text is too small in windows ${spans.map(([a, b]) => a === b ? a : a + ' to ' + b).join(', ')} px wide, where the buttons under it move`);
+  // pinned only while the species' buttons are in sight: the box lies in a block with the species' buttons and no other setting's
+  const wg = g.document.querySelector('#wgsp').parentElement;
+  const others = [...wg.querySelectorAll('[data-a=wgset]')].filter(b => !b.dataset.v.startsWith('species:'));
+  assert.ok(wg.querySelectorAll('[data-a=wgset][data-v^="species:"]').length === 27 && others.length === 0 && !wg.querySelector('input'), `the description is pinned inside the block of the species' buttons (its parent also holds ${others.length} buttons of other settings), not the whole column`);
+  // and with a background that is not see-through, so that the words that scroll under it do not show
+  const root = cssOf(g, 1400, 800)(g.document.documentElement), bg = cssOf(g, 1400, 800)(g.document.querySelector('#wgsp')), shade = bg.background || bg['background-color'] || '';
+  const resolved = shade.replace(/var\((--[\w-]+)\)/g, (_, k) => root[k] || '');
+  const alpha = /^rgba\([^)]*,\s*([\d.]+)\s*\)$/.exec(resolved.trim());
+  assert.ok(resolved && (!alpha || +alpha[1] >= 1), `the description's background is solid (it is "${shade}", which is "${resolved}")`);
 });

@@ -370,7 +370,7 @@ function toastBox(g, w, h) {
   const a = styleOf(g, toast, w), b = styleOf(g, msg, w);
   assert.match((a.transform || '').replace(/\s/g, ''), /translate(X)?\(-50%(,0)?\)/, 'a message is centred on `left` by translateX(-50%)');
   const widths = [px(a['max-width'], w, w, h), px(b['max-width'], w, w, h)].filter(x => x != null);
-  return { cx: px(a.left, w, w, h), bottom: px(a.bottom, h, w, h), top: px(a.top, h, w, h), maxw: widths.length ? Math.min(...widths) : Infinity };
+  return { width: (a.width || 'auto').trim(), cx: px(a.left, w, w, h), bottom: px(a.bottom, h, w, h), top: px(a.top, h, w, h), maxw: widths.length ? Math.min(...widths) : Infinity };
 }
 
 test('A message over the gate map stands in the middle of that clear part, its foot 64 px above the bottom, and is no wider than the part less 40 px', () => {
@@ -382,6 +382,9 @@ test('A message over the gate map stands in the middle of that clear part, its f
     assert.ok(Math.abs(box.cx - (c.x + c.w / 2)) <= 0.5, `${at}: its middle is ${box.cx}, the middle of the clear part is ${c.x + c.w / 2}`);
     assert.ok(Math.abs((h - box.bottom) - (c.y + c.h - 64)) <= 0.5, `${at}: its foot is ${h - box.bottom}, 64 px above the bottom of the clear part (${c.y + c.h - 64})`);
     assert.ok(box.maxw <= c.w - 40 + 0.5, `${at}: it is at most ${box.maxw} px wide, the part is ${c.w} wide, less 40 is ${c.w - 40}`);
+    // a box set by `left` with an automatic width is never wider than the window less `left`, that is, than half of it, whatever max-width allows:
+    // so it is as wide as its words (max-content), and max-width alone holds it in
+    assert.equal(box.width, 'max-content', `${at}: the message is as wide as its words, up to max-width, not squeezed to the room right of its left edge (its width is ${box.width})`);
     assert.ok(box.maxw >= Math.min(c.w - 40, 200) - 0.5, `${at}: it may be as wide as the room allows, up to 200 px (a guard against a message squeezed to nothing): ${box.maxw}`);
     // the case beside it: with the map shut the message is where it always was, at the top
     g.play(() => { UI.mapClose(); UI.toast('Game saved.'); }); g.frames(1);

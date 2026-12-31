@@ -52,7 +52,8 @@ function markRingShown(l) {
   return hyp(dx, dy) <= l.r && l.r <= far;
 }
 // Where every mark stands on the screen now: its ring, and where its words go (text null when left out).
-function markLayout(marks = tacMarks(), boxes = hudBoxes(marks)) {
+function markLayout(marks = tacMarks(), boxes = hudBoxes(marks), ringPlate) {
+  if (ringPlate === undefined) { const rp = ringPlan(boxes); ringPlate = rp && rp.plate; }
   const me = w2s(P.x, P.y), placed = [], out = [];
   for (const m of marks) {
     const c = w2s(m.e.x, m.e.y), r = (m.r || 0) * CAM.z, l = { m, x: c.x, y: c.y, r, text: null, tx: c.x, ty: c.y, box: null };
@@ -62,6 +63,7 @@ function markLayout(marks = tacMarks(), boxes = hudBoxes(marks)) {
     l.tx = c.x + dx / d * r; l.ty = c.y + dy / d * r;
     const w = m.words.length * 6.8 + 10, box = { x: clamp(l.tx - w / 2, 2, VW - w - 2), y: l.ty - 13, w, h: 18 };
     if (l.tx < 0 || l.tx > VW || l.ty < 0 || l.ty > VH || markUnder(boxes, l.tx, l.ty)) continue;
+    if (ringPlate && box.x < ringPlate.x + ringPlate.w && ringPlate.x < box.x + box.w && box.y < ringPlate.y + ringPlate.h && ringPlate.y < box.y + box.h) continue;
     if (placed.some(p => box.x < p.x + p.w && p.x < box.x + box.w && box.y < p.y + p.h && p.y < box.y + box.h)) continue;
     placed.push(box); l.text = m.words; l.box = box;
   }
@@ -100,22 +102,28 @@ function ringSpot(text, boxes, c, rr, th0) {
 }
 // The no-go ring's words, on a plate that touches the ring, at the nearest place to her ship that is clear of every readout: the whole
 // sentence where it has room, else "NO-GO · 3.7 AU", else "NO-GO", else none (the ring itself, and the minimap's, still warn).
-function drawRingWords(boxes) {
-  const rr = F.ring ? F.ring * CAM.z : 0; if (!(rr > 1)) return;
+function ringPlan(boxes) {
+  const rr = F.ring ? F.ring * CAM.z : 0; if (!(rr > 1)) return null;
   const au = (F.ring / AU).toFixed(1), c = w2s(0, 0), me = w2s(P.x, P.y), th0 = Math.atan2(me.y - c.y, me.x - c.x);
   ctx.save();
-  for (const text of [`NO-GO · ${au} AU · your engines can't climb out`, `NO-GO · ${au} AU`, 'NO-GO']) {
-    const at = ringSpot(text, boxes, c, rr, th0);
-    if (at) { markWords(text, at.x, at.y + 4, 'rgba(255,140,120,0.9)'); break; }
-  }
-  ctx.restore(); ctx.textAlign = 'left';
+  try {
+    for (const text of [`NO-GO · ${au} AU · your engines can't climb out`, `NO-GO · ${au} AU`, 'NO-GO']) {
+      const at = ringSpot(text, boxes, c, rr, th0);
+      if (at) { const w = ctx.measureText(text).width + 10, cx = plateX(at.x, w); return { text, x: at.x, y: at.y + 4, plate: { x: cx - w / 2, y: at.y - 9, w, h: 18 } }; }
+    }
+  } finally { ctx.restore(); }
+  return null;
+}
+function drawRingWords(plan) {
+  if (!plan) return;
+  ctx.save(); markWords(plan.text, plan.x, plan.y, 'rgba(255,140,120,0.9)'); ctx.restore(); ctx.textAlign = 'left';
 }
 // The rings, a faint fill for no-go and slow zones, and their words. Called after the Astra veil, so it does not dim them, and before the readouts, which go over them.
 function drawMarks(marks = tacMarks()) {
   if (!marks.length && !F.ring) return;
-  const boxes = hudBoxes(marks);
+  const boxes = hudBoxes(marks), ring = ringPlan(boxes);
   ctx.save();
-  for (const l of markLayout(marks, boxes)) {
+  for (const l of markLayout(marks, boxes, ring && ring.plate)) {
     const m = l.m, look = markLook(m);
     if (m.kind !== 'scan' && markRingShown(l)) {
       ctx.beginPath(); ctx.arc(l.x, l.y, l.r, 0, TAU);
@@ -128,7 +136,7 @@ function drawMarks(marks = tacMarks()) {
     if (l.text) markWords(l.text, l.tx, l.ty + 4, look.col);
   }
   ctx.restore(); ctx.textAlign = 'left';
-  drawRingWords(boxes);
+  drawRingWords(ring);
 }
 // Her line, 40 px under her ship's middle, with how many other marks have one: where it stands, and the box it fills.
 function tacLinePlan(marks = tacMarks()) {

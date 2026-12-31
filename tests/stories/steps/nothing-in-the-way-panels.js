@@ -53,8 +53,14 @@ Then('in windows {int}, {int}, and {int} pixels wide every button of the market 
 Then('in windows {int}, {int}, {int}, {int}, and {int} pixels wide the market has nothing to swipe sideways', async function (a, b, c, d, e) {
   for (const r of await inWindows(this, [a, b, c, d, e], () => {
     const body = document.querySelector('#panel .body'), box = document.querySelector('#panel .scroll');
-    return { body: body.scrollWidth - body.clientWidth, box: box.scrollWidth - box.clientWidth, page: document.documentElement.scrollWidth - innerWidth };
-  })) if (real(this)) assert.deepEqual([r.body, r.box, r.page].map(x => Math.max(0, x)), [0, 0, 0], `${r.w} px wide: the market swipes sideways by ${r.body}, ${r.box}, ${r.page}`);
+    // and no name or tag lies over the ink of the Buy or Sell figure of its row
+    const ink = el => { const g = document.createRange(); g.selectNodeContents(el); return g.getClientRects ? [...g.getClientRects()].filter(q => q.width > 0) : []; }, over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    const hits = [...document.querySelectorAll('#panel .mk tbody tr')].flatMap(tr => { const [name, buy, sell] = tr.children, words = ink(name), figs = [...ink(buy), ...ink(sell)]; return words.some(a => figs.some(b => over(a, b))) ? [name.textContent] : []; });
+    return { body: body.scrollWidth - body.clientWidth, box: box.scrollWidth - box.clientWidth, page: document.documentElement.scrollWidth - innerWidth, hits };
+  })) if (real(this)) {
+    assert.deepEqual([r.body, r.box, r.page].map(x => Math.max(0, x)), [0, 0, 0], `${r.w} px wide: the market swipes sideways by ${r.body}, ${r.box}, ${r.page}`);
+    assert.deepEqual(r.hits, [], `${r.w} px wide: a name or tag lies over a price: ${r.hits}`);
+  }
 });
 Then('the dotted line under each good\'s name is {int} pixels or less below its letters', async function (max) {
   const r = await this.play(() => [...document.querySelectorAll('#panel .mk .lnk')].map(el => {
@@ -72,7 +78,11 @@ Then('the D-pad goes down from the first good\'s buttons to the last good\'s, a 
     const walk = dir => { const got = []; for (let i = 0; i < goods.length + 2; i++) { padMove(dir); got.push(goods.indexOf(goodOf(PAD.focus))); } return got; };
     const down = walk('down'); seq.push(...down);
     const up = walk('up');
-    return { n: goods.length, down, up };
+    // and from the All button of a good she holds (the one lying furthest up), down and up again: the goods only, until the last or the first
+    const all = [...document.querySelectorAll('#panel .mk [data-a=sell][data-v$=":999"]')].find(b => !b.disabled), at = all ? goods.indexOf(goodOf(all)) : -1;
+    let fromAll = null;
+    if (all) { padSet(all); const d = walk('down'); padSet(all); const u = walk('up'); fromAll = { at, down: d, up: u }; }
+    return { n: goods.length, down, up, fromAll };
   });
   if (!real(this)) return; // (jsdom has no layout: there the D-pad goes button by button, as the unit test of the market holds)
   const reach = (list, last) => list.slice(0, r.n - 1).every((g, i) => g >= i + 1 || g === last);
@@ -80,9 +90,12 @@ Then('the D-pad goes down from the first good\'s buttons to the last good\'s, a 
   assert.ok(r.down.slice(0, r.n - 1).every(g => g >= 0), `down left the goods: ${r.down}`);
   assert.ok(r.up.slice(0, r.n - 1).every(g => g >= 0) && r.up.includes(0), `up: ${r.up}`);
   assert.ok(reach(r.down, r.n - 1));
+  assert.ok(r.fromAll, 'she holds a good, so one All button is live');
+  assert.ok(r.fromAll.down.slice(0, r.n - 1 - r.fromAll.at).every(g => g >= 0), `down from All left the goods: ${r.fromAll.down}`);
+  assert.ok(r.fromAll.up.slice(0, r.fromAll.at).every(g => g >= 0), `up from All left the goods: ${r.fromAll.up}`);
 });
 Then('each of the {int} choices of the captain\'s species has its description wholly in sight, and moves no button, in windows {int} by {int}, {int} by {int}, {int} by {int}, and {int} by {int}', async function (n, w1, h1, w2, h2, w3, h3, w4, h4) {
-  const dims = [w1, h1, w2, h2, w3, h3, w4, h4], was = this.window;
+  const dims = [w1, h1, w2, h2, w3, h3, w4, h4, 525, 700, 1025, 700], was = this.window; // (and just above the two widths where the room kept used to change)
   for (let i = 0; i < dims.length; i += 2) {
     const [w, h] = [dims[i], dims[i + 1]]; await this.engine.resize(w, h);
     const r = await this.play(() => {
@@ -94,9 +107,13 @@ Then('each of the {int} choices of the captain\'s species has its description wh
         const d = document.getElementById('wgsp').getBoundingClientRect(), room = body.getBoundingClientRect();
         seen.push(d.top >= room.top - 1 && d.bottom <= room.bottom + 1 ? 0 : 1); at.push(place());
       }
-      return { keys: keys.length, outOfSight: seen.reduce((a, b) => a + b, 0), moved: at.filter(p => p.some((y, i) => Math.abs(y - at[0][i]) > 0.5)).length };
+      // scrolled to the Seed, none of the species' words is still pinned in sight
+      const body = document.querySelector('#panel .body'); body.scrollTop = body.scrollHeight;
+      const d = document.getElementById('wgsp').getBoundingClientRect(), room = body.getBoundingClientRect(), pinned = d.height > 0 && d.bottom > room.top && d.top < room.bottom ? 1 : 0;
+      return { pinned, keys: keys.length, outOfSight: seen.reduce((a, b) => a + b, 0), moved: at.filter(p => p.some((y, i) => Math.abs(y - at[0][i]) > 0.5)).length };
     });
     assert.equal(r.keys, n, `${w} by ${h}: the choices`);
+    if (real(this) && h < 600) assert.equal(r.pinned, 0, `${w} by ${h}: the species' description is still in sight at the Seed`);
     if (real(this)) { assert.equal(r.outOfSight, 0, `${w} by ${h}: ${r.outOfSight} descriptions out of sight`); assert.equal(r.moved, 0, `${w} by ${h}: the buttons moved in ${r.moved} choices`); }
   }
   await this.engine.resize(was.width, was.height);

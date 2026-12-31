@@ -10,7 +10,7 @@ UI.menu = function () {
     ${btn('gatepause', '', `Pause on gate exit: ${GATEPAUSE.on ? 'on' : 'off'}`)}
     ${graphicsControl()}
     <h3>Cheat codes</h3><div class="cheat"><input id="cheat" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. credits 500000, hull atlas, weapon plasma">${btn('cheat', '', 'Apply code [Enter]')}</div><div id="cheatout">${G.cheated ? '<p class="hint">This career has used cheat codes.</p>' : ''}</div>
-    <div id="io"></div></section></div>`, 'menu');
+    <div id="io"></div></section></div>`, 'menu', 'menu');
   const box = $panel.querySelector('#cheat'); if (box) box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ACT.cheat(); } });
 };
 ACT.loadgame = () => { if (loadGame()) UI.close(); };
