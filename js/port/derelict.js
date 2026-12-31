@@ -7,12 +7,12 @@ PORT.board = function (l) {
   if (G.looted[l.id] != null) return { stripped: true };
   G.looted[l.id] = G.day; G.hints[l.id] = 1;
   const r = RNG(l.seed), out = [], t = l.tier || 1, st = pstats();
-  const add = (g, q) => { q = Math.min(q, st.cargo - cargoUsed()); if (q > 0) { G.p.cargo[g] = (G.p.cargo[g] || 0) + q; out.push(`${q} ${GOOD[g].name.toLowerCase()}`); } };
+  const add = (g, q) => { q = Math.min(q, st.cargo - cargoUsed()); if (q > 0) { G.p.cargo[g] = (G.p.cargo[g] || 0) + q; out.push(`${q === 1 ? '1 crate of' : q} ${GOOD[g].name.toLowerCase()}`); } };
   const cr = r.int(300, 1500) * t; G.p.credits += cr; out.push(`${fmt(cr)} cr in a captain's strongbox`);
   add(r.pick(['mach', 'elec', 'data', 'meds']), r.int(2, 8) * t);
   if (r.chance(0.3 * t)) add('artifact', 1);
   const dv = Math.round(400 * t * (hasFac('lab') ? 1.5 : 1)); G.p.data = (G.p.data || 0) + dv; out.push(`flight recorder data worth ${dv} cr`);
-  const story = l.ruin ? r.pick([`Empty corridors, ${SYS(l.sys).formerly ? 'built by ' + SP[SYS(l.sys).formerly].name + ' hands' : 'built by someone'}. Whoever lived here left in a hurry, or didn't leave at all.`, 'The gate beacon still pings a schedule nobody keeps. The last arrival was logged two centuries ago.', 'Murals on every wall, all of the same star. It isn\'t this one.']) : r.pick(DERELICT_STORIES);
+  const story = l.ruin ? r.pick([`Empty corridors, ${SYS(l.sys).formerly ? 'built by ' + peopleAdj(SYS(l.sys).formerly) + ' hands' : 'built by someone'}. Whoever lived here left in a hurry, or didn't leave at all.`, 'The gate beacon still pings a schedule nobody keeps. The last arrival was logged two centuries ago.', 'Murals on every wall, all of the same star. It isn\'t this one.']) : r.pick(DERELICT_STORIES);
   let trap = '';
   if (r.chance(0.3)) { trap = 'Proximity alarm: it was bait. Raiders closing in!'; for (let i = 0; i < 2 + t; i++) spawnNPC('raider', 'raider', { x: P.x + R.range(-900, 900), y: P.y + R.range(800, 1200) }); }
   else if (r.chance(0.25)) { trap = 'Something was nesting in the hull. It is awake now.'; for (let i = 0; i < 2; i++) wakeNest(); }

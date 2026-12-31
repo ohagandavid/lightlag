@@ -31,7 +31,7 @@ PORT.berth = function (l) {
   const o = ORG(l.owner);
   if (o.law === 'L' && G.p.cargo.narc && !PORT.tether && R.chance(o.moral === 'E' ? 0.6 : 0.4)) {
     const q = G.p.cargo.narc, fine = (300 + q * 40) * (o.moral === 'E' ? 2 : 1); delete G.p.cargo.narc; G.p.credits = Math.max(0, G.p.credits - fine); addRep(l.owner, -5);
-    PORT.notes.push(`Customs found ${q} units of dreamspore. Confiscated, fined ${fmt(fine)} cr.`);
+    PORT.notes.push(`Customs found ${plural(q, 'unit')} of dreamspore. Confiscated, fined ${fmt(fine)} cr.`);
   }
   // contracts that end here
   for (const j of G.jobs.slice()) {

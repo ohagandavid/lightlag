@@ -8,13 +8,13 @@ UI.land = function (l) {
   // what the crew may do (who may go is the game's rule: PORT.ground), then what drones may do instead
   let crew, drones = '';
   if (g.groundless) {
-    crew = prim ? `<p class="bad">A ${esc(prim.era)} civilisation of ${esc(SP[prim.sp].name)} lives in the clouds below. Every spacefaring power observes non-interference here; drones would be seen.</p>`
+    crew = prim ? `<p class="bad">${cap(aan(esc(prim.era)))} civilisation of ${esc(SP[prim.sp].name)} lives in the clouds below. Every spacefaring power observes non-interference here; drones would be seen.</p>`
       : g.picked ? '<p class="muted">Your drones already picked these clouds over recently.</p>'
         : '<p>There is no surface to land on: the ship holds station above the cloud tops. No landing party can go down, in any suit or hull.</p>';
     if (n) drones = `<p class="drones">${flown} dive into the clouds, piloted from aboard: nobody leaves the ship. It takes half a day. ${lost}</p>${send}`;
     else if (!prim && !g.picked) drones = `<p class="bad">Only drones can dive into the clouds. ${droneCap() ? 'Your drone factory has none ready: it builds one a day.' : 'A Drone factory, fitted to a capital ship at an outfitter, builds and keeps them.'}</p>`;
   } else {
-    crew = prim ? `<p class="bad">A ${esc(prim.era)} civilisation of ${esc(SP[prim.sp].name)} lives below. Every spacefaring power observes non-interference here; a landing party would be seen.</p>`
+    crew = prim ? `<p class="bad">${cap(aan(esc(prim.era)))} civilisation of ${esc(SP[prim.sp].name)} lives below. Every spacefaring power observes non-interference here; a landing party would be seen.</p>`
       : g.party ? `<p>Send a landing party to prospect the surface. It takes half a day. ${st.medic ? 'Your medical staff will stand by.' : 'Without a medic or medbay, injuries are more likely.'}</p>${btn('expedition', l.id, 'Send landing party', false, 'big')}`
         : g.picked ? '<p class="muted">Your crew already picked this site over recently.</p>'
           : `<p class="bad">Surface conditions exceed your environment tolerance (${st.env} of ${l.hazard} needed). Env-suit lockers, hardsuit bays, and pressure-rated hulls raise it.</p>`;

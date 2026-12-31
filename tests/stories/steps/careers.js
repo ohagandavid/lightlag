@@ -70,7 +70,7 @@ Then('nothing has changed', async function () {
 });
 // This career as the menu exports it, with its captain's log taken out (log null) or replaced.
 const exportWithLog = (world, log) => world.play(log => {
-  STORY.press('Escape'); STORY.click('export');
+  STORY.undock(); STORY.press('Escape'); STORY.click('export');
   const save = JSON.parse(decodeURIComponent(escape(atob(document.querySelector('#panel textarea').value))));
   STORY.press('Escape');
   save.v = 2; // exercise the actual compatible legacy schema, not a damaged current save

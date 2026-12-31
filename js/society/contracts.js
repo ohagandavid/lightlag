@@ -1,5 +1,7 @@
 'use strict';
 // The living galaxy: the contracts a settlement posts on its board.
+// The 7 kinds of passenger, each in the words for 1 of them and the words for several.
+const PAX_KINDS = [['a pilgrim', 'pilgrims'], ['a refugee', 'refugees'], ['a surveyor', 'surveyors'], ['a touring singer', 'a touring choir'], ['a brood-auditor', 'brood-auditors'], ['a honeymooner', 'honeymooners'], ['a very quiet diplomat', 'very quiet diplomats']];
 // The 1 system a contract is bound for: the one it names, or else the system of its port. A
 // place's id reads "<system>:<place>", so the system is what stands before the last ":", worked
 // out from the id alone, without generating the system. A contract with neither is bound nowhere.
@@ -24,7 +26,7 @@ function boardJobs(l) {
       j.to = tl.id; j.hops = h; j.lag = newsLag(l.sys, ts.id); j.days = lag(l.sys, ts.id);
       if (type === 'deliver') { j.good = r.pick(['mach', 'food', 'meds', 'textile', 'elec', 'metal', 'data']); j.qty = r.int(4, 25); j.pay = 140 * h + j.qty * GOOD[j.good].base * 0.25 + 150; j.deadline = G.day + j.days + h * 2.5 + 4; j.desc = `Haul ${j.qty} crates of sealed ${GOOD[j.good].name.toLowerCase()} to ${tl.sname} (${ts.name}).`; }
       if (type === 'courier') { j.pay = 300 + 170 * h + j.lag * 12; j.deadline = G.day + j.days + h * 1.8 + 3; j.desc = `Carry a sealed message to ${tl.sname} (${ts.name}). Waiting for the mail runs it would take ${Math.round(j.lag)} days; leave now and it gets there about ${Math.max(1, Math.round(j.lag - j.days))} days sooner.`; }
-      if (type === 'passenger') { j.pax = r.int(1, 4); j.pay = 260 * j.pax * h + 200; j.deadline = G.day + j.days + h * 2.5 + 4; const who = r.pick(['pilgrims', 'refugees', 'surveyors', 'a touring choir', 'brood-auditors', 'honeymooners', 'a very quiet diplomat']); j.desc = `Transport ${j.pax} passenger${j.pax > 1 ? 's' : ''} (${who}) to ${tl.sname} (${ts.name}). Needs ${j.pax} free berth${j.pax > 1 ? 's' : ''}.`; }
+      if (type === 'passenger') { j.pax = r.int(1, 4); j.pay = 260 * j.pax * h + 200; j.deadline = G.day + j.days + h * 2.5 + 4; const who = r.pick(PAX_KINDS)[j.pax > 1 ? 1 : 0]; j.desc = `Transport ${plural(j.pax, 'passenger')} (${who}) to ${tl.sname} (${ts.name}). Needs ${plural(j.pax, 'free berth')}.`; }
     } else if (type === 'bounty') {
       const cands = near(0, 3, s => s.pirate > 0.2 && !(s.owner && SP[ORG(s.owner).sp].nodock));
       if (!cands.length) continue;
@@ -73,11 +75,11 @@ function questJob(l, bucket, reach) {
   const name = r.pick(['Dr. Imre Tal', 'Professor Ama Quaye', 'Senior Fellow Ruo Wen', 'Dr. Ilse Varga', 'Archivist Tomé Sá']);
   if (c.k === 'well') Object.assign(j, { type: 'passenger', pax: 1, to: c.t.id, who: name, pay: 1500 + 380 * h, deadline: G.day + j.days + h * 2.5 + 6, desc: `Carry ${name}, a researcher, to ${c.t.sname} in orbit round the black hole at ${s.name}. Keep outside the no-go ring your gravitic-assist HUD marks: inside it your engines can't climb out.` });
   if (c.k === 'elders') Object.assign(j, { type: 'passenger', pax: 1, to: c.t.id, who: name, pay: 1300 + 340 * h, deadline: G.day + j.days + h * 2.5 + 8, desc: `Carry ${name}, a historian, to ${c.t.sname} at the white dwarf ${s.name}, to hear the ancient Vesperi tell their histories.` });
-  if (c.k === 'inspect') Object.assign(j, { type: 'inspect', sys: s.id, loc: c.t.id, pay: 1700 + 300 * h, deadline: G.day + j.days + 14, desc: `A ${c.t.name.replace(/^Derelict /, '')} is adrift close to the neutron star at ${s.name}. Fly within scanning range, staying clear of the star's pull, and scan it [C].` });
+  if (c.k === 'inspect') Object.assign(j, { type: 'inspect', sys: s.id, loc: c.t.id, pay: 1700 + 300 * h, deadline: G.day + j.days + 14, desc: `${cap(aan(c.t.name.replace(/^Derelict /, '')))} is adrift close to the neutron star at ${s.name}. Fly within scanning range, staying clear of the star's pull, and scan it [C].` });
   if (c.k === 'tour') {
     const n = s.suns.length, kind = n === 3 ? 'ternary' : 'binary';
     Object.assign(j, { type: 'tour', sys: s.id, suns: n, seen: [], pax: r.int(1, 2), pay: 600 + 450 * n + 260 * h, deadline: G.day + j.days + h * 2 + 10 });
-    j.desc = `Fly ${j.pax} stargazers across the ${kind} system ${s.name}: in by one gate, past each of its ${n} suns within ${SUN_VIEW / AU} AU, and out by a different gate. Needs ${j.pax} free berths.`;
+    j.desc = `Fly ${plural(j.pax, 'stargazer')} across the ${kind} system ${s.name}: in by one gate, past each of its ${n} suns within ${SUN_VIEW / AU} AU, and out by a different gate. Needs ${plural(j.pax, 'free berth')}.`;
   }
   j.pay = Math.round(j.pay / 10) * 10;
   return j;

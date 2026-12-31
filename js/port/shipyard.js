@@ -39,7 +39,7 @@ PORT.buyShip = function (id) {
   fitHull(id); if (h.cap) p.hands = Math.max(p.hands, h.minCrew - 1 - p.crew.length);
   syncP(); P.armor = P.st.maxArmor; P.shield = P.st.maxShield;
   note(`You take the helm of your new ${h.name}.${refund ? ` Fittings that didn't fit were sold for ${fmt(refund)} cr.` : ''}`);
-  G.log.unshift({ d: G.day, text: `Bought a ${h.name}.` }); sfx('cash');
+  G.log.unshift({ d: G.day, text: `Bought ${aan(h.name)}.` }); sfx('cash');
   return true;
 };
 PORT.buyRider = function () {

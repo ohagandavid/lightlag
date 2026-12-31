@@ -77,9 +77,9 @@ function scanTick(dt) {
   sc.t += dt; if (sc.t < sc.need) return;
   F.scan = null;
   const lab = hasFac('lab') ? 1.5 : 1;
-  if (t.kind === 'npc') { msg(`Scan: ${t.name}, ${SP[t.fac].name} ${t.h.name || 'organism'}. Hull ${Math.round(t.armor)}/${Math.round(t.maxArmor)}, shields ${Math.round(t.shield)}. Armed: ${wpn(t.weapon).name}.`, '#bde'); return; }
+  if (t.kind === 'npc') { msg(`Scan: ${t.name}, ${peopleAdj(t.fac)} ${t.h.name || 'organism'}. Hull ${Math.round(t.armor)}/${Math.round(t.maxArmor)}, shields ${Math.round(t.shield)}. Armed: ${wpn(t.weapon).name}.`, '#bde'); return; }
   if (t.type === 'planet') {
-    const prim = t.primitive ? ` Life signs: a ${t.primitive.era} civilisation of ${SP[t.primitive.sp].name}. Non-interference applies.` : '';
+    const prim = t.primitive ? ` Life signs: ${aan(t.primitive.era)} civilisation of ${SP[t.primitive.sp].name}. Non-interference applies.` : '';
     if (prim && !G.codex[t.primitive.sp]) G.codex[t.primitive.sp] = 1;
     if (G.surveyed[t.id] != null) { msg(`${t.name}: already surveyed. ${locType(t)}, hazard ${t.hazard} (${PK[t.kind].ht}).${prim}`, '#bde'); return; }
     G.surveyed[t.id] = G.day; G.stats.surveys++;

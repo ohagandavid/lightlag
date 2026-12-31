@@ -95,8 +95,10 @@ STORY.enc = (function () {
     for (const r of new Set(refs)) {
       const els = linksTo(r, root), e = ENC.get(r);
       if (!els.length) { bad.push(`no link to ${r}`); continue; }
-      if (!e || !els.some(x => x.textContent === e.title)) { bad.push(`${r}: the link reads "${els[0].textContent}", the entry "${e && e.title}"`); continue; }
-      els.find(x => x.textContent === e.title).click();
+      // a people before a noun is named by its adjective: "Human · Engineer" links to the entry "Humans"
+      const reads = x => !!e && (x.textContent === e.title || (r.startsWith('species:') && x.textContent === peopleAdj(r.slice(8))));
+      if (!e || !els.some(reads)) { bad.push(`${r}: the link reads "${els[0].textContent}", the entry "${e && e.title}"`); continue; }
+      els.find(reads).click();
       if (ENC.here() !== r || !entry()) bad.push(`${r} did not open`);
       reopen();
     }

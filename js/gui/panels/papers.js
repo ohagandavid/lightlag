@@ -5,7 +5,7 @@ UI.papers = function (p) {
   UI.papersOf = p;
   const who = p.people, s = p.ship, me = SP[G.p.sp], port = locById(G.p.lastDock);
   // the names she can look up are links: her people and its traits, her civilisation, her port, its kind and system, her hull, its builder, and each weapon
-  const guns = s.weapons.map((w, i) => ['a ', encLnk(ENC.ref.weapon(G.p.weapons[i]), w)]);
+  const guns = s.weapons.map((w, i) => [article(w) + ' ', encLnk(ENC.ref.weapon(G.p.weapons[i]), w)]);
   const list = a => a.length < 3 ? a.flatMap((x, i) => i ? [' and ', x] : [x]).flat() : a.flatMap((x, i) => i === a.length - 1 ? [', and ', x] : i ? [', ', x] : [x]).flat();
   const facts = rows => `<dl>${rows.map(([k, v, html]) => `<dt>${k}</dt><dd>${html ? v : esc(v)}</dd>`).join('')}</dl>`;
   UI.show(`<div class="dock papers" style="--sp:${orgColor(locById(G.p.lastDock).owner)}">

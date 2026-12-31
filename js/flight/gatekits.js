@@ -34,7 +34,7 @@ function setDownGate(kitIdx, half) {
   if (pay) { p.credits += pay; G.stats.earned += pay; addRep(s.owner, 10); }
   if (INHABITED.includes(s.status)) gateFestival(G.sys, k.from, K.ring, `a new ${GATECLS[K.ring].sz} gate links it to ${SYS(k.from).name}`);
   learnNews(G.sys);
-  msg(`${K.ring === 2 ? 'The two halves lock together' : 'The gate unfolds'}: a ${GATECLS[K.ring].sz} gate to ${SYS(k.from).name} (${e ? e.days : '?'} days) is open.${pay ? ` ${orgName(s.owner)} pay ${fmt(pay)} cr for the link and declare a festival.` : ''}`, '#ffe28a', true);
+  msg(`${K.ring === 2 ? 'The two halves lock together' : 'The gate unfolds'}: ${aan(GATECLS[K.ring].sz)} gate to ${SYS(k.from).name} (${e ? e.days : '?'} days) is open.${pay ? ` ${orgName(s.owner)} pay ${fmt(pay)} cr for the link and declare a festival.` : ''}`, '#ffe28a', true);
   if (pay) sfx('cash');
   return null;
 }

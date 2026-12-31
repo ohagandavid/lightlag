@@ -37,7 +37,7 @@ function dailyTick(jumping = false) {
   // news arrives by lightlag even while you sit still
   // (nothing reaches a ship inside a gate: news waiting here is picked up on arrival)
   if (!F.quiet) materializeBackgroundNews(G.sys);
-  if (!F.quiet) for (const e of G.events) if (G.known[e.id] == null && knows(e, G.sys)) { G.known[e.id] = G.day; if (G.mode === 'fly') msg(`News arrives (${Math.round(G.day - e.t)} days old): ${e.text}`, '#9fd'); }
+  if (!F.quiet) for (const e of G.events) if (G.known[e.id] == null && knows(e, G.sys)) { G.known[e.id] = G.day; if (G.mode === 'fly') msg(`News arrives (${plural(Math.round(G.day - e.t), 'day')} old): ${e.text}`, '#9fd'); }
   while (G.day >= G.nextEvt) { pushEvent(G.nextEvt); G.nextEvt += R.range(1.2, 3); }
   G.events = G.events.filter(e => e.type === 'war' || e.type === 'peace' || G.day < e.t + (e.dur || 0) + 140);
   if (Math.floor(G.day) % 10 === 0) { const ids = new Set(G.events.map(e => e.id)); for (const k in G.known) if (!ids.has(k)) delete G.known[k]; }
@@ -110,6 +110,6 @@ function firstDay(st) {
   G.p.hands = 1;
   const g = U.gal;
   msg(firstDayLine(), '#9cf', true);
-  msg(`A ${GALAGE[g.cfg.age].name.toLowerCase()} ${GALTYPE[g.cfg.type].name.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
+  msg(`${cap(aan(GALAGE[g.cfg.age].name.toLowerCase()))} ${GALTYPE[g.cfg.type].name.toLowerCase()} galaxy of ${fmtBig(g.N)} stars. Seed ${g.cfg.seed}.`, '#9cf', true);
   msg(`Dock ${keyHint('F')} to trade, find contracts, and hear the news. ${keyHint('M')} Gate map · ${keyHint('I')} Captain’s console`, '#9cf');
 }

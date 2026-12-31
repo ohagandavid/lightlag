@@ -16,7 +16,7 @@ function encOrg(id, ref) {
   const sp = SP[o.sp] ? encLink('species:' + o.sp) : null;
   if (!G.codex[id]) return encMake(ref, kind, o.name, `${ORGKIND[o.kind]}. Not yet contacted.`, [encField('Kind', ORGKIND[o.kind]), encField('Founded by', sp), encField('Contact', 'Not yet contacted.')]);
   const own = U.homeCiv && U.homeCiv.id === id;
-  return encMake(ref, kind, o.name, `${ORGKIND[o.kind]}, ${alignName(o)}. ${empire && SP[o.sp] ? `Founded by ${SP[o.sp].name}; ` : ''}standing ${repLabel(rep(id))}.`, [
+  return encMake(ref, kind, o.name, `${ORGKIND[o.kind]}, ${alignName(o)}. ${empire && SP[o.sp] ? `Founded by ${SP[o.sp].name}; standing` : 'Standing'} ${repLabel(rep(id))}.`, [
     encField('Kind', ORGKIND[o.kind]),
     encField(empire ? 'Founded by' : 'Mostly made of', sp),
     encField('Alignment', alignName(o)),

@@ -23,7 +23,7 @@ function politics(a) {
     const n = r.chance(0.08 + 0.5 * (1 - pol.civAge)) ? +r.wpick({ 2: 5, 3: 2, 4: 1 }) : 1, al = allianceOf(a), base = pickSpecies(a, r), names = new Set();
     for (let i = 0; i < n; i++) {
       const sp = i === 0 || r.chance(0.45) ? base : pickSpecies(a, r), ag = rollAlign(r);
-      let name = r.pick(GOVNAMES[ag.law + ag.moral]).replace('%S', sysName(a)); if (names.has(name)) name = `${SP[sp].name} ${name}`; names.add(name);
+      let name = r.pick(GOVNAMES[ag.law + ag.moral]).replace('%S', sysName(a)); if (names.has(name)) name = `${peopleAdj(sp)} ${name}`; names.add(name);
       pol.govs.push(regOrg({ id: 'g:' + a.id + (i ? ':' + i : ''), kind: 'govt', name, sp, ...ag, home: a.id, ally: al ? al.id : null, size: 'local', color: orgColorFor(r, n === 1 ? sp : null), desc: n > 1 ? `One of ${n} rival governments sharing the ${sysName(a)} system.` : `The government of the ${sysName(a)} system.` }).id);
     }
     pol.owner = pol.govs[0]; pol.ally = al ? al.id : null;

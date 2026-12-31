@@ -64,7 +64,7 @@ function missileShop(p, h) {
   const L = launcher(h), n = magCount(p), S = MSIZE[L.size];
   const rows = MKINDS.map(k => {
     const { wh, guided } = kindOf(k), W = WARHEAD[wh], name = `${W.name} ${guided ? 'guided' : 'unguided'}`;
-    if (!fitsWarhead(wh, L.size)) return `<li class="muted" data-mis="${k}"><b>${name}</b><small>Needs a ${WARHEAD[wh].min} launcher${wh === 'anti' ? '' : ' or bigger'}: yours is too small.</small></li>`;
+    if (!fitsWarhead(wh, L.size)) return `<li class="muted" data-mis="${k}"><b>${name}</b><small>Needs ${aan(WARHEAD[wh].min)} launcher${wh === 'anti' ? '' : ' or bigger'}: yours is too small.</small></li>`;
     const st = missileStats(L.size, wh), pr = missilePrice(k, L.size), room = L.mag - n, five = Math.min(5, room);
     return `<li data-mis="${k}"><b>${name}</b>${p.mag[k] ? ` <i class="t ex">${p.mag[k]} aboard</i>` : ''}<small>${fmt(st.dmg)} dmg${st.blast ? ` · ${st.blast} m blast, arms ${ARM_DIST} m out` : ''} · ${guided ? `${MANOEUVRES} manoeuvres` : 'flies straight'} · ${fmt(pr)} cr each</small>${btn('buymis', `${k}:1`, `Buy 1`, room < 1 || p.credits < pr)}${five > 1 ? btn('buymis', `${k}:${five}`, `Buy ${five}: ${fmt(pr * five)} cr`, p.credits < pr * five) : ''}</li>`;
   }).join('');
