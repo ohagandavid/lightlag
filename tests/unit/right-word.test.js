@@ -177,6 +177,29 @@ test('0 contracts, notices, and lines of salvage read "1" and then a plural', ()
   const lines = [...salvage(p).map(x => x.text), ...landing(p).map(x => x.text)];
   assert.ok(lines.length > 50, `${lines.length} lines of salvage`);
   assert.deepEqual(lines.filter(t => ONEPLURAL.test(t)), [], 'lines of salvage that count 1 of a plural');
+  // and by reading every script: a value written straight before " days", " jumps", " crates", " berths", or " rations" says it with
+  // plural() unless the value can never be 1
+  const NEVER_1 = { // file and value: why it is never 1
+    'js/gui/panels/yard.js HYPERLIGHT': 'a rule of the game: 10 days a light-year',
+    'js/gui/map/draw.js MAP_HOPS': 'a rule of the game: 7 jumps',
+    'js/gui/panels/ship.js MUTINY.days': 'a rule of the game: 3 days',
+    'js/society/contracts.js j.qty': 'a delivery is 4 to 25 crates (r.int(4, 25))',
+    'js/port/shipyard.js h.crew': 'the smallest hull in the catalogue has 2 berths',
+    'js/gui/panels/cantina.js Math.round(G.day - e.t)': 'news is "too stale" only from NEWS_STALE (90) days on',
+    'js/core/text.js fmt(d)': 'ago() says "1 day ago" itself before it says "days ago"'
+  };
+  const bare = [], seen = new Set();
+  const scan = dir => { for (const f of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${f.name}`;
+    if (f.isDirectory()) scan(rel);
+    else if (f.name.endsWith('.js')) for (const m of fs.readFileSync(path.join(ROOT, rel), 'utf8').matchAll(/\$\{((?:[^{}`]|\{[^{}]*\})*)\} (days|jumps|crates|berths|rations)\b/g)) {
+      const at = `${rel} ${m[1]}`; seen.add(at);
+      if (!NEVER_1[at] && !/ === 1 \? /.test(m[1])) bare.push(`${at} ${m[2]}`);
+    }
+  } };
+  scan('js');
+  assert.deepEqual(Object.keys(NEVER_1).filter(k => !seen.has(k)), [], 'places in the list that are gone from the scripts');
+  assert.deepEqual(bare, [], 'places that write a count before "days", "jumps", "crates", "berths", or "rations" without plural()');
 });
 
 // ---------- salvage (rules 6 and 7) ----------

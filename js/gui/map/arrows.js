@@ -45,9 +45,10 @@ function mapEdgeAt(sx, sy, m = 40, top = m, bot = m) {
     lx: ux < -0.5 ? x + 24 : ux > 0.5 ? x - 24 : x, ly: Math.abs(ux) > 0.5 ? y + 4 : y + (uy > 0 ? -18 : 18) };
 }
 // The galactic core keeps below the map's heading and above the scale (87 px: the scale's top 51 px above the foot, the
-// marker's words 33 px below its point, and 3 px between); where the clear part is under 190 px high there is no room for
-// both, and it keeps its 40 px margin.
-const mapCoreAt = C => mapEdgeAt(C.x, C.y, 40, Math.max(40, MAP.heading.y + MAP.heading.h + 20), mapClear().h < 190 ? 40 : 87);
+// marker's words 33 px below its point, and 3 px between). Where the clear part is too low for both, it keeps its 40 px margin
+// and the scale may be met, but never the heading: the room is the heading's own height (it is a line longer from the dock)
+// and the 117 px that the core's words (20 px under the heading, and 33 px of words) and the scale's 64 px need below it.
+const mapCoreAt = C => mapEdgeAt(C.x, C.y, 40, Math.max(40, MAP.heading.y + MAP.heading.h + 20), mapClear().h < MAP.heading.y + MAP.heading.h + 117 ? 40 : 87);
 // The galactic core's marker as it is drawn (the crosshair and its words), for the arrows to keep clear of.
 function mapCoreBox(C, text) {
   const e = mapCoreAt(C), tw = mapTextW(MAP_FONT, text);
@@ -160,8 +161,8 @@ function mapDrawArrows(P3) {
   // In every view an arrow keeps clear of the heading, the core, her own system, the names of the first 3 kinds, and the scale (where it lies
   // in the view) wherever a place exists; only the heading and the core's marker stay clear when none does (soft = 2).
   const scale = mapApart(MAP.scale, c, 0) ? [] : [MAP.scale];
-  // The dot pointed at keeps clear too, so that pointing at it never moves an arrow onto it: a click there picks it.
-  const hv = MAP.hover != null ? MAP.proj.find(p => p.id === MAP.hover && mapInView(p.x, p.y)) : null, pointed = hv ? [{ x: hv.x - 6, y: hv.y - 6, w: 12, h: 12 }] : [];
+  // The dot pointed at keeps clear too, 18 px each way, so that pointing at it never moves an arrow onto where a click picks it.
+  const hv = MAP.hover != null ? MAP.proj.find(p => p.id === MAP.hover && mapInView(p.x, p.y)) : null, pointed = hv ? [{ x: hv.x - 18, y: hv.y - 18, w: 36, h: 36 }] : []; // (a dot is picked from up to 18 px away)
   MAP.arrows = MAP.u > 0.5 ? mapLayArrows(P3, [MAP.heading, MAP.core.box, ...pointed, me, ...names, ...scale], 2 + pointed.length) : [];
   ctx.globalAlpha = 1; ctx.font = MAP_FONT; ctx.textAlign = 'left';
   for (const r of MAP.arrows) {

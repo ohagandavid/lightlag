@@ -73,15 +73,18 @@ const rig = (w, h) => { const k = w + 'x' + h; if (!RIGS.has(k)) RIGS.set(k, bui
 // Opens the map afresh, as a person does: turned as asked (a list of [axis, radians]), zoomed, with a system picked, and the
 // board's offer on it. Names she has not seen have no names today: only being picked, visited, on her route, or bound for makes one.
 function reopen(g, o = {}) {
-  const { turn = [], zoom = 1, sel = g.picked, u = 1 } = o;
-  g.play((turn, zoom, sel, u, w, h, offer) => {
+  const { turn = [], zoom = 1, sel = g.picked, u = 1, dock = false } = o;
+  g.play((turn, zoom, sel, u, w, h, offer, dock) => {
     delete $side.offsetWidth; delete $side.getBoundingClientRect;
+    UI.mapFrom = null; PORT.tether = false;
     if (G.mode === 'map') UI.mapClose();
     innerWidth = w; innerHeight = h; dispatchEvent(new Event('resize')); MAP.clear = null;
     mapHome(); for (const [ax, a] of turn) mapTurn(ax, a);
     MAP.zoom = zoom; MAP.goal = null; MAP.hover = null;
     UI.mapOpen(G.sys); MAP.u = u; MAP.goal = null; MAP.sel = sel; MAP.offers = new Map([[offer, []]]); MAP.cache = null;
-  }, turn, zoom, sel, u, g.size[0], g.size[1], g.offer);
+    // opened from the dock, the heading has a third help line ("Dotted diamonds: ..."); what the dock was is not needed here
+    if (dock) UI.mapFrom = { open: null, scroll: 0, pad: {} };
+  }, turn, zoom, sel, u, g.size[0], g.size[1], g.offer, dock);
   g.frames(2);
   return g;
 }
@@ -433,18 +436,20 @@ test('A message over the gate map stands in the middle of that clear part, its f
 
 test('The mark of the galactic core stands at least 20 px below the map\'s heading, and its words lie over 0 px of the heading', () => {
   let looked = 0, inPlace = 0, onEdge = 0, beside = 0;
-  for (const [w, h] of [[1400, 850], [900, 700], [420, 860], [320, 568]]) for (const u of [1, 0]) {
-    const g = reopen(sized(w, h), { u });
+  // (667 by 375 is tried from the dock too, whose heading is a line longer, and its whole galaxy: there the core's words may meet
+  // the scale, never the heading)
+  for (const [w, h, dock] of [[1400, 850], [900, 700], [420, 860], [320, 568], [667, 375], [667, 375, true]]) for (const u of [1, 0]) {
+    const g = reopen(sized(w, h), { u, dock });
     const turns = [];
     for (let deg = 0; deg < 360; deg += 3) turns.push([2, 3 * D2R]);
     for (const [i, [ax, a]] of turns.entries()) {
       g.play((ax, a) => mapTurn(ax, a), ax, a); g.frames(1);
-      const s = look(g), c = s.core, hd = s.heading, at = `${w} by ${h}, ${u ? 'gate network' : 'whole galaxy'}, rolled ${3 * (i + 1)} degrees`;
+      const s = look(g), c = s.core, hd = s.heading, at = `${w} by ${h}${dock ? ' from the dock' : ''}, ${u ? 'gate network' : 'whole galaxy'}, rolled ${3 * (i + 1)} degrees`;
       assert.ok(c.y >= hd.y + hd.h + 20 - 0.5, `${at}: the mark (y ${c.y.toFixed(1)}) is at least 20 px below the heading's foot (${(hd.y + hd.h).toFixed(1)})`);
       assert.ok(apart(c.box, hd), `${at}: the core's words ${JSON.stringify(c.box)} lie over the heading ${JSON.stringify(hd)}`);
       // the scale (rule 22) is placed beside the core's marker (rule 18): where it lies in the view, neither the core's words nor its
       // cross-hair lie over its words or bar. Windows smaller than these are not tried: rule 24 comes first there.
-      if (u && !apart(s.scale, s.clear, 0)) {
+      if (u && h >= 560 && !apart(s.scale, s.clear, 0)) {
         assert.ok(apart(c.box, s.scale), `${at}: the core's words ${JSON.stringify(c.box)} lie over the scale ${JSON.stringify(s.scale)}`);
         assert.ok(apart(mark(c), s.scale), `${at}: the core's cross-hair (${c.x.toFixed(0)}, ${c.y.toFixed(0)}) lies over the scale ${JSON.stringify(s.scale)}`);
         beside++;

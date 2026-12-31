@@ -149,6 +149,21 @@ Then('a message stands over the map, clear of its heading, its scale, and the si
   assert.ok(Math.abs(r.b.y + r.b.h - (r.c.y + r.c.h - 64)) <= 1.5, `its foot is not 64 px above the clear part's: ${JSON.stringify(r.b)}`);
   assert.ok(r.b.w <= r.c.w - 40 + 1, `it is wider than the clear part less 40 px: ${r.b.w}`);
   for (const [what, o] of [['heading', r.heading], ['scale', r.scale], ['side panel', r.side]]) assert.ok(apart(r.b, o), `the message lies over the ${what}: ${JSON.stringify(r.b)} and ${JSON.stringify(o)}`);
+  // the same page in a window turned on its side (667 by 375), the message still up: below the heading, and clear of the side panel
+  const was = this.window;
+  await this.engine.resize(667, 375);
+  const w = await this.play(() => {
+    STORY.frames(2);
+    const msg = document.getElementById('toast').firstElementChild;
+    if (!msg) return null;
+    const b = msg.getBoundingClientRect(), side = document.getElementById('side').getBoundingClientRect(), h = MAP.heading;
+    return { b: { x: b.left, y: b.top, w: b.width, h: b.height }, side: { x: side.left, y: side.top, w: side.width, h: side.height }, foot: h.y + h.h };
+  });
+  await this.engine.resize(was.width, was.height);
+  await this.play(() => STORY.frames(2));
+  assert.ok(w, 'the message was gone in the window of 667 by 375');
+  assert.ok(w.b.y >= w.foot - 0.5, `at 667 by 375 the message's top (${w.b.y}) is not below the heading's foot (${w.foot})`);
+  assert.ok(apart(w.b, w.side), `at 667 by 375 the message lies over the side panel: ${JSON.stringify(w.b)} and ${JSON.stringify(w.side)}`);
 });
 Then('a click on the message goes through it to the map', async function () {
   const r = await this.play(() => {

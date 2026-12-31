@@ -233,6 +233,10 @@ const THALM_AT = (ox, oy) => `{ const e = spawnNPC(civOf('thalm').id, 'trader', 
   Object.assign(e, { x: P.x + ${ox} / n * d, y: P.y + ${oy} / n * d, vx: 0, vy: 0, hostP: false, enemy: null, dest: null }); e.wp = { x: e.x, y: e.y }; F.ents = [e]; }`;
 const THALM_NEAR = `{ const e = spawnNPC(civOf('thalm').id, 'trader', 'gate');
   Object.assign(e, { x: P.x + 200, y: P.y, vx: 0, vy: 0, hostP: false, enemy: null, dest: null }); e.wp = { x: e.x, y: e.y }; F.ents = [e]; }`;
+// A Sweep-shy ship (the Nereth) whose "Do not scan" stands, on its plate, at the screen point (ox, oy) from her ship's middle: the words
+// stand a ship's size and 14 px above its middle.
+const NERETH_WORDS_AT = (ox, oy) => `{ const e = spawnNPC(civOf('nereth').id, 'trader', 'gate'), z = CAM.z, up = e.size * z + 14;
+  Object.assign(e, { x: P.x + ${ox} / z, y: P.y + (${oy} + up) / z, vx: 0, vy: 0, hostP: false, enemy: null, dest: null }); e.wp = { x: e.x, y: e.y }; F.ents = [e]; }`;
 const MARK_PLATE = 'rgba(4,6,14,0.72)', LINE_PLATE = 'rgba(8,12,26,0.85)';
 // every plate of words written by markWords (a ring's or the ring's own) with its words: a fillRect of the mark plate right before the fillText
 function wordPlates(r) {
@@ -241,16 +245,24 @@ function wordPlates(r) {
   return out;
 }
 function tacticianRing() {
-  const out = { shipCases: 0, bothDrawn: 0, shipLeftOut: 0, lineCases: 0 };
+  const out = { shipCases: 0, bothDrawn: 0, shipLeftOut: 0, lineCases: 0, scanCases: 0, scanAside: 0 };
   for (const [w, h] of [[1400, 850], [800, 700], [420, 860]]) {
     const g = holePage(w, h, true), tx = w / 2, ty = h * 0.3;
     // a ship whose words' anchor stands on the ring's words or at the end of them, or well away from them
-    for (const dx of [-340, -120, -40, 0, 30, 110, 330]) for (const dy of [-5, 0, 5]) {
+    for (const dx of [-340, -120, -40, 0, 30, 110, 330]) for (const dy of [-17, -16, -15, -5, 0, 5]) { // (a calm ship's plate 15 to 17 px above the ring's lies 1 to 3 px over it)
       const k = ringCase(g, tx, ty, { setup: THALM_AT(tx + dx - w / 2, ty + dy - h / 2) }), where = `${w} by ${h}, the ship's anchor ${dx} px along and ${dy} px across from the ring's point`;
       const plates = wordPlates(k.r), ring = plates.filter(p => p.text.startsWith('NO-GO')), ship = plates.filter(p => p.text.startsWith('No-go 380 m'));
       assert.ok(ring.length <= 1 && ship.length <= 1, `${where}: the words are written once each: ` + JSON.stringify(plates.map(p => p.text)));
       for (const a of ring) for (const b of ship) assert.ok(!meets(a, b), `${where}: the plate of "${a.text}" (${a.x.toFixed(0)}..${(a.x + a.w).toFixed(0)}, y ${a.y.toFixed(0)}) and that of the ship's "${b.text}" (${b.x.toFixed(0)}..${(b.x + b.w).toFixed(0)}, y ${b.y.toFixed(0)}) meet`);
       out.shipCases++; if (ring.length && ship.length) out.bothDrawn++; if (ring.length && !ship.length) out.shipLeftOut++;
+    }
+    // a Sweep-shy ship's "Do not scan" is always shown, so the ring's words move aside from where it stands, at the ring's nearest point
+    for (const dx of [-40, 0, 30]) {
+      const k = ringCase(g, tx, ty, { setup: NERETH_WORDS_AT(tx + dx - w / 2, ty - h / 2) }), where = `${w} by ${h}, a Sweep-shy ship's words ${dx} px along from the ring's point`;
+      const plates = wordPlates(k.r), scan = plates.filter(p => p.text === 'Do not scan'), ring = plates.filter(p => p.text.startsWith('NO-GO'));
+      assert.equal(scan.length, 1, `${where}: "Do not scan" is written once: ` + JSON.stringify(plates.map(p => p.text)));
+      for (const a of ring) assert.ok(!meets(a, scan[0]), `${where}: the plate of "${a.text}" (${a.x.toFixed(0)}..${(a.x + a.w).toFixed(0)}, y ${a.y.toFixed(0)}) lies over that of "Do not scan" (${scan[0].x.toFixed(0)}..${(scan[0].x + scan[0].w).toFixed(0)}, y ${scan[0].y.toFixed(0)})`);
+      out.scanCases++; if (ring.length) out.scanAside++;
     }
     // her line under her ship: the ring's nearest point stands where it is written
     const k = ringCase(g, w / 2, h / 2 + 40, { setup: THALM_NEAR }), where = `${w} by ${h}, the ring's point under her line`;
@@ -293,7 +305,7 @@ test('The no-go ring\'s words stand on a plate that touches the ring, wholly on 
   assert.ok(ran >= 8, `${ran} of the 12 cases had a place for the whole sentence`); assert.ok(moved >= 3, `words were pushed along the ring by readouts in ${moved} of the cases`);
   // with a Tactician aboard, the words of her marks and the ring's are readouts to one another, and her line under her ship is one to the ring's
   const tac = tacticianRing();
-  assert.ok(tac.lineCases >= 2 && tac.bothDrawn >= 2 && tac.shipLeftOut >= 1, `the cases: ${JSON.stringify(tac)}`);
+  assert.ok(tac.lineCases >= 2 && tac.bothDrawn >= 2 && tac.shipLeftOut >= 1 && tac.scanCases >= 9 && tac.scanAside >= 6, `the cases: ${JSON.stringify(tac)}`);
   // and the ring draws no words of its own
   const g = holePage(1400, 850), said = g.drawing(() => g.run('drawWellRing(SYS(G.sys))')).filter(o => o.op === 'fillText' && /NO-GO/.test(o.text));
   assert.deepEqual(said, [], 'drawWellRing() draws the ring and no words');

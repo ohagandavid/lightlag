@@ -114,7 +114,8 @@ dl.keys dt{font-weight:700;color:var(--acc)}
 .wg .opts button.on{background:rgba(201,182,255,.18);border-color:var(--sp);color:#fff}
 /* the captain's species is described above its 27 buttons, and stays in sight as the panel scrolls; room is kept for its longest text so the buttons stay put */
 .wg #wgsp{position:sticky;top:0;z-index:1;background:#0a0d1a;margin:0 0 6px;padding:6px 0;line-height:1.5;min-height:4.5em;box-shadow:0 6px 8px -4px var(--pan)}
-.wg .opts button{scroll-margin-top:7.5em}
+.wg .wgspb .opts button{scroll-margin-top:7.5em}
+@media(max-height:350px){.wg .wgspb .opts button{scroll-margin-top:0}}
 .wg .wgspb{padding-bottom:100px;margin-bottom:-100px;pointer-events:none}.wg .wgspb>*{pointer-events:auto}
 @media(min-width:801px) and (max-width:1050px){.wg #wgsp{min-height:6em}}
 @media(max-width:540px){.wg #wgsp{min-height:6em}}

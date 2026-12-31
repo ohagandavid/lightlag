@@ -53,15 +53,15 @@ function markRingShown(l) {
 }
 // Where every mark stands on the screen now: its ring, and where its words go (text null when left out).
 function markLayout(marks = tacMarks(), boxes = hudBoxes(marks), ringPlate) {
-  if (ringPlate === undefined) { const rp = ringPlan(boxes); ringPlate = rp && rp.plate; }
+  if (ringPlate === undefined) { const rp = ringPlan(boxes.concat(scanPlates(marks))); ringPlate = rp && rp.plate; }
   const me = w2s(P.x, P.y), placed = [], out = [];
   for (const m of marks) {
     const c = w2s(m.e.x, m.e.y), r = (m.r || 0) * CAM.z, l = { m, x: c.x, y: c.y, r, text: null, tx: c.x, ty: c.y, box: null };
     out.push(l); if (!m.words) continue;
-    if (m.kind === 'scan') { l.tx = c.x; l.ty = c.y - m.e.size * CAM.z - 14; if (l.tx >= 0 && l.tx <= VW && l.ty >= 0 && l.ty <= VH) l.text = m.words; continue; }
+    if (m.kind === 'scan') { const t = markScanAt(m, c); l.tx = t.x; l.ty = t.y; if (l.tx >= 0 && l.tx <= VW && l.ty >= 0 && l.ty <= VH) l.text = m.words; continue; }
     const dx = me.x - c.x, dy = me.y - c.y, d = hyp(dx, dy) || 1;
     l.tx = c.x + dx / d * r; l.ty = c.y + dy / d * r;
-    const w = m.words.length * 6.8 + 10, box = { x: clamp(l.tx - w / 2, 2, VW - w - 2), y: l.ty - 13, w, h: 18 };
+    const pl = markPlate(m.words, l.tx, l.ty + 4), box = { x: pl.x, y: pl.y, w: pl.w, h: pl.h }; // the plate as markWords draws it
     if (l.tx < 0 || l.tx > VW || l.ty < 0 || l.ty > VH || markUnder(boxes, l.tx, l.ty)) continue;
     if (ringPlate && box.x < ringPlate.x + ringPlate.w && ringPlate.x < box.x + box.w && box.y < ringPlate.y + ringPlate.h && ringPlate.y < box.y + box.h) continue;
     if (placed.some(p => box.x < p.x + p.w && p.x < box.x + box.w && box.y < p.y + p.h && p.y < box.y + box.h)) continue;
@@ -72,11 +72,31 @@ function markLayout(marks = tacMarks(), boxes = hudBoxes(marks), ringPlate) {
 // The words' font, and where the middle of a plate w wide stands for the ring's point x: slid sideways to stay on the screen.
 const MARK_FONT = HUD_FONT(700).replace('12px', '13px');
 const plateX = (x, w) => clamp(x, w / 2 + 2, VW - w / 2 - 2);
+// The plate markWords draws under the words t written with their baseline at y: 18 high from 13 px above it.
+function markPlate(t, x, y) {
+  ctx.save(); ctx.font = MARK_FONT;
+  const w = ctx.measureText(t).width; ctx.restore();
+  const cx = plateX(x, w + 10);
+  return { x: cx - w / 2 - 5, y: y - 13, w: w + 10, h: 18, cx };
+}
 // A plate of dark under words, so they read over any sky.
 function markWords(t, x, y, col) {
+  const p = markPlate(t, x, y);
   ctx.font = MARK_FONT; ctx.textAlign = 'center';
-  const w = ctx.measureText(t).width, cx = plateX(x, w + 10); ctx.fillStyle = 'rgba(4,6,14,0.72)'; ctx.fillRect(cx - w / 2 - 5, y - 13, w + 10, 18);
-  ctx.fillStyle = col; ctx.fillText(t, cx, y);
+  ctx.fillStyle = 'rgba(4,6,14,0.72)'; ctx.fillRect(p.x, p.y, p.w, p.h);
+  ctx.fillStyle = col; ctx.fillText(t, p.cx, y);
+}
+// Where a mark's words stand: a scan's ("Do not scan", always shown) over its ship, the others' at the ring's point nearest her ship.
+function markScanAt(m, c) { return { x: c.x, y: c.y - m.e.size * CAM.z - 14 }; }
+// The plates of the scan words that are on the screen, as markLayout will draw them. The ring's words keep clear of these.
+function scanPlates(marks) {
+  const out = [];
+  for (const m of marks) {
+    if (m.kind !== 'scan' || !m.words) continue;
+    const t = markScanAt(m, w2s(m.e.x, m.e.y));
+    if (t.x >= 0 && t.x <= VW && t.y >= 0 && t.y <= VH) { const p = markPlate(m.words, t.x, t.y + 4); out.push({ x: p.x, y: p.y, w: p.w, h: p.h }); }
+  }
+  return out;
 }
 // Where on the no-go ring the words stand: the first point from the one nearest her ship, going both ways along the ring a pixel at
 // a time, where a plate for `text` lies wholly on the screen, touches the ring, and is over none of the boxes. { x, y, s } or null.
@@ -121,7 +141,7 @@ function drawRingWords(plan) {
 // The rings, a faint fill for no-go and slow zones, and their words. Called after the Astra veil, so it does not dim them, and before the readouts, which go over them.
 function drawMarks(marks = tacMarks()) {
   if (!marks.length && !F.ring) return;
-  const boxes = hudBoxes(marks), ring = ringPlan(boxes);
+  const boxes = hudBoxes(marks), ring = ringPlan(boxes.concat(scanPlates(marks)));
   ctx.save();
   for (const l of markLayout(marks, boxes, ring && ring.plate)) {
     const m = l.m, look = markLook(m);

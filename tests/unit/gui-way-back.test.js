@@ -490,7 +490,8 @@ test('A click on an arrow or its label picks the arrow\'s system, whatever lies 
 });
 
 test('Pointing at a dot does not change what a click there picks: the arrows, laid out afresh round the name of the system pointed at, keep clear of its dot', () => {
-  let looked = 0, bad = [];
+  let looked = 0, beside = 0, bad = [];
+  const POINTS = [[0, 0], [14, 0], [-13, 6], [3, -15], [-9, -12], [11, 11]]; // the dot's middle, and 6 places beside it
   // the phone, and two narrow windows, in the galaxies the test above uses: the arrows are many and the dots crowd
   for (const [seed, w, h] of [[21, 420, 860], [21, 600, 800], [5, 420, 860]]) {
     const g = trip({ seed, width: w, height: h });
@@ -503,17 +504,22 @@ test('Pointing at a dot does not change what a click there picks: the arrows, la
       const s = look(g);
       for (const q of s.proj) {
         if (!s.inClear(q.x, q.y)) continue;
-        // as the mouse does it: the pointer moves onto the dot (the map is drawn again), and then a click there picks
-        g.play(() => { MAP.hover = null; }); g.frames(1); // the map as it is with the pointer elsewhere
-        const before = g.play((x, y) => { const b = mapPick(x, y); cv.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y, bubbles: true })); return b; }, q.x, q.y);
-        g.frames(1);
-        const after = g.play((x, y) => mapPick(x, y), q.x, q.y); looked++;
-        if (after !== before) bad.push(`${seed}, ${w} by ${h}, turned ${tip}/${k}: at (${q.x.toFixed(0)}, ${q.y.toFixed(0)}) a click picked ${nameOf(g, before)} before the pointer came and ${nameOf(g, after)} after`);
+        // as the mouse does it: the pointer moves onto the dot, or beside it (a dot is picked from up to 18 px away) when that still picks it
+        // (the map is drawn again), and then a click there picks
+        for (const [dx, dy] of POINTS) {
+          const px = q.x + dx, py = q.y + dy; if (!s.inClear(px, py)) continue;
+          g.play(() => { MAP.hover = null; }); g.frames(1); // the map as it is with the pointer elsewhere
+          const before = g.play((x, y) => { const b = mapPick(x, y); cv.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y, bubbles: true })); return b; }, px, py);
+          if (dx || dy) { if (before !== q.id) continue; beside++; }
+          g.frames(1);
+          const after = g.play((x, y) => mapPick(x, y), px, py); looked++;
+          if (after !== before) bad.push(`${seed}, ${w} by ${h}, turned ${tip}/${k}: at (${px.toFixed(0)}, ${py.toFixed(0)}), ${dx} and ${dy} px from its dot, a click picked ${nameOf(g, before)} before the pointer came and ${nameOf(g, after)} after`);
+        }
       }
       g.frames(1);
     }
   }
-  assert.ok(looked > 2000, `${looked} dots were pointed at`);
+  assert.ok(looked > 2000 && beside > 2000, `${looked} dots were pointed at, ${beside} of them from beside`);
   assert.deepEqual(bad.slice(0, 5), [], `${bad.length} of ${looked} dots picked another system once pointed at`);
 });
 

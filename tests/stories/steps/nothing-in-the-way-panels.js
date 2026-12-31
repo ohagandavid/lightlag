@@ -95,25 +95,28 @@ Then('the D-pad goes down from the first good\'s buttons to the last good\'s, a 
   assert.ok(r.fromAll.up.slice(0, r.fromAll.at).every(g => g >= 0), `up from All left the goods: ${r.fromAll.up}`);
 });
 Then('each of the {int} choices of the captain\'s species has its description wholly in sight, and moves no button, in windows {int} by {int}, {int} by {int}, {int} by {int}, and {int} by {int}', async function (n, w1, h1, w2, h2, w3, h3, w4, h4) {
-  const dims = [w1, h1, w2, h2, w3, h3, w4, h4, 525, 700, 1025, 700], was = this.window; // (and just above the two widths where the room kept used to change)
+  const dims = [w1, h1, w2, h2, w3, h3, w4, h4, 525, 700, 1025, 700, 568, 320, 667, 375], was = this.window; // (and just above the two widths where the room kept used to change)
   for (let i = 0; i < dims.length; i += 2) {
     const [w, h] = [dims[i], dims[i + 1]]; await this.engine.resize(w, h);
     const r = await this.play(() => {
-      UI.worldgen(); const keys = [...document.querySelectorAll('#panel [data-a=wgset][data-v^="species:"]')].map(b => b.dataset.v), at = [], seen = [];
+      UI.worldgen(); const keys = [...document.querySelectorAll('#panel [data-a=wgset][data-v^="species:"]')].map(b => b.dataset.v), at = [], seen = [], btn = [], under = [];
       const place = () => { const body = document.querySelector('#panel .body'), o = body.getBoundingClientRect().top - body.scrollTop; return [...document.querySelectorAll('#panel [data-a=wgset][data-v^="species:"]')].map(b => b.getBoundingClientRect().top - o); };
       for (const v of keys) {
         document.querySelector(`#panel [data-v="${v}"]`).click();
         const body = document.querySelector('#panel .body'), b = document.querySelector(`#panel [data-v="${v}"]`); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
-        const d = document.getElementById('wgsp').getBoundingClientRect(), room = body.getBoundingClientRect();
+        const d = document.getElementById('wgsp').getBoundingClientRect(), room = body.getBoundingClientRect(), br = b.getBoundingClientRect();
+        // the button scrolled to is wholly in sight, and the text does not cover it where the body has room for both
+        btn.push(br.top >= room.top - 1 && br.bottom <= room.bottom + 1 ? 0 : 1); under.push(room.height >= d.height + br.height + 12 && br.top < d.bottom - 1 ? 1 : 0);
         seen.push(d.top >= room.top - 1 && d.bottom <= room.bottom + 1 ? 0 : 1); at.push(place());
       }
       // scrolled to the Seed, none of the species' words is still pinned in sight
       const body = document.querySelector('#panel .body'); body.scrollTop = body.scrollHeight;
       const d = document.getElementById('wgsp').getBoundingClientRect(), room = body.getBoundingClientRect(), pinned = d.height > 0 && d.bottom > room.top && d.top < room.bottom ? 1 : 0;
-      return { pinned, keys: keys.length, outOfSight: seen.reduce((a, b) => a + b, 0), moved: at.filter(p => p.some((y, i) => Math.abs(y - at[0][i]) > 0.5)).length };
+      return { pinned, keys: keys.length, btnOut: btn.reduce((a, b) => a + b, 0), covered: under.reduce((a, b) => a + b, 0), outOfSight: seen.reduce((a, b) => a + b, 0), moved: at.filter(p => p.some((y, i) => Math.abs(y - at[0][i]) > 0.5)).length };
     });
     assert.equal(r.keys, n, `${w} by ${h}: the choices`);
     if (real(this) && h < 600) assert.equal(r.pinned, 0, `${w} by ${h}: the species' description is still in sight at the Seed`);
+    { assert.equal(r.btnOut, 0, `${w} by ${h}: ${r.btnOut} buttons not wholly in sight once scrolled to`); assert.equal(r.covered, 0, `${w} by ${h}: ${r.covered} buttons under the species' text, where the body has room for both`); }
     if (real(this)) { assert.equal(r.outOfSight, 0, `${w} by ${h}: ${r.outOfSight} descriptions out of sight`); assert.equal(r.moved, 0, `${w} by ${h}: the buttons moved in ${r.moved} choices`); }
   }
   await this.engine.resize(was.width, was.height);
