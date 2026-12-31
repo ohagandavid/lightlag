@@ -67,7 +67,7 @@ function sysLines(s) {
     { t: `${s.owner ? orgName(s.owner) : STATUSN[s.status]}${s.govs.length > 1 ? ` (+${s.govs.length - 1} rival government${s.govs.length > 2 ? 's' : ''})` : ''}${s.capital ? ' · capital' : ''}${s.den ? ' · raider den' : ''} · ${starLabel(s)}${s.nebName ? ' · in the ' + s.nebName : ''}`, y: 54, font: SYS_FONT, col: s.owner ? orgColor(s.owner) : '#9aa3b5' },
     { t: x ? `${day}   ·   ${x}` : day, y: 72, font: SYS_FONT, col: '#9aa3b5', head: day, tail: x }];
   if (G.route.length) out.push({ t: `Route: ${plural(G.route.length, 'jump')}, ${plural(routeDays(), 'day')} to ${SYS(G.route[G.route.length - 1]).name}${G.stops.length > 1 ? `, next stop ${SYS(G.stops[0]).name}` : ''}`, y: 90, font: SYS_FONT, col: '#c9b6ff' });
-  else if (G.hyper && G.hyper !== G.sys) out.push({ t: `Hyperdrive: ${SYS(G.hyper).name}, ${hyperDays(G.sys, G.hyper)} days${capOf() ? ` · ${keyHint('J')} Jump away from gates` : ' (capital ships only)'}`, y: 90, font: SYS_FONT, col: '#c9b6ff' });
+  else if (G.hyper && G.hyper !== G.sys) out.push({ t: `Hyperdrive: ${SYS(G.hyper).name}, ${plural(hyperDays(G.sys, G.hyper), 'day')}${capOf() ? ` · ${keyHint('J')} Jump away from gates` : ' (capital ships only)'}`, y: 90, font: SYS_FONT, col: '#c9b6ff' });
   return out;
 }
 // The three keep to this width, and the hints at the lower right (readouts.js) to what they leave.

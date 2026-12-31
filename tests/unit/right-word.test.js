@@ -5,7 +5,7 @@
 //   part('system')       rules 3 and 9: the names the galaxy makes
 //   part('society')      rule 13: the contracts to carry passengers
 //   part('flight')       rule 11: what the stargazers say
-//   part('port')         rules 6, 7, and 10: a count of 1, a crate of one good, and a people named in a sentence
+//   part('port')         rules 6, 7, 8, and 10: a count of 1, a crate of one good, a people named in a sentence, and in the cheat codes
 //   part('encyclopedia') rules 8 and 12: a people before a noun, and the first line of an organisation's entry
 // What the crew page, the cantina, the board, and the console show is held by the story's scenarios.
 // The tools these tests look for, for whoever builds them:
@@ -69,6 +69,25 @@ test('In a name the galaxy makes, "of" and "the" are small everywhere but as its
   assert.ok(patterns.length > 20, `${patterns.length} patterns of names found`);
   assert.deepEqual(patterns.filter(p => /\S\s(Of|The)\b/.test(p)), [], 'patterns of names with a capital "Of" or "The" inside them');
   assert.ok(patterns.some(p => /\sof\s/.test(p)), 'a pattern says "of" in small letters');
+  // ... nor does a name made in a template string of js/galaxy or js/system: `${...} Of ${s.name}` of the ice-holds is the one that was
+  const templates = [];
+  for (const dir of ['js/galaxy', 'js/system']) for (const f of fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.js'))) {
+    fs.readFileSync(path.join(ROOT, dir, f), 'utf8').split('\n').forEach((line, i) => { if (/(\S|\}) (Of|The) (\$\{|%[SAN])/.test(line)) templates.push(`${dir}/${f}:${i + 1}: ${line.trim().slice(0, 100)}`); });
+  }
+  assert.deepEqual(templates, [], 'templates of names with a capital "Of" or "The" inside them');
+});
+
+test('An ice-hold\'s government is named with a small "of": in galaxy 424242, within 20 jumps of the start, "Deep Hold of Shapridar" is one, and no name has " Of " inside it', () => {
+  const g = part('system');
+  const names = g.play(seed => {
+    genUniverse(seed);
+    for (const sid of region(U.start, 20, 6000)) polOf(sid);
+    for (const sid of region(U.start, 20, 6000)) SYS(sid);
+    return Object.values(U.orgs).map(o => o.name);
+  }, 424242);
+  assert.ok(names.length > 300, `${names.length} organisations`);
+  assert.deepEqual([...new Set(names.filter(n => /\s(Of|The)\b/.test(n)))].slice(0, 8), [], 'organisations with a capital "Of" or "The" inside the name');
+  assert.ok(names.includes('Deep Hold of Shapridar'), names.filter(n => /Shapridar/.test(n)).join() || 'no Shapridar');
 });
 
 test('0 governments within 6 jumps of the start in galaxies 5, 6, and 37 have a name that starts with "Humans "', () => {
@@ -91,6 +110,8 @@ test('0 governments within 6 jumps of the start in galaxies 5, 6, and 37 have a 
 const boards = {};
 const board = seed => boards[seed] || (boards[seed] = (() => { const s = society(seed); s.fresh(); return s.play(() => KIT.posted(4, [0, 10, 20])); })());
 const SEEDS = [21, 424242, 7];
+// galaxy 5 on day 35: the board of Morgol Visitor Concourse, 2 jumps from the start, has a courier contract that gets there "about 1 day sooner"
+const lateBoard = (() => { let b; return () => b || (b = (() => { const s = society(5); s.fresh(); return s.play(() => KIT.posted(4, [35])); })()); })();
 const ONE = ['a pilgrim', 'a refugee', 'a surveyor', 'a touring singer', 'a brood-auditor', 'a honeymooner', 'a very quiet diplomat'];
 const SEVERAL = ['pilgrims', 'refugees', 'surveyors', 'a touring choir', 'brood-auditors', 'honeymooners', 'very quiet diplomats'];
 
@@ -114,12 +135,22 @@ test('A contract to transport 1 passenger names one person, and one to transport
 });
 
 test('0 contracts, notices, and lines of salvage read "1" and then a plural', () => {
-  const ONEPLURAL = /(?<![\d.,])1 (?!crate of\b)[A-Za-z][A-Za-z-]*s\b/;
+  // 1, then up to 2 words with a plural at the end ("1 days", "1 free berths", "1 sealed crates")
+  const ONEPLURAL = /(?<![\d.,])1 (?!crate of\b)(?:(?:free|sealed) )?[A-Za-z][A-Za-z-]*s\b/;
   // the contracts: every board within 4 jumps of the start on days 0, 10, and 20 of three galaxies
   const descs = [];
   for (const seed of SEEDS) for (const j of board(seed)) descs.push(j.desc);
+  const late = lateBoard().map(j => j.desc);
+  descs.push(...late);
   assert.ok(descs.length > 3000, `${descs.length} contracts read`);
+  // "1 free berth." is said by a passenger contract and by a tour on its own, and neither says "1 free berths"
+  for (const type of ['passenger', 'tour']) {
+    const mine = SEEDS.flatMap(seed => board(seed)).filter(j => j.type === type);
+    assert.ok(mine.some(j => /Needs 1 free berth\./.test(j.desc)), `a ${type} contract says "Needs 1 free berth."`);
+    assert.deepEqual(mine.filter(j => /\b1 free berths/.test(j.desc)).map(j => j.desc), [], `${type} contracts that need "1 free berths"`);
+  }
   assert.deepEqual([...new Set(descs.filter(d => ONEPLURAL.test(d)).map(d => d.replace(/^(.{0,90}).*$/, '$1')))].slice(0, 5), [], 'contracts that count 1 of a plural');
+  assert.ok(late.some(d => /about 1 day sooner\./.test(d)), 'galaxy 5 on day 35 has a courier contract that gets there about 1 day sooner');
   // the boards do give a count of 1, and give it the singular
   for (const word of ['1 stargazer ', '1 passenger (', '1 free berth.']) assert.ok(descs.some(d => d.includes(word)), `a contract says "${word}"`);
   // the notices and the lines of salvage, of a captain in port
@@ -278,6 +309,30 @@ test('Before a noun, and for 1 person, a people is named by its adjective (Human
     if (plural) for (const [what, text] of [['scan', r.scan[k]], ['ruin', r.ruin[k]], ['world', r.world[k]]]) if (text.includes(plural)) bad.push(`${what} of the ${k} says "${plural}": ${text}`);
   }
   assert.deepEqual(bad, []);
+});
+
+test('A government made for a people that has no civilisation is named by its adjective ("Human spacers", "Quiet spacers"), and a ship spawned for a people names it by its adjective, with 0 plurals', () => {
+  const p = part('port');
+  const r = p.play(() => {
+    beginCareer(21); PORT.castOff();
+    const out = { civ: {}, calm: {}, hot: {} };
+    // no civilisation of any people is known, so each is given a government of its own
+    const kinds = new Map(Object.values(U.orgs).map(o => [o, o.kind]));
+    for (const o of kinds.keys()) if (o.kind === 'empire') o.kind = 'govt';
+    for (const k of ['human', 'quiet', 'ossrek']) out.civ[k] = civOf(k).name;
+    for (const [o, kind] of kinds) o.kind = kind;
+    G.mode = 'fly';
+    for (const k of ['human', 'quiet']) {
+      G.rep = {}; out.calm[k] = runCheat('spawn calm ' + k).text;
+      out.hot[k] = runCheat('spawn ' + k).text;
+    }
+    return out;
+  });
+  assert.match(r.calm.human, /^.+ \(Human\), a calm trader in no hurry, is 650 m away\.$/);
+  assert.match(r.calm.quiet, /^.+ \(Quiet\), a calm trader in no hurry, is 650 m away\.$/);
+  assert.match(r.hot.human, /^.+ \(Human\) drops out of nowhere, 650 m away, guns hot\.$/);
+  assert.match(r.hot.quiet, /^.+ \(Quiet\) drops out of nowhere, 650 m away, guns hot\.$/);
+  assert.deepEqual(r.civ, { human: 'Human spacers', quiet: 'Quiet spacers', ossrek: 'Ossrek spacers' });
 });
 
 rule(flight())('In each of the 3 lines a tour\'s stargazers prompt, 0 sentences start with a small letter', () => {

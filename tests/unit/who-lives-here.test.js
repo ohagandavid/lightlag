@@ -112,9 +112,10 @@ test('A people marked as natives is called "natives of this system", and 0 ports
   const w = part('system'), heads = [];
   for (const seed of [21, 424242, 7]) heads.push(...w.play(seed => {
     genUniverse(seed);
-    return region(U.start, 6, 2500).flatMap(id => settlements(id)).flatMap(l => whoLives(l).rows.map(x => ({ origin: x.origin, head: x.head, text: x.text })));
+    return region(U.start, 6, 2500).flatMap(id => settlements(id)).flatMap(l => { const w = whoLives(l); return w.rows.map(x => ({ origin: x.origin, head: x.head, text: x.text })).concat([{ origin: 'count', head: 'the count', text: w.count || '' }]); });
   }, seed));
   const natives = heads.filter(x => x.origin === 'natives');
+  assert.ok(heads.filter(x => x.origin === 'count' && x.text).length > 200, 'the sentence that counts the peoples is read for every port');
   assert.ok(natives.length >= 30, `${natives.length} peoples marked as natives`);
   assert.deepEqual(natives.filter(x => !x.head.includes(' · natives of this system')).map(x => x.head).slice(0, 5), [], 'natives called something else');
   assert.deepEqual(heads.filter(x => /evolved/i.test(x.head + ' ' + x.text)).map(x => x.head).slice(0, 5), [], 'ports that say a people evolved there');

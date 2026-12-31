@@ -110,7 +110,7 @@ function drawWorld() {
     ctx.fillStyle = l.settle ? orgColor(l.owner) : l.type === 'gate' ? '#c9b6ff' : 'rgba(210,220,240,0.6)';
     ctx.fillText(locName(l), p.x, p.y + off);
     if (l.type === 'gate') { ctx.fillStyle = 'rgba(201,182,255,0.7)'; ctx.fillText(gateLine(l.links[0]), p.x, p.y + off + 14); }
-    if (l.type === 'farstar') { ctx.fillStyle = 'rgba(255,226,170,0.7)'; ctx.fillText(`a crawl of about ${l.days} days`, p.x, p.y + off + 14); }
+    if (l.type === 'farstar') { ctx.fillStyle = 'rgba(255,226,170,0.7)'; ctx.fillText(`a crawl of about ${plural(l.days, 'day')}`, p.x, p.y + off + 14); }
     if (l.settle && l.type === 'planet') { ctx.fillStyle = 'rgba(210,220,240,0.5)'; ctx.fillText(l.name, p.x, p.y + off + 14); }
   });
   if (astra) ctx.restore();

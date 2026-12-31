@@ -459,7 +459,7 @@ test('The cheat code "spawn calm SPECIES" puts a calm trader of that people 650 
     for (const sp of MAJOR) {
       if (!SP[sp].manners) continue;
       const before = F.ents.length, reply = runCheat('spawn calm ' + SP[sp].name.toLowerCase()), e = F.ents[F.ents.length - 1];
-      spawned.push({ sp, people: SP[sp].name, ok: reply.ok, text: reply.text, added: F.ents.length - before, fac: e && e.fac, role: e && e.role, name: e && e.name,
+      spawned.push({ sp, people: peopleAdj(sp), ok: reply.ok, text: reply.text, added: F.ents.length - before, fac: e && e.fac, role: e && e.role, name: e && e.name,
         d: e && Math.hypot(e.x - P.x, e.y - P.y), vmax: e && e.vmax, hostile: !!e && (hostileTo(e, P) || !!e.hostP), e });
     }
     let ran = null; // then 10 seconds of flight with all of them about

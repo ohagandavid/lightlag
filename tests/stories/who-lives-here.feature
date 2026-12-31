@@ -35,7 +35,7 @@ Feature: Who lives here
 
   A people's name is written as the game writes it in a sentence: "the" before every name but
   Humans and Freeholders, and "the Quiet" with a small "t". How a people came there is said in
-  the words the game has already: evolved here, settled here, migrated here peacefully, arrived
+  the words the game has already: natives of this system, settled here, migrated here peacefully, arrived
   as conquerors, natives under conquest, arrived as refugees, and natives who joined peacefully.
 
   The shares at a port now add up to 100%. A station's residents are the three largest of its
