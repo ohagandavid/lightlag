@@ -46,7 +46,7 @@ const findIn = (list, word, name) => list.find(x => x.id === word) || list.find(
 const cheatFaction = w => w === 'home' ? U.homeCiv.id : (Object.values(U.orgs).find(o => o.kind === 'empire' && o.name.toLowerCase() === w) || {}).id;
 // A species by its id, its name, or its common name, and a civilisation of its people to fly for.
 const cheatSpecies = w => MAJOR.find(k => k === w || SP[k].name.toLowerCase() === w || SP[k].name.toLowerCase().replace(/^the /, '') === w || SP[k].common === w);
-const civOf = sp => Object.values(U.orgs).find(o => o.kind === 'empire' && o.sp === sp) || regOrg({ id: 'cheat:' + sp, kind: 'govt', name: `${SP[sp].name} spacers`, sp, law: 'N', moral: 'N', size: 'local', color: SP[sp].color, desc: '' });
+const civOf = sp => Object.values(U.orgs).find(o => o.kind === 'empire' && o.sp === sp) || regOrg({ id: 'cheat:' + sp, kind: 'govt', name: `${peopleAdj(sp)} spacers`, sp, law: 'N', moral: 'N', size: 'local', color: SP[sp].color, desc: '' });
 // What "warship" fits, in a table: the systems' level, the weapons in the order they fill the hardpoints,
 // the share of the magazine for each warhead the launcher takes, the crew to top up to, and the stores.
 const WARSHIP = {
@@ -144,12 +144,12 @@ function runCheat(code) {
       e.vmax = 30; e.wp = null; // in no hurry, and bound for the farthest port or gate: it stays about long enough to try a mark
       const far = SYS(G.sys).locs.filter(l => (l.settle && l.dock) || l.type === 'gate').map(l => ({ l, d: hyp(locPos(l, G.day).x - e.x, locPos(l, G.day).y - e.y) })).sort((x, y) => y.d - x.d)[0];
       if (far) e.dest = far.l;
-      text = `${e.name} (${SP[sp].name}), a calm trader in no hurry, is 650 m away.`;
+      text = `${e.name} (${peopleAdj(sp)}), a calm trader in no hurry, is 650 m away.`;
     } else {
       const sp = a === 'raider' ? null : cheatSpecies(a); if (a !== 'raider' && !sp) return fail();
       const e = spawnNPC(sp ? civOf(sp).id : 'raider', sp ? 'trader' : 'raider', 'gate'), ang = R.range(0, TAU);
       e.x = P.x + Math.cos(ang) * 650; e.y = P.y + Math.sin(ang) * 650; e.vx = P.vx; e.vy = P.vy; e.hostP = true; e.enemy = null; e.think = 0;
-      text = `${e.name} (${sp ? SP[sp].name : orgName(e.org)}) drops out of nowhere, 650 m away, guns hot.`;
+      text = `${e.name} (${sp ? peopleAdj(sp) : orgName(e.org)}) drops out of nowhere, 650 m away, guns hot.`;
     }
   } else if (k === 'hud' && HUDS[a]) {
     if (!hasHud(a)) p.huds = (p.huds || []).concat(a);

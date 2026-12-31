@@ -25,7 +25,7 @@ function boardJobs(l) {
       const ts = r.pick(cands), tl = r.pick(settlements(ts.id)), h = hops(l.sys, ts.id);
       j.to = tl.id; j.hops = h; j.lag = newsLag(l.sys, ts.id); j.days = lag(l.sys, ts.id);
       if (type === 'deliver') { j.good = r.pick(['mach', 'food', 'meds', 'textile', 'elec', 'metal', 'data']); j.qty = r.int(4, 25); j.pay = 140 * h + j.qty * GOOD[j.good].base * 0.25 + 150; j.deadline = G.day + j.days + h * 2.5 + 4; j.desc = `Haul ${j.qty} crates of sealed ${GOOD[j.good].name.toLowerCase()} to ${tl.sname} (${ts.name}).`; }
-      if (type === 'courier') { j.pay = 300 + 170 * h + j.lag * 12; j.deadline = G.day + j.days + h * 1.8 + 3; j.desc = `Carry a sealed message to ${tl.sname} (${ts.name}). Waiting for the mail runs it would take ${Math.round(j.lag)} days; leave now and it gets there about ${Math.max(1, Math.round(j.lag - j.days))} days sooner.`; }
+      if (type === 'courier') { j.pay = 300 + 170 * h + j.lag * 12; j.deadline = G.day + j.days + h * 1.8 + 3; j.desc = `Carry a sealed message to ${tl.sname} (${ts.name}). Waiting for the mail runs it would take ${plural(Math.round(j.lag), 'day')}; leave now and it gets there about ${plural(Math.max(1, Math.round(j.lag - j.days)), 'day')} sooner.`; }
       if (type === 'passenger') { j.pax = r.int(1, 4); j.pay = 260 * j.pax * h + 200; j.deadline = G.day + j.days + h * 2.5 + 4; const who = r.pick(PAX_KINDS)[j.pax > 1 ? 1 : 0]; j.desc = `Transport ${plural(j.pax, 'passenger')} (${who}) to ${tl.sname} (${ts.name}). Needs ${plural(j.pax, 'free berth')}.`; }
     } else if (type === 'bounty') {
       const cands = near(0, 3, s => s.pirate > 0.2 && !(s.owner && SP[ORG(s.owner).sp].nodock));

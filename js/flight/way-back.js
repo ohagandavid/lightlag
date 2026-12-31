@@ -24,5 +24,5 @@ function waysBack() {
 // Returns '' when the food in the hold lasts. Sleepers in cryobeds eat nothing (sleepPlan).
 function galleyWarning(what, days) {
   const need = foodPerDay(true) * days, food = FOODS.reduce((a, f) => a + (G.p.cargo[f] || 0), 0);
-  return food < need ? `Warning: ${what} takes ${days} days and the galley holds ${food} of the ${need} rations the crew will eat.` : '';
+  return food < need ? `Warning: ${what} takes ${plural(days, 'day')} and the galley holds ${food} of the ${plural(need, 'ration')} the crew will eat.` : '';
 }

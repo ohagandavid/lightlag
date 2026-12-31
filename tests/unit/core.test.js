@@ -232,7 +232,8 @@ test('0 scripts in js/ write "a" or "an" themselves right before a name or a num
     /\b[Aa]n? (<[^>\n]*>)*\$\{/, // a ${...} and an <b>${...}
     /['"`][^'"`\n]*\b[Aa]n? ['"`]\s*[+,]/, // 'a ' + name and ['a ', name]
     /\?\s*['"]an?['"]\s*:\s*['"]an?['"]/, // test ? 'an' : 'a'
-    /\$\{[^}\n]*\?\s*['"]an?['"]\s*:\s*['"]an?['"]/
+    /\$\{[^}\n]*\?\s*['"]an?['"]\s*:\s*['"]an?['"]/,
+    /\b[Aa]n? %[A-Z]/ // 'a %S'.replace('%S', name): the catalogues' own placeholders
   ];
   const found = [];
   for (const f of layout.files()) code(f).split('\n').forEach((line, i) => { if (ways.some(w => w.test(line))) found.push(`${f}:${i + 1}: ${line.trim().slice(0, 110)}`); });

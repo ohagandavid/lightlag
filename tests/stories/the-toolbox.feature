@@ -1,7 +1,7 @@
 Feature: The toolbox answers for itself
   js/core is the toolbox every other part of the game builds on: seeded dice and hashes (RNG,
   hashStr, hash32, gauss, poisson), numbers and words as the player reads them (fmt, fmtBig,
-  ago, esc, cap, genName), a little maths (clamp, lerp, hyp, angNorm, polar, dist3, hslHex),
+  ago, esc, cap, genName, article, aan, plural), a little maths (clamp, lerp, hyp, angNorm, polar, dist3, hslHex),
   and the notice board (listen, announce, sfx). Until now no test asked it anything directly:
   it ran only in passing, under galaxies and markets, where a slip shows up far away as a
   strange galaxy or a broken panel. These stories load the toolbox alone, with nothing else and

@@ -140,3 +140,27 @@ test('With a hyperdrive, setting a target warns, in a gate\'s words, when the fo
   assert.deepEqual(r.oneAsleep.slice(1), [warn(r.days - 1, 2 * r.days)], 'awake, the 8 deckhands eat 2 a day');
   assert.deepEqual(r.skiff, [`Target set: ${r.name}. Only capital ships have a hyperdrive.`], 'a ship with no hyperdrive is never warned');
 });
+
+test('A crossing of exactly 1 day is warned of as "1 day", and 1 ration as "1 ration", at a gate and by hyperdrive (rule 5 of the-right-word.feature); 2 or more take the plural', () => {
+  const g = game();
+  const r = g.play(() => {
+    T.cruiser(); const p = G.p; p.crew = []; p.hands = 4; p.handSpecies = Array(4).fill('human'); p.sp = 'human'; p.cryo = 0; p.cargo = { food: 0, protein: 0 };
+    const out = { rations: foodPerDay(true) };
+    out.gate = galleyWarning('the crossing', 1);
+    out.two = galleyWarning('the crossing', 2);
+    // a hyperdrive target 1 day away says "1 day" in its message and in its warning
+    // (no 2 systems of the galaxy are so close, so one is moved up beside the other for the length of the test)
+    const far = region(G.sys, 4).filter(id => id !== G.sys).pop(), a = stub(G.sys), b = stub(far), was = { x: b.x, y: b.y, z: b.z };
+    b.x = a.x + 0.02; b.y = a.y; b.z = a.z;
+    out.days = hyperDays(G.sys, far); G.hyper = null; F.msgs = []; hyperTarget(far); out.hyper = T.said();
+    Object.assign(b, was); out.far = SYS(far).name;
+    return out;
+  });
+  assert.equal(r.days, 1, 'a hyperdrive jump of 1 day');
+  assert.equal(r.rations, 1, 'the 4 deckhands eat 1 crate a day');
+  assert.equal(r.gate, 'Warning: the crossing takes 1 day and the galley holds 0 of the 1 ration the crew will eat.');
+  assert.equal(r.two, 'Warning: the crossing takes 2 days and the galley holds 0 of the 2 rations the crew will eat.');
+  assert.equal(r.hyper.length, 2);
+  assert.ok(r.hyper[0].startsWith(`Hyperdrive target: ${r.far}, `) && r.hyper[0].includes(' ly, 1 day. Away'), r.hyper[0]);
+  assert.equal(r.hyper[1], 'Warning: the jump takes 1 day and the galley holds 0 of the 1 ration the crew will eat.');
+});

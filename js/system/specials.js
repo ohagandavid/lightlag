@@ -15,7 +15,7 @@ function addRimehold(s) {
   const sp = pickSpecies(stub(s.id), r, coldLoving);
   if (!coldLoving(sp)) return;
   const ag = rollAlign(r, 1.2, 0.5);
-  const org = regOrg({ id: 'g:' + s.id + ':rime', kind: 'govt', name: `${r.pick(['Deep Hold', 'Still Assembly', 'Rime Council', 'Long Night Moot'])} Of ${s.name}`, sp, ...ag, home: s.id, size: 'local', color: orgColorFor(r, sp), desc: `The cold-loving people living under the ice of the rogue planet ${s.name}.` });
+  const org = regOrg({ id: 'g:' + s.id + ':rime', kind: 'govt', name: `${r.pick(['Deep Hold', 'Still Assembly', 'Rime Council', 'Long Night Moot'])} of ${s.name}`, sp, ...ag, home: s.id, size: 'local', color: orgColorFor(r, sp), desc: `The cold-loving people living under the ice of the rogue planet ${s.name}.` });
   mkSettle(p, org.id, sp, r, 'rimehold', r.pick(['research', 'mining']), { name: `${s.name} Ice-hold`, pop: r.int(2000, 90000), pops: [{ sp, share: 1, origin: 'natives' }] });
   p.cold = true; s.orgs.push(org.id);
 }
