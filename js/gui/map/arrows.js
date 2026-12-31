@@ -9,7 +9,7 @@ const MAP_FONT = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
 const MAP_MARKS = { home: 'Home', jumped: 'Jumped from', target: 'Hyperdrive target', picked: 'Picked' };
 const MAP_ORDER = ['home', 'jumped', 'target', 'picked'];
 const MAP_TINT = { home: '#8fe8a8', jumped: '#7ff6ff', target: '#ff9ad5', picked: '#c9b6ff' };
-MAP.arrows = []; MAP.core = null; MAP.heading = null; MAP.scale = null; MAP.clear = null; MAP.ways = null;
+MAP.arrows = []; MAP.help = []; MAP.core = null; MAP.heading = null; MAP.scale = null; MAP.clear = null; MAP.ways = null;
 // The part of the map the side panel leaves clear: read from the page once for each window size, while the panel is
 // showing (a sheet over the bottom on a phone, a column on the right otherwise). With no layout to read, as in a page
 // that is not drawn, it is what style.css gives the panel: a column of 360 pixels, or below 800 a sheet of 45%.
@@ -34,8 +34,8 @@ function mapTextW(font, text) {
 }
 // Where a point off the view meets the edge: a rectangle m inside the view, seen from its middle.
 // Returns null for a point inside it. lx, ly, and align say where its label stands, set inward from the mark.
-function mapEdgeAt(sx, sy, m = 40) {
-  const c = mapClear(), cx = c.x + c.w / 2, cy = c.y + c.h / 2, x0 = c.x + m, x1 = c.x + c.w - m, y0 = c.y + m, y1 = c.y + c.h - m;
+function mapEdgeAt(sx, sy, m = 40, top = m) {
+  const c = mapClear(), x0 = c.x + m, x1 = c.x + c.w - m, y0 = c.y + top, y1 = Math.max(y0, c.y + c.h - m), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   if (sx > x0 && sx < x1 && sy > y0 && sy < y1) return null;
   const dx = sx - cx, dy = sy - cy, L = Math.hypot(dx, dy) || 1e-6, ux = dx / L, uy = dy / L;
   const tx = ux > 1e-9 ? (x1 - cx) / ux : ux < -1e-9 ? (x0 - cx) / ux : Infinity;
@@ -44,19 +44,29 @@ function mapEdgeAt(sx, sy, m = 40) {
   return { x, y, ux, uy, a: Math.atan2(uy, ux), align: ux < -0.5 ? 'left' : ux > 0.5 ? 'right' : 'center',
     lx: ux < -0.5 ? x + 24 : ux > 0.5 ? x - 24 : x, ly: Math.abs(ux) > 0.5 ? y + 4 : y + (uy > 0 ? -18 : 18) };
 }
+// The galactic core keeps below the map's heading.
+const mapCoreAt = C => mapEdgeAt(C.x, C.y, 40, Math.max(40, MAP.heading.y + MAP.heading.h + 20));
 // The galactic core's marker as it is drawn (the crosshair and its words), for the arrows to keep clear of.
 function mapCoreBox(C, text) {
-  const e = mapEdgeAt(C.x, C.y), tw = mapTextW(MAP_FONT, text);
+  const e = mapCoreAt(C), tw = mapTextW(MAP_FONT, text);
   if (!e) { const hw = Math.max(15, tw / 2 + 6); return { x: C.x, y: C.y, box: { x: C.x - hw, y: C.y - 15, w: hw * 2, h: 48 } }; }
   const l = e.align === 'left' ? e.lx : e.align === 'right' ? e.lx - tw : e.lx - tw / 2;
   const x0 = Math.min(e.x - 15, l), x1 = Math.max(e.x + 15, l + tw), y0 = Math.min(e.y - 15, e.ly - 12), y1 = Math.max(e.y + 15, e.ly + 4);
   return { x: e.x, y: e.y, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
 }
-// The map's heading, as mapTitle draws it: its lines of words, and the box they fill.
-function mapHeadBox(h) {
-  const w = mapClear().w - 40, F13 = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
-  let bw = mapTextW('800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif', h[0]), last = 54;
-  for (let i = 1; i < 4; i++) if (h[i]) { bw = Math.max(bw, Math.min(w, mapTextW(F13, h[i]))); last = 36 + 18 * i; }
+// The lines of the map's heading: each sentence on a line of its own, written whole. A sentence is given in the first
+// of its forms (the longest first) that fits the view, else in its last, which does.
+const MAP_HELP = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif';
+const mapSay = (...forms) => forms.find(f => mapTextW(MAP_HELP, f) <= mapClear().w - 40) || forms[forms.length - 1];
+function mapHeadLines(h) {
+  const out = [];
+  for (let i = 1; i < h.length; i++) if (h[i]) out.push({ i, s: h[i], y: 36 + 18 * i });
+  return out;
+}
+// The map's heading, as mapTitle draws it: its title and lines of words, and the box they fill.
+function mapHeadBox(h, lines) {
+  let bw = mapTextW('800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif', h[0]), last = 34;
+  for (const l of lines) { bw = Math.max(bw, Math.min(mapClear().w - 40, mapTextW(MAP_HELP, l.s))); last = l.y; }
   return { x: 20, y: 14, w: bw, h: last + 5 - 14 };
 }
 // The ways back, worked out when the system or the log changes: the flight's answer, and whether each is more than 7
@@ -137,18 +147,15 @@ function mapLayArrows(P3, avoid, soft) {
   }
   return out;
 }
-// The box about a name drawn centred below a dot at (x, y) in the font given, with 2 pixels to spare each side.
-const mapNameBox = (x, y, font, label) => { const w = mapTextW(font, label) + 4; return { x: x - w / 2, y: y + 6, w, h: 16 }; };
 // The ring round the system picked, at a dot or an arrow's mark.
 function mapRing(x, y, r) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
 // The arrows, laid out and drawn. MAP.core, MAP.heading, and MAP.scale hold what they must keep clear of.
 function mapDrawArrows(P3) {
-  // her own system, at the middle, with its ring and its name as drawn
-  const c = mapClear(), cx = c.x + c.w / 2, cy = c.y + c.h / 2, own = MAP.proj.find(p => p.id === G.sys), nb = own && own.box;
-  const x0 = Math.min(cx - 14, nb ? nb.x : cx), y0 = cy - 14, x1 = Math.max(cx + 14, nb ? nb.x + nb.w : cx), y1 = Math.max(cy + 14, nb ? nb.y + nb.h : cy);
-  const me = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-  const names = MAP.proj.filter(p => p.box && mapWays().by.has(p.id) && mapInView(p.x, p.y)).map(p => p.box);
-  // In every view an arrow keeps clear of the heading, the core, her own system, the marked names, and the scale (where it lies
+  // her own system's ring, at the middle; the names of the first 3 kinds that are written (js/gui/map/names.js)
+  const c = mapClear(), cx = c.x + c.w / 2, cy = c.y + c.h / 2, me = { x: cx - 14, y: cy - 14, w: 28, h: 28 };
+  // (in a view less than 360 px wide or 250 px high the names give way: arrows are laid out as if there were none)
+  const names = c.w >= 360 && c.h >= 250 ? MAP.proj.filter(p => p.box && p.kind <= 3 && mapInView(p.x, p.y)).map(p => p.box) : [];
+  // In every view an arrow keeps clear of the heading, the core, her own system, the names of the first 3 kinds, and the scale (where it lies
   // in the view) wherever a place exists; only the heading and the core's marker stay clear when none does (soft = 2).
   const scale = mapApart(MAP.scale, c, 0) ? [] : [MAP.scale];
   MAP.arrows = MAP.u > 0.5 ? mapLayArrows(P3, [MAP.heading, MAP.core.box, me, ...names, ...scale], 2) : [];
@@ -163,19 +170,18 @@ function mapDrawArrows(P3) {
   }
 }
 // The systems on the view that the network does not draw (visited ones, ways back, her target, the one picked) join
-// what a click and the D-pad pick from; a way back, or one under the pointer or picked, gets its name. far: the
+// what a click and the D-pad pick from. far: the
 // visited systems outside the network with their places on the map.
 function mapExtraDots(P3, D, far, netA) {
   if (netA <= 0.5) return;
   const seen = new Set(), put = (id, q) => {
     if (seen.has(id) || D.set.has(id) || !mapInView(q.x, q.y)) return;
     seen.add(id);
-    const s = stub(id), w = mapWays().by.get(id), live = MAP.hover === id || MAP.sel === id, label = mapDotLabel(id, s, live);
+    const s = stub(id), w = mapWays().by.get(id), live = MAP.hover === id || MAP.sel === id;
     if (w) { ctx.globalAlpha = 1; ctx.fillStyle = '#05060d'; ctx.strokeStyle = MAP_TINT[w.marks[0]]; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, 4.2, 0, TAU); ctx.fill(); ctx.stroke(); }
     if (live) { ctx.globalAlpha = 1; mapRing(q.x, q.y, 14); }
     const nf = '700 11px "LL Figures", "Alegreya Sans", sans-serif';
-    if (label) { ctx.globalAlpha = 1; ctx.font = nf; ctx.fillStyle = '#dfe6f5'; ctx.textAlign = 'center'; ctx.fillText(label, q.x, q.y + 18); }
-    MAP.proj.push({ id, x: q.x, y: q.y, d: q.d, s, label, box: label ? mapNameBox(q.x, q.y, nf, label) : null });
+    MAP.proj.push({ id, x: q.x, y: q.y, d: q.d, s, label: '', box: null });
   };
   for (const f of far) put(f.id, f);
   for (const [id] of mapTagged()) if (!seen.has(id) && !D.set.has(id)) put(id, P3(stub(id)));

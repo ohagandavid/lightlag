@@ -134,6 +134,9 @@ and in `tests/stories/page/catalogue.js`.
   from `G.log` (the save holds nothing new); `galleyWarning` there is the one wording of the warning that a gate (`jump`) and a hyperdrive
   target (`hyperTarget`) give. The gate map (`js/gui/map/arrows.js`) draws them: `mapClear` is the part of the map the side panel leaves clear,
   `MAP.arrows` the arrows at its edge, and `mapPick` what a click picks, arrows included.
+  The names (`js/gui/map/names.js`): `mapNameKinds` gives each system on the view its kind (own, way back, picked, route, contract or
+  offer, visited, one gate away), `mapNameSpots` the 4 places round a dot, and `mapDrawNames` writes the names of some kinds in order, each
+  in the first place clear of what was placed before it (the heading, the core's marker, the scale, and for kinds 4 to 7 the arrows).
 - **Cryobeds:** `p.cryo` (modules), `p.handSpecies` (each deckhand's people), and `js/flight/cryo.js`: `sleepPlan` (who sleeps
   where on a jump, and the crates the awake eat), `cryoLimit` (how many modules the hold can spare), and, in `js/port/outfit.js`, `podRemoval`
   (what removing a pod leaves room for). `foodPerDay(true)` is the plan's rations; `UI` reads the plan and holds no rule.

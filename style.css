@@ -95,7 +95,9 @@ dl.keys dt{font-weight:700;color:var(--acc)}
 #side h2{font-size:30px}#side h3{font-size:16px;margin:18px 0 6px}#side p{margin:4px 0}#side dl{margin:14px 0}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 #toast div{background:rgba(10,13,26,.95);border:1px solid var(--acc);color:#ffe3a0;padding:8px 16px;border-radius:8px}
-@media(max-width:800px){.ov,.cols{grid-template-columns:minmax(0,1fr)}#side{top:auto;height:45%;width:100%;border-left:0;border-top:1px solid var(--line)}.ships article{grid-template-columns:minmax(0,1fr)}.dh{padding:16px}.body{padding:14px 16px}}
+/* with the gate map open the message stands in the clear part of the map, its foot 64px above the clear part's bottom */
+#side:not(.hide)~#toast{top:auto;bottom:64px;left:calc((100% - 360px)/2);max-width:calc(100% - 400px)}
+@media(max-width:800px){#side:not(.hide)~#toast{left:50%;bottom:calc(45% + 64px);max-width:calc(100% - 40px)}.ov,.cols{grid-template-columns:minmax(0,1fr)}#side{top:auto;height:45%;width:100%;border-left:0;border-top:1px solid var(--line)}.ships article{grid-template-columns:minmax(0,1fr)}.dh{padding:16px}.body{padding:14px 16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .dh,.tabs,.notes,footer{flex:none}
 .body,#side{scrollbar-color:rgba(160,180,230,.35) transparent}
