@@ -35,12 +35,13 @@ STORY.map = (function () {
     const by = r => [...new Set(seen.filter(a => a[4] === r).map(a => at(a[1], a[2])).filter(i => i != null))].map(name).sort();
     return { solid: by(10), dotted: by(14) };
   }
-  // The legend the map draws under its heading, caught on one frame: the lines after the heading and its first line.
+  // The legend the map draws under its heading, caught on one frame: the lines after the first. A real page measures a letter
+  // of the help at about 0.39 of its size, and jsdom measures every word as 50 px, so a line is given its short form where
+  // the longer one would not fit, as it is in a browser.
   function legend() {
-    const draw = mapTitle; let got = null;
-    mapTitle = (...a) => { got = a; return draw(...a); };
-    try { STORY.frames(1); } finally { mapTitle = draw; }
-    return got ? got.slice(2).filter(Boolean) : null;
+    const was = mapTextW; mapTextW = (font, text) => text.length * 0.39 * (+(/(\d+(?:\.\d+)?)px/.exec(font) || [0, 11])[1]); MAP_TW.clear(); MAP.clear = null;
+    try { STORY.frames(1); } finally { mapTextW = was; MAP_TW.clear(); MAP.clear = null; }
+    return MAP.help.length ? MAP.help.slice(1) : null;
   }
   // The button of the side panel or the panel with these words, or null.
   const button = text => [...document.querySelectorAll('#panel button, #side button')].find(b => b.textContent.trim() === text) || null;

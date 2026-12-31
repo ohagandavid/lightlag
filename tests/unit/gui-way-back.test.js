@@ -8,7 +8,7 @@
 //   MAP.proj        what the mouse and the D-pad pick from, { id, x, y, label }: the systems within 7 jumps and the
 //                   visited systems on the view; label is the line drawn beside the dot ("Issen · Home · 75 ly away"),
 //                   or '' when no name is drawn; box { x, y, w, h } is the name as drawn, centred at (x, y + 18), 11px
-//                   bold, so it spans about y + 8 to y + 22: the dot of a way back with a label has one
+//                   bold, on any of the 4 sides of its dot (rule 17 of nothing-in-the-way, gui-map-names.test.js): the dot of a way back with a label has one
 //   MAP.arrows      the arrows drawn in the last frame, { id, text, x, y, box: { x, y, w, h }, marks }: x and y the
 //                   arrow's mark, box its label
 //   MAP.core        the galactic core's marker as drawn in the last frame, { x, y, box: { x, y, w, h } }
@@ -357,7 +357,9 @@ test('No arrow or its label overlaps another arrow, the marked name of a way bac
     const names = [g.home, g.jumpedFrom].filter((id, i, all) => all.indexOf(id) === i && s.onView(id)).map(id => s.proj.find(p => p.id === id)).filter(p => p.label);
     for (const p of names) {
       assert.ok(p.box && p.box.w >= 40, `${at}: the marked name of ${nameOf(g, p.id)} has a box at least 40 px wide: ${JSON.stringify(p.box)}`);
-      assert.ok(p.x >= p.box.x && p.x <= p.box.x + p.box.w && p.y + 14 >= p.box.y && p.y + 14 <= p.box.y + p.box.h, `${at}: the box of the name of ${nameOf(g, p.id)} contains (${p.x}, ${p.y + 14}): ${JSON.stringify(p.box)}`);
+      // rule 17 of nothing-in-the-way: the name may stand on any of the 4 sides of its dot, touching it (2 to 16 px away)
+      const gap = Math.hypot(Math.max(p.box.x - p.x, 0, p.x - (p.box.x + p.box.w)), Math.max(p.box.y - p.y, 0, p.y - (p.box.y + p.box.h)));
+      assert.ok(gap >= 2 && gap <= 16, `${at}: the box of the name of ${nameOf(g, p.id)} stands beside its dot (${p.x}, ${p.y}), ${gap.toFixed(1)} px from it: ${JSON.stringify(p.box)}`);
       if (roomy) for (const a of s.arrows) for (const r of [mark(a), a.box]) assert.ok(apart(r, p.box), `${at}: the arrow "${a.text}" overlaps the marked name of ${nameOf(g, p.id)}: ${JSON.stringify(r)} and ${JSON.stringify(p.box)}`);
     }
     // her own system's name as drawn (long: 29 characters), at the middle of the view
@@ -376,7 +378,6 @@ test('No arrow or its label overlaps another arrow, the marked name of a way bac
     const items = s.arrows.map(a => ({ what: `the arrow "${a.text}"`, rs: [mark(a), a.box], a }));
     items.push({ what: 'the core\'s marker', rs: [s.core.box] }, { what: 'the heading', rs: [s.heading] });
     for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
-      if (!items[i].a && !items[j].a) continue;
       for (const a of items[i].rs) for (const b of items[j].rs) assert.ok(apart(a, b), `${at}: ${items[i].what} overlaps ${items[j].what}: ${JSON.stringify(a)} and ${JSON.stringify(b)}`);
     }
     for (const a of s.arrows) assert.ok(s.inClear(a.x, a.y, 1) && fromEdge(c, a.x, a.y) <= 60, `${at}: "${a.text}" is moved along the edge, and stays on it: (${a.x}, ${a.y})`);
@@ -507,9 +508,10 @@ test('The D-pad moves among the systems on the view, and with 0 of them further 
           if (ahead.length) { assert.ok(on.some(q => q.id === to) && to !== s.own, `${at}: from her own system the D-pad picks a system on the view`); systemPicks++; }
           // from the system furthest that way: the nearest arrow lying further that way
           const end = on.reduce((m, q) => (q.x * vx + q.y * vy > m.x * vx + m.y * vy ? q : m));
-          const beyond = s.arrows.filter(a => (a.x - end.x) * vx + (a.y - end.y) * vy > 0).sort((a, b) => Math.hypot(a.x - end.x, a.y - end.y) - Math.hypot(b.x - end.x, b.y - end.y));
+          pick(g, end.id); // the arrows are laid out afresh around the name the pick brings (rule 18), so they are read after it
+          const beyond = look(g).arrows.filter(a => (a.x - end.x) * vx + (a.y - end.y) * vy > 0).sort((a, b) => Math.hypot(a.x - end.x, a.y - end.y) - Math.hypot(b.x - end.x, b.y - end.y));
           if (beyond.length > 1 && Math.abs(Math.hypot(beyond[0].x - end.x, beyond[0].y - end.y) - Math.hypot(beyond[1].x - end.x, beyond[1].y - end.y)) < 1) continue;
-          pick(g, end.id); const got = padTap(g, dir);
+          const got = padTap(g, dir);
           if (beyond.length) { assert.equal(got, beyond[0].id, `${at}: from the system furthest that way the D-pad picks the nearest arrow lying further that way ("${beyond[0].text}")`); arrowPicks++; }
           else { assert.equal(got, end.id, `${at}: with nothing further that way the pick stays`); stays++; }
         }

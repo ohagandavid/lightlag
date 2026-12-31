@@ -19,6 +19,7 @@ UI.mapOpen = function (sid = G.sys) {
   if (!PORT.mayMap()) return;
   const named = arguments.length > 0; // a button that names a system shows it in the gate network, where systems are drawn and picked
   if (!mapOn()) {
+    MAP.sides = new Map(); // the sides the names stood on are forgotten when the map is opened afresh
     if (G.mode === 'dock') {
       const b = $panel.querySelector('.body');
       UI.mapFrom = { open: UI.open, encFrom: UI.encFrom, encScroll: UI.encScroll, scroll: b ? b.scrollTop : 0, pad: { panel: PAD.panel, at: PAD.focusAt } };

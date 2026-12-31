@@ -10,7 +10,7 @@ function mapCross(x, y, col) {
 // Edge arrow pointing at an off-screen map point. The arrow is kept inside the part of the map the side panel
 // leaves clear (mapEdgeAt, js/gui/map/arrows.js). Returns false if the point is inside it (the caller then draws it in place).
 function mapEdge(sx, sy, col, label, cross = false) {
-  const e = mapEdgeAt(sx, sy); if (!e) return false;
+  const e = cross ? mapCoreAt({ x: sx, y: sy }) : mapEdgeAt(sx, sy); if (!e) return false;
   ctx.fillStyle = col;
   if (cross) mapCross(e.x, e.y, col); else { poly([[1, 0], [-0.6, 0.6], [-0.6, -0.6]], e.x, e.y, e.a, 10); ctx.fill(); }
   if (label) { // label set inward from the marker, so it stays on screen
@@ -123,8 +123,7 @@ function drawMap() {
       if (vis && SYS(id).locs.some(l => G.hints[l.id] && G.looted[l.id] == null)) { ctx.fillStyle = '#bbb'; ctx.fillRect(p.x - 12, p.y + 4, 4, 4); }
       if (id === G.sys) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 3 * Math.sin(performance.now() / 300), 0, TAU); ctx.stroke(); }
       if (MAP.sel === id || MAP.hover === id) { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, TAU); ctx.stroke(); }
-      p.label = netA > 0.5 ? mapDotLabel(id, p.s, vis || near || MAP.hover === id || MAP.sel === id) : '';
-      if (p.label) { ctx.font = (vis ? '700 ' : '500 ') + '11px "LL Figures", "Alegreya Sans", sans-serif'; p.box = mapNameBox(p.x, p.y, ctx.font, p.label); ctx.fillStyle = vis ? '#dfe6f5' : 'rgba(170,180,200,0.6)'; ctx.fillText(p.label, p.x, p.y + 18); }
+      p.label = '';
       if (netA > 0.5) MAP.proj.push(p);
     }
     ctx.globalAlpha = 1;
@@ -136,8 +135,8 @@ function drawMap() {
   // crosshair on its true spot when on screen, otherwise on the map's edge in its direction.
   // Drawn after the gate network, so no system or link covers it.
   const coreTxt = `Galactic core · ${fmt(coreLy)} ly away`, pa = 0.75 + 0.2 * Math.sin(performance.now() / 400), mk = `rgba(255,150,50,${pa})`;
-  const head = MAP.u > 0.5 ? ['Gate network', `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or use [←] [→] [↑] [↓] to turn, [Q]/[E] to roll, [Home] to level. Click a system. [Wheel] zooms.`, 'Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.', UI.mapFrom && !PORT.tether ? 'Dotted diamonds: offers on this port\'s board.' : null] : headGalaxy(coreLy);
-  MAP.core = mapCoreBox(C, coreTxt); MAP.heading = mapHeadBox(head);
+  const head = MAP.u > 0.5 ? ['Gate network', mapSay(`${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or use [←] [→] [↑] [↓] to turn, [Q]/[E] to roll, [Home] to level. Click a system. [Wheel] zooms.`, `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag or use [←] [→] [↑] [↓] to turn, [Q]/[E] to roll, [Home] to level.`, `${D.nodes.length} gated systems within ${MAP_HOPS} jumps. Drag to turn.`), mapSay('Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.', 'Violet: great gates. Dotted: crawl. Orange, red: worn.'), UI.mapFrom && !PORT.tether ? 'Dotted diamonds: offers on this port\'s board.' : null] : headGalaxy(coreLy);
+  const lines = mapHeadLines(head); MAP.help = lines.map(l => l.s); MAP.heading = mapHeadBox(head, lines); MAP.core = mapCoreBox(C, coreTxt);
   ctx.globalAlpha = 1; ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif';
   if (!mapEdge(C.x, C.y, mk, coreTxt, true)) {
     if (astra) {
@@ -149,21 +148,28 @@ function drawMap() {
     ctx.fillStyle = 'rgba(255,190,120,0.95)'; ctx.textAlign = 'center'; ctx.fillText(coreTxt, C.x, C.y + 28);
   }
   // scale bar, about 110 px long
-  const ly = niceLy(110 / k), w = ly * k;
-  ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, VH - 30); ctx.lineTo(24 + w, VH - 30); ctx.stroke();
-  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; const sl = `${fmt(ly)} light-years`; ctx.fillText(sl, 24, VH - 38);
-  MAP.scale = { x: 22, y: VH - 51, w: Math.max(w, mapTextW(ctx.font, sl)) + 4, h: 23 }; // the words and the bar, for the arrows to keep clear of
+  const ly = niceLy(110 / k), w = ly * k, foot = mapClear().y + mapClear().h;
+  ctx.globalAlpha = 1; ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24, foot - 30); ctx.lineTo(24 + w, foot - 30); ctx.stroke();
+  ctx.font = '700 12px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b5'; const sl = `${fmt(ly)} light-years`; ctx.fillText(sl, 24, foot - 38);
+  MAP.scale = { x: 22, y: foot - 51, w: Math.max(w, mapTextW(ctx.font, sl)) + 4, h: 23 }; // the words and the bar, for the arrows to keep clear of
+  const keep = [MAP.heading, MAP.core.box, MAP.scale];
+  mapNameKinds();
+  mapDrawNames(1, 3, keep, netA); // the names she must have, then the arrows clear of them, then every other name clear of both
   mapDrawArrows(P3);
-  mapTitle(...head);
+  mapDrawNames(4, 7, [...keep, ...MAP.proj.filter(p => p.box).map(p => p.box), ...MAP.arrows.flatMap(a => [a.mark, a.box])], netA);
+  mapTitle(head[0], lines, head.ink);
 }
 function headGalaxy(coreLy) {
   const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
-  return [`${GALTYPE[g.cfg.type].name} galaxy · ${fmtBig(g.N)} stars`, `About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core. Drag to turn about your own system.`];
+  const h = [`${GALTYPE[g.cfg.type].name} galaxy · ${fmtBig(g.N)} stars`,
+    mapSay(`About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmtBig(total)} gated systems. Visited: ${seen}.`),
+    mapSay(`About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core.`, `${fmt(g.R * 2)} ly across, its core ${fmt(coreLy)} ly away.`), 'Drag to turn about your own system.'];
+  h.ink = ['', '#9aa3b5', 'rgba(201,182,255,0.75)', 'rgba(201,182,255,0.75)'];
+  return h;
 }
-function mapTitle(a, b, c, d) {
-  ctx.textAlign = 'left'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText(a, 20, 34);
+function mapTitle(title, lines, ink = ['', '#9aa3b5', 'rgba(201,182,255,0.75)', 'rgba(255,226,138,0.9)']) {
+  ctx.textAlign = 'left'; ctx.font = '800 22px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#eef3ff'; ctx.fillText(title, 20, 34);
+  ctx.font = MAP_HELP;
   const w = mapClear().w - 40;
-  ctx.font = '700 13px "LL Figures","Alegreya Sans",system-ui,sans-serif'; ctx.fillStyle = '#9aa3b5'; wrapClip(b, 20, 54, w);
-  if (c) { ctx.fillStyle = 'rgba(201,182,255,0.75)'; wrapClip(c, 20, 72, w); }
-  if (d) { ctx.fillStyle = 'rgba(255,226,138,0.9)'; wrapClip(d, 20, 90, w); }
+  for (const l of lines) { ctx.fillStyle = ink[l.i]; wrapClip(l.s, 20, l.y, w); }
 }
