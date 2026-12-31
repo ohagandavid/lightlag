@@ -489,6 +489,34 @@ test('A click on an arrow or its label picks the arrow\'s system, whatever lies 
   assert.ok(elsewhere > 20 && beyond > 20, `${elsewhere} clicks near a dot and ${beyond} clicks on nothing were checked`);
 });
 
+test('Pointing at a dot does not change what a click there picks: the arrows, laid out afresh round the name of the system pointed at, keep clear of its dot', () => {
+  let looked = 0, bad = [];
+  // the phone, and two narrow windows, in the galaxies the test above uses: the arrows are many and the dots crowd
+  for (const [seed, w, h] of [[21, 420, 860], [21, 600, 800], [5, 420, 860]]) {
+    const g = trip({ seed, width: w, height: h });
+    // a far hyperdrive target and a system picked in the way of home, so that there are arrows to move
+    const [t, p] = g.play(() => { const t = T.parallel({ x: 0, y: 0, z: 0 }, [G.sys, U.homeCiv.cap]); return [t, T.parallel(stub(U.homeCiv.cap), [G.sys, t])]; });
+    g.play((t, p) => { G.hyper = t; MAP.sel = p; UI.mapSide(); }, t, p);
+    zoomIn(g);
+    for (const tip of [0, 1, 2, 3]) for (let k = 0; k < 6; k++) {
+      g.play((tip, k) => { mapHome(); MAP.hover = null; mapTurn(0, tip * 0.6); mapTurn(2, k * Math.PI / 3); }, tip, k); g.frames(1);
+      const s = look(g);
+      for (const q of s.proj) {
+        if (!s.inClear(q.x, q.y)) continue;
+        // as the mouse does it: the pointer moves onto the dot (the map is drawn again), and then a click there picks
+        g.play(() => { MAP.hover = null; }); g.frames(1); // the map as it is with the pointer elsewhere
+        const before = g.play((x, y) => { const b = mapPick(x, y); cv.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y, bubbles: true })); return b; }, q.x, q.y);
+        g.frames(1);
+        const after = g.play((x, y) => mapPick(x, y), q.x, q.y); looked++;
+        if (after !== before) bad.push(`${seed}, ${w} by ${h}, turned ${tip}/${k}: at (${q.x.toFixed(0)}, ${q.y.toFixed(0)}) a click picked ${nameOf(g, before)} before the pointer came and ${nameOf(g, after)} after`);
+      }
+      g.frames(1);
+    }
+  }
+  assert.ok(looked > 2000, `${looked} dots were pointed at`);
+  assert.deepEqual(bad.slice(0, 5), [], `${bad.length} of ${looked} dots picked another system once pointed at`);
+});
+
 test('The D-pad moves among the systems on the view, and with 0 of them further the way pressed it picks the nearest arrow lying further that way, at any angle', () => {
   let arrowPicks = 0, systemPicks = 0, stays = 0;
   for (const [seed, w, h] of [[21, 1600, 900], [21, 390, 780], [5, 390, 780]]) {

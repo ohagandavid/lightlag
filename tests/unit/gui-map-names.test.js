@@ -99,8 +99,9 @@ const same = (a, b) => ['x', 'y', 'w', 'h'].every(k => Math.abs(a[k] - b[k]) < 0
 const SIDES = ['below', 'above', 'right', 'left'];
 function look(g) {
   const s = g.play(() => {
-    const marks = UI.mapMarks(), mk = new Set([...marks.solid, ...marks.dotted]), ways = new Set(waysBack().map(w => w.sys)), near = nearSet();
-    const kindOf = id => id === G.sys ? 1 : ways.has(id) ? 2 : (MAP.sel === id || MAP.hover === id) ? 3 : (G.route.includes(id) || G.stops.includes(id)) ? 4 : mk.has(id) ? 5 : G.visited[id] != null ? 6 : near.has(id) ? 7 : 0;
+    const marks = UI.mapMarks(), mk = new Set([...marks.solid, ...marks.dotted]), ways = new Set(waysBack().map(w => w.sys)), near = nearSet(), net = mapData().set;
+    // only the first 3 kinds may be outside the gate network: no system gains a name it does not have today
+    const kindOf = id => id === G.sys ? 1 : ways.has(id) ? 2 : (MAP.sel === id || MAP.hover === id) ? 3 : !net.has(id) ? 0 : (G.route.includes(id) || G.stops.includes(id)) ? 4 : mk.has(id) ? 5 : G.visited[id] != null ? 6 : near.has(id) ? 7 : 0;
     return { clear: mapClear(), own: G.sys, heading: MAP.heading, core: MAP.core, scale: MAP.scale, sel: MAP.sel,
       proj: MAP.proj.map(p => ({ id: p.id, x: p.x, y: p.y, d: p.d, label: p.label, box: p.box || null, side: p.side || null, kind: p.kind || 0, rank: p.rank, size: p.size, want: kindOf(p.id) })),
       arrows: MAP.arrows.map(a => ({ id: a.id, text: a.text, x: a.x, y: a.y, box: a.box })) };
@@ -251,7 +252,6 @@ test('While the map is open, a name whose side of its dot is still clear by rule
         const old = was.get(p.id);
         if (!old) continue;
         const o = oracle(g, s, p), i = SIDES.indexOf(old);
-        if (o.ambiguous && false) continue;
         if (o.free[i]) {
           assert.equal(p.side, old, `${w} by ${h}, ${what}: the name of kind ${p.want} at (${p.x.toFixed(0)}, ${p.y.toFixed(0)}) was ${old}, is still clear there, and is now ${p.side}`);
           kept++;
@@ -265,6 +265,30 @@ test('While the map is open, a name whose side of its dot is still clear by rule
   }
   assert.ok(kept > 3000, `${kept} names were seen to stay where they were, over ${frames} frames`);
   assert.ok(hopped >= 5, `${hopped} names changed side because their sides were no longer clear: the test is no empty one`);
+});
+
+// What the gate network names today (3cfab5e): the systems of the gate network, and, outside it, only her own system, a way back,
+// and the system picked or pointed at. A visited system outside the network, however many she has seen, has no name, so that the
+// names written (and the cost of placing them) grow with the network and not with the length of her career.
+test('No system gains a name it does not have today: outside the gate network only her own system, her ways back, and the system picked or pointed at are named', () => {
+  let far = 0;
+  for (const [w, h] of [[1400, 850], [900, 700], [420, 860]]) {
+    const g = build(w, h); g.size = [w, h];
+    // 300 visited systems: the 300 nearest to her own by the light-year among those she can reach by gates, the network's and those beyond it
+    g.play(() => { const here = stub(G.sys), ids = [...bfs(G.sys, 20, 3000).keys()].sort((a, b) => dist3(here, stub(a)) - dist3(here, stub(b))); for (const i of ids.slice(0, 300)) G.visited[i] = G.day; });
+    for (const turn of VIEWS.slice(0, 4)) for (const zoom of [1, 3]) {
+      reopen(g, { turn, zoom }); const s = frame(g, 3), at = `${w} by ${h}, view ${JSON.stringify(turn)}, zoomed ${zoom}`;
+      const net = new Set(g.play(() => [...mapData().set]));
+      for (const p of s.on) {
+        if (net.has(p.id)) continue;
+        if (p.id === s.own || p.want === 2 || p.want === 3) continue;
+        far++;
+        assert.equal(p.kind, 0, `${at}: the system at (${p.x.toFixed(0)}, ${p.y.toFixed(0)}) lies outside the gate network and is no way back or pick, so has no kind (it has ${p.kind})`);
+        assert.ok(p.box === null && p.label === '', `${at}: and no name: "${p.label}"`);
+      }
+    }
+  }
+  assert.ok(far > 100, `${far} dots of visited systems outside the gate network were looked at`);
 });
 
 // ---------- what is drawn on a canvas that measures ----------
@@ -296,26 +320,39 @@ function sketch(g, em, body = '') {
 const EM = 0.39;
 
 test('Each help line under the map\'s title is written whole, with 0 "…", in every window from 320 px wide up', () => {
-  let seen = 0;
-  for (const [w, h] of [[1400, 850], [900, 700], [420, 860], [320, 568]]) for (const u of [1, 0]) {
-    const g = reopen(sized(w, h), { u });
-    const r = sketch(g, EM, 'return { clear: mapClear(), n: mapData().nodes.length };');
-    const room = r.ret.clear.w - 40, at = `${w} by ${h}, ${u ? 'gate network' : 'whole galaxy'}`;
-    const lines = r.texts.filter(t => /\b13px\b/.test(t.font) && t.x === 20);
-    assert.ok(lines.length >= 2, `${at}: the title has its help lines, ${lines.length} written`);
-    for (const l of lines) {
-      assert.ok(!l.s.includes('…'), `${at}: "${l.s}" is cut short`);
-      assert.ok(l.s.length * 13 * EM <= room + 0.5, `${at}: "${l.s}" is ${(l.s.length * 13 * EM).toFixed(0)} px, in a room of ${room}`);
-      seen++;
-    }
-    if (u) {
-      assert.ok(lines.some(l => l.s.startsWith(`${r.ret.n} gated systems within 7 jumps`)), `${at}: the line of the count of systems is written`);
-      assert.ok(lines.some(l => l.s.startsWith('Violet')), `${at}: the line of the legend is written`);
-    } else {
-      assert.ok(lines.some(l => /gated systems/.test(l.s)) && lines.some(l => /core/.test(l.s)), `${at}: the lines of the galaxy are written`);
+  let seen = 0, shortened = 0, kept = 0;
+  const gate = n => [`${n} gated systems within 7 jumps. Drag or use [←] [→] [↑] [↓] to turn, [Q]/[E] to roll, [Home] to level. Click a system. [Wheel] zooms.`, `${n} gated systems within 7 jumps. Drag or use [←] [→] [↑] [↓] to turn, [Q]/[E] to roll, [Home] to level.`, `${n} gated systems within 7 jumps. Drag to turn.`];
+  const legend = ['Violet lines: great gates. Dotted spokes: stars sharing one map, a crawl apart. Orange and red: degraded links.', 'Violet: great gates. Dotted: crawl. Orange, red: worn.'];
+  // a line is written in the first of its forms that fits the room, else in the last (the story's short words)
+  const first = (forms, room) => forms.find(f => f.length * 13 * EM <= room) || forms[forms.length - 1];
+  // every width from 320 to 1400 in steps of 4, so that a line a few px too wide for its room is met: one page for each view
+  for (const u of [1, 0]) {
+    const g = reopen(sized(1400, 800), { u });
+    for (let w = 320; w <= 1400; w += 4) {
+      g.play((w, h) => { delete $side.offsetWidth; delete $side.getBoundingClientRect; innerWidth = w; innerHeight = h; dispatchEvent(new Event('resize')); MAP.clear = null; }, w, 800);
+      const r = sketch(g, EM, `const g0 = U.gal, core = dist3(stub(G.sys), { x: 0, y: 0, z: 0 }), total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
+        return { clear: mapClear(), n: mapData().nodes.length, gal: { total: fmtBig(total), seen, ratio: fmtBig(total / seen), across: fmt(g0.R * 2), core: fmt(core) } };`);
+      const room = r.ret.clear.w - 40, at = `${w} px wide, ${u ? 'gate network' : 'whole galaxy'}`, gl = r.ret.gal;
+      const lines = r.texts.filter(t => /\b13px\b/.test(t.font) && t.x === 20);
+      assert.ok(lines.length >= 2, `${at}: the title has its help lines, ${lines.length} written`);
+      for (const l of lines) {
+        assert.ok(!l.s.includes('…'), `${at}: "${l.s}" is cut short`);
+        assert.ok(l.s.length * 13 * EM <= room + 0.5, `${at}: "${l.s}" is ${(l.s.length * 13 * EM).toFixed(0)} px, in a room of ${room}`);
+        seen++;
+      }
+      // the words: the full ones when they fit, else the story's shorter ones
+      const forms = u ? [[/gated systems/, gate(r.ret.n)], [/^Violet/, legend]]
+        : [[/gated systems/, [`About ${gl.total} gated systems. You have visited ${gl.seen}: one in ${gl.ratio}.`, `About ${gl.total} gated systems. Visited: ${gl.seen}.`]],
+          [/across/, [`About ${gl.across} light-years across, and you are ${gl.core} ly from its core.`, `${gl.across} ly across. You are ${gl.core} ly from its core.`]]];
+      for (const [re, fs] of forms) {
+        const l = lines.find(t => re.test(t.s));
+        assert.ok(l, `${at}: the line of ${re} is written`);
+        assert.equal(l.s, first(fs, room), `${at}: the line is in the first of its forms that fits ${room} px`);
+        if (l.s === fs[fs.length - 1] && fs.length > 1) shortened++; else kept++;
+      }
     }
   }
-  assert.ok(seen >= 20, `${seen} lines were read`);
+  assert.ok(seen >= 1000 && shortened >= 100 && kept >= 100, `${seen} lines were read, ${shortened} in their short words and ${kept} in their full ones`);
 });
 
 test('The map\'s scale stands 30 px above the bottom of the part of the map that the side panel leaves clear, in every window', () => {
@@ -395,7 +432,7 @@ test('A message over the gate map stands in the middle of that clear part, its f
 });
 
 test('The mark of the galactic core stands at least 20 px below the map\'s heading, and its words lie over 0 px of the heading', () => {
-  let looked = 0, inPlace = 0, onEdge = 0;
+  let looked = 0, inPlace = 0, onEdge = 0, beside = 0;
   for (const [w, h] of [[1400, 850], [900, 700], [420, 860], [320, 568]]) for (const u of [1, 0]) {
     const g = reopen(sized(w, h), { u });
     const turns = [];
@@ -405,8 +442,16 @@ test('The mark of the galactic core stands at least 20 px below the map\'s headi
       const s = look(g), c = s.core, hd = s.heading, at = `${w} by ${h}, ${u ? 'gate network' : 'whole galaxy'}, rolled ${3 * (i + 1)} degrees`;
       assert.ok(c.y >= hd.y + hd.h + 20 - 0.5, `${at}: the mark (y ${c.y.toFixed(1)}) is at least 20 px below the heading's foot (${(hd.y + hd.h).toFixed(1)})`);
       assert.ok(apart(c.box, hd), `${at}: the core's words ${JSON.stringify(c.box)} lie over the heading ${JSON.stringify(hd)}`);
+      // the scale (rule 22) is placed beside the core's marker (rule 18): where it lies in the view, neither the core's words nor its
+      // cross-hair lie over its words or bar. Windows smaller than these are not tried: rule 24 comes first there.
+      if (u && !apart(s.scale, s.clear, 0)) {
+        assert.ok(apart(c.box, s.scale), `${at}: the core's words ${JSON.stringify(c.box)} lie over the scale ${JSON.stringify(s.scale)}`);
+        assert.ok(apart(mark(c), s.scale), `${at}: the core's cross-hair (${c.x.toFixed(0)}, ${c.y.toFixed(0)}) lies over the scale ${JSON.stringify(s.scale)}`);
+        beside++;
+      }
       looked++; if (s.inClear(c.x, c.y) && c.box.h >= 40) inPlace++; else onEdge++;
     }
   }
   assert.ok(looked >= 900 && inPlace >= 20 && onEdge >= 20, `${looked} views were looked at, the core in place in ${inPlace} and on the edge in ${onEdge}`);
+  assert.ok(beside >= 300, `${beside} views had the scale in sight beside the core`);
 });

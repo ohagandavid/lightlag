@@ -163,7 +163,7 @@ function headGalaxy(coreLy) {
   const g = U.gal, total = gatedTotal(), seen = Math.max(1, Object.keys(G.visited).length);
   const h = [`${GALTYPE[g.cfg.type].name} galaxy · ${fmtBig(g.N)} stars`,
     mapSay(`About ${fmtBig(total)} gated systems. You have visited ${seen}: one in ${fmtBig(total / seen)}.`, `About ${fmtBig(total)} gated systems. Visited: ${seen}.`),
-    mapSay(`About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core.`, `${fmt(g.R * 2)} ly across, its core ${fmt(coreLy)} ly away.`), 'Drag to turn about your own system.'];
+    mapSay(`About ${fmt(g.R * 2)} light-years across, and you are ${fmt(coreLy)} ly from its core.`, `${fmt(g.R * 2)} ly across. You are ${fmt(coreLy)} ly from its core.`), 'Drag to turn about your own system.'];
   h.ink = ['', '#9aa3b5', 'rgba(201,182,255,0.75)', 'rgba(201,182,255,0.75)'];
   return h;
 }
