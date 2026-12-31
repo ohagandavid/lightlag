@@ -73,7 +73,7 @@ const turnRound = (axis) => function () {
     STORY.frames(2); const nm = STORY.mem.nm; nm.sides = new Map(); nm.step();
     for (let deg = 0; deg < 360; deg++) {
       mapTurn(axis, Math.PI / 180); STORY.frames(1);
-      if (axis === 2) { const c = MAP.core, h = MAP.heading; nm.gap = Math.min(nm.gap, c.y - (h.y + h.h)); nm.lay.push(nm.apart(c.box, h)); }
+      if (axis === 2) { const c = MAP.core, h = MAP.heading; nm.gap = Math.min(nm.gap, c.y - (h.y + h.h)); nm.lay.push(nm.apart(c.box, h) && nm.apart(c.box, MAP.scale)); }
       nm.step();
     }
   }, axis);
@@ -109,7 +109,14 @@ Then('no help line under the map\'s title is cut short', function () {
     return { lines, room };
   }).then(({ lines, room }) => {
     assert.ok(lines.length >= 2, `the help has ${lines.length} lines`);
-    for (const l of lines) { assert.ok(!l.includes('…'), `"${l}" is cut short`); assert.ok(l.length * 13 * 0.39 <= room + 0.5, `"${l}" is wider than ${room} px`); }
+    // the lines about the galaxy are written in the first of their forms that fits: the story's short forms at 320 px wide
+    const long = [/^About [\d,.]+(?: \w+)? light-years across, and you are [\d,]+ ly from its core\.$/, /^About [\d,.]+(?: \w+)? gated systems\. You have visited \d+: one in [\d,.]+(?: \w+)?\.$/];
+    const short = [/^[\d,]+ ly across\. You are [\d,]+ ly from its core\.$/, /^About [\d,.]+(?: \w+)? gated systems\. Visited: \d+\.$/];
+    for (const l of lines) {
+      assert.ok(!l.includes('…'), `"${l}" is cut short`); assert.ok(l.length * 13 * 0.39 <= room + 0.5, `"${l}" is wider than ${room} px`);
+      if (long.some(re => re.test(l))) assert.ok(l.length * 13 * 0.39 <= room + 0.5, `"${l}" is a long form that does not fit`);
+      else if (/ across|gated systems\. /.test(l)) assert.ok(short.some(re => re.test(l)), `"${l}" is not one of the story's forms`);
+    }
   });
 });
 Then('the map\'s scale stands {int} pixels above the side panel', async function (n) {
@@ -123,7 +130,7 @@ Then('the core\'s marker was never less than {int} pixels below the map\'s headi
 });
 Then('its words never lay over the heading', async function () {
   const r = await this.play(() => STORY.mem.nm.lay);
-  assert.ok(r.length >= 360 && r.every(Boolean), 'the words of the core\'s marker lay over the heading at some degree');
+  assert.ok(r.length >= 360 && r.every(Boolean), 'the core\'s marker lay over the heading or the scale at some degree');
 });
 
 // ---------- a message over the map ----------

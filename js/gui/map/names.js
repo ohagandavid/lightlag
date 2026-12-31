@@ -7,7 +7,7 @@
 // places round its dot (below, above, right, left) that lies in the clear part of the map and over nothing placed before
 // it, one that is clear of other dots too being taken first. A name stays on the side it was given while the map is
 // open (MAP.sides, forgotten in UI.mapOpen) as long as that side is clear. A name with no place is not written, but one of
-// kinds 1 to 3 is, below its dot.
+// kinds 1 to 3 is, below its dot. Outside the gate network only kinds 1 to 3 are named: any other system there has no name.
 MAP.sides = new Map();
 // The 4 places for a name w by h beside a dot at (x, y), each 6 to 9 px from it.
 const mapNameSpots = (x, y, w, h) => [
@@ -16,10 +16,11 @@ const mapNameSpots = (x, y, w, h) => [
 const mapNameClear = (a, b) => a.x + a.w <= b.x + 1e-6 || b.x + b.w <= a.x + 1e-6 || a.y + a.h <= b.y + 1e-6 || b.y + b.h <= a.y + 1e-6;
 // The kind of each system on MAP.proj, and with it the words of its name, the room they need, and the order of placing.
 function mapNameKinds() {
-  const m = UI.mapMarks(), mk = new Set([...m.solid, ...m.dotted]), near = nearSet(), ways = mapWays().by, list = [];
+  const m = UI.mapMarks(), mk = new Set([...m.solid, ...m.dotted]), near = nearSet(), ways = mapWays().by, list = [], set = mapData().set;
   for (const p of MAP.proj) {
     const id = p.id;
-    p.kind = id === G.sys ? 1 : ways.has(id) ? 2 : (MAP.sel === id || MAP.hover === id) ? 3 : (G.route.includes(id) || G.stops.includes(id)) ? 4 : mk.has(id) ? 5 : G.visited[id] != null ? 6 : near.has(id) ? 7 : 0;
+    const inNet = set.has(id); // outside the gate network only kinds 1 to 3 are named
+    p.kind = id === G.sys ? 1 : ways.has(id) ? 2 : (MAP.sel === id || MAP.hover === id) ? 3 : !inNet ? 0 : (G.route.includes(id) || G.stops.includes(id)) ? 4 : mk.has(id) ? 5 : G.visited[id] != null ? 6 : near.has(id) ? 7 : 0;
     p.label = ''; p.box = null; p.side = null; p.rank = undefined; p.size = undefined;
     if (!p.kind) continue;
     const vis = G.visited[id] != null;
